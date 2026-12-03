@@ -20,7 +20,7 @@ jobs:
         run: |
           python explode.py
           grep -v '^#' extra.txt | cat universe.txt - | awk 'NF' | awk '!seen[$0]++' > all.txt
-          timeout 95m python run_all.py all.txt 2 || true
+          WOLF_BUDGET=4800 timeout 95m python run_all.py all.txt 2 || true
           python pack.py ../data
       - name: commit
         run: |
