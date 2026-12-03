@@ -373,6 +373,37 @@ try:
     FC['cone'] = cone
     if V: FC['value_path'] = dict(target=round(V, 2), years_to_value=fa(math.log(V / px) / math.log(1.10), 1) if V > px else 0)
 except Exception as e: FC = {'note': e.__class__.__name__}
+# ---------- 6d) TRADE SIGNALS on daily candles (last ~1 year): red = buy, green = sell (same tested rules as the app) ----------
+SG = {}
+try:
+    dd = h[['Open', 'High', 'Low', 'Close']].dropna()
+    C_ = dd['Close']; ma200s = C_.rolling(200).mean(); ma50s = C_.rolling(50).mean(); h20p = C_.rolling(20).max().shift(1)
+    dl_ = C_.diff(); up_ = dl_.clip(lower=0).ewm(alpha=.5, adjust=False).mean(); dn_ = (-dl_.clip(upper=0)).ewm(alpha=.5, adjust=False).mean(); rsi_ = 100 - 100 / (1 + up_ / dn_)
+    try: _POP = set(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'popular.json'))))
+    except Exception: _POP = set()
+    tb = T.replace('-USD', '')
+    if IS_CRYPTO: rule = dict(name='crypto', sig=(C_ > ma50s) & (C_ <= 0.80 * h20p), tgt=0.10, stop=None, mx=20, cost=0.02)
+    elif tb in _POP: rule = dict(name='popular', sig=(C_ > ma200s) & (C_ <= 0.90 * h20p) & (rsi_ < 10), tgt=0.05, stop=0.12, mx=15, cost=0.002)
+    else: rule = dict(name='all', sig=(C_ > ma200s) & (C_ <= 0.92 * h20p) & (rsi_ < 10), tgt=0.03, stop=0.10, mx=10, cost=0.002)
+    P_ = C_.values; H_ = dd['High'].values; L_ = dd['Low'].values; D_ = [str(x.date()) for x in dd.index]; sg = rule['sig'].values; n_ = len(P_)
+    start = max(0, n_ - 260); buys = []; sells = []; i = start; open_pos = None
+    while i < n_:
+        if sg[i] and i < n_:
+            e = P_[i]; res = None
+            for q in range(i + 1, min(n_, i + rule['mx'] + 1)):
+                if rule['stop'] and L_[q] <= e * (1 - rule['stop']): res = (q, e * (1 - rule['stop']), 'stop'); break
+                if H_[q] >= e * (1 + rule['tgt']): res = (q, e * (1 + rule['tgt']), 'target'); break
+            buys.append(dict(d=D_[i], p=fa(e)))
+            if res is None:
+                if i + rule['mx'] < n_: q = i + rule['mx']; res = (q, P_[q], 'time')
+                else: open_pos = dict(d=D_[i], p=fa(e), tgt=fa(e * (1 + rule['tgt'])), stop=fa(e * (1 - rule['stop'])) if rule['stop'] else None); break
+            r = res[1] / e - 1 - rule['cost']; sells.append(dict(d=D_[res[0]], p=fa(res[1]), r=fa(100 * r, 1), why=res[2])); i = res[0] + 1
+        else: i += 1
+    rs_ = [x['r'] for x in sells]
+    SG = dict(rule=rule['name'], tgt=rule['tgt'], stop=rule['stop'], mx=rule['mx'], buys=buys, sells=sells, open=open_pos,
+              n=len(rs_), win=fa(100 * sum(1 for x in rs_ if x > 0) / len(rs_), 0) if rs_ else None, avg=fa(sum(rs_) / len(rs_), 2) if rs_ else None, total=fa(100 * (np.prod([1 + x / 100 for x in rs_]) - 1), 1) if rs_ else None,
+              candles=[[D_[k], fa(dd['Open'].values[k]), fa(H_[k]), fa(L_[k]), fa(P_[k])] for k in range(start, n_)])
+except Exception as e: SG = {'note': e.__class__.__name__}
 # ---------- 7) chart: weekly price/volume, red zones (sellers), green zones (buyers) ----------
 CH = {}
 try:
@@ -395,7 +426,7 @@ try:
     CH = dict(weekly=[dict(d=str(d.date()), c=fa(r['c']), hi=fa(r['hi']), lo=fa(r['lo']), v=int(r['v'])) for d, r in wk.iterrows()], events=ev[-30:], zones=zones,
               yearly_hi=[dict(y=r['y'], p=r['hi']) for r in yearly[-5:]], yearly_lo=[dict(y=r['y'], p=r['lo']) for r in yearly[-5:]])
 except Exception as e: CH = {'note': e.__class__.__name__}
-out = dict(t=T, name=F.get('name', T), verdict_code=vcode, risk_codes=wcode, quality=Q, quality_grade=qgrade, quality_why=qwhy, warnings=warn, crash_count=n_cr, crash_every_years=cr_every, crash_recover_days=cr_rec_med, profile=PR, chart=CH, trade=TR, future=FC, crypto=dict(ok=crypto_ok, time_ok=crypto_time_ok, days_since_ath=days_since_ath, ma200w=ma200w) if IS_CRYPTO else None, date=str(dt.date.today()), px=round(px, 2), mode=mode, verdict=verdict,
+out = dict(t=T, name=F.get('name', T), verdict_code=vcode, risk_codes=wcode, quality=Q, quality_grade=qgrade, quality_why=qwhy, warnings=warn, crash_count=n_cr, crash_every_years=cr_every, crash_recover_days=cr_rec_med, profile=PR, chart=CH, trade=TR, future=FC, signals=SG, crypto=dict(ok=crypto_ok, time_ok=crypto_time_ok, days_since_ath=days_since_ath, ma200w=ma200w) if IS_CRYPTO else None, date=str(dt.date.today()), px=round(px, 2), mode=mode, verdict=verdict,
            value=round(V, 2) if V else None, value_how=how, price_to_value=round(pv, 2) if pv else None,
            steps=steps, steps_hit=hit, rebased=rebased, money_per_step_usd=[round(CAP * alloc_pct / 100 * s) for s in step_split], position_pct_of_capital=alloc_pct,
            sell=sell, sell_note=sell_note, risk_score=risk, risk_why=why,
