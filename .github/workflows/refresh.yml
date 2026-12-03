@@ -1,0 +1,31 @@
+name: daily-refresh
+on:
+  schedule:
+    - cron: "41 4 * * 1-5"   # 05:41 / 06:41 Oslo, weekdays
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: refresh, cancel-in-progress: false }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yfinance pandas numpy
+      - name: analyze
+        working-directory: engine
+        run: |
+          python explode.py
+          grep -v '^#' extra.txt | cat universe.txt - | awk 'NF' | awk '!seen[$0]++' > all.txt
+          timeout 95m python run_all.py all.txt 2 || true
+          python pack.py ../data
+      - name: commit
+        run: |
+          git config user.name "wolf-bot"
+          git config user.email "wolf-bot@users.noreply.github.com"
+          git add data
+          git commit -m "daily refresh $(date -u +%F)" || echo "no changes"
+          git push

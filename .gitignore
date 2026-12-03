@@ -1,0 +1,6 @@
+engine/out/
+engine/cache/
+engine/report_*.json
+engine/mkt_*.pkl
+engine/all.txt
+__pycache__/
