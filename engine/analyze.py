@@ -351,7 +351,10 @@ try:
               step=dict(levels=step_lv, hit=[px <= x for x in step_lv], sell_pct=8, max_days=120, win=90, avg=5.5),
               swing=dict(ok=(vix is not None and vix >= 20 and rsi2 < 5 and not IS_CRYPTO), need_vix=20, need_rsi=5, buy=fa(px - .5 * atr), sell=fa(px + .5 * atr), max_days=5, win=72, avg=0.3),
               panic=dict(ok=(qqq is not None and qqq <= -3 and ret1 <= -8 and px / hi1y_ - 1 <= -.35 and not IS_CRYPTO), buy=fa(px), sell=fa(px * 1.15), max_days=30, win=78, avg=6.2),
-              high_risk=(risk >= 50))
+              high_risk=(risk >= 50),
+              quick=dict(ok=bool((not IS_CRYPTO) and ma200 is not None and px > ma200 and px <= 0.92 * float(cl.iloc[-21:-1].max()) and rsi2 < 10),
+                         buy=fa(px), sell2=fa(px * 1.02), sell3=fa(px * 1.03), sell4=fa(px * 1.04), stop=fa(px * 0.90), max_days=10,
+                         from_hi20=round((px / float(cl.iloc[-21:-1].max()) - 1) * 100, 1), win=73.6, avg=0.41, n=18937))
 except Exception as e: TR = {'note': e.__class__.__name__}
 # ---------- 6c) FUTURE CONE: the asset's own distribution of past 3/6/12-month returns (not a prediction) ----------
 FC = {}
