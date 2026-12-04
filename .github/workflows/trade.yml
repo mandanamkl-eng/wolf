@@ -17,10 +17,13 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy
       - run: timeout 10m python trade/engine/elcaro.py trade/engine/symbols.txt trade/data/elc.json || true
+      - name: notify
+        env: { NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}" }
+        run: python trade/engine/notify.py trade/data/elc.json trade/data/sent.json || true
       - name: commit
         run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
-          git add trade/data/elc.json
+          git add trade/data/elc.json trade/data/sent.json
           git commit -m "trade update $(date -u +%H:%M)" || exit 0
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done
