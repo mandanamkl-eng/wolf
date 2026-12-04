@@ -140,6 +140,8 @@ function sigChart(x,s){// price with buy/sell arrows of this rule
   if(s&&s.eo!=null){const i=ix(s.eo);if(i>=0)g+=`<path d="M${X(i)} ${y(p[i])+5}l-6 11h12z" fill="#16a34a"/><line x1="${X(i)}" x2="${W-40}" y1="${y(s.entry)}" y2="${y(s.entry)}" stroke="#16a34a" stroke-dasharray="4 3"/>`}
   {const yl=y(p[n-1]),ly=yl>H/2?yl-9:yl+15;g+=`<circle cx="${X(n-1)}" cy="${yl}" r="4" fill="#fff"/><text x="${W-2}" y="${ly}" text-anchor="end" font-size="10" font-weight="700" fill="#fff">${N(p[n-1])}</text>`}
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:14px;display:block">${g}</svg><div class="mut" style="font-size:12px;margin-top:4px">${T('arrows')}</div>`}
+function boxes(tf){return `<div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span><span class="ar" style="color:#fff">${SA[ST(x)]}</span><span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
@@ -152,6 +154,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    <h2>${E(t)} <small>${N(it.px)} ${it.live?`<span class="live"></span>${T('live')}`:''}</small></h2>
    <div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
    ${rule}
+   ${boxes(it.tf||{})}
    ${ch?`<div class="sum">${ch}</div>`:''}
    ${phases(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
