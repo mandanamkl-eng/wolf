@@ -1,0 +1,1 @@
+{"name": "WOLF Trade", "short_name": "WOLF Trade", "start_url": "./", "display": "standalone", "background_color": "#0d1b2a", "theme_color": "#0d1b2a", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png"}, {"src": "icon180.png", "sizes": "180x180", "type": "image/png"}]}

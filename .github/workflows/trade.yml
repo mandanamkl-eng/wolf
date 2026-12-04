@@ -1,0 +1,26 @@
+name: wolf-trade
+on:
+  schedule:
+    - cron: "*/15 13-21 * * 1-5"   # every 15 min during US market hours (UTC)
+    - cron: "7 */3 * * *"          # every 3 hours (crypto list view; crypto boxes are live in the app anyway)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: wolf-trade, cancel-in-progress: true }
+jobs:
+  elcaro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yfinance pandas numpy
+      - run: timeout 10m python trade/engine/elcaro.py trade/engine/symbols.txt trade/data/elc.json || true
+      - name: commit
+        run: |
+          git config user.name "wolf-bot"
+          git config user.email "wolf-bot@users.noreply.github.com"
+          git add trade/data/elc.json
+          git commit -m "trade update $(date -u +%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done
