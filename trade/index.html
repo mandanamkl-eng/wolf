@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WOLF Trade</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" href="icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#070b14">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0b1118);--card:light-dark(#fff,#141c26);--ink:light-dark(#0d1b2a,#e9eef4);--mut:light-dark(#5d6b7a,#8d9aa8);--line:light-dark(#e1e6ec,#233040);--up:light-dark(#0f9d58,#35d07f);--dn:light-dark(#d93025,#ff6b63);--yel:#f5b301;--acc:#1d4ed8}
 *{box-sizing:border-box;min-width:0}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Vazirmatn",Segoe UI,sans-serif}
@@ -39,6 +39,46 @@ button.go{font:inherit;font-weight:700;padding:11px 18px;border-radius:12px;bord
 .bnav button{background:none;border:0;color:var(--mut);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.bnav button span{font-size:22px}.bnav button.on{color:var(--ink)}
 body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}.nrow b{display:block;font-size:15px;line-height:1.35}.nrow .mut{font-size:12px}
 .sel{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}.tb{width:100%;border-collapse:collapse;margin-top:6px;font-size:13px}.tb th,.tb td{padding:5px 2px;border-bottom:1px solid var(--line);text-align:start}
+
+/* ===================== WOLF design system v2 (themes) ===================== */
+:root[data-theme]{color-scheme:dark;--r:18px;--sh:0 1px 0 #ffffff0a inset,0 10px 30px #00000055}
+:root[data-theme=gold]{--bg:#070b14;--bg2:#0d1424;--card:#111a2e;--card2:#16223b;--ink:#f3f1ea;--mut:#8f9bb3;--line:#22304d;--acc:#e9b949;--acc2:#f7dc8c;--up:#22c55e;--dn:#ef4444;--hdr:linear-gradient(135deg,#0b1222 0%,#16223b 55%,#3b2c0a 100%);--glow:radial-gradient(600px 300px at 80% -10%,#e9b94922,transparent 70%)}
+:root[data-theme=obsidian]{--bg:#000;--bg2:#0a0a0b;--card:#0e0f11;--card2:#151619;--ink:#f5f5f7;--mut:#8a8f98;--line:#1f2126;--acc:#5eead4;--acc2:#a7f3d0;--up:#22c55e;--dn:#ef4444;--hdr:linear-gradient(180deg,#0e0f11,#000);--glow:radial-gradient(500px 260px at 20% -10%,#5eead418,transparent 70%)}
+:root[data-theme=nordic]{color-scheme:light;--bg:#f3f1ec;--bg2:#ebe8e1;--card:#fffdf9;--card2:#f7f4ee;--ink:#141a26;--mut:#6b7280;--line:#e2ddd3;--acc:#a8791a;--acc2:#c99a2e;--up:#15803d;--dn:#dc2626;--hdr:linear-gradient(135deg,#141a26,#27324a 60%,#5a4310);--glow:none;--sh:0 1px 2px #1a140a0f,0 8px 24px #1a140a12}
+[data-theme] body{background:var(--glow),var(--bg);background-attachment:fixed;font:16px/1.45 -apple-system,"SF Pro Text","Vazirmatn",Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+[data-theme] .wrap{padding-top:max(8px,env(safe-area-inset-top))}
+[data-theme] .hdr{background:var(--hdr);border:1px solid #ffffff14;border-radius:22px;padding:10px 12px;box-shadow:var(--sh)}
+[data-theme] .hdr img{width:54px!important;height:54px!important;border-radius:15px!important;border:1px solid #ffffff22}
+[data-theme] .hdr h1{font-size:21px;font-weight:800;letter-spacing:.06em}.hdr h1 b{color:var(--acc)!important}
+[data-theme] .hdr small{color:#b8c2d6;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+[data-theme] .hdr .chip{font-size:12px;font-weight:600;padding:6px 11px;background:#ffffff14;border-color:#ffffff26}
+[data-theme] form{margin:10px 0}
+[data-theme] input{border:1px solid var(--line);background:var(--card);border-radius:14px;font-size:16px;padding:12px 14px;box-shadow:var(--sh)}
+[data-theme] input:focus{outline:2px solid var(--acc);outline-offset:1px}
+[data-theme] button.go{background:var(--acc);color:#12100a;border-radius:14px;font-weight:800}
+[data-theme] .chip{background:var(--card);border-color:var(--line);font-weight:600}
+[data-theme] .tabs{gap:8px;margin:8px 0}[data-theme] .tabs .chip{padding:8px 13px;white-space:nowrap;flex:0 0 auto}
+[data-theme] .tabs .chip.on,[data-theme] .sum .chip.on,[data-theme] #wled,[data-theme] .chip.on{background:var(--acc);color:#12100a;border-color:var(--acc)}
+[data-theme] .row,[data-theme] .sum{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+[data-theme] .row{padding:14px}[data-theme] .row b{font-weight:800;letter-spacing:.01em}
+[data-theme] .sh{font-size:13px!important;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);margin:20px 4px 8px;font-weight:700}
+[data-theme] .sh.hero{font-size:26px!important;letter-spacing:-.02em;text-transform:none;color:var(--ink);font-weight:800;margin:14px 4px 2px}
+[data-theme] .det h2{font-size:34px;font-weight:800;letter-spacing:-.02em}
+[data-theme] .mut{color:var(--mut)}
+[data-theme] .badge{border-radius:999px;padding:4px 10px;font-size:12px;letter-spacing:.04em}
+[data-theme] .ocard{padding:16px}
+[data-theme] .ogrid{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}
+[data-theme] .ogrid b{font-size:16px;font-variant-numeric:tabular-nums}[data-theme] .ogrid .mut{text-transform:uppercase;letter-spacing:.06em;font-size:10px}
+[data-theme] .tk{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);color:var(--acc);font-weight:800;font-size:13px;margin-inline-end:10px;vertical-align:middle}
+[data-theme] .actcard{border-radius:24px;padding:22px;border:1px solid #ffffff22;box-shadow:0 14px 40px #00000066}
+[data-theme] .actcard .big1{font-size:52px;letter-spacing:.02em}
+[data-theme] .box{border-radius:16px;box-shadow:0 6px 16px #00000040;border:1px solid #ffffff1f}
+[data-theme] .nrow{border-color:var(--line)}[data-theme] .sel{background:var(--card);border-color:var(--line)}
+[data-theme] .bnav{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding-top:8px}
+[data-theme] .bnav button{font-size:10px;letter-spacing:.06em;text-transform:uppercase;gap:4px}[data-theme] .bnav button svg{width:24px;height:24px}
+[data-theme] .bnav button.on{color:var(--acc)}
+[data-theme] details summary{cursor:pointer}
+.mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mstrip div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:12px;box-shadow:var(--sh)}.mstrip b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.mstrip i{font-style:normal;font-weight:800}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="mode"></button> <button class="chip" id="lang">فارسی</button></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
@@ -46,6 +86,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
+(()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
 const TF=['15m','30m','1h','4h','8h','1d','1w','2w','1M'];
 const S={en:{pg_trade:"Trade",pg_news:"News",pg_company:"Company",pg_watch:"Watchlist",t_strong:"Strong buy",t_risk:"Buy (more risk)",t_short:"Short",t_none:"Nothing in this group right now — you get a notification when it comes.",nonews:"No news yet.",n_mine:"News for your watchlist",n_addwl:"Add stocks to your watchlist to see their news here.",n_note:"Headlines from Yahoo Finance (Reuters, Bloomberg, WSJ, Motley Fool …). Tap to read on the source.",c_earn:"Earnings",c_next:"Next report",c_q:"Report",c_est:"Expected EPS",c_rep:"Actual EPS",c_sur:"Surprise",c_beat:"Beat expectations {n} of the last {m} times.",c_ins:"Insiders (CEO, managers, board) — last 4 months",c_buys:"Bought",c_sells:"Sold",c_insgood:"Insiders are buying more than selling — a good sign.",c_inssell:"Insiders only sold. Often normal (taxes, planned sales), but worth knowing.",c_insnone:"No insider buying or selling on the market.",c_insnote:"Source: SEC Form 4 (official filings). Gifts and option exercises not counted.",c_own:"Ownership & analysts",c_insown:"Owned by insiders",c_instown:"Owned by funds",c_rating:"Analysts",c_target:"Avg price target",c_revg:"Revenue growth",c_emp:"Employees",c_10y:"10-year numbers & invest plan (WOLF)",c_trade:"Trade signal for this stock",nfa:'not financial advice',o_h:"Trade options now",o_sub:"What to buy, when to sell and the tested result. ⭐⭐⭐ strongest.",o_profit:"avg result",o_win:"win rate",o_hold:"hold",o_sellby:"Sell when the line turns down — likely around",o_sellline:"Sell when the line turns down (you get a notification)",o_now:"signal now",o_age:"signal {n} candles ago — price still near the signal",o_wait:"Not yet — buy when its yellow line turns UP (you get a notification).",o_turning:"line deep low and turning up",o_falling:"line low, still falling",o_hnote:"(earlier signals)",swing2:"📈 Swing 4h ⭐⭐",short1:"⚡ Short 30m ⭐",hold30_s:"~1 day",hold4_s:"~2 wks",hold8_s:"~2–3 wks",tested_w2:"Tested rule: 57% win, +1.1% per trade",tested_s1:"Tested rule: 53% win, +0.3% per trade",m_pro:"Pro",m_simple:"Simple",A_buy:"BUY",A_sell:"SELL",A_hold:"HOLD",A_wait:"WAIT",A_soon:"GET READY",A_buy_now:"Buy now",A_sell_now:"Sell now",A_holding:"You are holding",A_soon_h:"Get ready (a buy may come)",calm_h:"No action right now",calm_p:"Nothing to buy or sell this minute. Your phone gets a notification the moment there is.",soon_l:"line deep low — buy may come",nosig:"no signal",recent:"Latest results",allpro:"All stocks & coins (detailed view)",arrows:"▲ green = BUY signal · ▼ red = SELL signal with result · dashed = your entry",b_line:"Buy at about {p}. Safety stop {s}.",b_sell:"You will get a SELL notification.",h_line:"Bought {e} on {d}. Keep holding.",s_line:"Sell now at about {p}.",w_line:"No buy or sell signal now. Wait — you get a notification when it comes.",soon_d:"The yellow line is deep low. A BUY may come soon if the market stays weak.",hold30:"Usually held ~1 trading day",hold4:"Usually held ~2 weeks",hold8:"Usually held ~2–3 weeks",more:"Show details (charts, timeframes)",tested_s:"Tested rule: 60% win",tested_w:"Tested rule: 65% win, +2% per trade",tested_c:"Experimental rule: 54% win, ~+5% per trade",ph_h:"Growth and decline phases",ph_g:"Growth phase",ph_d:"Decline phase",ph_gro:"Growth start",ph_dec:"Decline start",ph_likely:"most likely",ph_note:"Our own forecast from 6 years of yellow-line waves (40 coins / 267 stocks): typical length of a move for this direction, σ zone and age. The first date is tested on unseen data: within ±2 candles about 2 of 3 times — better than a plain guess, not certain. The second dates are rougher. Times: Oslo.",cexp:'🧪 Crypto 8h',zw_vlow:"very low",zw_low:"low",zw_mid:"neutral",zw_high:"high",zw_vhigh:"very high",tr_above:"price above trail",tr_below:"price below trail",v_allup:"Uptrend on all big timeframes",v_allup_d:"4h, daily and weekly all point up. Best for holding; buy dips when the 4h line turns up.",v_pullback:"Uptrend, short pullback now",v_pullback_d:"Daily and weekly point up, 4h points down. Wait for the 4h yellow line to turn up — that is the usual swing entry.",v_bounce:"Downtrend, short bounce",v_bounce_d:"Daily and weekly point down, 4h points up. Bounces in a downtrend often fail; careful with new buys.",v_alldn:"Downtrend on all big timeframes",v_alldn_d:"4h, daily and weekly all point down. No rush to buy; wait for the line to turn up from low levels.",v_mixup:"Mixed, short-term up",v_mixup_d:"The big timeframes disagree. Short-term the line is rising.",v_mixdn:"Mixed, short-term down",v_mixdn_d:"The big timeframes disagree. Short-term the line is falling.",x_turn:"4h line is turning UP from very low — the yellow line often bottoms here.",x_deep:"4h is very low but still falling — wait for the turn.",x_hot:"4h is very high — no new buys; sellers watch for the turn down.",pnote:"Price (white) with trend trail: green = trail under price (up-trend), red = trail over price (down-trend).",wolflink:"Invest plan, levels & analysis in WOLF",short:'⚡ Short 30m ⭐⭐⭐',swing:'📈 Swing 4h ⭐⭐⭐',wl_btn:'Edit my watchlist (pick)',wl_edit:'My watchlist',wl_how:'Tap a symbol to add it (✓). Tap again or ✕ to remove. Type to search.',wl_find:'Search… e.g. NVDA',wl_done:'Done',wl_empty:'Your watchlist is empty. Tap “Edit my watchlist” above and pick your symbols. Each phone keeps its own list.',flat:'flat — not clearly turning',k_up:'rising',k_flat:'neutral',k_dn:'falling',chart_h:'Mandana line (live)',nochart:'Chart appears after the next data update.',chartnote:'Last {n} candles · {f} · yellow = Mandana line, red/green lines = ±1/2/3σ, white lines = dynamic bands, thin white = divergences (white × bullish, gray × bearish, small green ▲ hidden bullish, small red ▼ hidden bearish). Big red ▲ = line turns UP from low (buy zone) · big green ▼ = line turns DOWN from high (sell zone)',sig_h:'Signals now (stocks)',sig_none:'No new buy or sell signal on the last finished candle.',hold_h:'Open trades',buy:'BUY',sell:'SELL',hold:'HOLD',wait:'WAIT',entry:'entry',stop:'stop',since:'since',rule:'Tested Dec 2026 on 267 stocks (rules picked on the first half, checked on the second half). BUY only when the stock\'s yellow line turns UP from deep below AND the whole market (SPY\'s yellow line) is also deep below −1.5σ. ⚡ Short (30m): stock from −1.5σ, SELL when its line turns down above +0.5σ → 60% win, ~1 trading day. 📈 Swing (4h): stock from −2σ, SELL when its line turns down above +1.5σ → 65% win, +2% per trade, ~2 weeks. Quick "not working, sell" exits made results worse in every test, so the sell comes from the line. 🧪 Crypto (8h, experimental): coin\'s line turns UP from −1.5σ while BTC\'s line is below −1.5σ AND BTC and the coin are above their long-term average; SELL when the line turns down above +2σ → 451 trades 2020–2026, 54% win, about +5% per trade after 2% fees, ~2.5 weeks; one bad year (2025). Only fires in bull markets, so it can be quiet for months.',onthis:'this symbol, last ~400 candles',trades:'trades',notif:'🔔 Get buy/sell on your phone',sub:'Mandana line · every timeframe',go:'Go',all:'All',crypto:'Crypto',stocks:'Stocks',idx:'Market',fav:'★ Watchlist',back:'← list',up:'rising',dn:'falling',bars:'bars',upd:'updated',live:'live',notfound:'Not in WOLF Trade yet. Ask Mandana to add it.',help:'How to read',sum_up:'timeframes rising',sum_dn:'falling',zone:'σ zone',
@@ -137,9 +178,9 @@ function options(){const out=[];
   return out}
 function optCard(o){const it=D.items[o.t],tr=TIER[o.k],st='⭐'.repeat(tr.st),r=turnDates(o.t,it,tr.ph);
   const sellWhen=r?`${T('o_sellby')} <b>${fmt(r.D[0],r.wt)}</b>`:T('o_sellline');
-  if(o.wait)return `<button class="row ocard" data-t="${E(o.t)}" style="border-left:6px solid #d97706"><div style="width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">${E(o.t)}</b><span class="badge" style="background:#d97706">${T('A_soon')}</span></div>
+  if(o.wait)return `<button class="row ocard" data-t="${E(o.t)}" style="border-left:6px solid #d97706"><div style="width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px"><span class="tk">${E(o.t.slice(0,4))}</span>${E(o.t)}</b><span class="badge" style="background:#d97706">${T('A_soon')}</span></div>
     <div class="mut">${N(o.px)} · ${T(o.up?'o_turning':'o_falling')}</div><div style="font-size:14px;margin-top:4px">${T('o_wait')}</div></div></button>`;
-  return `<button class="row ocard" data-t="${E(o.t)}" style="border-left:6px solid #16a34a"><div style="width:100%"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">${E(o.t)}</b><span class="badge buy" style="background:#16a34a">${T('A_buy')} ~${N(o.px)}</span></div>
+  return `<button class="row ocard" data-t="${E(o.t)}" style="border-left:6px solid #16a34a"><div style="width:100%"><div style="display:flex;justify-content:space-between;align-items:center"> <b style="font-size:19px"><span class="tk">${E(o.t.slice(0,4))}</span>${E(o.t)}</b><span class="badge buy" style="background:#16a34a">${T('A_buy')} ~${N(o.px)}</span></div>
     <div class="mut">${T(RN[o.k]||'swing')}${o.age?` · ${T('o_age').replace('{n}',o.age)}`:` · ${T('o_now')}`}${tr.exp?' · 🧪':''}</div>
     <div class="ogrid"><div><span class="mut">${T('o_profit')}</span><br><b style="color:#16a34a">${tr.avg}</b></div><div><span class="mut">${T('o_win')}</span><br><b>${tr.win}%</b></div><div><span class="mut">${T('o_hold')}</span><br><b>${T(HOLD[o.k.replace('b','')]+'_s')}</b></div><div><span class="mut">${T('stop')}</span><br><b>${N(o.s&&o.s.stop||o.px*(o.k.startsWith('30')?0.9:o.k==='8h'?0.75:0.8))}</b></div></div>
     <div style="font-size:13px;margin-top:6px">🔴 ${sellWhen}</div></div></button>`}
@@ -147,7 +188,8 @@ function optCard(o){const it=D.items[o.t],tr=TIER[o.k],st='⭐'.repeat(tr.st),r=
 // ===== PAGES: bottom bar (Trade · News · Company · Watchlist) =====
 let PAGE='trade',TF2='all',NEWS=null,CO=null,COSYM=null,NG='all';try{PAGE=localStorage.getItem('wt_page')||'trade'}catch(e){}
 function go(p){PAGE=p;cur=null;EDIT=false;try{localStorage.setItem('wt_page',p)}catch(e){};history.replaceState(null,'',location.pathname);render();window.scrollTo(0,0)}
-function nav(){$('nav').innerHTML=[['trade','🎯'],['news','📰'],['company','🏢'],['watch','★']].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
+const IC={trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 8h6M7 12h6M7 16h4"/></svg>',company:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>',watch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></svg>'};
+function nav(){$('nav').innerHTML=[['trade',IC.trade],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
 function render(){nav();if(cur)return detail(cur);if(EDIT)return editor();if(PAGE==='news')return newsPage();if(PAGE==='company')return coPage(COSYM);if(PAGE==='watch')return watchPage();return MODE==='simple'?slist():list()}
 const ago=s=>{const d=(Date.now()-new Date(s.replace(' ','T')+'Z'))/36e5;return isNaN(d)?'':d<1?Math.max(1,Math.round(d*60))+'m':d<48?Math.round(d)+'h':Math.round(d/24)+'d'};
 const nrow=x=>`<a class="nrow" href="${E(x.u)}" target="_blank" rel="noopener"><b>${E(x.t)}</b><span class="mut">${E(x.s||'')} · ${ago(x.at)}${x.g?' · '+E(x.g):''}</span></a>`;
@@ -156,7 +198,7 @@ async function loadCo(){if(!CO){try{CO=await (await fetch('data/company.json',{c
 async function newsPage(){$('view').innerHTML=`<p class="mut">…</p>`;const n=await loadNews();if(PAGE!=='news'||cur)return;
   const gs=['all',...new Set(n.market.map(x=>x.g))];const mk=n.market.filter(x=>NG==='all'||x.g===NG);
   const mine=FAV.filter(t=>n.sym[t]).flatMap(t=>n.sym[t].slice(0,3).map(x=>({...x,g:t}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,30);
-  $('view').innerHTML=`<h3 class="sh" style="font-size:20px">📰 ${T('pg_news')}</h3>
+  $('view').innerHTML=`<h3 class="sh hero">${T('pg_news')}</h3>
    <div class="tabs">${gs.map(g=>`<button class="chip ${g===NG?'on':''}" data-g="${E(g)}">${g==='all'?T('all'):E(g)}</button>`).join('')}</div>
    <div class="sum">${mk.map(nrow).join('')||`<p class="mut">${T('nonews')}</p>`}</div>
    ${mine.length?`<h3 class="sh">★ ${T('n_mine')}</h3><div class="sum">${mine.map(nrow).join('')}</div>`:`<p class="mut">${T('n_addwl')}</p>`}
@@ -166,7 +208,7 @@ const M=v=>v==null?'—':Math.abs(v)>=1e9?(v/1e9).toFixed(1)+'B':Math.abs(v)>=1e
 async function coPage(t){$('view').innerHTML=`<p class="mut">…</p>`;const c=await loadCo(),n=await loadNews();if(PAGE!=='company'||cur)return;
   const list=[...new Set([...FAV,...Object.keys(c.co)])].filter(x=>c.co[x]);t=t&&c.co[t]?t:(FAV.find(x=>c.co[x])||list[0]);COSYM=t;const x=c.co[t]||{},o=x.own||{},ins=x.ins;
   const pct=v=>v==null?'—':(100*v).toFixed(1)+'%';
-  $('view').innerHTML=`<h3 class="sh" style="font-size:20px">🏢 ${T('pg_company')}</h3>
+  $('view').innerHTML=`<h3 class="sh hero">${T('pg_company')}</h3>
    <select id="cosel" class="sel">${list.map(s=>`<option ${s===t?'selected':''}>${E(s)}</option>`).join('')}</select>
    <h2>${E(t)} <small>${E(o.longName||'')}</small></h2>
    <div class="sum"><b>💰 ${T('c_earn')}</b>${x.next?`<div style="margin-top:4px">📅 ${T('c_next')}: <b>${E(x.next)}</b></div>`:''}
@@ -185,12 +227,14 @@ async function coPage(t){$('view').innerHTML=`<p class="mut">…</p>`;const c=aw
    <button class="chip on" id="cotrade" style="width:100%;padding:12px">🎯 ${T('c_trade')}</button>`;
   $('cosel').onchange=e=>coPage(e.target.value);$('cotrade').onclick=()=>open(t)}
 function watchPage(){const wl=FAV.filter(t=>D.items[t]);
-  $('view').innerHTML=`<h3 class="sh" style="font-size:20px">★ ${T('fav').replace('★ ','')}</h3>
+  $('view').innerHTML=`<h3 class="sh hero">${T('fav').replace('★ ','')}</h3>
    ${wl.length?`<div class="list">${wl.map(t=>{const x=act(D.items[t]);const a=x.a==='wait'&&soon(t,D.items[t])?'soon':x.a;return bigRow(t,a,a==='wait'?T('nosig'):a==='soon'?T('soon_l'):T(RN[x.f]||'swing'))}).join('')}</div>`:`<p class="mut">${T('wl_empty')}</p>`}
    <button class="chip on" id="wled" style="width:100%;padding:12px;margin:8px 0">✎ ${T('wl_btn')}</button>`;
   $('view').querySelectorAll('.row[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t));
   $('view').querySelectorAll('.star').forEach(s=>s.onclick=e=>{e.stopPropagation();const t=s.dataset.s;FAV=FAV.filter(x=>x!==t);saveFav();watchPage()});$('wled').onclick=()=>{EDIT=true;render()}}
 
+function mstrip(){const m=[['SPY','S&P 500'],['QQQ','Nasdaq'],['VIX','VIX'],['BTC','Bitcoin']].filter(([k])=>D.items[k]);if(!m.length)return '';
+  return `<div class="mstrip">${m.map(([k,n])=>{const it=D.items[k],x=(it.tf||{})['1d']||{},s=x.up==null?'flat':ST(x);return `<div data-t="${k}" style="cursor:pointer"><span class="mut">${n}</span><b>${N(it.px,it.px>=1000?0:2)}</b><i style="color:${SC[s]}">${SA[s]} ${x.z!=null?(x.z>0?'+':'')+N(x.z,1)+'σ':''}</i></div>`}).join('')}</div>`}
 function slist(){cur=null;clearInterval(timer);
   const B=[],Sl=[],H=[],So=[],R=[];
   Object.entries(D.items).forEach(([t,it])=>{const x=act(it);
@@ -204,7 +248,7 @@ function slist(){cur=null;clearInterval(timer);
   const OP=options();const none=false;
   const wl=FAV.filter(t=>D.items[t]);
   $('view').innerHTML=`${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:34px">😴</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   <h3 class="sh" style="font-size:20px">🎯 ${T('o_h')}</h3><p class="mut" style="margin:0 2px 6px">${T('o_sub')}</p>
+   ${mstrip()}<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
    <div class="list">${(TF2==='all'?OP:OP.filter(o=>!o.wait&&String(TIER[o.k].st)===TF2)).map(optCard).join('')||`<p class="mut" style="padding:10px">${T('t_none')}</p>`}</div>
    ${sec('🔴 '+T('A_sell_now'),Sl,'sell')}
@@ -215,6 +259,7 @@ function slist(){cur=null;clearInterval(timer);
    <button class="chip" id="gopro" style="width:100%;padding:12px;margin:8px 0">📊 ${T('allpro')}</button>`;
   $('view').querySelectorAll('.row[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t));
   $('view').querySelectorAll('.star').forEach(s=>s.onclick=e=>{e.stopPropagation();const t=s.dataset.s;FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();slist()});
+  $('view').querySelectorAll('.mstrip [data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t));
   $('view').querySelectorAll('[data-tf2]').forEach(b=>b.onclick=()=>{TF2=b.dataset.tf2;slist()});$('wled').onclick=()=>{EDIT=true;render()};$('gopro').onclick=()=>setMode('pro')}
 function sigChart(x,s){// price with buy/sell arrows of this rule
   if(!x||!x.pc||x.pc.length<10)return '';const p=x.pc,n=p.length,W=360,H=170,P=14;const hi=Math.max(...p),lo=Math.min(...p),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>4+i*(W-44)/(n-1);
