@@ -32,7 +32,7 @@ def check(do4h):
         r = E.sig(df['Close'], df['High'], df['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=mk30, mz=-1.5)
         if r: out.setdefault(s.replace('^', ''), {})['30m'] = r
     if do4h:
-        h1 = dl('720d', '1h'); f = lambda d: d.resample('4h', origin='start_day', offset='9h30min').agg(E.AG).dropna()
+        h1 = dl('700d', '1h'); f = lambda d: d.resample('4h', origin='start_day', offset='9h30min').agg(E.AG).dropna()
         mk4 = zz(f(h1['SPY'])['Close'])
         for s in syms:
             df = h1.get(s)

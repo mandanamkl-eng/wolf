@@ -110,11 +110,11 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
 AG = {'High': 'max', 'Low': 'min', 'Close': 'last'}
 MKT = {}
 def market():
-    t = yf.Ticker('SPY'); h1 = t.history(period='730d', interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
+    t = yf.Ticker('SPY'); h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
     zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
     MKT['4h'] = zz(h1['Close'].resample('4h', origin='start_day', offset='9h30min').last().dropna())
     MKT['30m'] = zz(m30['Close'].dropna())
-    b = yf.Ticker('BTC-USD'); bh = b.history(period='720d', interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
+    b = yf.Ticker('BTC-USD'); bh = b.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
     MKT['btc8h'] = zz(bh['Close'].resample('8h', origin='start_day').last().dropna())
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
@@ -127,7 +127,7 @@ def one(sym):
         t = yf.Ticker(sym)
         m15 = t.history(period='60d', interval='15m', auto_adjust=True)
         m30 = t.history(period='60d', interval='30m', auto_adjust=True)
-        h1 = t.history(period='730d', interval='1h', auto_adjust=True)
+        h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15); out['30m'] = E(m30)
@@ -162,7 +162,7 @@ if __name__ == '__main__':
     except Exception as e: print('market fail', e)
     with cf.ThreadPoolExecutor(4) as ex:
         for s, r in ex.map(one, syms):
-            if r and r['tf']: res[s.replace('-USD', '').replace('^', '')] = dict(sym=s, **r)
+            if r and r['tf']: res[{'SUI20947-USD': 'SUI'}.get(s, s.replace('-USD', '').replace('^', ''))] = dict(sym=s, **r)
     import os
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
