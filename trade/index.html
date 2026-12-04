@@ -80,7 +80,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 [data-theme] details summary{cursor:pointer}
 .mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mstrip div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:12px;box-shadow:var(--sh)}.mstrip b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.mstrip i{font-style:normal;font-weight:800}
 .money{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.mgrid label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:4px}.mgrid input{width:100%;font-size:16px;padding:9px 10px;text-transform:none}.jr{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px}
-.box .tf{font-size:23px!important;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 4px #0005}.box .z{font-size:19px!important}.box .zn{font-size:13px!important}.box .bars{font-size:12.5px!important;opacity:.95!important}.box{min-height:148px!important}
+.box .tf{font-size:13px!important;font-weight:700;opacity:.95}.box .z{font-size:19px!important}.box .zn{font-size:13px!important}.box .bars{font-size:12.5px!important;opacity:.95!important}.box{min-height:148px!important}
 .box .ar{display:block;width:100%;margin:2px 0 6px!important;line-height:0}.box .ar svg{position:static!important;width:60px!important;height:60px!important;opacity:1!important}.box{min-height:160px!important}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="mode"></button> <button class="chip" id="lang">فارسی</button></div>
@@ -89,7 +89,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796410477';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);if(u.get('v')!==j.v)location.replace(location.pathname+'?v='+j.v+location.hash);else location.reload()}}catch(e){}}
+const BUILD='1796410587';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);if(u.get('v')!==j.v)location.replace(location.pathname+'?v='+j.v+location.hash);else location.reload()}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
