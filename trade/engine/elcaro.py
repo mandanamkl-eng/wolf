@@ -45,7 +45,7 @@ def trail(C, H, L, n=10, m=3.0):
         st[i] = fl[i] if d[i] > 0 else fu[i]
     return st, d
 
-def elc(close, hi=None, lo=None):
+def elc(close, hi=None, lo=None, op=None):
     c = close.dropna()
     if len(c) < 110: return None
     vol = vol_of(c); sg = vol.rolling(100, min_periods=50).std(ddof=0); z = vol / sg
@@ -65,12 +65,13 @@ def elc(close, hi=None, lo=None):
     return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
                 hist=[round(float(x), 2) for x in z.iloc[-40:]],
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
-                dv=divs(vv, H, L, n0), **_tr(c.values, H, L, n0))
+                dv=divs(vv, H, L, n0), **_tr(c.values, H, L, n0, op.reindex(c.index).values if op is not None else None))
 
-def _tr(C, H, L, n0):
+def _tr(C, H, L, n0, O=None):
     ok = ~(np.isnan(H) | np.isnan(L)); H = np.where(ok, H, C); L = np.where(ok, L, C)
     st, d = trail(C, H, L); g = lambda a: [float(f'{x:.6g}') for x in a[n0:]]
-    return dict(pc=g(C), tr=g(st), tu=int(d[-1]), tb=int(next((k for k in range(1, len(d)) if d[-1 - k] != d[-1]), len(d))))
+    oh = dict(po=g(np.where(np.isnan(O), C, O)), ph=g(H), pl=g(L)) if O is not None else {}
+    return dict(pc=g(C), tr=g(st), **oh, tu=int(d[-1]), tb=int(next((k for k in range(1, len(d)) if d[-1 - k] != d[-1]), len(d))))
 
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
@@ -112,7 +113,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     if trades: out['n'] = len(trades); out['win'] = round(100 * sum(1 for r in trades if r > 0) / len(trades)); out['avg'] = round(100 * sum(trades) / len(trades), 2)
     return out
 
-AG = {'High': 'max', 'Low': 'min', 'Close': 'last'}
+AG = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
 MKT = {}
 def market():
     t = yf.Ticker('SPY'); h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
@@ -124,7 +125,7 @@ def market():
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
 def E(df):
-    return elc(df['Close'], df['High'], df['Low']) if len(df) else None
+    return elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None) if len(df) else None
 
 def one(sym):
     try:
@@ -173,7 +174,7 @@ if __name__ == '__main__':
     import os
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(sys.argv[2], 'w'), separators=(',', ':'), allow_nan=False)
     print(len(res), 'of', len(syms))
