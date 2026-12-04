@@ -89,7 +89,8 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796410214';(async()=>{try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD&&new URLSearchParams(location.search).get('v')!==j.v){location.replace(location.pathname+'?v='+j.v+location.hash)}}catch(e){}})();
+const BUILD='1796410318';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);if(u.get('v')!==j.v)location.replace(location.pathname+'?v='+j.v+location.hash);else location.reload()}}catch(e){}}
+chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
 const TF=['15m','30m','1h','4h','8h','1d','1w','2w','1M'];
