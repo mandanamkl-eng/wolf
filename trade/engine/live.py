@@ -18,12 +18,19 @@ def dl(period, interval):
 def zz(c): v = E.vol_of(c); return v / v.rolling(100).std(ddof=0)
 def prices():
     """Fresh prices for every symbol (stocks, indices, coins) -> px.json, every 5 minutes while the market is open."""
-    d = yf.download(ALLS, period='1d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False)
+    STK = [s for s in ALLS if not s.endswith('-USD')]
+    d = yf.download(STK, period='1d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False)
     px = {}
-    for s in ALLS:
+    try:   # coins: one call to Binance for all prices
+        import urllib.request
+        bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
+        for s in ALLS:
+            if s.endswith('-USD') and s.replace('-USD', '') + 'USDT' in bp: px[s.replace('-USD', '')] = bp[s.replace('-USD', '') + 'USDT']
+    except Exception as ex: print('binance prices failed', ex, flush=True)
+    for s in STK:
         try:
             c = d[s]['Close'].dropna()
-            if len(c): px[{'SUI20947-USD': 'SUI'}.get(s, s.replace('-USD', '').replace('^', ''))] = round(float(c.iloc[-1]), 6)
+            if len(c): px[s.replace('^', '')] = round(float(c.iloc[-1]), 6)
         except Exception: pass
     if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), px=px), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
     return len(px)

@@ -7,7 +7,7 @@ import sys, os, json, time, re, html, urllib.request, concurrent.futures as cf
 import pandas as pd, yfinance as yf
 mode, symf, out = sys.argv[1], sys.argv[2], sys.argv[3]
 syms = [x.strip() for x in open(symf) if x.strip() and not x.startswith('#')]
-key = lambda s: {'SUI20947-USD': 'SUI'}.get(s, s.replace('-USD', '').replace('^', ''))
+key = lambda s: s.replace('20947', '').replace('-USD', '').replace('^', '')
 def item(n):
     c = n.get('content') or n
     link = (c.get('canonicalUrl') or {}).get('url') if isinstance(c.get('canonicalUrl'), dict) else c.get('link')

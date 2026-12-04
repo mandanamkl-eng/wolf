@@ -165,14 +165,75 @@ def market():
     zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
     MKT['4h'] = zz(h1['Close'].resample('4h', origin='start_day', offset='9h30min').last().dropna())
     MKT['30m'] = zz(m30['Close'].dropna())
-    b = yf.Ticker('BTC-USD'); bh = b.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
-    MKT['btc8h'] = zz(bh['Close'].resample('8h', origin='start_day').last().dropna())
+    b8 = bnk('BTC-USD', '8h', 1000); bd = bnk('BTC-USD', '1d', 1200)
+    if len(b8) < 300:
+        b = yf.Ticker('BTC-USD'); bh = b.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
+        b8 = bh.resample('8h', origin='start_day').agg(AG).dropna()
+    MKT['btc8h'] = zz(b8['Close'])
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
 def E(df):
     return elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None) if len(df) else None
 
+import urllib.request
+BN = {'SUI20947-USD': 'SUIUSDT'}
+def bnk(sym, iv, n=1000):
+    """Coin candles straight from Binance (more coins than Yahoo, and the same candles as the live view in the app)."""
+    b = BN.get(sym, sym.replace('-USD', '') + 'USDT'); rows = []; end = None
+    while len(rows) < n:
+        u = f'https://data-api.binance.vision/api/v3/klines?symbol={b}&interval={iv}&limit={min(1000, n - len(rows))}' + (f'&endTime={end}' if end else '')
+        for k in range(3):
+            try: a = json.load(urllib.request.urlopen(u, timeout=25)); break
+            except Exception: a = None; time.sleep(1 + 2 * k)
+        if not a: break
+        rows = a + rows; end = a[0][0] - 1
+        if len(a) < 1000: break
+    if not rows: return pd.DataFrame(columns=['Open', 'High', 'Low', 'Close'])
+    df = pd.DataFrame([[float(r[1]), float(r[2]), float(r[3]), float(r[4])] for r in rows], columns=['Open', 'High', 'Low', 'Close'])
+    df.index = pd.to_datetime([r[0] for r in rows], unit='ms', utc=True); return df[~df.index.duplicated()]
+
 def one(sym):
+    if sym.endswith('-USD'):
+        try:
+            if len(bnk(sym, '1d', 5)): return one_bn(sym)
+        except Exception: pass
+    return one_yf(sym)
+
+def one_bn(sym):
+    try:
+        out = {}; SG = {}
+        m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1000), bnk(sym, '4h', 1500), bnk(sym, '8h', 1000), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
+        h1 = bnk(sym, '1h', 1000)
+        out['15m'] = E(m15); out['30m'] = E(m30); out['1h'] = E(h1); out['4h'] = E(h4); out['8h'] = E(h8); out['1d'] = E(d1); out['1w'] = E(w1)
+        if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna())
+        out['1M'] = E(M1)
+        if 'btc8h' in MKT and len(h8) > 300:
+            okc = (h8['Close'] > h8['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8.index, method='ffill').fillna(False).astype(bool)
+            mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
+            SG['8h'] = sig(h8['Close'], h8['High'], h8['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc)
+        px = float(m15['Close'].iloc[-1]) if len(m15) else float(d1['Close'].iloc[-1])
+        LV = FT = None
+        try: LV = levels(d1)
+        except Exception: pass
+        try:
+            cl = d1['Close']; dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
+            FT = dict(rsi2=round(float(100 - 100 / (1 + up_.iloc[-1] / max(dn_.iloc[-1], 1e-12))), 1), dip20=round(float(cl.iloc[-1] / cl.iloc[-20:].max() - 1), 4))
+            if len(cl) > 260: FT.update(d200=round(float(cl.iloc[-1] / cl.iloc[-200:].mean() - 1), 4), mom=round(float(cl.iloc[-22] / cl.iloc[-253] - 1), 4), atrp=round(float(((d1['High'] - d1['Low']) / d1['Close']).iloc[-14:].mean()), 4))
+        except Exception: pass
+        try:
+            if LV is not None:
+                fin = d1.iloc[:-1]; r = np.diff(np.log(fin['Close'].values[-21:]))
+                LV.update(s10=round(float(np.std(r) * np.sqrt(10)), 5), base=round(float(fin['Close'].iloc[-1]), 10), bd=str(fin.index[-1])[:10], s1=round(float(np.std(r)), 5), dbase=round(float(fin['Close'].iloc[-1]), 10), dbd=str(fin.index[-1])[:10],
+                          th=round(float(d1['High'].iloc[-1]), 10), tl=round(float(d1['Low'].iloc[-1]), 10))
+                f4 = h4.iloc[:-1]; r4 = np.diff(np.log(f4['Close'].values[-41:]))
+                LV.update(s4=round(float(np.std(r4)), 5), b4=round(float(f4['Close'].iloc[-1]), 10), b4t=str(f4.index[-1])[:16], h4h=round(float(h4['High'].iloc[-1]), 10), h4l=round(float(h4['Low'].iloc[-1]), 10))
+                LV['lad'] = ladder(h4)
+        except Exception: pass
+        return sym, dict(px=round(px, 10), lv=LV, ft=FT, src='binance', tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
+    except Exception as e:
+        return sym, None
+
+def one_yf(sym):
     try:
         out = {}; SG = {}
         t = yf.Ticker(sym)
@@ -248,7 +309,7 @@ if __name__ == '__main__':
     except Exception as e: print('market fail', e)
     with cf.ThreadPoolExecutor(4) as ex:
         for s, r in ex.map(one, syms):
-            if r and r['tf']: res[{'SUI20947-USD': 'SUI'}.get(s, s.replace('-USD', '').replace('^', ''))] = dict(sym=s, **r)
+            if r and r['tf']: res[s.replace('20947', '').replace('-USD', '').replace('^', '')] = dict(sym=s, **r)
     import os
     try: prev = json.load(open(sys.argv[2]))['items']
     except Exception: prev = {}
