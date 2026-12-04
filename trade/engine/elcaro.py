@@ -136,6 +136,7 @@ def one(sym):
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15); out['30m'] = E(m30)
+        if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16)   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5)
         if len(h1):
             out['1h'] = E(h1)
@@ -149,6 +150,7 @@ def one(sym):
                 okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
                 mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
                 SG['8h'] = sig(h8u['Close'], h8u['High'], h8u['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc)
+            if not cr: SG['4hb'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30)   # tier 2 (no market filter): 57% win, +1.1%
             if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5)
         if len(d1):
             out['1d'] = E(d1)
