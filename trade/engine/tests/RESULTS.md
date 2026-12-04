@@ -27,3 +27,10 @@ crypto (26,989): 47.4% / 80.1% / 96.1%; touches upper 46.1 / 16.1 / 4.3%, lower 
 P(close higher after 10 trading days) by state (daily line direction x z zone x market z), fitted on the first half, checked on the second:
 stocks (134k cases): predicted 57.3% / 58.8% buckets -> happened 54.6% / 53.3% (no discrimination; test base rate 53.9%). Crypto (38k): not calibrated either.
 -> the app shows the tested win rate of an active BUY rule, else the plain base rate (stocks 54%, crypto 50%).
+Rule search for direction (10 trading days, 91 stocks 2010-2026, 134k cases; each rule on 1st / 2nd half of the years; base 57.4% / 54.2%):
+VIX>=30: 63.7 / 67.6 (avg +2.4 / +4.5%) · VIX>=25: 61.5 / 59.6 · RSI2<5 & VIX>=25: 62.7 / 64.1 · dip>=15% & VIX>=25: 64.6 / 61.5 ·
+SPY 5% under 20d high: 63.1 / 59.7 · weekly line <=-2: 61.4 / 57.5. Gradient-boosting model (20 features, walk-forward 2016-26): best decile 58.9%, worst 53.5%, over-confident.
+Calm markets (VIX<25, SPY dip<5%): 2,453 one- and two-condition rules searched (data-mined, treat as hints): SPY z>=0.8 & VIX>=17.6: +8.7 / +6.7 pts ·
+stock within 1.2% of 20d high & SPY<=3.9% above 200d: +6.6 / +6.7 · SPY z<=-0.73 & SPY>=9% above 200d: -15.6 / -7.8 · dip>=5.3% & 12-1 momentum<=-23%: -6.0 / -8.0 ·
+ATR%>=3.2 & SPY z<=-0.73: -6.6 / -8.0.
+Crypto (37k cases; base 49.9 / 42.7): coin 30% under 20d high: 56.6 / 52.9 · RSI2<5: 56.7 / 52.7; nothing else consistent.

@@ -206,6 +206,14 @@ def one(sym):
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         try: LV = levels(d1) if len(d1) else None
         except Exception: LV = None
+        FT = None
+        try:   # features for the tested 'chance up' table (see tests/RESULTS.md): RSI(2) and distance below the 20-day high, from finished daily closes
+            cl = d1['Close'].dropna(); dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
+            FT = dict(rsi2=round(float(100 - 100 / (1 + up_.iloc[-1] / max(dn_.iloc[-1], 1e-12))), 1), dip20=round(float(cl.iloc[-1] / cl.iloc[-20:].max() - 1), 4))
+            if len(cl) > 260:
+                FT.update(d200=round(float(cl.iloc[-1] / cl.iloc[-200:].mean() - 1), 4), mom=round(float(cl.iloc[-22] / cl.iloc[-253] - 1), 4),
+                          atrp=round(float(((d1['High'] - d1['Low']) / d1['Close']).dropna().iloc[-14:].mean()), 4))
+        except Exception: pass
         try:   # tested range levels: sigma of the next 10 trading days from the last 20 daily moves (see tests/RESULTS.md)
             cl = d1['Close'].dropna()
             if str(cl.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime()): cl = cl.iloc[:-1]   # today's candle is not finished: levels stand on the last finished daily close, so they stay fixed all day
@@ -215,7 +223,7 @@ def one(sym):
         try:
             if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
         except Exception: pass
-        return sym, dict(px=round(px, 6) if px else None, lv=LV, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
+        return sym, dict(px=round(px, 6) if px else None, lv=LV, ft=FT, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
         return sym, None
 
