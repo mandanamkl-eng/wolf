@@ -2,13 +2,15 @@
 """Send each NEW buy/sell signal (30m short + 4h swing, stocks); a SELL is sent only for a BUY that was sent once to the phone via ntfy.sh.  Usage: python notify.py elc.json sent.json"""
 import json, os, sys, urllib.request
 topic = os.environ.get('NTFY_TOPIC', '').strip()
+ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
 try: sent = json.load(open(sp))
 except Exception: sent = []
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
-        if tf not in NM: continue   # 30mb (tier 1) is shown in the app only
+        if tf not in NM or (ONLY and tf not in ONLY): continue   # 30mb (tier 1) is shown in the app only
+        if tf == '4hb' and s.get('state') == 'buy' and ((it.get('sig') or {}).get('4h') or {}).get('state') == 'buy': continue   # the ⭐⭐⭐ alert already covers it
         if s.get('state') in ('buy', 'sell') and s.get('last'):
             k = f"{t}|{tf}|{s['last']['ev']}|{s['last']['at']}"
             if k not in sent: new.append((k, t, tf, s))

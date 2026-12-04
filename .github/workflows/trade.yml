@@ -18,6 +18,12 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy
       - run: timeout 10m python trade/engine/elcaro.py trade/engine/symbols.txt trade/data/elc.json || true
+      - name: journal + alerts for swing ⭐⭐ and crypto (the live watcher sends 30m / 4h ⭐⭐⭐)
+        env: { NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}", NTFY_TFS: "4hb,8h" }
+        run: |
+          [ -s trade/data/elc.json ] || exit 0
+          python trade/engine/journal.py trade/data/elc.json trade/data/journal.json || true
+          python trade/engine/notify.py trade/data/elc.json trade/data/sent2.json || true
       - name: commit
         run: |
           git config user.name "wolf-bot"
