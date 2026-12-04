@@ -23,7 +23,8 @@ def elc(close):
         if (s > 0) == up: k += 1
         else: break
     zone = 3 if zn >= 3 else 2 if zn >= 2 else 1 if zn >= 1 else 0 if zn > -1 else -1 if zn > -2 else -2 if zn > -3 else -3
-    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6), hist=[round(float(x), 2) for x in z.iloc[-40:]])
+    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6), hist=[round(float(x), 2) for x in z.iloc[-40:]],
+                vh=[round(float(x), 2) for x in (v / sg.iloc[-1]).iloc[-100:]], sh=[round(float(x), 2) for x in (sg.reindex(z.index) / sg.iloc[-1]).iloc[-100:]])
 
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
     # tested rule (stocks, 2024-2026): buy when the yellow line turns UP from <= -1.5 sigma, sell when it turns DOWN from >= +1 sigma (stop -8%, max 60 bars).
