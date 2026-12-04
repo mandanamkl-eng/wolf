@@ -89,7 +89,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796410086';(async()=>{try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD&&new URLSearchParams(location.search).get('v')!==j.v){location.replace(location.pathname+'?v='+j.v+location.hash)}}catch(e){}})();
+const BUILD='1796410214';(async()=>{try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD&&new URLSearchParams(location.search).get('v')!==j.v){location.replace(location.pathname+'?v='+j.v+location.hash)}}catch(e){}})();
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
 const TF=['15m','30m','1h','4h','8h','1d','1w','2w','1M'];
@@ -294,7 +294,7 @@ function slist(){cur=null;clearInterval(timer);
   bindMoney();journalCard();insCard();
   $('view').querySelectorAll('[data-tf2]').forEach(b=>b.onclick=()=>{TF2=b.dataset.tf2;slist()});$('wled').onclick=()=>{EDIT=true;render()};$('gopro').onclick=()=>setMode('pro')}
 function sigChart(x,s,f){// candles + trend trail + buy/sell arrows + our forecast path
-  if(!x||!x.pc||x.pc.length<10)return '';const HN=Math.min(40,x.pc.length),o=x.pc.length-HN,FN=x.vh?26:0;
+  if(!x||!x.pc||x.pc.length<10)return '';const HN=Math.min(40,x.pc.length),o=x.pc.length-HN,FN=x.vh?30:0;
   const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=220,P=22;
   // forecast: price moves with the line (rises while the line is above 0, falls below); strength fitted on the last 100 candles
   let fp=[],sd=0;if(FN){const v=x.vh,pc=x.pc;let sa=0,sv=0,m=0;for(let i=1;i<pc.length;i++){const d=pc[i]-pc[i-1];sa+=Math.abs(d);sd+=d*d;m++}sd=Math.sqrt(sd/m);
@@ -341,8 +341,8 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    ${rule}
    ${boxes(it.tf||{})}
    <div class="sum"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
-   ${phases(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
+   ${phases(t,it)}
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${kind(t)!=='crypto'?`<button class="chip" id="gco" style="padding:12px">🏢 ${T('pg_company')}</button>`:''}<button class="chip" id="gnews" style="padding:12px">📰 ${T('pg_news')}</button></div><div id="snews"></div>
    <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;
   if($('gco'))$('gco').onclick=()=>{cur=null;PAGE='company';COSYM=t;render()};$('gnews').onclick=async()=>{const n=await loadNews();$('snews').innerHTML=`<div class="sum">${(n.sym[t]||[]).map(nrow).join('')||T('nonews')}</div>`};
