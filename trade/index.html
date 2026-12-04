@@ -89,7 +89,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796410796';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);if(u.get('v')!==j.v)location.replace(location.pathname+'?v='+j.v+location.hash);else location.reload()}}catch(e){}}
+const BUILD='1796410871';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -381,12 +381,12 @@ function turnDates(t,it,f){const x=(it.tf||{})[f];if(!x)return null;const cr=kin
   const G=[],Dd=[];let pos=q[1],up=x.up;for(let k=0;k<4;k++){(up?Dd:G).push(pos);up=!up;const w=T2[`${up?1:0}|${up?-2:1}|0`]||T2[`${up?1:0}|${up?-1:0}|0`]||[3,5,8];pos+=Math.max(1,w[1])}
   return {G:G.slice(0,2).map(mk),D:Dd.slice(0,2).map(mk),start:cr?new Date(at.getTime()-(x.bars||1)*H*3600e3):stockStep(at,f,-(x.bars||1)),up:x.up,bars:x.bars,wt:f!=='1d'}}
 function phases(t,it){const fs=['1h','4h','1d'].filter(f=>(it.tf||{})[f]);if(!fs.length)return '';if(!fs.includes(PTF))PTF=fs[0];const r=turnDates(t,it,PTF);
-  const cell=(d,c)=>`<div style="background:${c}1a;color:${c};border-radius:10px;padding:8px 4px;text-align:center;font-weight:700;font-size:13px;margin-top:6px">${d?fmt(d,r.wt):'—'}</div>`;
+  const cell=(d,c)=>`<div style="background:${c}26;color:${c==='#16a34a'?'#4ade80':'#f87171'};border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;font-size:17px;margin-top:8px">${d?fmt(d,r.wt):'—'}</div>`;
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔮 ${T('ph_h')}</b><span class="mut">Oslo</span></div>
    <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PTF?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
    ${r?`<div class="mut" style="margin-bottom:4px">${r.up?'📈 '+T('ph_g'):'📉 '+T('ph_d')} ${T('since')} ${fmt(r.start,r.wt)} (${r.bars} ${T('bars')})</div>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><b style="color:#16a34a">↗ ${T('ph_gro')}</b>${cell(r.G[0],'#16a34a')}${cell(r.G[1],'#16a34a')}</div>
-   <div><b style="color:#dc2626">↘ ${T('ph_dec')}</b>${cell(r.D[0],'#dc2626')}${cell(r.D[1],'#dc2626')}</div></div>`:`<p class="mut">${T('nochart')}</p>`}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><b style="color:#22c55e;font-size:17px">↗ ${T('ph_gro')}</b>${cell(r.G[0],'#16a34a')}${cell(r.G[1],'#16a34a')}</div>
+   <div><b style="color:#ef4444;font-size:17px">↘ ${T('ph_dec')}</b>${cell(r.D[0],'#dc2626')}${cell(r.D[1],'#dc2626')}</div></div>`:`<p class="mut">${T('nochart')}</p>`}
    <div class="mut" style="margin-top:8px">${T('ph_note')}</div></div>`}
 const zw=z=>z<=-2?T('zw_vlow'):z<=-1?T('zw_low'):z<1?T('zw_mid'):z<2?T('zw_high'):T('zw_vhigh');
 function prime(tf){const k=['4h','1d','1w'].map(f=>tf[f]);if(k.some(x=>!x))return '';const [a,b,c]=k.map(x=>ST(x)==='flat'?(x.tu||0):ST(x)==='up'?1:-1);
