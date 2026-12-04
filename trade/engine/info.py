@@ -40,8 +40,16 @@ if mode == 'news':
     print('news', len(mk), len(per))
 else:
     UA = {'User-Agent': 'WOLF-app/1.0 (wolf-app@example.com)'}
-    def get(u):
-        return urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=20).read()
+    import threading
+    LOCK = threading.Lock()
+    def get(u):   # SEC allows ~10 requests/second: one at a time, spaced, with retries (a skipped filing = a missed insider buy)
+        for k in range(5):
+            with LOCK:
+                try:
+                    r = urllib.request.urlopen(urllib.request.Request(u, headers=UA), timeout=25).read(); time.sleep(0.13); return r
+                except Exception as e:
+                    err = e; time.sleep(1.5 + 2.5 * k)
+        raise err
     try: cik = {v['ticker']: str(v['cik_str']).zfill(10) for v in json.loads(get('https://www.sec.gov/files/company_tickers.json')).values()}
     except Exception as e: cik = {}; print('cik', e)
     def insiders(t):
@@ -49,26 +57,26 @@ else:
         if not c: return None
         sub = json.loads(get(f'https://data.sec.gov/submissions/CIK{c}.json'))['filings']['recent']
         cut = (pd.Timestamp.now() - pd.Timedelta(days=120)).strftime('%Y-%m-%d'); rows = []
-        idx = [i for i, f in enumerate(sub['form']) if f == '4' and sub['filingDate'][i] >= cut][:25]
+        idx = [i for i, f in enumerate(sub['form']) if f == '4' and sub['filingDate'][i] >= cut][:80]; miss = 0
         for i in idx:
             acc = sub['accessionNumber'][i].replace('-', ''); doc = sub['primaryDocument'][i].split('/')[-1]
             try: x = get(f'https://www.sec.gov/Archives/edgar/data/{int(c)}/{acc}/{doc}').decode('utf-8', 'ignore')
-            except Exception: continue
-            time.sleep(0.12)
+            except Exception: miss += 1; continue
             who = re.search(r'<rptOwnerName>(.*?)</rptOwnerName>', x); role = re.search(r'<officerTitle>(.*?)</officerTitle>', x)
             isdir = '<isDirector>1' in x or '<isDirector>true' in x
             for tx in re.findall(r'<nonDerivativeTransaction>(.*?)</nonDerivativeTransaction>', x, re.S):
                 code = re.search(r'<transactionCode>(\w)</transactionCode>', tx); sh = re.search(r'<transactionShares>\s*<value>([\d.]+)', tx); px = re.search(r'<transactionPricePerShare>\s*<value>([\d.]+)', tx)
                 if not code or code.group(1) not in ('P', 'S') or not sh: continue
                 rows.append(dict(d=sub['filingDate'][i], who=(who.group(1) if who else '')[:40], role=(role.group(1) if role else ('Director' if isdir else ''))[:30],
-                                 ty='buy' if code.group(1) == 'P' else 'sell', sh=round(float(sh.group(1))), v=round(float(sh.group(1)) * float(px.group(1))) if px else None))
+                                 ty='buy' if code.group(1) == 'P' else 'sell', sh=round(float(sh.group(1))), v=round(float(sh.group(1)) * float(px.group(1))) if px else None, px=round(float(px.group(1)), 2) if px else None))
         agg = {}
         for r in rows:   # one line per person, day and side
             k = (r['d'], r['who'], r['ty']); a = agg.setdefault(k, dict(r, sh=0, v=0)); a['sh'] += r['sh']; a['v'] += r['v'] or 0
         rows = sorted(agg.values(), key=lambda r: r['d'], reverse=True)
         for r in rows: r['who'] = html.unescape(r['who']).title(); r['role'] = html.unescape(r['role'])
         b = [r for r in rows if r['ty'] == 'buy']; s_ = [r for r in rows if r['ty'] == 'sell']
-        return dict(buys=len(b), sells=len(s_), buyv=sum(r['v'] or 0 for r in b), sellv=sum(r['v'] or 0 for r in s_), last=rows[:8])
+        last = b[:6] + [r for r in rows if r['ty'] == 'sell'][:6]   # buys first: they are the rare, important ones
+        return dict(buys=len(b), sells=len(s_), buyv=sum(r['v'] or 0 for r in b), sellv=sum(r['v'] or 0 for r in s_), last=last, n=len(idx), miss=miss)
     def one(s):
         if s.endswith('-USD') or s.startswith('^') or s in ('QQQ', 'SPY', 'IWM', 'SMH', 'TQQQ', 'SOXL', 'GLD', 'SLV', 'IBIT'): return None
         r = {}
