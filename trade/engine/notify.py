@@ -11,12 +11,12 @@ for t, it in d.get('items', {}).items():
         if s.get('state') in ('buy', 'sell') and s.get('last'):
             k = f"{t}|{tf}|{s['last']['ev']}|{s['last']['at']}"
             if k not in sent: new.append((k, t, tf, s))
-NM = {'30m': ('⚡ short', 0.5, '~1 trading day'), '4h': ('📈 swing', 1.5, '~2 weeks')}
+NM = {'30m': ('⚡ short', 0.5, '~1 trading day'), '4h': ('📈 swing', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
 for k, t, tf, s in new:
     nm, sz, hold = NM.get(tf, (tf, 1, ''))
     if s['state'] == 'buy':
         title = f"🟢 BUY {t} · {nm} ({tf})"
-        msg = (f"{t}'s yellow line turned UP from {s['last'].get('z')}σ and the whole market is also oversold. "
+        msg = (f"{t}'s yellow line turned UP from {s['last'].get('z')}σ and the whole market is also oversold{' (BTC too, and both above their long-term average)' if tf == '8h' else ''}. "
                f"Buy ~{s['px']} · safety stop {s.get('stop')}. Usual hold {hold}. You will get a SELL alert when the {tf} line turns down above +{sz}σ. Leverage X1, not advice.")
         tags = 'chart_with_upwards_trend'
     else:

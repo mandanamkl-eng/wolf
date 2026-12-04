@@ -10,3 +10,7 @@ Stocks (267, Yahoo): 15m/30m = last 60 days, 1h/4h/1d = last 2 years.
 - 1d: no edge over baseline.
 - Fast exits (sell if below entry after 2/4/8 bars) and tight stops lowered results in every test.
 Crypto (40 coins Binance 2020-2026, 15m on 20 coins 2025-26): no rule held up on the second half, at 2% or 0.2% fees.
+
+Crypto, second search (8h): coin turns up from <=-1.5σ, BTC 8h <=-1.5σ, BTC above its 200-day EMA, coin above its 200-bar EMA; sell turn-down >=+2σ; stop 25%; max 30 days; 2% fees.
+n=451 (89 distinct signal days), 54% win, mean +4.9%, median +1.8%, ~18 days. By year: 2020 +6.8%, 2021 +9.1%, 2023 +1.4%, 2024 +9.3%, 2025 -8.8%, 2026 +5.3%. Experimental.
+Dated turn forecast from wave statistics: no better than a simple guess (median error 8h on 4h, 48h on 1d).

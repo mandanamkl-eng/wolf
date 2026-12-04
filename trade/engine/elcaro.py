@@ -72,7 +72,7 @@ def _tr(C, H, L, n0):
     st, d = trail(C, H, L); g = lambda a: [float(f'{x:.6g}') for x in a[n0:]]
     return dict(pc=g(C), tr=g(st), tu=int(d[-1]), tb=int(next((k for k in range(1, len(d)) if d[-1 - k] != d[-1]), len(d))))
 
-def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0):
+def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
     # Smart rules (tested Dec 2026, 267 stocks, first half picks / second half checks), market filter = SPY's own yellow line on the same timeframe:
     #   4h swing : stock turns up from <=-2σ while SPY <=-1.5σ, sell on turn-down from >=+1.5σ, safety stop 20%, max 30 bars -> n=1025, 65% win both halves, +2.1%/+1.9% per trade, ~9 trading days
@@ -86,6 +86,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     hi = hi.reindex(c.index); lo = lo.reindex(c.index)
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
     M = mkt.reindex(c.index, method='ffill').values if mkt is not None else np.full(len(c), -99.0)
+    OK = ok.reindex(c.index, method='ffill').fillna(False).values.astype(bool) if ok is not None else np.ones(len(c), bool)
     P = c.values; L_ = lo.values; n = len(P); ins = False; e = None; eb = None; last = None; trades = []
     for i in range(max(160, n - 400), n):
         tu = v[i] > v[i - 1] and v[i - 1] <= v[i - 2]; td = v[i] < v[i - 1] and v[i - 1] >= v[i - 2]
@@ -95,7 +96,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
                 px = e * (1 - stop) if why == 'stop' else P[i]; r = px / e - 1 - 0.002
                 trades.append(r); last = dict(ev='sell', why=why, buy_at=str(c.index[eb])[:16], entry=round(float(e), 4), at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
                 continue
-        if not ins and tu and z[i - 1] <= buyz and M[i] <= mz:
+        if not ins and tu and z[i - 1] <= buyz and M[i] <= mz and OK[i]:
             ins = True; e = P[i]; eb = i; last = dict(ev='buy', at=str(c.index[i])[:16], px=round(float(e), 4), z=round(float(z[i - 1]), 2), i=i)
     st = 'wait'
     if last and last['i'] == n - 1: st = last['ev']           # event on the last finished candle = NEW signal
@@ -113,6 +114,10 @@ def market():
     zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
     MKT['4h'] = zz(h1['Close'].resample('4h', origin='start_day', offset='9h30min').last().dropna())
     MKT['30m'] = zz(m30['Close'].dropna())
+    b = yf.Ticker('BTC-USD'); bh = b.history(period='720d', interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
+    MKT['btc8h'] = zz(bh['Close'].resample('8h', origin='start_day').last().dropna())
+    bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
+    MKT['btcT'] = bt
 def E(df):
     return elc(df['Close'], df['High'], df['Low']) if len(df) else None
 
@@ -132,7 +137,13 @@ def one(sym):
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
             h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
             out['4h'] = E(h4)
-            out['8h'] = E(h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna())
+            h8 = h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna()
+            out['8h'] = E(h8)
+            if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
+                h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
+                okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
+                mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
+                SG['8h'] = sig(h8u['Close'], h8u['High'], h8u['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc)
             if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5)
         if len(d1):
             out['1d'] = E(d1)
