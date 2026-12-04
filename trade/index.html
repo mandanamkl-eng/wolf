@@ -145,6 +145,7 @@ async function open(t){t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').t
 function help(){cur=null;$('view').innerHTML=`<div class="help sum">${T('h')}${scaleBar()}<p><button class="chip" id="bk2">${T('back')}</button></p></div>`;$('bk2').onclick=list}
 $('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(v);$('q').value=''}};
 (async()=>{try{D=await (await fetch('data/elc.json',{cache:'no-cache'})).json()}catch(e){}
+  try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
   $('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');ui();const h=location.hash.slice(1);if(h)open(h)})();
 }
 </script></body></html>

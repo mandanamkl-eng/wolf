@@ -1,0 +1,27 @@
+name: wolf-live
+# Live watcher for buy/sell alerts: checks every 30m candle the moment it closes (alert ~1-2 min later).
+# Two back-to-back jobs cover the US session (a GitHub job may run max 6h). Times in UTC, covers summer and winter time.
+on:
+  schedule:
+    - cron: "5 13 * * 1-5"    # part 1: from before the open until 17:55 UTC
+    - cron: "40 17 * * 1-5"   # part 2: queued, starts when part 1 ends, runs to the close
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: wolf-live, cancel-in-progress: false }
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yfinance pandas numpy
+      - run: |
+          git config user.name "wolf-bot"
+          git config user.email "wolf-bot@users.noreply.github.com"
+          H=$(date -u +%H)
+          if [ "$H" -lt 17 ]; then STOP="17:55"; else STOP="21:15"; fi
+          python trade/engine/live.py trade/engine/symbols.txt trade/data $STOP
+        env: { NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}" }
