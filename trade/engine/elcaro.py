@@ -87,6 +87,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
     M = mkt.reindex(c.index, method='ffill').values if mkt is not None else np.full(len(c), -99.0)
     OK = ok.reindex(c.index, method='ffill').fillna(False).values.astype(bool) if ok is not None else np.ones(len(c), bool)
+    NF = len(close.dropna()); TL = []
     P = c.values; L_ = lo.values; n = len(P); ins = False; e = None; eb = None; last = None; trades = []
     for i in range(max(160, n - 400), n):
         tu = v[i] > v[i - 1] and v[i - 1] <= v[i - 2]; td = v[i] < v[i - 1] and v[i - 1] >= v[i - 2]
@@ -94,7 +95,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
             why = 'stop' if L_[i] <= e * (1 - stop) else 'sell' if (td and z[i - 1] >= sellz) else 'time' if i - eb >= mx else None
             if why:
                 px = e * (1 - stop) if why == 'stop' else P[i]; r = px / e - 1 - 0.002
-                trades.append(r); last = dict(ev='sell', why=why, buy_at=str(c.index[eb])[:16], entry=round(float(e), 4), at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
+                trades.append(r); TL.append([eb, round(float(e), 4), i, round(float(px), 4), round(100 * r, 2)]); last = dict(ev='sell', why=why, buy_at=str(c.index[eb])[:16], entry=round(float(e), 4), at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
                 continue
         if not ins and tu and z[i - 1] <= buyz and M[i] <= mz and OK[i]:
             ins = True; e = P[i]; eb = i; last = dict(ev='buy', at=str(c.index[i])[:16], px=round(float(e), 4), z=round(float(z[i - 1]), 2), i=i)
@@ -102,8 +103,12 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     if last and last['i'] == n - 1: st = last['ev']           # event on the last finished candle = NEW signal
     elif ins: st = 'hold'
     out = dict(state=st, z=round(float(z[-1]), 2), up=bool(v[-1] > v[-2]), bar=str(c.index[-1])[:16], px=round(float(P[-1]), 4))
+    out['near'] = bool((not ins) and z[-1] <= buyz + 0.5 and M[-1] <= mz + 0.5 and OK[-1])   # all filters close: a BUY may come soon
     if ins: out['entry'] = round(float(e), 4); out['since'] = str(c.index[eb])[:16]; out['pnl'] = round(100 * (P[-1] / e - 1), 2); out['stop'] = round(float(e * (1 - stop)), 4)
     if last: last.pop('i', None); out['last'] = last
+    o = lambda k: NF - 1 - k   # bars before the newest candle (for the chart arrows)
+    out['tl'] = [[o(a), b, o(c2), d, r] for a, b, c2, d, r in TL if o(a) < 100][-8:]
+    if ins: out['eo'] = o(eb)
     if trades: out['n'] = len(trades); out['win'] = round(100 * sum(1 for r in trades if r > 0) / len(trades)); out['avg'] = round(100 * sum(trades) / len(trades), 2)
     return out
 
