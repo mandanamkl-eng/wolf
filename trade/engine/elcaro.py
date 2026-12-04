@@ -62,7 +62,7 @@ def elc(close, hi=None, lo=None):
     hb = [round(float(np.percentile(vv[i - 33:i + 1], 89.5)) / sN, 2) for i in range(n0, len(vv))]
     lb = [round(float(np.percentile(vv[i - 33:i + 1], 10.5)) / sN, 2) for i in range(n0, len(vv))]
     H = (hi.reindex(c.index).values if hi is not None else c.values); L = (lo.reindex(c.index).values if lo is not None else c.values)
-    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
+    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
                 hist=[round(float(x), 2) for x in z.iloc[-40:]],
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
                 dv=divs(vv, H, L, n0), **_tr(c.values, H, L, n0))
