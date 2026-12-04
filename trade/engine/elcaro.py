@@ -55,9 +55,12 @@ def elc(close, hi=None, lo=None):
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
                 dv=divs(vv, H, L, n0))
 
-def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
+def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
-    # 4h (z<=-2, stop 8%, 60 bars): 2024-26 n=930, 55% win, +2.01%/trade.  1d (z<=-1.5, stop 12%, 40 bars): 2005-26 n=5092, 54% win, +0.77%.
+    # Smart rules (tested Dec 2026, 267 stocks, first half picks / second half checks), market filter = SPY's own yellow line on the same timeframe:
+    #   4h swing : stock turns up from <=-2σ while SPY <=-1.5σ, sell on turn-down from >=+1.5σ, safety stop 20%, max 30 bars -> n=1025, 65% win both halves, +2.1%/+1.9% per trade, ~9 trading days
+    #   30m short: stock turns up from <=-1.5σ while SPY <=-1.5σ, sell on turn-down from >=+0.5σ, safety stop 10%, max 16 bars -> n=828, 59-60% win, +0.4%/+1.5%, ~6-7 trading hours (only 60 days of data)
+    #   Fast exits ("sell if not working after 1-4 bars") and tight stops lowered results in every test.
     # Only finished candles: drop the last bar if it has not closed yet.
     c = close.dropna()
     if len(c) < 160: return None
@@ -65,16 +68,17 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
     if c.index[-1] + pd.Timedelta(step) > now: c = c.iloc[:-1]
     hi = hi.reindex(c.index); lo = lo.reindex(c.index)
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
+    M = mkt.reindex(c.index, method='ffill').values if mkt is not None else np.full(len(c), -99.0)
     P = c.values; L_ = lo.values; n = len(P); ins = False; e = None; eb = None; last = None; trades = []
-    for i in range(max(120, n - 400), n):
+    for i in range(max(160, n - 400), n):
         tu = v[i] > v[i - 1] and v[i - 1] <= v[i - 2]; td = v[i] < v[i - 1] and v[i - 1] >= v[i - 2]
         if ins:
             why = 'stop' if L_[i] <= e * (1 - stop) else 'sell' if (td and z[i - 1] >= sellz) else 'time' if i - eb >= mx else None
             if why:
                 px = e * (1 - stop) if why == 'stop' else P[i]; r = px / e - 1 - 0.002
-                trades.append(r); last = dict(ev='sell', why=why, at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
+                trades.append(r); last = dict(ev='sell', why=why, buy_at=str(c.index[eb])[:16], entry=round(float(e), 4), at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
                 continue
-        if not ins and tu and z[i - 1] <= buyz:
+        if not ins and tu and z[i - 1] <= buyz and M[i] <= mz:
             ins = True; e = P[i]; eb = i; last = dict(ev='buy', at=str(c.index[i])[:16], px=round(float(e), 4), z=round(float(z[i - 1]), 2), i=i)
     st = 'wait'
     if last and last['i'] == n - 1: st = last['ev']           # event on the last finished candle = NEW signal
@@ -86,6 +90,12 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
     return out
 
 AG = {'High': 'max', 'Low': 'min', 'Close': 'last'}
+MKT = {}
+def market():
+    t = yf.Ticker('SPY'); h1 = t.history(period='730d', interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
+    zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
+    MKT['4h'] = zz(h1['Close'].resample('4h', origin='start_day', offset='9h30min').last().dropna())
+    MKT['30m'] = zz(m30['Close'].dropna())
 def E(df):
     return elc(df['Close'], df['High'], df['Low']) if len(df) else None
 
@@ -99,19 +109,19 @@ def one(sym):
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15); out['30m'] = E(m30)
+        if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5)
         if len(h1):
             out['1h'] = E(h1)
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
             h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
             out['4h'] = E(h4)
             out['8h'] = E(h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna())
-            if not cr: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, stop=0.08, mx=60)
+            if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5)
         if len(d1):
             out['1d'] = E(d1)
             out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna())
             out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna())
             out['1M'] = E(d1.resample('ME').agg(AG).dropna())
-            if not cr: SG['1d'] = sig(d1['Close'], d1['High'], d1['Low'], '1D', buyz=-1.5, stop=0.12, mx=40)
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         return sym, dict(px=round(px, 6) if px else None, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
@@ -120,6 +130,8 @@ def one(sym):
 if __name__ == '__main__':
     syms = [x.strip() for x in open(sys.argv[1]) if x.strip() and not x.startswith('#')]
     res = {}
+    try: market()
+    except Exception as e: print('market fail', e)
     with cf.ThreadPoolExecutor(4) as ex:
         for s, r in ex.map(one, syms):
             if r and r['tf']: res[s.replace('-USD', '').replace('^', '')] = dict(sym=s, **r)
