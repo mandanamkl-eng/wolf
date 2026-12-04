@@ -73,6 +73,51 @@ def _tr(C, H, L, n0, O=None):
     oh = dict(po=g(np.where(np.isnan(O), C, O)), ph=g(H), pl=g(L)) if O is not None else {}
     return dict(pc=g(C), tr=g(st), **oh, tu=int(d[-1]), tb=int(next((k for k in range(1, len(d)) if d[-1 - k] != d[-1]), len(d))))
 
+def levels(d1, n=3):
+    """Support / resistance from daily candles: swing highs and lows where price turned, merged when close together.
+    Looks at the last ~18 months first, then further back if fewer than n levels are found. If history has none
+    (price at a new low/high), the gap is filled with a volatility estimate (one typical monthly move per step), flagged 'e'.
+    Returns the n nearest below and above the last price: [price, touches, last date, 'e' if estimate]."""
+    d0 = d1.dropna()
+    if len(d0) < 60: return None
+    px = float(d0['Close'].iloc[-1]); atr = float(np.mean((d0['High'] - d0['Low']).values[-30:])); tol = max(atr * 0.8, px * 0.012)
+    def scan(d, w):
+        H, L = d['High'].values, d['Low'].values; pts = []
+        for i in range(w, len(d) - w):
+            if H[i] == H[i - w:i + w + 1].max(): pts.append((float(H[i]), i))
+            if L[i] == L[i - w:i + w + 1].min(): pts.append((float(L[i]), i))
+        pts.sort(); cl = []
+        for p, i in pts:
+            if cl and p - cl[-1]['p'] <= tol: c = cl[-1]; c['s'].append(p); c['i'].append(i); c['p'] = float(np.mean(c['s']))
+            else: cl.append(dict(p=p, s=[p], i=[i]))
+        return [[round(c['p'], 6), len(c['s']), str(d.index[max(c['i'])])[:10]] for c in cl]
+    up, dn = [], []
+    for days, w in ((380, 4), (1300, 8), (len(d0), 15)):
+        out = scan(d0.iloc[-days:], w)
+        for x in out:
+            if x[0] < px * 0.995 and len(dn) < 3 * n and all(abs(x[0] - y[0]) > tol for y in dn): dn.append(x)
+            if x[0] > px * 1.005 and len(up) < 3 * n and all(abs(x[0] - y[0]) > tol for y in up): up.append(x)
+        dn = sorted(dn, key=lambda x: -x[0])[:n]; up = sorted(up, key=lambda x: x[0])[:n]
+        if len(dn) >= n and len(up) >= n: break
+    r = d0['Close'].pct_change().dropna().values[-250:]; sm = float(np.std(r) * np.sqrt(21)) if len(r) > 30 else 0.1
+    k = 1
+    while len(dn) < n: base = dn[-1][0] if dn else px; dn.append([round(base * (1 - sm * 0.6), 6), 0, '', 'e']); k += 1
+    while len(up) < n: base = up[-1][0] if up else px; up.append([round(base * (1 + sm * 0.6), 6), 0, '', 'e'])
+    H, L = d0['High'].values, d0['Low'].values
+    return dict(up=up, dn=dn, hi52=round(float(H[-252:].max()), 6), lo52=round(float(L[-252:].min()), 6))
+
+def ladder(h4, n=120, minsw=0.15):
+    """Buy ladder from our Mandana T/I indicator (4h): previous up-swing = highest high of the last n candles and the lowest low before it;
+    three limit-buy levels at 0.5 / 0.786 / 1.0 of that swing, money 20 / 30 / 50 %, target = cost + 0.382 x (swing high - cost)."""
+    d = h4.dropna().iloc[-n:]
+    if len(d) < 40: return None
+    H, L = d['High'].values, d['Low'].values; ih = int(np.argmax(H))
+    if ih < 3: return None
+    hi = float(H[ih]); lo = float(L[:ih].min()); sw = hi / lo - 1
+    if sw < minsw: return None
+    lv = [[round(hi - k * (hi - lo), 6), w] for k, w in ((0.5, 20), (0.786, 30), (1.0, 50))]
+    return dict(hi=round(hi, 6), lo=round(lo, 6), sw=round(100 * sw, 1), lv=lv, tg=[round(p + 0.382 * (hi - p), 6) for p, _ in lv])
+
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
     # Smart rules (tested Dec 2026, 267 stocks, first half picks / second half checks), market filter = SPY's own yellow line on the same timeframe:
@@ -159,7 +204,12 @@ def one(sym):
             out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna())
             out['1M'] = E(d1.resample('ME').agg(AG).dropna())
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
-        return sym, dict(px=round(px, 6) if px else None, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
+        try: LV = levels(d1) if len(d1) else None
+        except Exception: LV = None
+        try:
+            if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
+        except Exception: pass
+        return sym, dict(px=round(px, 6) if px else None, lv=LV, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
         return sym, None
 
