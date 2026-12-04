@@ -24,6 +24,6 @@ jobs:
         run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
-          git add trade/data/elc.json trade/data/sent.json
+          git add trade/data
           git commit -m "trade update $(date -u +%H:%M)" || exit 0
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done

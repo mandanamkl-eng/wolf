@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Send each NEW buy/sell signal (1h / 4h, stocks) once to the phone via ntfy.sh.  Usage: python notify.py elc.json sent.json"""
+"""Send each NEW buy/sell signal (4h / 1d, stocks) once to the phone via ntfy.sh.  Usage: python notify.py elc.json sent.json"""
 import json, os, sys, urllib.request
 topic = os.environ.get('NTFY_TOPIC', '').strip()
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
@@ -14,11 +14,11 @@ for t, it in d.get('items', {}).items():
 for k, t, tf, s in new:
     if s['state'] == 'buy':
         title = f"🔺 BUY {t} ({tf})"
-        msg = f"Yellow line turned UP from {s['last'].get('z')}σ. Buy ~{s['px']} · stop {round(s['px'] * 0.92, 2)} (−8%). Sell when the {tf} line turns down above +1σ (you'll get a SELL)."
+        msg = f"Yellow line turned UP from {s['last'].get('z')}σ. Buy ~{s['px']} · stop {s.get('stop') or round(s['px'] * (0.92 if tf == '4h' else 0.88), 2)} ({'−8%' if tf == '4h' else '−12%'}). Sell when the {tf} line turns down above +1σ (you'll get a SELL)."
         tags = 'chart_with_upwards_trend'
     else:
         title = f"🔻 SELL {t} ({tf})"
-        why = {'sell': 'yellow line turned DOWN above +1σ', 'stop': 'stop −8% hit', 'time': 'time limit (60 bars)'}.get(s['last'].get('why'), '')
+        why = {'sell': 'yellow line turned DOWN above +1σ', 'stop': 'stop hit', 'time': 'time limit'}.get(s['last'].get('why'), '')
         msg = f"{why}. Sell ~{s['last']['px']} · result {s['last'].get('r')}%."
         tags = 'chart_with_downwards_trend'
     if topic:

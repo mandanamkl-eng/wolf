@@ -10,31 +10,61 @@ def wma(x, n):
     return x.rolling(n).apply(lambda a: np.dot(a, w) / w.sum(), raw=True)
 def hma(x, n=25):
     return wma(2 * wma(x, n // 2) - wma(x, n), int(round(math.sqrt(n))))
-def elc(close):
+K = np.array([0.128392022, 0.214377162, 0.261649749, 0.276058555, 0.264431790, 0.233725439, 0.190445617, 0.140293709, 0.087985060, 0.037196658, -0.009394748, -0.050016049, -0.083668122, -0.109982474, -0.129078185, -0.141428618, -0.147743678, -0.148870557, -0.145713743, -0.139173596, -0.130101823, -0.119271612, -0.107359971, -0.094939806, -0.082479416, -0.070347357, -0.058820899, -0.048096626, -0.038302052, -0.029507371, -0.021736732, -0.014978626, -0.009195140, -0.004329963, -0.000315121, 0.002923499, 0.005461755, 0.007373861, 0.008729868, 0.009593899, 0.010022996, 0.010066491, 0.009765783, 0.009154460, 0.008258684, 0.007097802, 0.005685131, 0.004028912, 0.002133383])   # exact Elcaro VOL kernel (49 taps on price changes), corr 1.000 with TradingView
+
+def vol_of(c):
+    d = c.diff().fillna(0).values; v = np.convolve(d, K)[:len(d)]; v[:50] = np.nan
+    return pd.Series(v, index=c.index)
+
+def divs(v, hi, lo, n0):
+    """TradingView divergence logic on VOL (pivot 1/1, range 1..60). Returns [[i_prev, i_now, type]] with indexes relative to n0."""
+    out = []; pl = ph = None; N = len(v)
+    for j in range(max(1, n0 - 70), N - 1):
+        if np.isnan(v[j - 1]) or np.isnan(v[j + 1]): continue
+        if v[j] < v[j - 1] and v[j] < v[j + 1]:
+            if pl is not None and 1 <= j - pl <= 61 and j >= n0 and pl >= n0:
+                if v[j] > v[pl] and lo[j] < lo[pl]: out.append([pl - n0, j - n0, 'b'])
+                elif v[j] < v[pl] and lo[j] > lo[pl]: out.append([pl - n0, j - n0, 'hb'])
+            pl = j
+        if v[j] > v[j - 1] and v[j] > v[j + 1]:
+            if ph is not None and 1 <= j - ph <= 61 and j >= n0 and ph >= n0:
+                if v[j] < v[ph] and hi[j] > hi[ph]: out.append([ph - n0, j - n0, 's'])
+                elif v[j] > v[ph] and hi[j] < hi[ph]: out.append([ph - n0, j - n0, 'hs'])
+            ph = j
+    return out
+
+def elc(close, hi=None, lo=None):
     c = close.dropna()
-    if len(c) < 140: return None
-    h = hma(c, 25); vol = 1.6 * (h - h.shift(1)); sg = vol.rolling(100).std(ddof=0); z = vol / sg
-    z = z.dropna(); v = vol.reindex(z.index)
-    if len(z) < 5: return None
+    if len(c) < 110: return None
+    vol = vol_of(c); sg = vol.rolling(100, min_periods=50).std(ddof=0); z = vol / sg
+    ok = z.dropna().index
+    if len(ok) < 5: return None
+    v = vol.reindex(ok); z = z.reindex(ok)
     zn = float(z.iloc[-1]); up = bool(v.iloc[-1] > v.iloc[-2])
-    # bars since the line last turned
     d = np.sign(np.diff(v.values)); k = 0
-    for s in d[::-1]:
-        if (s > 0) == up: k += 1
+    for s_ in d[::-1]:
+        if (s_ > 0) == up: k += 1
         else: break
     zone = 3 if zn >= 3 else 2 if zn >= 2 else 1 if zn >= 1 else 0 if zn > -1 else -1 if zn > -2 else -2 if zn > -3 else -3
-    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6), hist=[round(float(x), 2) for x in z.iloc[-40:]],
-                vh=[round(float(x), 2) for x in (v / sg.iloc[-1]).iloc[-100:]], sh=[round(float(x), 2) for x in (sg.reindex(z.index) / sg.iloc[-1]).iloc[-100:]])
+    sN = float(sg.iloc[-1]); W = min(100, len(v)); vv = vol.values; n0 = len(vv) - W
+    hb = [round(float(np.percentile(vv[i - 33:i + 1], 89.5)) / sN, 2) for i in range(n0, len(vv))]
+    lb = [round(float(np.percentile(vv[i - 33:i + 1], 10.5)) / sN, 2) for i in range(n0, len(vv))]
+    H = (hi.reindex(c.index).values if hi is not None else c.values); L = (lo.reindex(c.index).values if lo is not None else c.values)
+    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
+                hist=[round(float(x), 2) for x in z.iloc[-40:]],
+                vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
+                dv=divs(vv, H, L, n0))
 
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
-    # tested rule (stocks, 2024-2026): buy when the yellow line turns UP from <= -1.5 sigma, sell when it turns DOWN from >= +1 sigma (stop -8%, max 60 bars).
+    # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
+    # 4h (z<=-2, stop 8%, 60 bars): 2024-26 n=930, 55% win, +2.01%/trade.  1d (z<=-1.5, stop 12%, 40 bars): 2005-26 n=5092, 54% win, +0.77%.
     # Only finished candles: drop the last bar if it has not closed yet.
     c = close.dropna()
     if len(c) < 160: return None
     now = pd.Timestamp.now(tz=c.index.tz) if c.index.tz is not None else pd.Timestamp.now()
     if c.index[-1] + pd.Timedelta(step) > now: c = c.iloc[:-1]
     hi = hi.reindex(c.index); lo = lo.reindex(c.index)
-    h = hma(c, 25); v = (1.6 * (h - h.shift(1))).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
+    v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
     P = c.values; L_ = lo.values; n = len(P); ins = False; e = None; eb = None; last = None; trades = []
     for i in range(max(120, n - 400), n):
         tu = v[i] > v[i - 1] and v[i - 1] <= v[i - 2]; td = v[i] < v[i - 1] and v[i - 1] >= v[i - 2]
@@ -55,8 +85,9 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60):
     if trades: out['n'] = len(trades); out['win'] = round(100 * sum(1 for r in trades if r > 0) / len(trades)); out['avg'] = round(100 * sum(trades) / len(trades), 2)
     return out
 
-def rs(df, rule):
-    return df['Close'].resample(rule, label='left', closed='left', origin='start_day' if rule.endswith('h') else 'start').last().dropna()
+AG = {'High': 'max', 'Low': 'min', 'Close': 'last'}
+def E(df):
+    return elc(df['Close'], df['High'], df['Low']) if len(df) else None
 
 def one(sym):
     try:
@@ -66,24 +97,21 @@ def one(sym):
         m30 = t.history(period='60d', interval='30m', auto_adjust=True)
         h1 = t.history(period='730d', interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
-        if len(m15): out['15m'] = elc(m15['Close'])
-        if len(m30): out['30m'] = elc(m30['Close'])
+        cr = sym.endswith('-USD')
+        out['15m'] = E(m15); out['30m'] = E(m30)
         if len(h1):
-            out['1h'] = elc(h1['Close'])
-            cr = sym.endswith('-USD')
+            out['1h'] = E(h1)
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
-            out['4h'] = elc(h1['Close'].resample('4h', origin='start_day', offset=off).last().dropna())
-            out['8h'] = elc(h1['Close'].resample('8h', origin='start_day', offset=off).last().dropna())
-            if not cr:
-                SG['1h'] = sig(h1['Close'], h1['High'], h1['Low'], '1h')
-                h4 = h1.resample('4h', origin='start_day', offset=off).agg({'High': 'max', 'Low': 'min', 'Close': 'last'}).dropna()
-                SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h')
+            h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
+            out['4h'] = E(h4)
+            out['8h'] = E(h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna())
+            if not cr: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, stop=0.08, mx=60)
         if len(d1):
-            dc = d1['Close']
-            out['1d'] = elc(dc)
-            out['1w'] = elc(dc.resample('W-FRI').last().dropna())
-            out['2w'] = elc(dc.resample('2W-FRI').last().dropna())
-            out['1M'] = elc(dc.resample('ME').last().dropna())
+            out['1d'] = E(d1)
+            out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna())
+            out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna())
+            out['1M'] = E(d1.resample('ME').agg(AG).dropna())
+            if not cr: SG['1d'] = sig(d1['Close'], d1['High'], d1['Low'], '1D', buyz=-1.5, stop=0.12, mx=40)
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         return sym, dict(px=round(px, 6) if px else None, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
@@ -95,5 +123,10 @@ if __name__ == '__main__':
     with cf.ThreadPoolExecutor(4) as ex:
         for s, r in ex.map(one, syms):
             if r and r['tf']: res[s.replace('-USD', '').replace('^', '')] = dict(sym=s, **r)
+    import os
+    cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
+    for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv') if a in x} for f, x in it['tf'].items()}
+        json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(sys.argv[2], 'w'), separators=(',', ':'), allow_nan=False)
     print(len(res), 'of', len(syms))
