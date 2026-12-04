@@ -81,7 +81,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 .mstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.mstrip div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:12px;box-shadow:var(--sh)}.mstrip b{display:block;font-size:14px;font-variant-numeric:tabular-nums}.mstrip i{font-style:normal;font-weight:800}
 .money{font-size:13px;margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--acc) 12%,transparent);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.mgrid label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:4px}.mgrid input{width:100%;font-size:16px;padding:9px 10px;text-transform:none}.jr{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:13px}
 .box .tf{font-size:16px!important;font-weight:800}.box .z{font-size:19px!important}.box .zn{font-size:13px!important}.box .bars{font-size:12.5px!important;opacity:.95!important}.box{min-height:148px!important}
-.box .ar{font-size:50px!important;text-align:center;align-self:center;width:100%;margin:2px 0 4px!important;text-shadow:0 3px 0 rgba(0,0,0,.28),0 8px 16px rgba(0,0,0,.38)}.box{min-height:160px!important}
+.box .ar{display:block;width:100%;margin:2px 0 6px!important;line-height:0}.box .ar svg{position:static!important;width:60px!important;height:60px!important;opacity:1!important}.box{min-height:160px!important}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="mode"></button> <button class="chip" id="lang">فارسی</button></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
@@ -296,27 +296,34 @@ function sigChart(x,s,f){// candles + trend trail + buy/sell arrows + our foreca
   if(!x||!x.pc||x.pc.length<10)return '';const HN=Math.min(40,x.pc.length),o=x.pc.length-HN,FN=x.vh?26:0;
   const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=220,P=22;
   // forecast: price moves with the line (rises while the line is above 0, falls below); strength fitted on the last 100 candles
-  let fp=[];if(FN){const v=x.vh,pc=x.pc;let sxy=0,sxx=0;for(let i=1;i<pc.length;i++){sxy+=(pc[i]-pc[i-1])*v[i];sxx+=v[i]*v[i]}const g=Math.max(0,sxy/(sxx||1));
+  let fp=[],sd=0;if(FN){const v=x.vh,pc=x.pc;let sa=0,sv=0,m=0;for(let i=1;i<pc.length;i++){const d=pc[i]-pc[i-1];sa+=Math.abs(d);sd+=d*d;m++}sd=Math.sqrt(sd/m);
     const seq=fseq(x,f),sN=x.sh[x.sh.length-1]||1;let p0=0,v0=v[v.length-1],last=p[n-1],fut=[];
     for(const q of seq){const target=q.down?Math.max(v0+0.3*sN,1.3*sN):Math.min(v0-0.3*sN,-1.3*sN);for(let b=p0+1;b<=Math.min(q.b,FN);b++){const u=(b-p0)/(q.b-p0);fut[b]=v0+(target-v0)*(1-Math.cos(Math.PI*u))/2}if(q.b>=FN)break;p0=q.b;v0=target}
+    for(let b=1;b<=FN;b++)sv+=Math.abs(fut[b]||0);const g=0.55*(sa/m)/((sv/FN)||1);   // forecast moves about half as fast as the real candles did
     for(let b=1;b<=FN;b++){last+=g*(fut[b]||0);fp.push(last)}}
-  const all=[...p,...t,...ph,...pl_,...fp].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>6+i*(W-76)/(NT-1),cw=Math.max(2,(W-76)/NT*0.62);
-  let g=FN?`<rect x="${X(n-1)+cw}" y="0" width="${W-66-X(n-1)-cw}" height="${H}" fill="rgba(245,179,1,.06)"/><line x1="${X(n-1)+cw}" x2="${X(n-1)+cw}" y1="0" y2="${H}" stroke="#f5b301" stroke-width="1" stroke-dasharray="2 3"/><text x="${X(n-1)+cw+4}" y="${H-5}" font-size="9" fill="#f5b301">${T('fc_now')} → ${T('fc_lab')}</text>`:'';
+  const cone=fp.map((a,i)=>0.7*sd*Math.sqrt(i+1));
+  const all=[...p,...t,...ph,...pl_,...fp.map((a,i)=>a+cone[i]),...fp.map((a,i)=>a-cone[i])].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>8+i*(W-22)/(NT-1),cw=Math.max(2,(W-22)/NT*0.62);
+  const xn=X(n-1)+cw,xe=X(NT-1);
+  let g=FN?`<defs><linearGradient id="fz" x1="0" x2="1"><stop offset="0" stop-color="#f5b301" stop-opacity=".13"/><stop offset="1" stop-color="#f5b301" stop-opacity=".03"/></linearGradient></defs><rect x="${xn}" y="0" width="${W-xn}" height="${H}" fill="url(#fz)"/><line x1="${xn}" x2="${xn}" y1="0" y2="${H}" stroke="#f5b301" stroke-width="1" stroke-dasharray="2 3"/><text x="${xn+5}" y="12" font-size="9.5" font-weight="700" fill="#f5b301">${T('fc_lab').toUpperCase()}</text>
+   <polygon fill="rgba(245,179,1,.16)" points="${X(n-1)},${y(p[n-1])} ${fp.map((a,i)=>X(n+i).toFixed(1)+','+y(a+cone[i]).toFixed(1)).join(' ')} ${fp.map((a,i)=>X(n+i).toFixed(1)+','+y(a-cone[i]).toFixed(1)).reverse().join(' ')}"/>`:'';
   for(let i=1;i<t.length;i++){const up=t[i]<p[i],upp=t[i-1]<p[i-1];if(up!==upp)continue;g+=`<line x1="${X(i-1)}" y1="${y(t[i-1])}" x2="${X(i)}" y2="${y(t[i])}" stroke="${up?'#16a34a':'#dc2626'}" stroke-width="2.4"/>`}
   if(po.length===n)for(let i=0;i<n;i++){const up=p[i]>=po[i],c=up?'#22c55e':'#ef4444',yt=y(Math.max(p[i],po[i])),yb=y(Math.min(p[i],po[i]));g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${y(ph[i])}" y2="${y(pl_[i])}" stroke="${c}" stroke-width="1"/><rect x="${X(i)-cw/2}" y="${yt}" width="${cw}" height="${Math.max(1,yb-yt)}" fill="${c}"/>`}
   else g+=`<polyline fill="none" stroke="#e5e7eb" stroke-width="2" points="${p.map((a,i)=>X(i).toFixed(1)+','+y(a).toFixed(1)).join(' ')}"/>`;
   if(FN)g+=`<polyline fill="none" stroke="#f5b301" stroke-width="2.4" stroke-dasharray="5 4" stroke-linejoin="round" points="${[p[n-1],...fp].map((a,i)=>X(n-1+i).toFixed(1)+','+y(a).toFixed(1)).join(' ')}"/>`;
+  if(FN){// mark the forecast high and low with price
+    const ih=fp.indexOf(Math.max(...fp)),il=fp.indexOf(Math.min(...fp));const mk=(i,up)=>{const xx=Math.min(W-34,Math.max(xn+30,X(n+i)));return `<circle cx="${X(n+i)}" cy="${y(fp[i])}" r="3" fill="#f5b301"/><text x="${xx}" y="${up?y(fp[i])-8:y(fp[i])+15}" text-anchor="middle" font-size="10" font-weight="800" fill="#f5b301">≈ ${N(fp[i])}</text>`};
+    if(ih>1)g+=mk(ih,true);if(il>1&&Math.abs(il-ih)>2)g+=mk(il,false)}
   const ix=q=>n-1-q;
   ((s&&s.tl)||[]).forEach(([bo,bp,so,sp,r])=>{const i=ix(bo),j=ix(so);if(i>=0)g+=`<path d="M${X(i)} ${y(pl_[i]??p[i])+5}l-6 11h12z" fill="#16a34a" stroke="#fff" stroke-width=".8"/>`;if(j>=0&&j<n){g+=`<path d="M${X(j)} ${y(ph[j]??p[j])-5}l-6 -11h12z" fill="#dc2626" stroke="#fff" stroke-width=".8"/><text x="${X(j)}" y="${y(ph[j]??p[j])-19}" text-anchor="middle" font-size="10" font-weight="700" fill="${r>0?'#4ade80':'#f87171'}">${r>0?'+':''}${r}%</text>`}});
   if(s&&s.eo!=null){const i=ix(s.eo);if(i>=0)g+=`<path d="M${X(i)} ${y(pl_[i]??p[i])+5}l-6 11h12z" fill="#16a34a" stroke="#fff" stroke-width=".8"/><line x1="${X(i)}" x2="${X(n-1)}" y1="${y(s.entry)}" y2="${y(s.entry)}" stroke="#16a34a" stroke-dasharray="4 3"/>`}
   {const yl=y(p[n-1]),HH=ph.length===n?ph:p,LL=pl_.length===n?pl_:p,vh_=Math.max(...HH),vl=Math.min(...LL),ih=HH.indexOf(vh_),il=LL.indexOf(vl);
-  g+=`<rect x="${W-63}" y="${Math.min(H-14,Math.max(2,yl-7))}" width="62" height="14" rx="4" fill="#f5b301"/><text x="${W-4}" y="${Math.min(H-4,Math.max(12,yl+3))}" text-anchor="end" font-size="10" font-weight="800" fill="#12100a">${N(p[n-1])}</text>`;
-  const lab=(i,v,txt,up)=>{const xx=Math.min(W-90,Math.max(36,X(i)));return `<text x="${xx}" y="${up?Math.max(10,y(v)-6):Math.min(H-14,y(v)+13)}" text-anchor="middle" font-size="9.5" fill="#cbd5e1">${txt} ${N(v)}</text>`};
+  g+=`<line x1="${X(n-1)}" x2="${xn}" y1="${yl}" y2="${yl}" stroke="#fff" stroke-width="1"/><rect x="${xn-31}" y="${Math.min(H-30,Math.max(14,yl-24))}" width="62" height="15" rx="4" fill="#fff"/><text x="${xn}" y="${Math.min(H-19,Math.max(25,yl-13))}" text-anchor="middle" font-size="10" font-weight="800" fill="#0b1220">${N(p[n-1])}</text>`;
+  const lab=(i,v,txt,up)=>{const xx=Math.min(xn-40,Math.max(40,X(i)+ (up?34:0)));return `<text x="${xx}" y="${up?Math.max(10,y(v)+3):Math.min(H-6,y(v)+13)}" text-anchor="middle" font-size="9.5" fill="#cbd5e1">${txt} ${N(v)}</text>`};
   g+=lab(ih,vh_,T('hi_l'),true)+lab(il,vl,T('lo_l'),false);
-  if(FN&&fp.length){const e=fp[fp.length-1];g+=`<text x="${W-4}" y="${Math.min(H-18,Math.max(24,y(e)+ (y(e)<yl?-6:14)))}" text-anchor="end" font-size="9.5" font-weight="700" fill="#f5b301">≈ ${N(e)}</text>`}}
+}
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:14px;display:block">${g}</svg><details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('arrows')} ${T('fc_pnote')}</details>`}
 function boxes(tf){return `<div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span><span class="ar" style="color:#fff">${SA[ST(x)]}</span><span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
@@ -420,6 +427,12 @@ function bigChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T('
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('chartnote').replace('{n}',n).replace('{f}',f)} ${T('fc_note')}</details>`}
 const ST=x=>{const a=x.hist||[];const d=a.length>1?a[a.length-1]-a[a.length-2]:1;return Math.abs(d)<0.05?'flat':x.up?'up':'dn'};
 const SC={up:'#16a34a',dn:'#dc2626',flat:'#8a94a6'},SA={up:'▲',dn:'▼',flat:'◆'};
+function AR3(s){// coloured 3-D arrow for the timeframe boxes
+  const c={up:['#eafff0','#7ef0a4','#22b455','#0a5a28'],dn:['#fff0ee','#ff9f97','#e23b33','#7d1010'],flat:['#ffffff','#dfe4ee','#a9b2c4','#4c5568']}[s],id='g3'+s;
+  const body=s==='up'?'M32 6 L58 50 L6 50 Z':s==='dn'?'M32 54 L58 10 L6 10 Z':'M32 6 L56 30 L32 54 L8 30 Z';
+  const side=s==='up'?'M6 50 L58 50 L52 58 L12 58 Z':s==='dn'?'M6 10 L32 54 L26 60 L2 18 Z':'M8 30 L32 54 L56 30 L56 36 L32 60 L8 36 Z';
+  const shine=s==='up'?'M32 12 L44 34 L24 34 Z':s==='dn'?'M14 14 L50 14 L40 24 L22 24 Z':'M32 12 L46 28 L32 28 L20 28 Z';
+  return `<span class="ar"><svg viewBox="0 0 64 64" width="58" height="58" style="display:block;margin:0 auto;filter:drop-shadow(0 6px 6px ${c[3]}99)"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><path d="${side}" fill="${c[3]}"/><path d="${body}" fill="url(#${id})" stroke="${c[3]}" stroke-width="1.5" stroke-linejoin="round"/><path d="${shine}" fill="#fff" opacity=".35"/></svg></span>`}
 function scaleBar(){return `<div class="scale">${['up','flat','dn'].map(k=>`<div style="background:${SC[k]}">${SA[k]} ${T('k_'+k)}</div>`).join('')}</div>`}
 function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('notfound')}</p>`;return}
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
@@ -430,7 +443,7 @@ function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('not
    ${prime(tf)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
    <div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span><span class="ar" style="color:#fff">${SA[ST(x)]}</span><span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
    ${scaleBar()}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${priceChart(tf[CTF])}${bigChart(tf[CTF],CTF)}</div></div>
    ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
