@@ -224,6 +224,16 @@ def one(sym):
                 full = d1.dropna(subset=['Close'])
                 if str(full.index[-1])[:10] > LV['bd']: LV['th'] = round(float(full['High'].iloc[-1]), 6); LV['tl'] = round(float(full['Low'].iloc[-1]), 6)
         except Exception: pass
+        try:   # 4-hour levels: last finished 4h close and the normal size of one 4h candle
+            if LV is not None and len(h1):
+                q4 = h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna()
+                now = pd.Timestamp.now(tz=q4.index.tz) if q4.index.tz is not None else pd.Timestamp.now()
+                fin = q4.iloc[:-1] if q4.index[-1] + pd.Timedelta('4h') > now else q4
+                r4 = np.diff(np.log(fin['Close'].values[-41:]))
+                if len(r4) >= 30:
+                    LV['s4'] = round(float(np.std(r4)), 5); LV['b4'] = round(float(fin['Close'].iloc[-1]), 6); LV['b4t'] = str(fin.index[-1].tz_convert('UTC') if fin.index.tz is not None else fin.index[-1])[:16]
+                    if len(fin) < len(q4): LV['h4h'] = round(float(q4['High'].iloc[-1]), 6); LV['h4l'] = round(float(q4['Low'].iloc[-1]), 6)
+        except Exception: pass
         try:
             if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
         except Exception: pass

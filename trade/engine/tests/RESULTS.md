@@ -40,3 +40,7 @@ base = last finished daily close, s1 = 20-day daily sigma; levels base*exp(±k*s
 stocks (258,072 days): +0.5σ 55.7 / 54.2 · +1σ 28.5 / 28.2 · +1.75σ 9.4 / 9.5 · −0.5σ 50.7 / 52.0 · −1σ 26.3 / 26.9 · −1.75σ 9.9 / 9.4.
 crypto (82,102 days): + 57.1 / 55.5 · 29.3 / 27.2 · 11.5 / 9.9 · − 59.5 / 60.5 · 30.6 / 31.9 · 11.9 / 11.8.
 Levels are kept from the previous day when the close moved less than 0.33 s1 (and s1 changed less than 25%).
+
+## 4-hour levels (4 Dec 2026)
+base = last finished 4h close, s4 = sigma of the last 40 4h moves; levels base*exp(±k*s4), k = 0.5 / 1.0 / 1.75; share of next 4h candles whose high / low reaches the level (1st / 2nd half):
+stocks (496k candles): + 47.9 / 47.6 · 23.4 / 23.7 · 8.4 / 9.0 · − 46.0 / 47.4 · 22.4 / 23.6 · 8.4 / 9.0.  crypto (500k): + 55.8 / 54.9 · 27.1 / 26.7 · 9.7 / 9.4 · − 57.6 / 57.3 · 28.8 / 28.6 · 10.8 / 10.4.
