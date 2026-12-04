@@ -219,6 +219,10 @@ def one(sym):
             if str(cl.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime()): cl = cl.iloc[:-1]   # today's candle is not finished: levels stand on the last finished daily close, so they stay fixed all day
             r = np.diff(np.log(cl.values[-21:]))
             if LV is not None and len(r) >= 15: LV['s10'] = round(float(np.std(r) * np.sqrt(10)), 5); LV['base'] = round(float(cl.iloc[-1]), 6); LV['bd'] = str(cl.index[-1])[:10]
+            if LV is not None and len(r) >= 15:   # one-day levels: sigma of one day, and today's high / low so far (to tick levels already reached)
+                LV['s1'] = round(float(np.std(r)), 5); LV['dbase'] = LV['base']; LV['dbd'] = LV['bd']
+                full = d1.dropna(subset=['Close'])
+                if str(full.index[-1])[:10] > LV['bd']: LV['th'] = round(float(full['High'].iloc[-1]), 6); LV['tl'] = round(float(full['Low'].iloc[-1]), 6)
         except Exception: pass
         try:
             if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
@@ -236,6 +240,12 @@ if __name__ == '__main__':
         for s, r in ex.map(one, syms):
             if r and r['tf']: res[{'SUI20947-USD': 'SUI'}.get(s, s.replace('-USD', '').replace('^', ''))] = dict(sym=s, **r)
     import os
+    try: prev = json.load(open(sys.argv[2]))['items']
+    except Exception: prev = {}
+    for k, it in res.items():   # keep yesterday's one-day levels when the close barely moved (less than a third of a normal day), so the levels do not jump for nothing
+        lv = it.get('lv') or {}; ol = (prev.get(k) or {}).get('lv') or {}
+        if lv.get('dbase') and ol.get('dbase') and lv.get('s1') and abs(math.log(lv['dbase'] / ol['dbase'])) < 0.33 * lv['s1'] and abs(lv['s1'] / ol.get('s1', lv['s1']) - 1) < 0.25:
+            lv['dbase'] = ol['dbase']; lv['s1'] = ol['s1']; lv['dbd'] = ol.get('dbd', lv['bd'])
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
         ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl') if a in x} for f, x in it['tf'].items()}

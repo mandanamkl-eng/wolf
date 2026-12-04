@@ -34,3 +34,9 @@ Calm markets (VIX<25, SPY dip<5%): 2,453 one- and two-condition rules searched (
 stock within 1.2% of 20d high & SPY<=3.9% above 200d: +6.6 / +6.7 · SPY z<=-0.73 & SPY>=9% above 200d: -15.6 / -7.8 · dip>=5.3% & 12-1 momentum<=-23%: -6.0 / -8.0 ·
 ATR%>=3.2 & SPY z<=-0.73: -6.6 / -8.0.
 Crypto (37k cases; base 49.9 / 42.7): coin 30% under 20d high: 56.6 / 52.9 · RSI2<5: 56.7 / 52.7; nothing else consistent.
+
+## One-day levels (4 Dec 2026)
+base = last finished daily close, s1 = 20-day daily sigma; levels base*exp(±k*s1), k = 0.5 / 1.0 / 1.75. Share of days the day's high / low reaches the level (1st half / 2nd half):
+stocks (258,072 days): +0.5σ 55.7 / 54.2 · +1σ 28.5 / 28.2 · +1.75σ 9.4 / 9.5 · −0.5σ 50.7 / 52.0 · −1σ 26.3 / 26.9 · −1.75σ 9.9 / 9.4.
+crypto (82,102 days): + 57.1 / 55.5 · 29.3 / 27.2 · 11.5 / 9.9 · − 59.5 / 60.5 · 30.6 / 31.9 · 11.9 / 11.8.
+Levels are kept from the previous day when the close moved less than 0.33 s1 (and s1 changed less than 25%).
