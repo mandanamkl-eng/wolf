@@ -362,6 +362,6 @@ $('bk_p').onclick=()=>ask(T('preset')+'?',()=>loadDefaultLists(true),true);$('bk
 $('bk_f').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(d.PEOPLE){PEOPLE=d.PEOPLE;ME=d.ME||'';CUR=d.CUR||'';bindPerson()}REP=d.REP||REP;seen=d.seen||seen;save();try{localStorage.setItem('seen',JSON.stringify(seen))}catch(x){}chips();$('bk_i').textContent='✓'}catch(x){$('bk_i').textContent='✕'}};r.readAsText(f)};
 
 $('ideasbtn').onclick=()=>{foldIdeas(false);$('ideas').scrollIntoView({behavior:'smooth',block:'start'})};
-$('f').addEventListener('submit',run);ui();chips();nav();
+$('f').addEventListener('submit',run);if(location.hash.startsWith('#a=')){const a=decodeURIComponent(location.hash.slice(3));history.replaceState(null,'',location.pathname);setTimeout(()=>{$('t').value=a;$('f').requestSubmit()},400)};ui();chips();nav();
 </script>
 </body></html>

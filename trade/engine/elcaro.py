@@ -33,6 +33,18 @@ def divs(v, hi, lo, n0):
             ph = j
     return out
 
+def trail(C, H, L, n=10, m=3.0):
+    """Trend trail = Supertrend(10, 3): a line under price in an uptrend, above price in a downtrend."""
+    N = len(C); tr = np.maximum(H[1:] - L[1:], np.maximum(abs(H[1:] - C[:-1]), abs(L[1:] - C[:-1]))); tr = np.r_[H[0] - L[0], tr]
+    atr = pd.Series(tr).ewm(alpha=1 / n, adjust=False).mean().values; hl = (H + L) / 2
+    ub = hl + m * atr; lb = hl - m * atr; fu = ub.copy(); fl = lb.copy(); d = np.ones(N); st = np.zeros(N)
+    for i in range(1, N):
+        fu[i] = ub[i] if (ub[i] < fu[i - 1] or C[i - 1] > fu[i - 1]) else fu[i - 1]
+        fl[i] = lb[i] if (lb[i] > fl[i - 1] or C[i - 1] < fl[i - 1]) else fl[i - 1]
+        d[i] = 1 if C[i] > fu[i - 1] else -1 if C[i] < fl[i - 1] else d[i - 1]
+        st[i] = fl[i] if d[i] > 0 else fu[i]
+    return st, d
+
 def elc(close, hi=None, lo=None):
     c = close.dropna()
     if len(c) < 110: return None
@@ -53,7 +65,12 @@ def elc(close, hi=None, lo=None):
     return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
                 hist=[round(float(x), 2) for x in z.iloc[-40:]],
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
-                dv=divs(vv, H, L, n0))
+                dv=divs(vv, H, L, n0), **_tr(c.values, H, L, n0))
+
+def _tr(C, H, L, n0):
+    ok = ~(np.isnan(H) | np.isnan(L)); H = np.where(ok, H, C); L = np.where(ok, L, C)
+    st, d = trail(C, H, L); g = lambda a: [float(f'{x:.6g}') for x in a[n0:]]
+    return dict(pc=g(C), tr=g(st), tu=int(d[-1]), tb=int(next((k for k in range(1, len(d)) if d[-1 - k] != d[-1]), len(d))))
 
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
@@ -138,7 +155,7 @@ if __name__ == '__main__':
     import os
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(sys.argv[2], 'w'), separators=(',', ':'), allow_nan=False)
     print(len(res), 'of', len(syms))
