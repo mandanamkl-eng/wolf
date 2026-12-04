@@ -207,8 +207,10 @@ def one(sym):
         try: LV = levels(d1) if len(d1) else None
         except Exception: LV = None
         try:   # tested range levels: sigma of the next 10 trading days from the last 20 daily moves (see tests/RESULTS.md)
-            r = np.diff(np.log(d1['Close'].dropna().values[-21:]))
-            if LV is not None and len(r) >= 15: LV['s10'] = round(float(np.std(r) * np.sqrt(10)), 5)
+            cl = d1['Close'].dropna()
+            if str(cl.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime()): cl = cl.iloc[:-1]   # today's candle is not finished: levels stand on the last finished daily close, so they stay fixed all day
+            r = np.diff(np.log(cl.values[-21:]))
+            if LV is not None and len(r) >= 15: LV['s10'] = round(float(np.std(r) * np.sqrt(10)), 5); LV['base'] = round(float(cl.iloc[-1]), 6); LV['bd'] = str(cl.index[-1])[:10]
         except Exception: pass
         try:
             if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
