@@ -22,3 +22,8 @@ No edge at any strength (1 turn ... 8+ turns) -> not shown in the app.
 Range levels (price x exp(q x sigma10), sigma10 = 20-day daily sigma x sqrt(10)); q fitted on the first half, checked on the second:
 stocks (85,192 samples): closes inside 47.9% / 79.9% / 95.5% for the 50 / 80 / 95% bands; touches upper 42.9 / 17.9 / 4.4%, lower 59.4 / 21.9 / 4.6%.
 crypto (26,989): 47.4% / 80.1% / 96.1%; touches upper 46.1 / 16.1 / 4.3%, lower 60.3 / 25.5 / 6.7%.
+
+## Chance up / down (4 Dec 2026)
+P(close higher after 10 trading days) by state (daily line direction x z zone x market z), fitted on the first half, checked on the second:
+stocks (134k cases): predicted 57.3% / 58.8% buckets -> happened 54.6% / 53.3% (no discrimination; test base rate 53.9%). Crypto (38k): not calibrated either.
+-> the app shows the tested win rate of an active BUY rule, else the plain base rate (stocks 54%, crypto 50%).
