@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import elcaro as E
 ALLS = [x.strip() for x in open(sys.argv[1]) if x.strip() and not x.startswith('#')]
 syms = [x for x in ALLS if not x.endswith('-USD')]
-DD = sys.argv[2]; stop_at = sys.argv[3]
+DD = sys.argv[2]; stop_at = sys.argv[3] if len(sys.argv) > 3 else ''
 ET = 'America/New_York'
 def now_et(): return pd.Timestamp.now(tz=ET)
 def dl(period, interval):
@@ -28,11 +28,11 @@ def prices():
     if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), px=px), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
     return len(px)
 def git_push(msg):
-    for f in ('live.json', 'sent.json', 'px.json'): subprocess.run(['git', 'add', os.path.join(DD, f)])
+    subprocess.run(['git', 'add', DD])
     if subprocess.run(['git', 'commit', '-qm', msg]).returncode: return
     for _ in range(4):
-        if subprocess.run('git pull --rebase -q origin main && git push -q', shell=True).returncode == 0: return
-        time.sleep(4)
+        if subprocess.run('git pull --rebase --autostash -q origin main && git push -q', shell=True).returncode == 0: return
+        subprocess.run('git rebase --abort', shell=True); time.sleep(5)
 def check(do4h):
     m30 = dl('60d', '30m'); out = {}
     try: out = json.load(open(os.path.join(DD, 'live.json')))['sig']
@@ -56,27 +56,56 @@ def check(do4h):
     json.dump(dict(items={k: dict(sig=v) for k, v in out.items()}), open('/tmp/live_items.json', 'w'))
     subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'notify.py'), '/tmp/live_items.json', os.path.join(DD, 'sent.json')])
     git_push('live signals ' + time.strftime('%H:%M'))
+
+# ---------------------------------------------------------------------------------------------------------------
+# Always-on loop. GitHub's own scheduler can be hours late, so this job keeps itself alive: it runs ~5h20m, then
+# starts the next run itself (workflow_dispatch) and exits. Inside, the clock is exact:
+#   market open : prices every 5 min; on each 30-minute candle close (+40s) signals + alerts, then a full refresh of all boxes
+#   always      : full refresh at each 8h crypto close (00/08/16 UTC, +2 min) and at least every 3 hours; news hourly; company data once a day
+ENG = os.path.dirname(os.path.abspath(__file__)); SYM = sys.argv[1]; T0 = time.time(); MAXS = 320 * 60
+def run(cmd, env=None, to=900):
+    try: return subprocess.run(cmd, env=dict(os.environ, **(env or {})), timeout=to).returncode
+    except Exception as ex: print('run failed', cmd[:3], ex, flush=True); return 1
+def full():
+    t = time.time()
+    if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=600) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
+        run([sys.executable, os.path.join(ENG, 'journal.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'journal.json')])
+        run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h'})
+    git_push('trade update ' + time.strftime('%H:%M')); print('full refresh', round(time.time() - t), 's', flush=True)
+def next_run():
+    tok, repo = os.environ.get('GITHUB_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
+    if not tok or not repo: return
+    import urllib.request
+    try:
+        rq = urllib.request.Request(f'https://api.github.com/repos/{repo}/actions/workflows/live.yml/dispatches', data=b'{"ref":"main"}', method='POST',
+                                    headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
+        urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
+    except Exception as ex: print('could not start next run', ex, flush=True)
+last5 = last30 = None; lastfull = 0; last8 = None; lastnews = 0; lastco = ''
+try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
+except Exception: pass
 first = True
-while True:
-    n = pd.Timestamp.now(tz='UTC')
-    if n.strftime('%H:%M') >= stop_at: break
-    e = now_et()
-    if e.dayofweek >= 5: break
+while time.time() - T0 < MAXS:
+    u = pd.Timestamp.now(tz='UTC'); e = now_et()
     o = e.normalize() + pd.Timedelta(hours=9, minutes=30); c = e.normalize() + pd.Timedelta(hours=16)
-    if e > c + pd.Timedelta(minutes=3): break
-    if e < o:   # before the open: wait
-        time.sleep(min(300, max(5, (o - e).total_seconds()))); continue
-    # every 5 minutes: fresh prices. On each 30-minute candle close (+40s): signals.
-    k5 = int((e - o) / pd.Timedelta(minutes=5)) + 1; nxt = o + pd.Timedelta(minutes=5 * k5) + pd.Timedelta(seconds=40)
-    if first: nxt = e
-    catch = first; time.sleep(max(0, (nxt - now_et()).total_seconds())); first = False
-    t0 = time.time(); bar_end = now_et().floor('5min'); on30 = bar_end.minute % 30 == 0
-    try: npx = prices()
-    except Exception as ex: npx = 0; print('prices failed', ex, flush=True)
-    if catch or on30:
-        do4h = catch or bar_end.strftime('%H:%M') in ('13:30', '16:00')
-        try: check(do4h); print('checked', bar_end, '4h' if do4h else '', round(time.time() - t0), 's', flush=True)
-        except Exception as ex: print('check failed', ex, flush=True)
-    else:
-        git_push('prices ' + time.strftime('%H:%M')); print('prices', bar_end, npx, round(time.time() - t0), 's', flush=True)
-print('done')
+    mkt = e.dayofweek < 5 and o <= e <= c + pd.Timedelta(minutes=3)
+    try:
+        if mkt:
+            b5 = (e - pd.Timedelta(seconds=40)).floor('5min'); b30 = (e - pd.Timedelta(seconds=40)).floor('30min')
+            if b30 != last30 and b30 > o:
+                do4h = first or b30.strftime('%H:%M') in ('13:30', '16:00'); t = time.time(); prices()
+                check(do4h); print('signals', b30, '4h' if do4h else '', round(time.time() - t), 's', flush=True)
+                last30 = b30; last5 = b5; full(); lastfull = time.time()
+            elif b5 != last5:
+                n = prices(); git_push('prices ' + time.strftime('%H:%M')); last5 = b5; print('prices', b5, n, flush=True)
+        b8 = (u - pd.Timedelta(minutes=2)).floor('8h')
+        if not mkt and (first or b8 != last8 or time.time() - lastfull > 3 * 3600):
+            if not first or time.time() - lastfull > 600: full(); lastfull = time.time()
+        last8 = b8
+        if time.time() - lastnews > 3600:
+            run([sys.executable, os.path.join(ENG, 'info.py'), 'news', SYM, DD], to=600); git_push('news ' + time.strftime('%H:%M')); lastnews = time.time()
+        if not mkt and u.strftime('%Y-%m-%d') != lastco and u.hour >= 5:
+            run([sys.executable, os.path.join(ENG, 'info.py'), 'company', SYM, DD], to=2400); git_push('company data'); lastco = u.strftime('%Y-%m-%d')
+    except Exception as ex: print('loop error', ex, flush=True)
+    first = False; time.sleep(15)
+next_run(); print('done')

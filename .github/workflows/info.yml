@@ -1,9 +1,7 @@
 name: wolf-info
 # News (every hour) and company data: earnings, insider buys/sells from SEC, ownership (once a day).
 on:
-  schedule:
-    - cron: "17 * * * *"
-    - cron: "23 5 * * 1-6"
+  # schedules removed: the always-on wolf-live job does this now (run by hand only if needed)
   workflow_dispatch:
     inputs: { mode: { description: "news or company", default: "news" } }
 permissions:
@@ -25,6 +23,6 @@ jobs:
           timeout 35m python trade/engine/info.py $M trade/engine/symbols.txt trade/data || true
       - run: |
           git config user.name "wolf-bot"; git config user.email "wolf-bot@users.noreply.github.com"
-          for f in trade/data/news.json trade/data/company.json; do [ -f $f ] && git add $f; done
+          git add trade/data/news.json trade/data/company.json 2>/dev/null || true
           git commit -qm "info update $(date -u +%H:%M)" || exit 0
           for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done

@@ -1,9 +1,6 @@
 name: wolf-trade
 on:
-  schedule:
-    - cron: "*/30 13-21 * * 1-5"   # boxes every 30 min during US market hours (alerts come from live.yml)
-    - cron: "4 0,8,16 * * *"         # right after each 8h crypto candle closes (crypto signals)
-    - cron: "7 */3 * * *"          # every 3 hours (crypto list view; crypto boxes are live in the app anyway)
+  # schedules removed: the always-on wolf-live job does this now (run by hand only if needed)
   workflow_dispatch: {}
 permissions:
   contents: write

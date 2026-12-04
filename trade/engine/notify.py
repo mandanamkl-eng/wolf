@@ -6,6 +6,8 @@ ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
 try: sent = json.load(open(sp))
 except Exception: sent = []
+NM = {'30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
+EXP = {'30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
@@ -14,8 +16,6 @@ for t, it in d.get('items', {}).items():
         if s.get('state') in ('buy', 'sell') and s.get('last'):
             k = f"{t}|{tf}|{s['last']['ev']}|{s['last']['at']}"
             if k not in sent: new.append((k, t, tf, s))
-NM = {'30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 for k, t, tf, s in new:
     nm, sz, hold = NM.get(tf, (tf, 1, ''))
     if s['state'] == 'buy':
