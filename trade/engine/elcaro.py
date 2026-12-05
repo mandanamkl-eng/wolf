@@ -65,6 +65,7 @@ def elc(close, hi=None, lo=None, op=None):
     return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
                 hist=[round(float(x), 2) for x in z.iloc[-40:]],
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
+                tm=[int(pd.Timestamp(ts).timestamp() // 60) for ts in c.index[n0:]],
                 dv=divs(vv, H, L, n0), **_tr(c.values, H, L, n0, op.reindex(c.index).values if op is not None else None))
 
 def _tr(C, H, L, n0, O=None):
@@ -172,8 +173,19 @@ def market():
     MKT['btc8h'] = zz(b8['Close'])
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
-def E(df):
-    return elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None) if len(df) else None
+import fm
+def E(df, tf=None, cr=False):
+    if not len(df): return None
+    r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
+    if r and tf:   # ELC-FM cycle forecast, exactly our TradingView code (fm.py): price path on the candles + momentum cycle on the Mandana line
+        try:
+            c = df['Close'].dropna().values; v = vol_of(df['Close'].dropna()); sN = float(v.rolling(100, min_periods=50).std(ddof=0).iloc[-1])
+            P = fm.price(c, tf, cr); M = fm.momentum(c, sN)
+            if P: r['fmp'] = P
+            if M: r['fmm'] = M
+            if P or M: r['cyc'] = dict(pu=P and P['up'], pn=P and P['nt'], pw=P and P['now'], mu=M and M['up'], mn=M and M['nt'], mw=M and M['now'])
+        except Exception as e: print('fm', tf, e)
+    return r
 
 import urllib.request
 BN = {'SUI20947-USD': 'SUIUSDT'}
@@ -200,13 +212,14 @@ def one(sym):
     return one_yf(sym)
 
 def one_bn(sym):
+    CRX = True
     try:
         out = {}; SG = {}
-        m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1000), bnk(sym, '4h', 1500), bnk(sym, '8h', 1000), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
-        h1 = bnk(sym, '1h', 1000)
-        out['15m'] = E(m15); out['30m'] = E(m30); out['1h'] = E(h1); out['4h'] = E(h4); out['8h'] = E(h8); out['1d'] = E(d1); out['1w'] = E(w1)
-        if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna())
-        out['1M'] = E(M1)
+        m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1300), bnk(sym, '4h', 1500), bnk(sym, '8h', 1300), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
+        h1 = bnk(sym, '1h', 1300)
+        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX); out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
+        if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna(), '2w', CRX)
+        out['1M'] = E(M1, '1M', CRX)
         if 'btc8h' in MKT and len(h8) > 300:
             okc = (h8['Close'] > h8['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8.index, method='ffill').fillna(False).astype(bool)
             mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
@@ -234,6 +247,7 @@ def one_bn(sym):
         return sym, None
 
 def one_yf(sym):
+    CRX = sym.endswith('-USD')
     try:
         out = {}; SG = {}
         t = yf.Ticker(sym)
@@ -242,16 +256,16 @@ def one_yf(sym):
         h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
-        out['15m'] = E(m15); out['30m'] = E(m30)
+        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
         if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16)   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5)
         if len(h1):
-            out['1h'] = E(h1)
+            out['1h'] = E(h1, '1h', CRX)
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
             h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
-            out['4h'] = E(h4)
+            out['4h'] = E(h4, '4h', CRX)
             h8 = h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna()
-            out['8h'] = E(h8)
+            out['8h'] = E(h8, '8h', CRX)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
                 okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
@@ -260,10 +274,10 @@ def one_yf(sym):
             if not cr: SG['4hb'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30)   # tier 2 (no market filter): 57% win, +1.1%
             if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5)
         if len(d1):
-            out['1d'] = E(d1)
-            out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna())
-            out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna())
-            out['1M'] = E(d1.resample('ME').agg(AG).dropna())
+            out['1d'] = E(d1, '1d', CRX)
+            out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna(), '1w', CRX)
+            out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna(), '2w', CRX)
+            out['1M'] = E(d1.resample('ME').agg(AG).dropna(), '1M', CRX)
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         try: LV = levels(d1) if len(d1) else None
         except Exception: LV = None
@@ -319,7 +333,7 @@ if __name__ == '__main__':
             lv['dbase'] = ol['dbase']; lv['s1'] = ol['s1']; lv['dbd'] = ol.get('dbd', lv['bd'])
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(sys.argv[2], 'w'), separators=(',', ':'), allow_nan=False)
     print(len(res), 'of', len(syms))
