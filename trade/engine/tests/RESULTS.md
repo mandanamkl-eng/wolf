@@ -53,3 +53,9 @@ Walk-forward (refit every 5–7 bars, only past data):
 **Which level (R1 / S1 at ±0.5σ of a 4h candle) is touched first** — 6 coins, 1 year of 15m paths, 10,893 candles:
 - R1 first 48.2% overall. By Mandana line up/down 48.4/48.0, trend 49.5/47.3, last candle 48.5/48.0, 6-candle move 49.5/47.0, z ≥ +2: 60.5% (n 339 only). → nothing predicts direction at the candle open.
 - Mid-candle, position u between S1 (0) and R1 (1) → R1 first: u≤0.2 9% · 0.2–0.35 22% · 0.35–0.5 39% · 0.5–0.65 55% · 0.65–0.8 72% · >0.8 88% → the distance alone is calibrated (random-walk). App shows this as "which comes first right now" = 100·u − 2, with the note that it is not an up/down forecast. The old sentence "the closer one is more likely today" was removed.
+
+## 5 Dec 2026 (later) · the cycle line in the app = Mandana · Goertzel (Elcaro-exact), not ELC-FM
+Replaced the ELC-FM port by a line-for-line port of Mandana_Goertzel.pine (ZLMA 10 · window 1001 · max period 200 · top 10 cycles · strength a²/k · subtract noise · 200 bars ahead; fm.goertzel / goertzelJ). Only the future is drawn.
+Walk-forward (refit every 7 bars): price-cycle direction +5/+10/+20: BTC 47/43/47, ETH 49/49/47 (4h) · AMD 55/54/55, NVDA 47/49/46, MU 48/46/51, SPY 47/49/49, TSLA 47/51/53 (daily) → coin flip.
+Momentum-cycle direction of the Mandana line +3/+5/+10: BTC 56/58/52, ETH 53/56/55, AMD 53/51/57, NVDA 51/48/52, MU 52/50/54, SPY 54/53/53, TSLA 50/51/53 → marginal.
+**Price move between two turns of the Mandana line** (turn bar → next turn bar, in units of σ·√bars, σ = stdev of the last 40 log returns): crypto 1h/4h/1d up-phase median +0.83/+0.90/+0.87 (positive 93–94%), down-phase −0.90/−0.92/−0.86 (negative 93–94%); stocks 1h/4h/1d up +0.85/+1.02/+1.09 (93–95%), down −0.79/−0.80/−0.89 (89–90%). The app uses 0.85·σ·√bars for the rough prices in the growth / decline list (turn dates themselves: ~2 of 3 within ±2 candles, so the prices are rough).

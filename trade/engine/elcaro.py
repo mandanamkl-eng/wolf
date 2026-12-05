@@ -177,10 +177,10 @@ import fm
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
-    if r and tf:   # ELC-FM cycle forecast, exactly our TradingView code (fm.py): price path on the candles + momentum cycle on the Mandana line
+    if r and tf:   # cycle forecast, exactly our final TradingView code Mandana_Goertzel (fm.py): price cycle + momentum cycle
         try:
             c = df['Close'].dropna().values; v = vol_of(df['Close'].dropna()); sN = float(v.rolling(100, min_periods=50).std(ddof=0).iloc[-1])
-            P = fm.price(c, tf, cr); M = fm.momentum(c, sN)
+            P = fm.gprice(c); M = fm.gmomentum(c)   # Mandana (ELC-G) Goertzel = the Elcaro-exact line
             if P: r['fmp'] = P
             if M: r['fmm'] = M
             if P or M: r['cyc'] = dict(pu=P and P['up'], pn=P and P['nt'], pw=P and P['now'], mu=M and M['up'], mn=M and M['nt'], mw=M and M['now'])

@@ -99,3 +99,62 @@ def turn(comp, n, tw=2):
     cN = y[i0]; around = [q for q in range(-tw - 3, tw + 4) if q and abs(q) > tw]
     lo = all(y[i0 + q] >= cN - 1e-12 for q in around); hi = all(y[i0 + q] <= cN + 1e-12 for q in around)
     return dict(up=bool(d[i0] > 0), nt=(nxt - i0 + 1) if nxt is not None else None, now=('low' if lo and y[i0] - y[i0 - tw - 3] <= 0 else 'high' if hi and y[i0] - y[i0 - tw - 3] >= 0 else ''))
+
+
+# ───────────── MANDANA (ELC-G) · Goertzel cycle composite = the Elcaro-exact line (Mandana_Goertzel.pine, 22 Oct 2026, verified R² = 1.000000) ─────────────
+def zlma(s, per):
+    """Zero-lag LWMA, two linear-weighted passes; s index 0 = newest bar."""
+    n = len(s); lw1 = np.zeros(n); sw = np.zeros(n)
+    for k in range(per):
+        w = per - k; lw1[:n - k] += w * s[k:]; sw[:n - k] += w
+    lw1 = lw1 / sw; out = np.zeros(n); sw2 = np.zeros(n)
+    for k in range(per):
+        w = per - k; out[k:] += w * lw1[:n - k]; sw2[k:] += w
+    return out / sw2
+
+def goertzel(sig, back=299, H=200, W=1001, MaxPer=200, top=10, zl=10):
+    """Returns wave(t) for t = -back..H (index t + back), the ranked cycles, or None."""
+    sig = np.asarray(sig, float); N = len(sig)
+    if N < 100: return None
+    s = np.zeros(W); m = min(W, N); s[:m] = np.nan_to_num(sig[::-1][:m]); s = zlma(s, zl)
+    fb = 1; sample = min(W - 1, N)
+    g4 = np.zeros(sample + 1); t1 = s[fb + sample - 1]; t2 = (s[fb] - t1) / (sample - 1)
+    k = np.arange(1, sample); g4[1:sample] = s[fb + k - 1] - (t1 + t2 * (sample - k))
+    P = np.arange(2, MaxPer + 1); c = 2.0 * np.cos(2.0 * math.pi / P); x = np.zeros(len(P)); y = np.zeros(len(P))
+    for i in range(sample, 0, -1):
+        w = c * x - y + g4[i]; y = x; x = w
+    re = x - y / 2.0 * c; re = np.where(re == 0.0, 1e-7, re); im = y * np.sin(2.0 * math.pi / P)
+    g1 = np.zeros(MaxPer + 2); g2 = np.zeros(MaxPer + 2); g1[2:MaxPer + 1] = (re * re + im * im) / P
+    ph = np.arctan(im / re); ph = np.where(re < 0.0, ph + math.pi, np.where(im < 0.0, ph + 2.0 * math.pi, ph)); g2[2:MaxPer + 1] = ph
+    pk = [q for q in range(3, MaxPer) if g1[q] > g1[q + 1] and g1[q] > g1[q - 1]]
+    pk.sort(key=lambda q: -g1[q])
+    if not pk: return None
+    t = np.arange(-back, H + 1); tt = np.where(t <= 0, t, t - 1).astype(float); wave = np.zeros(len(t))
+    for r, q in enumerate(pk):
+        wave += (1.0 if r < top else -1.0) * g1[q] * np.cos(g2[q] + 2.0 * math.pi / q * tt)
+    return wave, pk[:top]
+
+def _gturn(wave, back, tw=2):
+    d = np.sign(np.diff(wave[back + 1:])); d0 = d[0] if d[0] != 0 else 1; nxt = next((k + 1 for k in range(len(d)) if d[k] != d0 and d[k] != 0), None)   # wave(+1) = wave(0) by construction (1-bar future shift)
+    wN = wave[back]; ar = [q for q in range(-tw - 3, tw + 4) if abs(q) > tw]
+    lo = all(wave[back + q] >= wN - 1e-9 for q in ar) and wN - wave[back - tw - 3] <= 0 and wave[back + tw + 3] - wN > 0
+    hi = all(wave[back + q] <= wN + 1e-9 for q in ar) and wN - wave[back - tw - 3] >= 0 and wave[back + tw + 3] - wN < 0
+    return dict(up=bool(d0 > 0), nt=(nxt if nxt is not None else None), now='low' if lo else 'high' if hi else '')
+
+def _sig4(a):
+    return [float(f'{v:.4g}') for v in a]
+
+def gprice(c, back=299, H=200):
+    """Price cycle (mode 'Price cycle'): future wave on its own scale + the script's on-candles scale (stdev(close - EMA60, 300) / stdev(past wave))."""
+    c = np.asarray(c, float); g = goertzel(c, back, H)
+    if g is None: return None
+    wave, cy = g; sdW = float(np.std(wave[:back + 1])); tr = pema(c, 60); sdP = pstdev(c - tr, 300)
+    sc = sdP / sdW if sdW > 0 and np.isfinite(sdP) else 0.0
+    return dict(p=[], f=_sig4(wave[back + 1:]), w0=float(f'{wave[back]:.4g}'), sc=float(f'{sc:.4g}'), cy=[int(q) for q in cy], **_gturn(wave, back))
+
+def gmomentum(c, back=299, H=200):
+    """Momentum cycle (mode 'Momentum cycle (exact Elcaro VOL)'): the same Goertzel engine on the exact VOL."""
+    g = goertzel(hvv(c), back, H)
+    if g is None: return None
+    wave, cy = g; a = float(np.max(np.abs(wave[back - 100:]))) or 1.0
+    return dict(p=[], f=[round(float(v) / a, 4) for v in wave[back + 1:]], w0=round(float(wave[back]) / a, 4), cy=[int(q) for q in cy], **_gturn(wave, back))
