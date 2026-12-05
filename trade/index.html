@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796466503';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796466875';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -421,7 +421,7 @@ function chance(t,it){// tested chance that price is higher after 10 trading day
   return `<div class="sum"><b>⚖️ ${T('ch_h')}</b> <span class="mut">${T(cr?'ch_h10c':'ch_h10')}</span><div style="display:flex;height:34px;border-radius:10px;overflow:hidden;margin:8px 0 6px;font-weight:800;font-size:15px;color:#fff"><div style="width:${up}%;background:#16a34a;display:flex;align-items:center;justify-content:center">▲ ${up}%</div><div style="flex:1;background:#dc2626;display:flex;align-items:center;justify-content:center">▼ ${100-up}%</div></div><div class="mut">${src}${why.length?' '+why.join(' · '):''}</div>
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('ch_note')}</details></div>`}
 function boxes(tf){return `<div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x),(x.z>=0.005?'+':Math.abs(x.z)<0.005?'':'−')+N(Math.abs(x.z)<0.005?0:Math.abs(x.z),2)+'σ')}<span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
@@ -528,12 +528,12 @@ function bigChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T('
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('chartnote').replace('{n}',n).replace('{f}',f)} ${T('cy_mnote')}</details>`}
 const ST=x=>{const a=x.hist||[];const d=a.length>1?a[a.length-1]-a[a.length-2]:1;return Math.abs(d)<0.05?'flat':x.up?'up':'dn'};
 const SC={up:'#16a34a',dn:'#dc2626',flat:'#8a94a6'},SA={up:'▲',dn:'▼',flat:'◆'};
-function AR3(s){// coloured 3-D arrow for the timeframe boxes
+function AR3(s,lab){// coloured 3-D arrow for the timeframe boxes (lab = the sigma number written inside)
   const c={up:['#eafff0','#7ef0a4','#22b455','#0a5a28'],dn:['#fff0ee','#ff9f97','#e23b33','#7d1010'],flat:['#ffffff','#dfe4ee','#a9b2c4','#4c5568']}[s],id='g3'+s;
   const body=s==='up'?'M32 6 L58 50 L6 50 Z':s==='dn'?'M32 54 L58 10 L6 10 Z':'M32 6 L56 30 L32 54 L8 30 Z';
   const side=s==='up'?'M6 50 L58 50 L52 58 L12 58 Z':s==='dn'?'M6 10 L32 54 L26 60 L2 18 Z':'M8 30 L32 54 L56 30 L56 36 L32 60 L8 36 Z';
   const shine=s==='up'?'M32 12 L44 34 L24 34 Z':s==='dn'?'M14 14 L50 14 L40 24 L22 24 Z':'M32 12 L46 28 L32 28 L20 28 Z';
-  return `<span class="ar"><svg viewBox="0 0 64 64" width="58" height="58" style="display:block;margin:0 auto;filter:drop-shadow(0 6px 6px ${c[3]}99)"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><path d="${side}" fill="${c[3]}"/><path d="${body}" fill="url(#${id})" stroke="${c[3]}" stroke-width="1.5" stroke-linejoin="round"/><path d="${shine}" fill="#fff" opacity=".35"/></svg></span>`}
+  return `<span class="ar"><svg viewBox="0 0 64 64" width="58" height="58" style="display:block;margin:0 auto;filter:drop-shadow(0 6px 6px ${c[3]}99)"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs><path d="${side}" fill="${c[3]}"/><path d="${body}" fill="url(#${id})" stroke="${c[3]}" stroke-width="1.5" stroke-linejoin="round"/><path d="${shine}" fill="#fff" opacity=".35"/>${lab?`<text x="32" y="${s==='up'?45:s==='dn'?24:34}" text-anchor="middle" font-size="${lab.length>5?10.5:11.5}" font-weight="900" fill="#fff" stroke="${c[3]}" stroke-width="3" paint-order="stroke" style="font-variant-numeric:tabular-nums">${lab}</text>`:''}</svg></span>`}
 function scaleBar(){return `<div class="scale">${['up','flat','dn'].map(k=>`<div style="background:${SC[k]}">${SA[k]} ${T('k_'+k)}</div>`).join('')}</div>`}
 function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('notfound')}</p>`;return}
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
@@ -545,7 +545,7 @@ function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('not
    ${levelsCard(it)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
    <div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x),(x.z>=0.005?'+':Math.abs(x.z)<0.005?'':'−')+N(Math.abs(x.z)<0.005?0:Math.abs(x.z),2)+'σ')}<span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
    ${scaleBar()}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${priceChart(tf[CTF])}${bigChart(tf[CTF],CTF)}</div></div>
    ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
