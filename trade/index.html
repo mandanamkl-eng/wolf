@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796468638';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796468724';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -351,12 +351,13 @@ let CZ='near';try{CZ=localStorage.getItem('wt_cz')||'near'}catch(e){}
 function sigChart(x,s,f){// candles + trend trail + buy/sell arrows + ELC-FM price cycle (our TradingView code ELC_FM_Price, drawn on its own scale like TradingView)
   if(!x||!x.pc||x.pc.length<10)return '';const far=CZ==='far',HN=Math.min(far?100:40,x.pc.length),o=x.pc.length-HN,F=x.fmp&&x.fmp.f&&x.fmp.f.length?x.fmp:null,FN=F?(far?200:40):0;
   const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=220,P=22;
-  const all=[...p,...t,...ph,...pl_].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>8+i*(W-22)/(NT-1),cw=Math.max(1.2,(W-22)/NT*0.62);
+  const all=[...p,...t,...ph,...pl_,LVR&&LVR.up&&LVR.up[0]&&LVR.up[0][0],LVR&&LVR.dn&&LVR.dn[0]&&LVR.dn[0][0]].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>8+i*(W-22)/(NT-1),cw=Math.max(1.2,(W-22)/NT*0.62);
   const xn=X(n-1)+cw;
   let g=FN?`<defs><linearGradient id="fz" x1="0" x2="1"><stop offset="0" stop-color="#ef5350" stop-opacity=".10"/><stop offset="1" stop-color="#ef5350" stop-opacity=".02"/></linearGradient></defs><rect x="${xn}" y="0" width="${W-xn}" height="${H}" fill="url(#fz)"/><line x1="${xn}" x2="${xn}" y1="0" y2="${H}" stroke="#f5b301" stroke-width="1" stroke-dasharray="2 3"/><text x="${xn+5}" y="12" font-size="9.5" font-weight="700" fill="#f0b90b">${T('cy_lab')}</text>`:'';
   for(let i=1;i<t.length;i++){const up=t[i]<p[i],upp=t[i-1]<p[i-1];if(up!==upp)continue;g+=`<line x1="${X(i-1)}" y1="${y(t[i-1])}" x2="${X(i)}" y2="${y(t[i])}" stroke="${up?'#16a34a':'#dc2626'}" stroke-width="2.4"/>`}
   if(po.length===n)for(let i=0;i<n;i++){const up=p[i]>=po[i],c=up?'#22c55e':'#ef4444',yt=y(Math.max(p[i],po[i])),yb=y(Math.min(p[i],po[i]));g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${y(ph[i])}" y2="${y(pl_[i])}" stroke="${c}" stroke-width="1"/><rect x="${X(i)-cw/2}" y="${yt}" width="${cw}" height="${Math.max(1,yb-yt)}" fill="${c}"/>`}
   else g+=`<polyline fill="none" stroke="#e5e7eb" stroke-width="2" points="${p.map((a,i)=>X(i).toFixed(1)+','+y(a).toFixed(1)).join(' ')}"/>`;
+  [[LVR&&LVR.up&&LVR.up[0],'#f87171','R1'],[LVR&&LVR.dn&&LVR.dn[0],'#4ade80','S1']].forEach(([q,c,nm])=>{if(!q)return;const v=q[0];if(!(v>=lo-(hi-lo)*0.02&&v<=hi+(hi-lo)*0.02))return;const yy=Math.max(P/2,Math.min(H-P/2,y(v)));g+=`<line x1="0" x2="${X(n-1)}" y1="${yy}" y2="${yy}" stroke="${c}" stroke-width="1.2" stroke-dasharray="5 4" opacity=".85"/><text x="3" y="${yy-3}" font-size="9.5" font-weight="700" fill="${c}">${nm} ${N(v)}</text>`});
   if(FN){// ELC-FM cycle wave: solid gold = fit on the past, dotted red = the next candles (own scale, like the TradingView indicator)
     const wp=F.p.slice(-HN),wf=F.f.slice(0,FN),off=n-wp.length,wa=[...wp,...wf],wh=Math.max(...wa),wl=Math.min(...wa),yw=a=>P+6+(H-2*P-12)*(wh-a)/((wh-wl)||1);
     g+=`<polyline fill="none" stroke="#f0b90b" stroke-width="2" stroke-linejoin="round" points="${wp.map((a,i)=>X(off+i).toFixed(1)+','+yw(a).toFixed(1)).join(' ')}"/>`;
@@ -367,7 +368,7 @@ function sigChart(x,s,f){// candles + trend trail + buy/sell arrows + ELC-FM pri
   ((s&&s.tl)||[]).forEach(([bo,bp,so,sp,r])=>{const i=ix(bo),j=ix(so);if(i>=0)g+=`<path d="M${X(i)} ${y(pl_[i]??p[i])+5}l-6 11h12z" fill="#16a34a" stroke="#fff" stroke-width=".8"/>`;if(j>=0&&j<n){g+=`<path d="M${X(j)} ${y(ph[j]??p[j])-5}l-6 -11h12z" fill="#dc2626" stroke="#fff" stroke-width=".8"/><text x="${X(j)}" y="${y(ph[j]??p[j])-19}" text-anchor="middle" font-size="10" font-weight="700" fill="${r>0?'#4ade80':'#f87171'}">${r>0?'+':''}${r}%</text>`}});
   if(s&&s.eo!=null){const i=ix(s.eo);if(i>=0)g+=`<path d="M${X(i)} ${y(pl_[i]??p[i])+5}l-6 11h12z" fill="#16a34a" stroke="#fff" stroke-width=".8"/><line x1="${X(i)}" x2="${X(n-1)}" y1="${y(s.entry)}" y2="${y(s.entry)}" stroke="#16a34a" stroke-dasharray="4 3"/>`}
   {const yl=y(p[n-1]),HH=ph.length===n?ph:p,LL=pl_.length===n?pl_:p,vh_=Math.max(...HH),vl=Math.min(...LL),ih=HH.indexOf(vh_),il=LL.indexOf(vl),xr=FN?xn:W-34;
-  g+=`<line x1="${X(n-1)}" x2="${xr}" y1="${yl}" y2="${yl}" stroke="#fff" stroke-width="1"/><rect x="${Math.min(W-63,xr-31)}" y="${Math.min(H-30,Math.max(14,yl-24))}" width="62" height="15" rx="4" fill="#fff"/><text x="${Math.min(W-32,xr)}" y="${Math.min(H-19,Math.max(25,yl-13))}" text-anchor="middle" font-size="10" font-weight="800" fill="#0b1220">${N(p[n-1])}</text>`;
+  g+=`<line x1="${X(n-1)}" x2="${xr}" y1="${yl}" y2="${yl}" stroke="#fff" stroke-width="1"/><text x="${W-6}" y="12" text-anchor="end" font-size="11.5" font-weight="800" fill="#fff">${N(p[n-1])}</text>`;
   const lab=(i,v,txt,up)=>{const xx=Math.min(xr-40,Math.max(40,X(i)+ (up?34:0)));return `<text x="${xx}" y="${up?Math.max(10,y(v)+3):Math.min(H-6,y(v)+13)}" text-anchor="middle" font-size="9.5" fill="#cbd5e1">${txt} ${N(v)}</text>`};
   g+=lab(ih,vh_,T('hi_l'),true)+lab(il,vl,T('lo_l'),false);
 }
