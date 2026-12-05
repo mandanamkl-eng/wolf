@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796466875';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796468533';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -421,7 +421,7 @@ function chance(t,it){// tested chance that price is higher after 10 trading day
   return `<div class="sum"><b>⚖️ ${T('ch_h')}</b> <span class="mut">${T(cr?'ch_h10c':'ch_h10')}</span><div style="display:flex;height:34px;border-radius:10px;overflow:hidden;margin:8px 0 6px;font-weight:800;font-size:15px;color:#fff"><div style="width:${up}%;background:#16a34a;display:flex;align-items:center;justify-content:center">▲ ${up}%</div><div style="flex:1;background:#dc2626;display:flex;align-items:center;justify-content:center">▼ ${100-up}%</div></div><div class="mut">${src}${why.length?' '+why.join(' · '):''}</div>
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('ch_note')}</details></div>`}
 function boxes(tf){return `<div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x),(x.z>=0.005?'+':Math.abs(x.z)<0.005?'':'−')+N(Math.abs(x.z)<0.005?0:Math.abs(x.z),2)+'σ')}<span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
@@ -545,7 +545,7 @@ function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('not
    ${levelsCard(it)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
    <div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x),(x.z>=0.005?'+':Math.abs(x.z)<0.005?'':'−')+N(Math.abs(x.z)<0.005?0:Math.abs(x.z),2)+'σ')}<span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
    ${scaleBar()}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${priceChart(tf[CTF])}${bigChart(tf[CTF],CTF)}</div></div>
    ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
