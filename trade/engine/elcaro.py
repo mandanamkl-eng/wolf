@@ -382,5 +382,15 @@ if __name__ == '__main__':
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
         ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
-    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(sys.argv[2], 'w'), separators=(',', ':'), allow_nan=False)
+    def _clean(o):   # one bad number (NaN / inf) in one symbol must never break the whole file
+        if isinstance(o, float): return o if math.isfinite(o) else None
+        if isinstance(o, dict): return {k: _clean(v) for k, v in o.items()}
+        if isinstance(o, (list, tuple)): return [_clean(v) for v in o]
+        return o
+    for k in list(res):
+        try: json.dumps(res[k], allow_nan=False)
+        except ValueError: print('nan cleaned', k); res[k] = _clean(res[k])
+    tmpf = sys.argv[2] + '.tmp'   # write to a temp file first: a crash can never leave a half-written elc.json
+    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(tmpf, 'w'), separators=(',', ':'), allow_nan=False)
+    os.replace(tmpf, sys.argv[2])
     print(len(res), 'of', len(syms))
