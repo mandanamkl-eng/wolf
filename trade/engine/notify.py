@@ -8,6 +8,28 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 NM = {'30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
 EXP = {'30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+PUSH = []
+def webpush_all(msgs):
+    """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
+    url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
+    if not (msgs and url and key and priv): return
+    try:
+        from pywebpush import webpush, WebPushException
+        rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
+        subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
+    except Exception as e: print('push list fail', e); return
+    gone = []
+    for s in subs:
+        for m in msgs:
+            if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
+            try: webpush(subscription_info=s['sub'], data=json.dumps(m), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+            except Exception as e:
+                if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
+                print('push fail', e)
+    print('push sent to', len(subs), 'phones,', len(msgs), 'messages')
+    if gone:
+        try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
+        except Exception: pass
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
@@ -37,6 +59,8 @@ for k, t, tf, s in new:
             rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST')
             urllib.request.urlopen(rq, timeout=15)
         except Exception as e: print('ntfy fail', t, e)
+    PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t))
     sent.append(k); print('sent', k)
+webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))
 print(len(new), 'new signals')

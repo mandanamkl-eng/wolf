@@ -78,3 +78,9 @@ By year: every rule (and the baseline) lost in 2007, 2008 and 2015; the panic ru
 Market filter (SPY > its 200 EMA) made the panic rules WORSE (6–8 losing years instead of 2–3): their best trades are inside the panics.
 **Account simulation** (10 slots × 10% of equity, 2006–2026): random-day baseline ×72.9 (max drawdown −53%) · Mandana line −1.5σ ×38.6 (−41%) · −2σ ×43.5 (−38%) · line+RSI30 ×5.4 (−55%) · SPY buy & hold ×8.4 (10.7%/yr).
 **Honest reading:** the universe is today's survivors (companies that are big NOW), so every long-only rule looks great, even random entries. This bias is larger than the edge of any entry rule. Per trade the panic-turn rules beat the random baseline in the test years (3.1–7.5% vs 2.1%), but in the account test they did not beat random entries. Before any rule is sold as "the WOLF system" it must be re-tested on a survivor-free universe (incl. delisted stocks, e.g. Norgate / Sharadar data) and on crypto (download running).
+
+## 7 Dec 2026 · Same system search on Binance crypto (434 USDT pairs with ≥ 400 days; 1d and 4h)
+Signal on the close, buy at the next open, 0.4% round-trip cost (+0.2% extra slippage). Train < 2024, test 2024–2026. Liquidity ≥ $2M/day (1d) / $0.3M per 4h.
+**Every rule lost money in the test years on both timeframes.** Best daily: EMA 9/21 cross above EMA50 −1.3% per trade (PF 0.88); random day −3.8…−5.7%; RSI(2) / pullbacks −5…−8%. Best 4h: line turn-up at the 50 EMA −0.5% (PF 0.90), EMA 9/21 cross −0.5% (0.87).
+In train (< 2024) a few were mildly positive (RSI(2)<5 above EMA200 daily +4.8%, PF 1.33) but did not hold up.
+Reading: 2024–26 was a falling market for most coins (only BTC and a few large coins held up), so long-only rules on the whole coin list cannot win; any crypto rule must be limited to BTC / a handful of large coins and to rising-market periods (the app's tested 8h BTC-filter rule is the only crypto rule kept, marked experimental).
