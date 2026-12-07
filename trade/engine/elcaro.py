@@ -295,11 +295,18 @@ def one_yf(sym):
         if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16)   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5)
         if len(h1):
-            out['1h'] = E(h1, '1h', CRX)
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
             h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
-            out['4h'] = E(h4, '4h', CRX)
             h8 = h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna()
+            # cycle charts for stocks use extended hours (04:00-20:00 ET, like Elcaro): their future dates then land where Elcaro's do. Signals below keep the tested regular-hours bars.
+            hx = h1
+            if not cr:
+                try:
+                    hx = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', prepost=True, auto_adjust=True)
+                    if len(hx) < len(h1): hx = h1
+                except Exception: hx = h1
+            out['1h'] = E(hx, '1h', CRX)
+            out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AG).dropna(), '4h', CRX)
             out['8h'] = E(h8, '8h', CRX)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
