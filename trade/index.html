@@ -579,8 +579,8 @@ function evts(t,it){// event timeline for the same timeframe as the phases card:
   const row=(e,k)=>{const c=e[1]==='u'?'#22c55e':'#ef4444',d=new Date(tm[o+e[0]]*60000);
     return `<div style="display:grid;grid-template-columns:84px 14px 1fr;gap:8px;opacity:${k?0.75:1}"><div class="mut" style="font-size:12px;text-align:right">${fmt(d,TFM[f]<1440)}</div>
      <div style="position:relative"><div style="position:absolute;left:6px;top:0;bottom:0;width:2px;background:${c}55"></div><div style="position:relative;width:12px;height:12px;border-radius:50%;background:${c};margin-top:3px"></div></div>
-     <div style="padding-bottom:12px"><b>${e[1]==='u'?'▲':'▼'} ${t} ${f} · ${T(e[2])}</b><div class="mut" style="font-size:12px">${T(e[2]+'_d').replace('{p}',pct)}</div></div></div>`};
-  return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>📡 ${T('ev_h')}</b><span class="mut">${f} · Oslo</span></div>
+     <div style="padding-bottom:12px"><b style="font-size:15px">🚀 ${t} ${f} ${T(e[2])} ${e[1]==='u'?'📈':'📉'}</b><div class="mut" style="font-size:12px">${T(e[2]+'_d').replace('{p}',pct)}</div></div></div>`};
+  return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>✈️ ${T('ev_h')}</b><span class="mut">${f} · Oslo</span></div>
    <div style="max-height:330px;overflow-y:auto;margin-top:10px">${L8.map(row).join('')}</div></div>`}
 const zw=z=>z<=-2?T('zw_vlow'):z<=-1?T('zw_low'):z<1?T('zw_mid'):z<2?T('zw_high'):T('zw_vhigh');
 function prime(tf){const k=['4h','1d','1w'].map(f=>tf[f]);if(k.some(x=>!x))return '';const [a,b,c]=k.map(x=>ST(x)==='flat'?(x.tu||0):ST(x)==='up'?1:-1);
