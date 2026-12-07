@@ -82,7 +82,7 @@ def full():
     t = time.time()
     if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=600) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
         run([sys.executable, os.path.join(ENG, 'journal.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'journal.json')])
-        run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h'})
+        run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h,tps'})
     git_push('trade update ' + time.strftime('%H:%M')); print('full refresh', round(time.time() - t), 's', flush=True)
 def next_run():
     tok, repo = os.environ.get('GITHUB_TOKEN'), os.environ.get('GITHUB_REPOSITORY')

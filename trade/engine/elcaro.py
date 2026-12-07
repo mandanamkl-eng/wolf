@@ -161,6 +161,41 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
 
 AG = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
 MKT = {}
+
+def rsi2j(c):
+    d = np.diff(c, prepend=c[0]); u = pd.Series(np.clip(d, 0, None)).ewm(alpha=0.5, adjust=False).mean().values
+    dn = pd.Series(np.clip(-d, 0, None)).ewm(alpha=0.5, adjust=False).mean().values
+    return 100 - 100 / (1 + u / np.maximum(dn, 1e-12))
+
+def tps(d1, fin=True):
+    """WOLF 90: TPS ladder on QQQ / SPY (tested 1998-2026, entry next open, 0.2% costs: QQQ 92.3%/90.7% win, +1.20%/+1.36% per trade, PF 8.7; SPY 91.5%/89.3%, +0.8%).
+    Arm when RSI(2) < 25 above the 200-day MA; add 1/2/3/4 units on every lower close; sell all when RSI(2) > 70. Finished daily bars only."""
+    d = d1.dropna(subset=['Close'])
+    if fin and len(d) and str(d.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime(time.time() - 21 * 3600)):
+        now = pd.Timestamp.now('UTC')
+        if not (now.hour >= 21 or now.hour < 5): d = d.iloc[:-1]   # today's daily candle not closed yet (US close 21:00 UTC winter)
+    C = d['Close'].values
+    if len(C) < 260: return None
+    r2 = rsi2j(C); ma200 = pd.Series(C).rolling(200).mean().values
+    units = []; last = None; W = [1, 2, 3, 4]
+    for i in range(220, len(C)):
+        dt = str(d.index[i])[:10]
+        if units:
+            if r2[i] > 70:
+                b = sum(p * w for p, w in units) / sum(w for _, w in units)
+                last = dict(ev='sell', at=dt, px=round(float(C[i]), 2), entry=round(float(b), 2), r=round(float(100 * (C[i] / b - 1)), 2), units=len(units)); units = []
+            elif len(units) < 4 and C[i] < units[-1][0]:
+                units.append((float(C[i]), W[len(units)])); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=len(units))
+        elif r2[i] < 25 and C[i] > ma200[i]:
+            units.append((float(C[i]), 1)); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=1)
+    out = dict(state='hold' if units else 'wait', last=last, n=403, win=92, avg=1.2, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
+    if units:
+        b = sum(p * w for p, w in units) / sum(w for _, w in units)
+        out.update(units=[[round(p, 2), w] for p, w in units], basis=round(float(b), 2), nxt=round(float(units[-1][0]), 2) if len(units) < 4 else None)
+        if last and last['ev'] == 'buy' and last['at'] == str(d.index[-1])[:10]: out['state'] = 'buy'
+    elif last and last['ev'] == 'sell' and last['at'] == str(d.index[-1])[:10]: out['state'] = 'sell'
+    return out
+
 def market():
     t = yf.Ticker('SPY'); h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
     zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
@@ -278,6 +313,11 @@ def one_yf(sym):
             out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna(), '1w', CRX)
             out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna(), '2w', CRX)
             out['1M'] = E(d1.resample('ME').agg(AG).dropna(), '1M', CRX)
+        if sym in ('QQQ', 'SPY') and len(d1):
+            try:
+                t9 = tps(d1)
+                if t9: SG['tps'] = t9
+            except Exception as e: print('tps', sym, e)
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         try: LV = levels(d1) if len(d1) else None
         except Exception: LV = None

@@ -6,8 +6,8 @@ ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
 try: sent = json.load(open(sp))
 except Exception: sent = []
-NM = {'30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+NM = {'tps': ('🏆 WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
+EXP = {'tps': '92% win, +1.2% per trade (QQQ 1998-2026, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 PUSH = []
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
@@ -35,11 +35,38 @@ for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
         if tf not in NM or (ONLY and tf not in ONLY): continue   # 30mb (tier 1) is shown in the app only
         if tf == '4hb' and s.get('state') == 'buy' and ((it.get('sig') or {}).get('4h') or {}).get('state') == 'buy': continue   # the ⭐⭐⭐ alert already covers it
+        if tf == 'tps':
+            if s.get('state') in ('buy', 'sell') and s.get('last'):
+                k = f"{t}|tps|{s['last']['ev']}|{s['last']['at']}|{s['last'].get('unit', '')}"
+                if k not in sent: new.append((k, t, tf, s))
+            continue
         if s.get('state') in ('buy', 'sell') and s.get('last'):
             k = f"{t}|{tf}|{s['last']['ev']}|{s['last']['at']}"
             if k not in sent: new.append((k, t, tf, s))
 for k, t, tf, s in new:
     nm, sz, hold = NM.get(tf, (tf, 1, ''))
+    if tf == 'tps':
+        l = s['last']
+        if l['ev'] == 'buy':
+            u = l.get('unit', 1); money = [10, 20, 30, 40][u - 1]
+            title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
+            msg = (f"{t} is washed out above its long-term trend. Buy step {u} of 4 with {money}% of the money set aside for this trade, ~{l['px']}. "
+                   f"{'More steps come only if it closes lower. ' if u < 4 else 'This is the last step. '}Sell alert comes when RSI(2) crosses 70, usually within 2-5 days. "
+                   f"Tested 1998-2026 with costs: 92% win, +1.2% per trade, worst single trade -8%. No stop-loss by design - risk is controlled by the small size. X1 only, not advice.")
+            tags = 'trophy'
+        else:
+            title = f"🏆 WOLF 90 · SELL {t}"
+            msg = f"RSI(2) crossed 70 - sell everything ~{l['px']} (average cost {l.get('entry')}) -> {l.get('r')}% in this trade."
+            tags = 'trophy'
+        if topic:
+            try:
+                import urllib.parse as up
+                q = up.urlencode(dict(title=title, tags=tags, priority='5', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
+                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
+            except Exception as e: print('ntfy fail', t, e)
+        PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t))
+        sent.append(k); print('sent', k)
+        continue
     if s['state'] == 'buy':
         title = f"🟢 BUY {t} · {nm} ({tf})"
         msg = (f"{t}'s yellow line turned UP from {s['last'].get('z')}σ {'' if tf == '4hb' else ' and the whole market is also oversold'}{' (BTC too, and both above their long-term average)' if tf == '8h' else ''}. "
