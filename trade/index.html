@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796649412';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796650004';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -548,16 +548,17 @@ function gdSeq(F){// growth / decline dates, exactly how the Elcaro card is buil
   while(ex.length>1){let bi=-1,bv=Infinity;for(let i=0;i<ex.length-1;i++){const a=Math.abs(ex[i][2]-ex[i+1][2]);if(a<bv){bv=a;bi=i}}if(bv>=0.02*rng)break;ex.splice(bi,2)}   // drop the smallest wiggle first, until every swing is >= 2% of the wave range (calibrated on Elcaro BTC/SOL/NVDA 4h+1d)
   return ex}
 function gdTime(x,f,cr,t){if(!x.tm||!x.tm.length)return null;const ft=futTimes(x.tm,f,cr,t+1);return ft[t]!=null?new Date(ft[t]*60000):null}   // full bar history: stock intraday needs the real session slots (bug fixed 7 Dec: with one bar every future 4h bar became a whole day)
-function phases(t,it){const fs=['15m','1h','4h','8h','1d','1w'].filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(!fs.length)return '';if(!fs.includes(PTF))PTF=fs.includes('4h')?'4h':fs[0];
-  const x=it.tf[PTF],F=x.fmp,cr=kind(t)==='crypto',ex=gdSeq(F),wt=PTF!=='1d'&&PTF!=='1w';
+function phases(t,it){// stocks: only daily / weekly (intraday stock candles differ by data source, so those dates cannot be checked against Elcaro); crypto: every timeframe (verified identical)
+  const fs=(kind(t)==='crypto'?['15m','1h','4h','8h','1d','1w']:['1d','1w']).filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(!fs.length)return '';const PT=fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0]);
+  const x=it.tf[PT],F=x.fmp,cr=kind(t)==='crypto',ex=gdSeq(F),wt=PT!=='1d'&&PT!=='1w';
   const G=ex.filter(e=>e[0]==='G').slice(0,2),Dd=ex.filter(e=>e[0]==='D').slice(0,2);
-  const cell=(e,c,tx)=>{const d=e?gdTime(x,PTF,cr,e[1]-1):null;return `<div style="background:${c}26;color:${c==='#16a34a'?'#4ade80':'#f87171'};border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;font-size:16px;margin-top:8px">${d?fmt(d,wt):'—'}</div>`};
+  const cell=(e,c,tx)=>{const d=e?gdTime(x,PT,cr,e[1]-1):null;return `<div style="background:${c}26;color:${c==='#16a34a'?'#4ade80':'#f87171'};border-radius:12px;padding:12px 4px;text-align:center;font-weight:800;font-size:16px;margin-top:8px">${d?fmt(d,wt):'—'}</div>`};
   // the ordered list with rough prices (same wave; price sizes from our tested move-per-phase table)
   let sg=0;if(x.pc&&x.pc.length>30){const r=[];for(let i=x.pc.length-40;i<x.pc.length;i++)if(i>0)r.push(Math.log(x.pc[i]/x.pc[i-1]));const m=r.reduce((a,b)=>a+b,0)/r.length;sg=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length)}
   let pp=it.px||(x.pc&&x.pc[x.pc.length-1])||0,pb=0;
-  const seq=ex.slice(0,4).map(([k,t1])=>{const grow=k==='G';pp=pp*Math.exp((grow?-(cr?0.9:0.82):(cr?0.87:1.0))*sg*Math.sqrt(Math.max(1,t1-pb)));pb=t1;return {d:gdTime(x,PTF,cr,t1-1),grow,px:sg&&pp?pp:null}});
+  const seq=ex.slice(0,4).map(([k,t1])=>{const grow=k==='G';pp=pp*Math.exp((grow?-(cr?0.9:0.82):(cr?0.87:1.0))*sg*Math.sqrt(Math.max(1,t1-pb)));pb=t1;return {d:gdTime(x,PT,cr,t1-1),grow,px:sg&&pp?pp:null}});
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔮 ${T('ph_h')}</b><span class="mut">Oslo</span></div>
-   <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PTF?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
+   <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PT?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><b style="color:#22c55e;font-size:15px">↗ ${T('ph_gro')}</b>${cell(G[0],'#16a34a')}${cell(G[1],'#16a34a')}</div>
    <div><b style="color:#ef4444;font-size:15px">↘ ${T('ph_dec')}</b>${cell(Dd[0],'#dc2626')}${cell(Dd[1],'#dc2626')}</div></div>
    ${seq.length?`<details style="margin-top:8px"><summary class="mut">${T('ph_seq')}</summary>${seq.map(q=>{const c=q.grow?'#4ade80':'#f87171';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:${q.grow?'#16a34a':'#dc2626'}26;border-radius:12px;padding:11px 12px;margin-top:8px"><div><div style="color:${c};font-weight:800;font-size:13px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:800;font-size:16px">${q.d?fmt(q.d,wt):'—'}</div></div><div style="text-align:end">${q.px?`<div class="mut" style="font-size:11px">${T('ph_px')}</div><b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:''}</div></div>`}).join('')}</details>`:''}
