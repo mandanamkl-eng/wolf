@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796638094';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796639554';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -585,7 +585,7 @@ $('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(v)
   pxPoll();setInterval(pxPoll,60000);
   if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}
   // ---- WOLF Trade notifications (Web Push, no other app needed). iPhone: only after the app is added to the Home Screen.
-  const PUSH_URL='',VAPID='BBjpr0c6qkXghw0lQzh1EW8S7A1PXtHSphLqN4yiE3pgwyItu10zpTtTpJRr3aB9AdcN2wYGRgxx1BgmAErAmzk';
+  const PUSH_URL='https://wolf-push.wolf5b66b5.workers.dev',VAPID='BBjpr0c6qkXghw0lQzh1EW8S7A1PXtHSphLqN4yiE3pgwyItu10zpTtTpJRr3aB9AdcN2wYGRgxx1BgmAErAmzk';
   const b64u=a=>{const p='='.repeat((4-a.length%4)%4),r=atob((a+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
   const pushOn=()=>{try{return localStorage.getItem('wt_push')==='1'}catch(e){return false}};
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'#16a34a':'';b.style.borderColor=pushOn()?'#16a34a':''};bellUI();

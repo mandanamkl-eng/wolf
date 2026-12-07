@@ -18,11 +18,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -q yfinance pandas numpy
+      - run: pip install -q yfinance pandas numpy pywebpush
       - run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/live.py trade/engine/symbols.txt trade/data
         env:
           NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
+          PUSH_URL: "${{ vars.PUSH_URL }}"
+          PUSH_KEY: "${{ secrets.PUSH_KEY }}"
+          VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"

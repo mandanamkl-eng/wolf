@@ -1,7 +1,7 @@
 #!/bin/bash
 # Deploys the WOLF push worker with the Cloudflare API token in Desktop/WOLF/cf_token.txt. Never prints secrets.
 set -e
-TOK=$(tr -d ' \r\n' < "$HOME/mnt/Desktop/WOLF/cf_token.txt")
+TOK=$(tr -d ' \r\n' < "$HOME/.cf_token")
 A="Authorization: Bearer $TOK"; API=https://api.cloudflare.com/client/v4
 j(){ python3 -c "import json,sys;d=json.load(sys.stdin);$1"; }
 curl -s -H "$A" $API/user/tokens/verify | j "print('token', d['success'], d.get('result',{}).get('status'))"

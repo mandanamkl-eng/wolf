@@ -1,0 +1,29 @@
+name: wolf-push-test
+# Sends one test notification to every phone that turned on 🔔 in the app.
+on:
+  workflow_dispatch:
+    inputs:
+      msg: { description: "Message", required: false, default: "WOLF Trade notifications work ✓" }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q pywebpush
+      - run: |
+          python - <<'PY'
+          import os, json, urllib.request
+          from pywebpush import webpush
+          u = os.environ['PUSH_URL'].rstrip('/')
+          subs = json.load(urllib.request.urlopen(urllib.request.Request(u + '/subs', headers={'X-Key': os.environ['PUSH_KEY'], 'User-Agent': 'wolf-engine'}), timeout=20))['subs']
+          print('phones:', len(subs))
+          for s in subs:
+              try: webpush(subscription_info=s['sub'], data=json.dumps({'title': '🐺 WOLF Trade', 'body': os.environ.get('MSG') or 'test', 'url': 'https://mandanamkl-eng.github.io/wolf/trade/'}), vapid_private_key=os.environ['VAPID_PRIV'], vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}); print('sent')
+              except Exception as e: print('fail', e)
+          PY
+        env:
+          PUSH_URL: "${{ vars.PUSH_URL }}"
+          PUSH_KEY: "${{ secrets.PUSH_KEY }}"
+          VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
+          MSG: "${{ github.event.inputs.msg }}"
