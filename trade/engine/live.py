@@ -16,11 +16,12 @@ def dl(period, interval):
     d = yf.download(syms + ['SPY'], period=period, interval=interval, auto_adjust=True, group_by='ticker', threads=True, progress=False)
     return {s: d[s].dropna(how='all') for s in syms + ['SPY'] if s in d.columns.get_level_values(0)}
 def zz(c): v = E.vol_of(c); return v / v.rolling(100).std(ddof=0)
-def prices():
-    """Fresh prices for every symbol (stocks, indices, coins) -> px.json, every 5 minutes while the market is open."""
+def prices(ses='reg'):
+    """Fresh prices for every symbol (stocks, indices, coins) -> px.json, every 5 minutes from the pre-market (04:00 New York) to the end of after-hours (20:00).
+    ses = 'pre' | 'reg' | 'post'. rc = the last regular-session close, so the app can show the move in the pre / after market."""
     STK = [s for s in ALLS if not s.endswith('-USD')]
-    d = yf.download(STK, period='1d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False)
-    px = {}
+    d = yf.download(STK, period='2d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False, prepost=True)
+    px = {}; rc = {}
     try:   # coins: one call to Binance for all prices
         import urllib.request
         bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
@@ -30,9 +31,13 @@ def prices():
     for s in STK:
         try:
             c = d[s]['Close'].dropna()
-            if len(c): px[s.replace('^', '')] = round(float(c.iloc[-1]), 6)
+            if len(c):
+                px[s.replace('^', '')] = round(float(c.iloc[-1]), 6)
+                if ses != 'reg':
+                    ix = c.index.tz_convert('America/New_York'); m = ix.hour * 60 + ix.minute; r = c[(m >= 570) & (m < 960)]
+                    if len(r): rc[s.replace('^', '')] = round(float(r.iloc[-1]), 6)
         except Exception: pass
-    if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), px=px), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
+    if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, px=px, rc=rc), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
     return len(px)
 def git_push(msg):
     subprocess.run(['git', 'add', DD])
@@ -105,6 +110,10 @@ while time.time() - T0 < MAXS:
                 last30 = b30; last5 = b5; full(); lastfull = time.time()
             elif b5 != last5:
                 n = prices(); git_push('prices ' + time.strftime('%H:%M')); last5 = b5; print('prices', b5, n, flush=True)
+        elif e.dayofweek < 5 and (e.normalize() + pd.Timedelta(hours=4) <= e < o or c < e <= e.normalize() + pd.Timedelta(hours=20, minutes=3)):   # pre-market and after-hours prices
+            b5 = (e - pd.Timedelta(seconds=40)).floor('5min')
+            if b5 != last5:
+                sx = 'pre' if e < o else 'post'; n = prices(sx); git_push(sx + ' prices ' + time.strftime('%H:%M')); last5 = b5; print(sx, 'prices', b5, n, flush=True)
         b8 = (u - pd.Timedelta(minutes=2)).floor('8h')
         if not mkt and (first or b8 != last8 or time.time() - lastfull > 3 * 3600):
             if not first or time.time() - lastfull > 600: full(); lastfull = time.time()
