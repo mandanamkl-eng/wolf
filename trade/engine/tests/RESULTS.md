@@ -84,3 +84,10 @@ Signal on the close, buy at the next open, 0.4% round-trip cost (+0.2% extra sli
 **Every rule lost money in the test years on both timeframes.** Best daily: EMA 9/21 cross above EMA50 −1.3% per trade (PF 0.88); random day −3.8…−5.7%; RSI(2) / pullbacks −5…−8%. Best 4h: line turn-up at the 50 EMA −0.5% (PF 0.90), EMA 9/21 cross −0.5% (0.87).
 In train (< 2024) a few were mildly positive (RSI(2)<5 above EMA200 daily +4.8%, PF 1.33) but did not hold up.
 Reading: 2024–26 was a falling market for most coins (only BTC and a few large coins held up), so long-only rules on the whole coin list cannot win; any crypto rule must be limited to BTC / a handful of large coins and to rising-market periods (the app's tested 8h BTC-filter rule is the only crypto rule kept, marked experimental).
+
+## 7 Dec 2026 · Priority tests from the research report (scripts in system_search/etf_test.py, deep.py)
+**WOLF 90 candidate — TPS ladder on QQQ/SPY** (RSI(2)<25 above the 200-day MA, scale 1/2/3/4 on each lower close; costs 0.2% RT):
+entry at the NEXT OPEN (how the app alert trades), exit RSI(2)>70: QQQ 2015–26: **92.3% win, +1.20%/trade, PF 8.7, 15 tr/yr, worst −4.4%**, hold ~5 days; 1998–2014: 90.7% / +1.36% / PF 10.0. SPY 2015–26: 91.5% / +0.82% / PF 9.0. Exit close>MA5 similar (QQQ 90.4% / +1.03% / PF 13.3). Adding +3% / +5% targets changes nothing (MA5/RSI fires first). Both halves of 28 years agree → robust. These are index ETFs, so no survivorship bias.
+**Deep limit orders on stocks** (close at a 10-day low above the 200-day MA → limit 5/7/10% lower, next day only; exit close>MA5 / RSI2>70 / 10 days):
+2004–16: −7%: 73% win +2.85%; −10%: 73% win +4.59%. 2017–26: −5%: 65% win +1.18%; −7%: 64.4% +1.47%; −10%: 63.3% +1.83% (edge decayed; avg loss −6 to −9%). Universe = today's >$2B stocks (optimistic).
+**Two honest product profiles:** WOLF 90 = 90–93% win, ~+1%/trade, 2–5 days, ~30 signals/yr (QQQ+SPY), no stop (worst trade −4 to −9%, sized small). WOLF Profit = Mandana-line −2σ + RSI<30 (58% win, +7.5%/trade test years) and/or deep limits (63–65% win, +1.2–1.8%). Stops stay out per evidence (see 5 Dec + research report).
