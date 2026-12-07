@@ -90,7 +90,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796647257';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1796648924';async function chkVer(){try{const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
 {
@@ -546,7 +546,7 @@ function gdSeq(F){// growth / decline dates, exactly how the Elcaro card is buil
   for(let t=1;t<f.length-1;t++){if(f[t]<f[t-1]&&f[t]<=f[t+1])ex.push(['G',t,f[t]]);else if(f[t]>f[t-1]&&f[t]>=f[t+1])ex.push(['D',t,f[t]])}
   let ch=true;while(ch&&ex.length>1){ch=false;for(let i=0;i<ex.length-1;i++){if(Math.abs(ex[i][2]-ex[i+1][2])<0.03*rng){ex.splice(i,2);ch=true;break}}}
   return ex}
-function gdTime(x,f,cr,t){if(!x.tm||!x.tm.length)return null;const ft=futTimes(x.tm.slice(-1),f,cr,t+1);return new Date(ft[t]*60000)}
+function gdTime(x,f,cr,t){if(!x.tm||!x.tm.length)return null;const ft=futTimes(x.tm,f,cr,t+1);return ft[t]!=null?new Date(ft[t]*60000):null}   // full bar history: stock intraday needs the real session slots (bug fixed 7 Dec: with one bar every future 4h bar became a whole day)
 function phases(t,it){const fs=['15m','1h','4h','8h','1d','1w'].filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(!fs.length)return '';if(!fs.includes(PTF))PTF=fs.includes('4h')?'4h':fs[0];
   const x=it.tf[PTF],F=x.fmp,cr=kind(t)==='crypto',ex=gdSeq(F),wt=PTF!=='1d'&&PTF!=='1w';
   const G=ex.filter(e=>e[0]==='G').slice(0,2),Dd=ex.filter(e=>e[0]==='D').slice(0,2);
