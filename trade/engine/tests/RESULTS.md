@@ -59,3 +59,22 @@ Replaced the ELC-FM port by a line-for-line port of Mandana_Goertzel.pine (ZLMA 
 Walk-forward (refit every 7 bars): price-cycle direction +5/+10/+20: BTC 47/43/47, ETH 49/49/47 (4h) · AMD 55/54/55, NVDA 47/49/46, MU 48/46/51, SPY 47/49/49, TSLA 47/51/53 (daily) → coin flip.
 Momentum-cycle direction of the Mandana line +3/+5/+10: BTC 56/58/52, ETH 53/56/55, AMD 53/51/57, NVDA 51/48/52, MU 52/50/54, SPY 54/53/53, TSLA 50/51/53 → marginal.
 **Price move between two turns of the Mandana line** (turn bar → next turn bar, in units of σ·√bars, σ = stdev of the last 40 log returns): crypto 1h/4h/1d up-phase median +0.83/+0.90/+0.87 (positive 93–94%), down-phase −0.90/−0.92/−0.86 (negative 93–94%); stocks 1h/4h/1d up +0.85/+1.02/+1.09 (93–95%), down −0.79/−0.80/−0.89 (89–90%). The app uses 0.85·σ·√bars for the rough prices in the growth / decline list (turn dates themselves: ~2 of 3 within ±2 candles, so the prices are rough).
+
+## 7 Dec 2026 · System search on 1,880 US stocks, 2004–2026 (daily) — scripts in tests/system_search/
+Universe: every US stock > $2B market cap TODAY (1,966 symbols, 1,880 with ≥ 400 days), plus liquidity ≥ $5M/day and price > $3 at the signal.
+Signal on the close, buy at the next open, 0.1% cost per side. Train = 2004–2016, test = 2017–2026.
+22 entry rules (Mandana line turn-up from −1 / −1.5 / −2σ, RSI(14) 30/35, RSI(2) < 5/10, EMA 9/21 cross, pullback to EMA 21/50, and blends) × 30 exits.
+**Best exit for every rule: sell when RSI(14) > 70, stop 4×ATR, max 60 days** (fixed targets were worse).
+Per trade, test 2017–26 (train in brackets): avg return / win % / profit factor
+- Mandana line up from ≤ −2σ AND RSI(14) < 30: **+7.5% / 58% / PF 2.33** (+0.5% / 55% / 1.08) · 9,693 trades · hold ~41 days
+- Mandana line up from ≤ −1.5σ in a DOWN-trend (EMA50 < EMA200): +5.7% / 59% / 2.05 (+0.9% / 53% / 1.12)
+- Mandana line up from ≤ −2σ: +3.8% / 57% / 1.75 (+0.9% / 56% / 1.18)
+- Mandana line up from ≤ −1.5σ: +3.1% / 57% / 1.62 (+1.2% / 56% / 1.25)
+- line −1σ + RSI < 35 + up-trend: +2.9% / 55% / 1.56 (+1.6% / 56% / 1.35)
+- RSI(2) < 10 above EMA200: +2.0% / 55% / 1.43 (+1.7% / 56% / 1.42)
+- EMA 9/21 cross above EMA50: +1.5% / 59% / 1.35 (+1.0% / 59% / 1.26)
+- **random day (baseline, same exit): +2.1% / 58% / 1.48 (+1.3% / 58% / 1.32)**
+By year: every rule (and the baseline) lost in 2007, 2008 and 2015; the panic rules gain most after crashes (2009, 2020).
+Market filter (SPY > its 200 EMA) made the panic rules WORSE (6–8 losing years instead of 2–3): their best trades are inside the panics.
+**Account simulation** (10 slots × 10% of equity, 2006–2026): random-day baseline ×72.9 (max drawdown −53%) · Mandana line −1.5σ ×38.6 (−41%) · −2σ ×43.5 (−38%) · line+RSI30 ×5.4 (−55%) · SPY buy & hold ×8.4 (10.7%/yr).
+**Honest reading:** the universe is today's survivors (companies that are big NOW), so every long-only rule looks great, even random entries. This bias is larger than the edge of any entry rule. Per trade the panic-turn rules beat the random baseline in the test years (3.1–7.5% vs 2.1%), but in the account test they did not beat random entries. Before any rule is sold as "the WOLF system" it must be re-tested on a survivor-free universe (incl. delisted stocks, e.g. Norgate / Sharadar data) and on crypto (download running).
