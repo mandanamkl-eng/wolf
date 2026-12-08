@@ -633,7 +633,7 @@ document.addEventListener('click',e=>{const id=e.target&&e.target.id;
     if(!t||!(px>0)){alert(S.en.mt_err);return}POS['own|'+t+'|'+Date.now()]={own:1,t,px,tp:tp>0?tp:null,sl:sl>0?sl:null,wx:$('ofW').checked,ts:Date.now()};OWNF=false;posSave();
     let on=false;try{on=localStorage.getItem('wt_push')==='1'}catch(e){}if(!on)alert(S.en.mt_bell);const y=window.scrollY;render();window.scrollTo(0,y);return}
 },true);
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='ofT'){const it=(D.items||{})[(e.target.value||'').trim().toUpperCase()],p=$('ofP');if(it&&it.px&&p&&!p.dataset.typed)p.value=it.px}if(e.target&&e.target.id==='ofP')e.target.dataset.typed=1});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='ofT'){const it=(D.items||{})[(e.target.value||'').trim().toUpperCase().replace(/-USD$/,'')],p=$('ofP');if(it&&it.px&&p&&!p.dataset.typed)p.value=it.px}if(e.target&&e.target.id==='ofP')e.target.dataset.typed=1});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bought],[data-sold]');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.bought){const pid=b.dataset.bought,t=pid.split('|')[0];POS[pid]={px:+b.dataset.px||null,ts:Date.now()}}else{delete POS[b.dataset.sold]}
   posSave();const y=window.scrollY;render();window.scrollTo(0,y)},true);

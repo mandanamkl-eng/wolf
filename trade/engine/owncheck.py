@@ -28,7 +28,8 @@ def wolf_exit(t):
     r = None
     try:
         x = json.load(open(os.path.join(DD, 'c', t + '.json')))['4h']; v, sh, tm = x['vh'], x['sh'], x['tm']
-        if len(v) > 3 and sh[-2] and v[-1] < v[-2] and v[-2] >= v[-3] and v[-2] / sh[-2] >= 1.5: r = str(tm[-1])
+        for j in (-1, -2):   # the last two bars: the data refresh can be up to ~3h apart, so a 4h turn is never missed
+            if len(v) > 4 and sh[j - 1] and v[j] < v[j - 1] and v[j - 1] >= v[j - 2] and v[j - 1] / sh[j - 1] >= 1.5: r = str(tm[j]); break
     except Exception: pass
     _ex[t] = r; return r
 from pywebpush import webpush
