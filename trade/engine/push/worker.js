@@ -12,9 +12,9 @@ export default {
     if (u.pathname === '/sub' && req.method === 'POST') {
       let b; try { b = await req.json() } catch (e) { return J({ ok: false }, 400) }
       const s = b && b.sub;
-      if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth || JSON.stringify(b).length > 4000) return J({ ok: false }, 400);
+      if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth || JSON.stringify(b).length > 16000) return J({ ok: false }, 400);
       const k = 's:' + await hash(s.endpoint);
-      await env.SUBS.put(k, JSON.stringify({ sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, lang: b.lang === 'fa' ? 'fa' : 'en', fav: Array.isArray(b.fav) ? b.fav.slice(0, 200).map(String) : [], at: Date.now() }));
+      await env.SUBS.put(k, JSON.stringify({ sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, lang: b.lang === 'fa' ? 'fa' : 'en', fav: Array.isArray(b.fav) ? b.fav.slice(0, 200).map(String) : [], pos: Array.isArray(b.pos) ? b.pos.slice(0, 100).map(x => String(x).slice(0, 80)) : null, at: Date.now() }));
       return J({ ok: true });
     }
     if (u.pathname === '/unsub' && req.method === 'POST') {

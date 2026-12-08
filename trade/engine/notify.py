@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Send each NEW buy/sell signal (30m short + 4h swing, stocks); a SELL is sent only for a BUY that was sent once to the phone via ntfy.sh.  Usage: python notify.py elc.json sent.json"""
-import json, os, sys, urllib.request
+import json, os, sys, urllib.request, urllib.parse
 topic = os.environ.get('NTFY_TOPIC', '').strip()
 ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
@@ -20,9 +20,13 @@ def webpush_all(msgs):
     except Exception as e: print('push list fail', e); return
     gone = []
     for s in subs:
+        pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         for m in msgs:
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
-            try: webpush(subscription_info=s['sub'], data=json.dumps(m), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+            if m.get('kind') == 'sell' and isinstance(pos, list) and m.get('pid') not in pos: continue   # SELL only to phones that bought this trade
+            mm = dict(m)
+            if m.get('kind') == 'sell' and isinstance(pos, list): mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
             except Exception as e:
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', e)
@@ -64,7 +68,8 @@ for k, t, tf, s in new:
                 q = up.urlencode(dict(title=title, tags=tags, priority='5', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
                 urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
-        PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t))
+        pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
+        PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
         sent.append(k); print('sent', k)
         continue
     if s['state'] == 'buy':
@@ -86,7 +91,9 @@ for k, t, tf, s in new:
             rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST')
             urllib.request.urlopen(rq, timeout=15)
         except Exception as e: print('ntfy fail', t, e)
-    PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t))
+    kind = 'buy' if s['state'] == 'buy' else 'sell'
+    pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
+    PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
     sent.append(k); print('sent', k)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))
