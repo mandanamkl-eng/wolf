@@ -31,4 +31,10 @@ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?sell='+encodeURICompo
 const sh=await p.evaluate(()=>document.getElementById('sheet')?document.getElementById('sheet').innerText:'');ok(sh.includes('Sell CRBG?')&&sh.includes('+$5'),'SELL alert opens the sheet with +$5: '+sh.slice(0,120).replace(/\n/g,' | '));
 const hm=await p.evaluate(()=>document.getElementById('mtc').innerText);ok(hm.includes('To do now')&&hm.includes('SELL CRBG'),'home shows To do now: SELL CRBG');
 await p.screenshot({path:'home_sell.png'});
+await p.evaluate(()=>{const s=document.getElementById('sheet');if(s)s.remove()});await p.click('[data-pg="sig"]');await p.waitForTimeout(800);const sb=await p.evaluate(()=>document.getElementById('view').innerText);
+ok(sb.includes('Live scoreboard')&&sb.includes('WOLF M4')&&sb.includes('Next WOLF check'),'scoreboard + countdown on Signals page');
+ok(/WOLF M4[\s\S]{0,200}100%[\s\S]{0,40}1\+/.test(sb)||/Win rate/.test(sb),'scoreboard numbers render');
+const nc=await p.evaluate(()=>{const t=nextCheck();const ny=new Date(t.toLocaleString('en-US',{timeZone:'America/New_York'}));return [ny.getHours(),ny.getMinutes(),ny.getDay(),t>Date.now()]});
+ok(nc[0]===16&&nc[1]===20&&nc[2]>0&&nc[2]<6&&nc[3],'next check = a weekday 16:20 New York, in the future: '+nc);
+const el=await p.$('#view .sum');await el.screenshot({path:'sb.png'});
 ok(errs.length===0,'no page errors '+errs.join(';'));console.log(`m4 app: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
