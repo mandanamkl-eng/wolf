@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }   # always the newest code, even when the run was queued hours ago
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy pywebpush
