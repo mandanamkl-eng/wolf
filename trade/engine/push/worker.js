@@ -14,7 +14,10 @@ export default {
       const s = b && b.sub;
       if (!s || typeof s.endpoint !== 'string' || !/^https:\/\//.test(s.endpoint) || !s.keys || !s.keys.p256dh || !s.keys.auth || JSON.stringify(b).length > 16000) return J({ ok: false }, 400);
       const k = 's:' + await hash(s.endpoint);
-      await env.SUBS.put(k, JSON.stringify({ sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, lang: b.lang === 'fa' ? 'fa' : 'en', fav: Array.isArray(b.fav) ? b.fav.slice(0, 200).map(String) : [], pos: Array.isArray(b.pos) ? b.pos.slice(0, 100).map(x => String(x).slice(0, 80)) : null, at: Date.now() }));
+      let old = {}; try { old = JSON.parse(await env.SUBS.get(k) || '{}') } catch (e) {}
+      const own = Array.isArray(b.own) ? b.own.slice(0, 50).filter(o => o && typeof o.t === 'string' && /^[A-Z0-9.\-]{1,12}$/.test(o.t) && +o.px > 0).map(o => ({ id: String(o.id || '').slice(0, 40), t: o.t, px: +o.px, tp: +o.tp > 0 ? +o.tp : null, sl: +o.sl > 0 ? +o.sl : null, wx: !!o.wx })) : [];
+      const ids = new Set(own.map(o => o.id));
+      await env.SUBS.put(k, JSON.stringify({ own, fired: (old.fired || []).filter(f => ids.has(f.split('|')[0] + '|' + f.split('|')[1] + '|' + f.split('|')[2])).slice(-300), sub: { endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth } }, lang: b.lang === 'fa' ? 'fa' : 'en', fav: Array.isArray(b.fav) ? b.fav.slice(0, 200).map(String) : [], pos: Array.isArray(b.pos) ? b.pos.slice(0, 100).map(x => String(x).slice(0, 80)) : null, at: Date.now() }));
       return J({ ok: true });
     }
     if (u.pathname === '/unsub' && req.method === 'POST') {
@@ -27,6 +30,12 @@ export default {
       const out = []; let cur;
       do { const l = await env.SUBS.list({ prefix: 's:', cursor: cur }); for (const k of l.keys) { const v = await env.SUBS.get(k.name); if (v) out.push({ id: k.name, ...JSON.parse(v) }) } cur = l.list_complete ? null : l.cursor } while (cur);
       return J({ ok: true, subs: out });
+    }
+    if (u.pathname === '/fired' && req.method === 'POST') {   // the engine marks personal alerts as sent (each one only once)
+      if (!env.READ_KEY || req.headers.get('X-Key') !== env.READ_KEY) return J({ ok: false }, 403);
+      const b = await req.json(); const v = await env.SUBS.get(b.id); if (!v) return J({ ok: false }, 404);
+      const o = JSON.parse(v); o.fired = (o.fired || []).concat((b.keys || []).map(String)).slice(-300); await env.SUBS.put(b.id, JSON.stringify(o));
+      return J({ ok: true });
     }
     if (u.pathname === '/gone' && req.method === 'POST') {   // the engine removes dead subscriptions (410 from the push service)
       if (!env.READ_KEY || req.headers.get('X-Key') !== env.READ_KEY) return J({ ok: false }, 403);
