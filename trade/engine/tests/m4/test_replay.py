@@ -43,7 +43,7 @@ for d in allidx:
             ref.append((t, str(p['s'].date()), str(f.index[p['e']].date()), str(d.date()), round(100 * (f.O.values[i] / f.O.values[p['e']] - 1 - .002), 2))); del openp[t]; continue
         else: p['n'] += 1
         if ex[t][i] or p['n'] >= 20: p['x'] = d
-    w = (d - pd.Timestamp('2000-01-03')).days // 7; room = 4 - wk.get(w, 0)
+    w = 0; room = 2
     if room > 0:
         c = sorted((FR[t].r2.values[pos[t][d]], t) for t in X if t not in openp and d in pos[t] and sigs[t][pos[t][d]])
         for r2, t in c[:room]: openp[t] = dict(s=d, e=None, x=None); wk[w] = wk.get(w, 0) + 1

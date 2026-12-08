@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """WOLF M4 - MACD + RSI + Fibonacci + EMA, daily candles (tested 2004-2026 on 981 stocks, see 'WOLF M4 test results').
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
-       MACD histogram < 0, RSI(2) < 10. Max 4 new stock trades per week (lowest RSI(2) first). Buy at the next open.
+       MACD histogram < 0, RSI(2) < 10. Max 2 new stock trades per day (lowest RSI(2) first), about 8 a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
-Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 2 per week).
+Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 1 per day).
 INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
 The same step() runs live (last candle) and in the replay test (every past day), so the live code is the tested code.
 Usage: python m4.py live <data dir> stocks|coins      python m4.py replay <out.json>"""
@@ -11,7 +11,7 @@ import json, os, sys, time, math
 import numpy as np, pandas as pd
 
 COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'ADA', 'DOGE', 'AVAX', 'LINK', 'LTC', 'DOT', 'TRX', 'BCH', 'XLM', 'NEAR']
-MAXW = {'stocks': 4, 'coins': 2}
+MAXD = {'stocks': 2, 'coins': 1}
 
 def rsi(c, n):
     d = c.diff(); g = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean(); l = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
@@ -64,7 +64,7 @@ def step(S, X, day, kind, msgs, market=None):
         if x is None or day not in x.index: continue
         r = x.loc[day]
         if _manage(S, p, t, r, dk, kind, msgs, bool(r.exit), 20, 'm4'): del S['open'][t]
-    w = kind + str(week(day)); room = MAXW[kind] - S['wk'].get(w, 0)
+    w = kind + str(week(day)); room = MAXD[kind]   # max new trades per day (2 stocks, 1 coin): about 8 stock alerts a week
     if room > 0 and (market is None or market):
         c = []
         for t, x in X.items():
@@ -107,7 +107,7 @@ def text(m):
                 f"Tested 2018-2026 on the 15 biggest coins: 74% won, +3% on average. Crypto moves fast: small size, X1, not advice.")
     if m['kind'] == 'buy':
         return (f"🟢 BUY {t} · WOLF M4", f"{t} pulled back in an uptrend (Fibonacci + MACD + RSI). Buy at tomorrow's open (~{N(m['px'])}). "
-                f"Usual hold 2-10 days; you get a SELL alert. Tested 2005-2026: about 70% of trades won, +0.75% on average. Small size, X1, not advice.")
+                f"Usual hold 2-10 days; you get a SELL alert. Tested 2005-2026: about 69% of trades won, +0.6% on average. Small size, X1, not advice.")
     why = 'it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else '20 days passed'
     return (f"🔴 SELL {t} · WOLF M4", f"Sell {t} {when} (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {100 * (m['px'] / m['entry'] - 1):+.1f}% now.")
 
