@@ -99,13 +99,17 @@ def text(m):
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
             return (f"🔥 INTENSE BUY · QQQ", f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). Buy QQQ at tomorrow's open (~{N(m['px'])}). "
-                    f"Tested since 2004: 10 of 11 won, average +9.5%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
+                    f"Tested since 2004 with this exact code: 9 of 10 won, average +8%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
         return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {100 * (m['px'] / m['entry'] - 1):+.1f}%).")
+    when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
+    if m['kind'] == 'buy' and m['src'] == 'coins':
+        return (f"🪙 BUY {t} · WOLF M4 Crypto", f"{t} pulled back in an uptrend while Bitcoin is strong. Buy {when} (~{N(m['px'])}). Usual hold 2-10 days; you get a SELL alert. "
+                f"Tested 2018-2026 on the 15 biggest coins: 74% won, +3% on average. Crypto moves fast: small size, X1, not advice.")
     if m['kind'] == 'buy':
         return (f"🟢 BUY {t} · WOLF M4", f"{t} pulled back in an uptrend (Fibonacci + MACD + RSI). Buy at tomorrow's open (~{N(m['px'])}). "
                 f"Usual hold 2-10 days; you get a SELL alert. Tested 2005-2026: about 70% of trades won, +0.75% on average. Small size, X1, not advice.")
     why = 'it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else '20 days passed'
-    return (f"🔴 SELL {t} · WOLF M4", f"Sell {t} at tomorrow's open (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {100 * (m['px'] / m['entry'] - 1):+.1f}% now.")
+    return (f"🔴 SELL {t} · WOLF M4", f"Sell {t} {when} (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {100 * (m['px'] / m['entry'] - 1):+.1f}% now.")
 
 # ---------------- data ----------------
 def load_stocks(syms, period='2y'):
