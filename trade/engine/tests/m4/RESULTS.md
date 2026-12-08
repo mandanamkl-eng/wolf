@@ -40,3 +40,19 @@ sell when SPY RSI(14) goes above 60 in profit, or after 60 days.
 - Stock list = today's big companies (companies that died are missing). This makes every test look better;
   the random-entry check shows the rule's edge is still clear (72% vs 55%), but real numbers may be a bit lower.
 - Past results, not a promise. Not financial advice. X1, small size per trade.
+
+## Added 8 Dec (evening): scalp, fast exits, long-term trend
+- Live rule now: max 2 new stock trades per day (~8/week). Live-code replay 2005–2026: 9,493 trades, 68–69.5% win, +0.56–0.67% avg.
+- Scalp (15m/1h, our data: 271 stocks 3 months, 20 coins 18 months, costs included): opening-range breakout, 9-EMA pullback and
+  128 EMA-cross variants (9/20, 9/21, 5/13, 20/50 with trend / MACD / RSI filters). Crypto: 0 of 64 profitable. Stocks 15m: 0 of 32.
+  Stocks 1h: a few positive but not stable (first half +0.5%, second half ~0) on only 3 months. Not used.
+- Fast exits for the M4 entry (sell after 1–5 days): all worse than the normal exit. First up-close: 55–56% win, ~0%.
+  RSI(2)>70 within 10 days: 63% win, +0.25–0.36%, 5.5 days. Normal exit (close > EMA20 / 20 days) stays: 69%, +0.6%, 10 days.
+- Long-term trend on 981 stocks (golden cross, weekly-MACD + EMA200): 31–41% win, +3% per ~55-day trade (golden cross +15–20% per ~220 days),
+  per day held +0.05–0.08% = no better than simply holding the average stock (+0.07%/day, survivorship-biased). No edge from timing.
+- QQQ trend rule (buy when close crosses above EMA200, sell 2% below): 36 trades in 22 years, ~41% win, avg +6–10%, worst −9%
+  (buy & hold QQQ: +1849% but with −35% to −50% crashes). Its value is protection in crashes, not a higher win rate.
+- Safety stop added (8 Dec): stocks −15% below the signal-day close, coins −25%. Stop variants tested first (−5% … −25%, 2–5×ATR): every stop lowers profit;
+  −15% costs about 0.1% per trade. Live-code replay with the stop, 2005–2026: 9,498 trades identical to the reference, 68.8% / 67.4% win,
+  +0.50% / +0.45% avg, 597 trades stopped (avg −15.4%), worst trade 2016–26 −31% (was −52%); a gap through the stop can still lose more (−79% once, 2005–15).
+- Names in the app: WOLF Swing (was M4), WOLF Crypto, WOLF 90, INTENSE BUY. Long-term trend rule not added (investing, not trading; 41% win).

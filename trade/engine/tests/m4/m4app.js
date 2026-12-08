@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:1400},serviceWorkers:'block'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const H=fs.readFileSync('/home/claude/w2/index.html','utf8');let bodies=[];
-const M4={start:'2026-12-08',open:{NVDA:{kind:'stocks',sig_d:'2026-12-07',px:180,r2:3.1},KO:{kind:'stocks',sig_d:'2026-12-01',px:70,entry:69.5,entry_d:'2026-12-02',days:3},AMD:{kind:'stocks',sig_d:'2026-11-28',px:200,entry:198,entry_d:'2026-12-01',days:5,sell_d:'2026-12-07',why:'signal'}},
+const M4={start:'2026-12-08',open:{NVDA:{kind:'stocks',sig_d:'2026-12-07',px:180,r2:3.1,stop:153},KO:{kind:'stocks',sig_d:'2026-12-01',px:70,entry:69.5,entry_d:'2026-12-02',days:3},AMD:{kind:'stocks',sig_d:'2026-11-28',px:200,entry:198,entry_d:'2026-12-01',days:5,sell_d:'2026-12-07',why:'signal'}},
  intense:{open:{sig_d:'2026-12-05',px:600}},closed:[{t:'AAPL',kind:'stocks',sig_d:'2026-11-01',entry_d:'2026-11-02',entry:200,exit_d:'2026-11-06',exit:205,r:2.3,why:'signal'},{t:'MU',kind:'stocks',sig_d:'2026-12-08',entry_d:'2026-12-08',entry:100,exit_d:'2026-12-09',exit:99,r:-1.2,why:'signal'}],cands:[[2.1,'TSLA'],[4,'META']]};
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/data\/m4\.json/,r=>r.fulfill({body:JSON.stringify(M4),contentType:'application/json'}));
@@ -12,10 +12,10 @@ await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.se
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(800);
 ok(await p.$('[data-pg="sig"]'),'Signals tab in the menu');await p.click('[data-pg="sig"]');await p.waitForTimeout(800);
 const t=await p.evaluate(()=>document.getElementById('view').innerText);
-for(const w of ['WOLF M4','WOLF 90','INTENSE BUY','M4 Crypto','Which one should I use?','NVDA','Buy at the next open','KO','holding','AMD','SELL at the next open','QQQ','Record','TSLA'])ok(t.includes(w),'page shows '+w);
+for(const w of ['WOLF Swing','WOLF 90','INTENSE BUY','WOLF Crypto','stop 153','Which one should I use?','NVDA','Buy at the next open','KO','holding','AMD','SELL at the next open','QQQ','Record','TSLA'])ok(t.includes(w),'page shows '+w);
 await p.screenshot({path:'sig1.png',fullPage:true});
 const n=await p.$$eval('#view [data-bought]',x=>x.length);ok(n===3,'3 I-bought buttons (NVDA, KO, QQQ) '+n);
-await p.click('#view [data-bought="NVDA|m4|2026-12-07"]');await p.waitForTimeout(300);await p.fill('#mtA','150');await p.click('#mtY');await p.waitForTimeout(400);
+await p.click('#view [data-bought="NVDA|m4|2026-12-07"]');await p.waitForTimeout(300);ok((await p.evaluate(()=>document.getElementById('sheet').innerText)).includes('Set a stop-loss at 153'),'buy sheet tells the stop to set');await p.fill('#mtA','150');await p.click('#mtY');await p.waitForTimeout(400);
 ok(bodies.length&&bodies[bodies.length-1].pos.includes('NVDA|m4|2026-12-07'),'NVDA M4 trade id sent to server');
 ok((await p.evaluate(()=>document.getElementById('view').innerText)).includes('my trade'),'marked as my trade');
 await p.click('[data-pg="trade"]');await p.waitForTimeout(600);const h=await p.evaluate(()=>document.getElementById('mtc')?document.getElementById('mtc').innerText:'');
@@ -32,7 +32,7 @@ const sh=await p.evaluate(()=>document.getElementById('sheet')?document.getEleme
 const hm=await p.evaluate(()=>document.getElementById('mtc').innerText);ok(hm.includes('To do now')&&hm.includes('SELL CRBG'),'home shows To do now: SELL CRBG');
 await p.screenshot({path:'home_sell.png'});
 await p.evaluate(()=>{const s=document.getElementById('sheet');if(s)s.remove()});await p.click('[data-pg="sig"]');await p.waitForTimeout(800);const sb=await p.evaluate(()=>document.getElementById('view').innerText);
-ok(sb.includes('Live scoreboard')&&sb.includes('WOLF M4')&&sb.includes('Next WOLF check'),'scoreboard + countdown on Signals page');
+ok(sb.includes('Live scoreboard')&&sb.includes('WOLF Swing')&&!sb.includes('WOLF M4')&&!sb.includes('M4 Crypto')&&sb.includes('Next WOLF check'),'scoreboard + countdown on Signals page');
 ok(/WOLF M4[\s\S]{0,200}100%[\s\S]{0,40}1\+/.test(sb)||/Win rate/.test(sb),'scoreboard numbers render');
 const nc=await p.evaluate(()=>{const t=nextCheck();const ny=new Date(t.toLocaleString('en-US',{timeZone:'America/New_York'}));return [ny.getHours(),ny.getMinutes(),ny.getDay(),t>Date.now()]});
 ok(nc[0]===16&&nc[1]===20&&nc[2]>0&&nc[2]<6&&nc[3],'next check = a weekday 16:20 New York, in the future: '+nc);

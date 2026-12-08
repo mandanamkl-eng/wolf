@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """WOLF M4 - MACD + RSI + Fibonacci + EMA, daily candles (tested 2004-2026 on 981 stocks, see 'WOLF M4 test results').
+Names in the app: WOLF Swing (stocks), WOLF Crypto, INTENSE BUY.
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
        MACD histogram < 0, RSI(2) < 10. Max 2 new stock trades per day (lowest RSI(2) first), about 8 a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
@@ -12,6 +13,7 @@ import numpy as np, pandas as pd
 
 COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'ADA', 'DOGE', 'AVAX', 'LINK', 'LTC', 'DOT', 'TRX', 'BCH', 'XLM', 'NEAR']
 MAXD = {'stocks': 2, 'coins': 1}
+STOP = {'stocks': 0.15, 'coins': 0.25}   # safety stop below the signal-day close (tested: costs ~0.1% per trade on stocks, caps a normal loss)
 
 def rsi(c, n):
     d = c.diff(); g = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean(); l = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
@@ -40,16 +42,23 @@ def indicators(df):
 def week(d): return int((pd.Timestamp(d) - pd.Timestamp('2000-01-03')).days // 7)
 
 def _manage(S, p, t, r, dk, kind, msgs, exit_now, maxd, pidk):
-    """Fill the entry at the first open after the signal, then check the exit at every close; a sell fills at the next open."""
+    """Fill the entry at the first open after the signal; safety stop (if any) is checked on every day's low; the rule exit is
+    checked at every close and a sell fills at the next open."""
+    def close(px, why):
+        ret = px / p['entry'] - 1 - 0.002
+        S['closed'].append(dict(t=t, kind=kind, sig_d=p['sig_d'], entry_d=p['entry_d'], entry=round(p['entry'], 6), exit_d=dk, exit=round(px, 6), r=round(100 * ret, 2), why=why))
     if p.get('entry') is None:
         if dk <= p['sig_d']: return False
         p['entry'] = float(r.O); p['entry_d'] = dk; p['days'] = 0
     elif p.get('sell_d'):
         if dk <= p['sell_d']: return False
-        ex = float(r.O); ret = ex / p['entry'] - 1 - 0.002
-        S['closed'].append(dict(t=t, kind=kind, sig_d=p['sig_d'], entry_d=p['entry_d'], entry=round(p['entry'], 6), exit_d=dk, exit=round(ex, 6), r=round(100 * ret, 2), why=p['why']))
-        return True
+        close(float(r.O), p['why']); return True
     else: p['days'] += 1
+    st = p.get('stop')
+    if st and float(r.L) <= st:   # stop order at the broker: filled at the stop, or at the open if it gapped below
+        px = min(float(r.O), st); close(px, 'stop')
+        msgs.append(dict(kind='sell', t=t, src=kind, px=px, entry=p['entry'], why='stop', pid=f"{t}|{pidk}|{p['sig_d']}"))
+        return True
     if exit_now or p['days'] >= maxd:
         p['sell_d'] = dk; p['why'] = 'signal' if exit_now else 'time'
         msgs.append(dict(kind='sell', t=t, src=kind, px=float(r.C), entry=p['entry'], why=p['why'], pid=f"{t}|{pidk}|{p['sig_d']}"))
@@ -72,8 +81,9 @@ def step(S, X, day, kind, msgs, market=None):
             r = x.loc[day]
             if bool(r.sig): c.append((float(r.r2), t, float(r.C)))
         for r2, t, px in sorted(c)[:room]:
-            S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2)); S['wk'][w] = S['wk'].get(w, 0) + 1
-            msgs.append(dict(kind='buy', t=t, src=kind, px=px, pid=f"{t}|m4|{dk}"))
+            stp = round(px * (1 - STOP[kind]), 6)
+            S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2), stop=stp); S['wk'][w] = S['wk'].get(w, 0) + 1
+            msgs.append(dict(kind='buy', t=t, src=kind, px=px, stop=stp, pid=f"{t}|m4|{dk}"))
     return S
 
 def intense(S, spy, qqq, vix, day, msgs):
@@ -95,21 +105,22 @@ def intense(S, spy, qqq, vix, day, msgs):
 # ---------------- messages ----------------
 def N(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 def text(m):
-    t = m['t']
+    t = m['t']; chg = lambda: f"{100 * (m['px'] / m['entry'] - 1):+.1f}%"
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
             return (f"🔥 INTENSE BUY · QQQ", f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). Buy QQQ at tomorrow's open (~{N(m['px'])}). "
                     f"Tested since 2004 with this exact code: 9 of 10 won, average +8%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
-        return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {100 * (m['px'] / m['entry'] - 1):+.1f}%).")
-    when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
-    if m['kind'] == 'buy' and m['src'] == 'coins':
-        return (f"🪙 BUY {t} · WOLF M4 Crypto", f"{t} pulled back in an uptrend while Bitcoin is strong. Buy {when} (~{N(m['px'])}). Usual hold 2-10 days; you get a SELL alert. "
-                f"Tested 2018-2026 on the 15 biggest coins: 74% won, +3% on average. Crypto moves fast: small size, X1, not advice.")
+        return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {chg()}).")
+    name = 'WOLF Crypto' if m['src'] == 'coins' else 'WOLF Swing'; when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
     if m['kind'] == 'buy':
-        return (f"🟢 BUY {t} · WOLF M4", f"{t} pulled back in an uptrend (Fibonacci + MACD + RSI). Buy at tomorrow's open (~{N(m['px'])}). "
-                f"Usual hold 2-10 days; you get a SELL alert. Tested 2005-2026: about 69% of trades won, +0.6% on average. Small size, X1, not advice.")
+        pct = int(100 * STOP[m['src']])
+        tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026: about 68% of trades won, +0.5% on average.'
+        return (f"{'🪙' if m['src'] == 'coins' else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])}). Safety stop: {N(m['stop'])} (-{pct}%) - set it as a stop-loss at your broker. "
+                f"Usual hold 2-10 days; you get a SELL alert. {tested} Small size, X1, not advice.")
+    if m['why'] == 'stop':
+        return (f"🛑 STOP {t} · {name}", f"{t} fell to the safety stop ({N(m['px'])}, bought {N(m['entry'])}, {chg()}). If your stop-loss order was set it is already sold; if not, sell now. This trade is closed.")
     why = 'it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else '20 days passed'
-    return (f"🔴 SELL {t} · WOLF M4", f"Sell {t} {when} (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {100 * (m['px'] / m['entry'] - 1):+.1f}% now.")
+    return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {chg()} now.")
 
 # ---------------- data ----------------
 def load_stocks(syms, period='2y'):
@@ -156,7 +167,8 @@ def live(DD, kind):
         day = max(x.index[-1] for x in X.values())
         if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
         step(S, X, day, 'stocks', msgs)
-        if all(k in raw for k in ('SPY', 'QQQ', 'VIX')): intense(S, indicators(raw['SPY']), indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
+        if all(k in raw for k in ('SPY', 'QQQ', 'VIX')):
+            intense(S, indicators(raw['SPY']), indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
         S['last_stocks'] = str(day.date())
         S['view'] = {t: dict(px=round(float(x.C.iloc[-1]), 4), r2=round(float(x.r2.iloc[-1]), 1), fib=round(float(x.fib.iloc[-1]), 3) if x.fib.iloc[-1] == x.fib.iloc[-1] else None,
                              up=bool(x.C.iloc[-1] > x.e200.iloc[-1] and x.e50.iloc[-1] > x.e200.iloc[-1]), mh=round(float(x.mh.iloc[-1]), 4)) for t, x in X.items() if t in S['open']}

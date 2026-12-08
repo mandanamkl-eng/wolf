@@ -42,11 +42,13 @@ for d in allidx:
             if d <= p['x']: continue
             ref.append((t, str(p['s'].date()), str(f.index[p['e']].date()), str(d.date()), round(100 * (f.O.values[i] / f.O.values[p['e']] - 1 - .002), 2))); del openp[t]; continue
         else: p['n'] += 1
+        if f.L.values[i] <= p['st']:   # safety stop
+            xp = min(f.O.values[i], p['st']); ref.append((t, str(p['s'].date()), str(f.index[p['e']].date()), str(d.date()), round(100 * (xp / f.O.values[p['e']] - 1 - .002), 2))); del openp[t]; continue
         if ex[t][i] or p['n'] >= 20: p['x'] = d
     w = 0; room = 2
     if room > 0:
         c = sorted((FR[t].r2.values[pos[t][d]], t) for t in X if t not in openp and d in pos[t] and sigs[t][pos[t][d]])
-        for r2, t in c[:room]: openp[t] = dict(s=d, e=None, x=None); wk[w] = wk.get(w, 0) + 1
+        for r2, t in c[:room]: openp[t] = dict(s=d, e=None, x=None, st=round(FR[t].C.values[pos[t][d]] * 0.85, 6)); wk[w] = wk.get(w, 0) + 1
 R = pd.DataFrame(ref, columns=['t', 'sig_d', 'entry_d', 'exit_d', 'r'])
 a = set(map(tuple, live[['t', 'sig_d', 'entry_d', 'exit_d', 'r']].values.tolist())); b = set(map(tuple, R.values.tolist()))
 print(f'live {len(a)} trades, reference {len(b)} trades, identical {len(a & b)}, only live {len(a - b)}, only ref {len(b - a)}')
@@ -54,6 +56,7 @@ for lo, hi in ((2005, 2015), (2016, 2026)):
     x = live[(live.sig_d >= f'{lo}') & (live.sig_d < f'{hi + 1}')].r / 100
     print(f'LIVE CODE {lo}-{hi}: n={len(x)} {len(x) / ((hi - lo + 1) * 52):.1f}/wk win {100 * (x > 0).mean():.1f}% avg {100 * x.mean():+.2f}% PF {x[x > 0].sum() / -x[x < 0].sum():.2f} worst {100 * x.min():.0f}%')
 it = pd.DataFrame([c for c in S['closed'] if c['kind'] == 'intense']); print('INTENSE trades:'); print(it[['sig_d', 'entry', 'exit', 'r', 'why']].to_string(index=False))
-print('buy msgs', sum(m['kind'] == 'buy' for m in msgs), 'sell msgs', sum(m['kind'] == 'sell' for m in msgs))
+print('buy msgs', sum(m['kind'] == 'buy' for m in msgs), 'sell msgs', sum(m['kind'] == 'sell' for m in msgs), 'stops', sum(m.get('why') == 'stop' for m in msgs))
+st = live[live.why == 'stop'] if 'why' in live else live.iloc[:0]; print('stopped trades', len(st), 'avg', round(st.r.mean(), 2), 'worst trade overall', live.r.min())
 import json; json.dump(S, open('replay_state.json','w'), default=float)
 ok = len(a ^ b) == 0; print('RESULT:', 'PASS' if ok else 'FAIL'); sys.exit(0 if ok else 1)
