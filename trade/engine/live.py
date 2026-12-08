@@ -129,6 +129,16 @@ while time.time() - T0 < MAXS:
         if u.hour * 60 + u.minute >= 10 and lastm4c != u.strftime('%Y-%m-%d'):
             run([sys.executable, os.path.join(ENG, 'm4.py'), 'live', DD, 'coins'], to=300); git_push('m4 coins ' + time.strftime('%H:%M')); lastm4c = u.strftime('%Y-%m-%d')
     except Exception as ex: print('m4 error', ex, flush=True)
+    try:   # weekly ding (Sunday 18:00 Oslo): "see how much you earned this week". The numbers live only on each phone; this just opens the result card.
+        ow = pd.Timestamp.now(tz='Europe/Oslo'); wkid = ow.strftime('%G-%V'); wf = os.path.join(DD, 'weekly.json')
+        if ow.dayofweek == 6 and ow.hour >= 18:
+            try: lastw = json.load(open(wf)).get('w')
+            except Exception: lastw = None
+            if lastw != wkid:
+                sys.path.insert(0, ENG); from pushlib import webpush_all
+                webpush_all([dict(title='📊 Your WOLF week', body='Tap to see how much you earned this week.', url='https://mandanamkl-eng.github.io/wolf/trade/?week=1', kind='info')])
+                json.dump({'w': wkid}, open(wf, 'w')); git_push('weekly ding')
+    except Exception as ex: print('weekly error', ex, flush=True)
     try:
         if time.time() - lastown > 300:   # personal alerts for each phone's own trades (every 5 min, 24/7 for coins)
             run([sys.executable, os.path.join(ENG, 'owncheck.py'), DD], to=120); lastown = time.time()

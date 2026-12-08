@@ -1,0 +1,19 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:1500},serviceWorkers:'block'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const H=fs.readFileSync(process.argv[2]||'/home/claude/w2/index.html','utf8');
+await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+await p.addInitScript(()=>{if(localStorage.getItem('seeded'))return;localStorage.setItem('seeded','1');localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');
+  const now=Date.now(),d=864e5,x=new Date();x.setHours(12,0,0,0);const mon=x.getTime()-((x.getDay()+6)%7)*d;   // Monday noon of this week
+  const T=(t,amt,r,ts)=>({t,sys:'m4',amt,r,pnl:+(amt*r/100).toFixed(2),ts});
+  localStorage.setItem('wt_done',JSON.stringify([T('AAA',1000,2,mon-15*d),T('BBB',1000,-1,mon-9*d),T('CCC',2000,1.5,mon-8*d),T('DDD',500,4,mon-2*d),T('EEE',1000,3,mon),T('FFF',1000,-0.5,mon+1000),T('GGG',2000,1,mon+2000)]))});
+await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(900);
+let t=await p.evaluate(()=>document.getElementById('rsc')?document.getElementById('rsc').innerText:'');
+ok(t.includes('This week')&&t.includes('+$45'),'this week = 30 − 5 + 20 = +$45: '+t.slice(0,90).replace(/\n/g,' | '));
+ok(t.includes('3 trades')&&t.includes('2 won'),'3 trades, 2 won this week');ok(t.includes('1.1% on the money used'),'+45 on 4000 = 1.1%');
+ok(t.includes('+$105'),'all time = 20−10+30+20+45 = +$105');ok(t.includes('green week'),'motivating line');
+await p.click('#rsc summary');const d=await p.evaluate(()=>document.getElementById('rsc').innerText);
+ok(d.includes('71% (5 / 7)'),'win rate 5 of 7');ok(d.includes('+$15')&&d.includes('Average per trade'),'average +$15');ok(d.includes('Wins in a row')&&/Wins in a row\s*1/.test(d),'streak 1');ok(/Best trade\s*(CCC|EEE) \+\$30/.test(d),'best trade +$30');ok(/Worst trade\s*BBB −\$10/.test(d),'worst −$10');
+await p.click('[data-cur="kr"]');await p.waitForTimeout(200);t=await p.evaluate(()=>document.getElementById('rsc').innerText);ok(t.includes('+45 kr')&&t.includes('+105 kr'),'kroner view');
+await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(700);ok((await p.evaluate(()=>document.getElementById('rsc').innerText)).includes('+45 kr'),'currency remembered');
+await p.screenshot({path:'res.png',fullPage:false});const el=await p.$('#rsc');await el.screenshot({path:'res.png'});
+ok(errs.length===0,'no page errors '+errs.join(';'));console.log(`result card: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();

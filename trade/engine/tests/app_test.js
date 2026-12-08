@@ -10,7 +10,7 @@ await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.se
   Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()}},configurable:true});window.PushManager=function(){}});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(800);
 const syms=['BTC','ETH','SOL','NVDA','KO','AAPL','TSLA','EQNR','MOD','QQQ','btc-usd','amzn','PDD','SONY','MU','AMD','GOOGL','DOGE','XRP','SPY'];
-for(const [i,t] of syms.entries()){await p.click('#ofO');await p.fill('#ofT',t);await p.dispatchEvent('#ofT','input');
+for(const [i,t] of syms.entries()){await p.click('#ofO');await p.waitForTimeout(90);await p.fill('#ofT',t);await p.dispatchEvent('#ofT','input');
   const auto=await p.inputValue('#ofP');ok(+auto>0,`${t} price auto-filled (${auto})`);
   await p.fill('#ofP',String(100+i));await p.fill('#ofTP',String(i%3?5:''));await p.fill('#ofSL',i%4?'':'8');if(i%2)await p.uncheck('#ofW');await p.click('#ofS');await p.waitForTimeout(80)}
 let pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));let own=Object.values(pos).filter(o=>o.own);
@@ -42,7 +42,7 @@ if(await p.$('#mtA')){await p.fill('#mtA','200');await p.click('#mtY');await p.w
  const tx=await p.evaluate(()=>document.getElementById('mtc').innerText);ok(/DXCM[\s\S]{0,80}\+\$(9|10)\b/.test(tx)&&tx.includes('$200'),'row shows +$10 ($200 → $210): '+tx.slice(0,200).replace(/\n/g,' | '));
  await p.click('#mtc [data-sold="DXCM|4hb|2026-12-07 09:30"]');await p.waitForTimeout(200);const sh=await p.evaluate(()=>document.getElementById('sheet').innerText);ok(/\+\$(9|10)/.test(sh)&&sh.includes('Sell DXCM?')&&sh.includes('$200'),'sell sheet shows the profit');
  await p.click('#mtS');await p.waitForTimeout(300);const dn=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_done')));ok(dn.length===1&&Math.abs(dn[0].pnl-10)<1.5&&dn[0].t==='DXCM','result saved: '+JSON.stringify(dn[0]));
- ok((await p.evaluate(()=>document.getElementById('mtc').innerText)).includes('My result'),'My result line shown');
+ ok((await p.evaluate(()=>document.getElementById('rsc').innerText)).includes('This week'),'My result card shown');
  pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(!pos['DXCM|4hb|2026-12-07 09:30'],'trade closed');ok(!bodies[bodies.length-1].pos.includes('DXCM|4hb|2026-12-07 09:30'),'server told it is closed');
 }else ok(false,'amount field missing');
 ok(errs.length===0,'no page errors '+errs.join(';'));
