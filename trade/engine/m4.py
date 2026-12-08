@@ -1,0 +1,177 @@
+# -*- coding: utf-8 -*-
+"""WOLF M4 - MACD + RSI + Fibonacci + EMA, daily candles (tested 2004-2026 on 981 stocks, see 'WOLF M4 test results').
+BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
+       MACD histogram < 0, RSI(2) < 10. Max 4 new stock trades per week (lowest RSI(2) first). Buy at the next open.
+SELL : first close above EMA20, or 20 trading days -> sell at the next open.
+Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 2 per week).
+INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
+The same step() runs live (last candle) and in the replay test (every past day), so the live code is the tested code.
+Usage: python m4.py live <data dir> stocks|coins      python m4.py replay <out.json>"""
+import json, os, sys, time, math
+import numpy as np, pandas as pd
+
+COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'ADA', 'DOGE', 'AVAX', 'LINK', 'LTC', 'DOT', 'TRX', 'BCH', 'XLM', 'NEAR']
+MAXW = {'stocks': 4, 'coins': 2}
+
+def rsi(c, n):
+    d = c.diff(); g = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean(); l = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return 100 - 100 / (1 + g / l)
+
+def indicators(df):
+    """df: Open High Low Close for one symbol (daily). Returns a frame with everything the rule needs."""
+    c = df.Close; o = pd.DataFrame(index=df.index)
+    o['O'], o['H'], o['L'], o['C'] = df.Open, df.High, df.Low, c
+    o['e20'] = c.ewm(span=20, adjust=False).mean(); o['e50'] = c.ewm(span=50, adjust=False).mean(); o['e200'] = c.ewm(span=200, adjust=False).mean()
+    m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean(); o['mh'] = m - m.ewm(span=9, adjust=False).mean()
+    o['r2'] = rsi(c, 2); o['r14'] = rsi(c, 14)
+    H, L = df.High.values, df.Low.values; n = len(df); sh = np.full(n, np.nan); sl = np.full(n, np.nan)
+    if n > 60:
+        from numpy.lib.stride_tricks import sliding_window_view as sw
+        win = sw(H, 60); am = win.argmax(1); lw = sw(np.r_[np.full(60, np.inf), L], 61).min(1)
+        for i in range(59, n):
+            jh = i - 59 + am[i - 59]; sh[i] = H[jh]; sl[i] = lw[jh]
+    o['sh'], o['sl'] = sh, sl
+    o['fib'] = (o.sh - c) / (o.sh - o.sl)
+    o['sig'] = (c > o.e200) & (o.e50 > o.e200) & (o.r2 < 10) & (o.fib >= 0.382) & (o.mh < 0)
+    o['exit'] = c > o.e20
+    o.loc[o.index[:250], 'sig'] = False   # EMA200 needs history
+    return o
+
+def week(d): return int((pd.Timestamp(d) - pd.Timestamp('2000-01-03')).days // 7)
+
+def _manage(S, p, t, r, dk, kind, msgs, exit_now, maxd, pidk):
+    """Fill the entry at the first open after the signal, then check the exit at every close; a sell fills at the next open."""
+    if p.get('entry') is None:
+        if dk <= p['sig_d']: return False
+        p['entry'] = float(r.O); p['entry_d'] = dk; p['days'] = 0
+    elif p.get('sell_d'):
+        if dk <= p['sell_d']: return False
+        ex = float(r.O); ret = ex / p['entry'] - 1 - 0.002
+        S['closed'].append(dict(t=t, kind=kind, sig_d=p['sig_d'], entry_d=p['entry_d'], entry=round(p['entry'], 6), exit_d=dk, exit=round(ex, 6), r=round(100 * ret, 2), why=p['why']))
+        return True
+    else: p['days'] += 1
+    if exit_now or p['days'] >= maxd:
+        p['sell_d'] = dk; p['why'] = 'signal' if exit_now else 'time'
+        msgs.append(dict(kind='sell', t=t, src=kind, px=float(r.C), entry=p['entry'], why=p['why'], pid=f"{t}|{pidk}|{p['sig_d']}"))
+    return False
+
+def step(S, X, day, kind, msgs, market=None):
+    """One day after the close. S = state (dict), X = {sym: indicator frame}, day = date of the closed candle."""
+    S.setdefault('open', {}); S.setdefault('closed', []); S.setdefault('wk', {})
+    dk = str(pd.Timestamp(day).date()); mine = {t: p for t, p in S['open'].items() if p.get('kind', 'stocks') == kind}
+    for t, p in mine.items():
+        x = X.get(t)
+        if x is None or day not in x.index: continue
+        r = x.loc[day]
+        if _manage(S, p, t, r, dk, kind, msgs, bool(r.exit), 20, 'm4'): del S['open'][t]
+    w = kind + str(week(day)); room = MAXW[kind] - S['wk'].get(w, 0)
+    if room > 0 and (market is None or market):
+        c = []
+        for t, x in X.items():
+            if t in S['open'] or day not in x.index: continue
+            r = x.loc[day]
+            if bool(r.sig): c.append((float(r.r2), t, float(r.C)))
+        for r2, t, px in sorted(c)[:room]:
+            S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2)); S['wk'][w] = S['wk'].get(w, 0) + 1
+            msgs.append(dict(kind='buy', t=t, src=kind, px=px, pid=f"{t}|m4|{dk}"))
+    return S
+
+def intense(S, spy, qqq, vix, day, msgs):
+    """Market-crash rule on SPY/VIX, trade in QQQ (signal on SPY, sell when SPY RSI14 > 60 with QQQ in profit, or 60 days)."""
+    I = S.setdefault('intense', {}); dk = str(pd.Timestamp(day).date())
+    if day not in spy.index or day not in qqq.index: return
+    r = spy.loc[day]; q = qqq.loc[day]
+    p = I.get('open')
+    if p:
+        recovered = p.get('entry') is not None and bool(r.r14 > 60 and q.C > p['entry'])
+        if _manage(S, p, 'QQQ', q, dk, 'intense', msgs, recovered, 60, 'm4x'): I['open'] = None
+        return
+    dd = r.C / spy.C.loc[:day].tail(252).max() - 1; vx = vix.C.get(day, np.nan)
+    if dd <= -0.10 and r.r14 < 30 and vx > 30:
+        if I.get('last') and (pd.Timestamp(day) - pd.Timestamp(I['last'])).days < 21: return   # one signal per crash wave
+        I['open'] = dict(sig_d=dk, px=float(q.C)); I['last'] = dk
+        msgs.append(dict(kind='buy', t='QQQ', src='intense', px=float(q.C), dd=round(100 * dd, 1), vix=round(float(vx), 1), pid=f"QQQ|m4x|{dk}"))
+
+# ---------------- messages ----------------
+def N(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
+def text(m):
+    t = m['t']
+    if m['src'] == 'intense':
+        if m['kind'] == 'buy':
+            return (f"🔥 INTENSE BUY · QQQ", f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). Buy QQQ at tomorrow's open (~{N(m['px'])}). "
+                    f"Tested since 2004: 10 of 11 won, average +9.5%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
+        return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {100 * (m['px'] / m['entry'] - 1):+.1f}%).")
+    if m['kind'] == 'buy':
+        return (f"🟢 BUY {t} · WOLF M4", f"{t} pulled back in an uptrend (Fibonacci + MACD + RSI). Buy at tomorrow's open (~{N(m['px'])}). "
+                f"Usual hold 2-10 days; you get a SELL alert. Tested 2005-2026: about 70% of trades won, +0.75% on average. Small size, X1, not advice.")
+    why = 'it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else '20 days passed'
+    return (f"🔴 SELL {t} · WOLF M4", f"Sell {t} at tomorrow's open (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {100 * (m['px'] / m['entry'] - 1):+.1f}% now.")
+
+# ---------------- data ----------------
+def load_stocks(syms, period='2y'):
+    import yfinance as yf
+    out = {}
+    for i in range(0, len(syms), 200):
+        b = syms[i:i + 200]
+        for k in range(3):
+            try:
+                d = yf.download(b, period=period, interval='1d', auto_adjust=True, group_by='ticker', threads=True, progress=False); break
+            except Exception as e: print('dl retry', e, flush=True); time.sleep(10)
+        for t in b:
+            try:
+                x = d[t][['Open', 'High', 'Low', 'Close']].dropna()
+                if x.index.tz is not None: x.index = x.index.tz_localize(None)
+                if len(x) > 260: out[t.replace('^', '')] = x
+            except Exception: pass
+    return out
+
+def load_coins():
+    import urllib.request
+    out = {}
+    for t in COINS:
+        try:
+            a = json.load(urllib.request.urlopen(f'https://data-api.binance.vision/api/v3/klines?symbol={t}USDT&interval=1d&limit=800', timeout=20))
+            x = pd.DataFrame([[float(r[1]), float(r[2]), float(r[3]), float(r[4])] for r in a], columns=['Open', 'High', 'Low', 'Close'],
+                             index=pd.to_datetime([r[0] for r in a], unit='ms'))
+            out[t] = x.iloc[:-1] if len(x) and a[-1][6] > time.time() * 1000 else x   # drop the candle that is still open
+        except Exception as e: print('coin fail', t, e)
+    return out
+
+def live(DD, kind):
+    sp = os.path.join(DD, 'm4.json')
+    try: S = json.load(open(sp))
+    except Exception: S = {}
+    eng = os.path.dirname(os.path.abspath(__file__)); msgs = []
+    if kind == 'stocks':
+        syms = [s.strip() for s in open(os.path.join(eng, 'm4_symbols.txt')) if s.strip()] + ['SPY', 'QQQ', '^VIX']
+        raw = load_stocks(syms)
+        et = pd.Timestamp.now(tz='America/New_York')
+        if et.hour * 60 + et.minute < 16 * 60 + 5:   # before the close: today's daily candle is not finished -> use only finished candles
+            raw = {t: x[(x.index.tz_localize(None) if x.index.tz is not None else x.index).normalize() < et.tz_localize(None).normalize()] for t, x in raw.items()}
+        X = {t: indicators(x) for t, x in raw.items() if t not in ('SPY', 'QQQ', 'VIX')}
+        day = max(x.index[-1] for x in X.values())
+        if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
+        step(S, X, day, 'stocks', msgs)
+        if all(k in raw for k in ('SPY', 'QQQ', 'VIX')): intense(S, indicators(raw['SPY']), indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
+        S['last_stocks'] = str(day.date())
+        S['view'] = {t: dict(px=round(float(x.C.iloc[-1]), 4), r2=round(float(x.r2.iloc[-1]), 1), fib=round(float(x.fib.iloc[-1]), 3) if x.fib.iloc[-1] == x.fib.iloc[-1] else None,
+                             up=bool(x.C.iloc[-1] > x.e200.iloc[-1] and x.e50.iloc[-1] > x.e200.iloc[-1]), mh=round(float(x.mh.iloc[-1]), 4)) for t, x in X.items() if t in S['open']}
+        S['cands'] = sorted([(round(float(x.r2.iloc[-1]), 1), t) for t, x in X.items() if bool(x.sig.iloc[-1])])[:20]
+    else:
+        raw = load_coins(); X = {t: indicators(x) for t, x in raw.items()}
+        if 'BTC' not in X: return
+        day = X['BTC'].index[-1]
+        if S.get('last_coins') == str(day.date()): print('m4: coins already done', day.date()); return
+        b = X['BTC'].loc[day]; step(S, X, day, 'coins', msgs, market=bool(b.C > b.e200)); S['last_coins'] = str(day.date())
+    S.setdefault('start', time.strftime('%Y-%m-%d')); S['closed'] = S['closed'][-2000:]; S['at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    json.dump(S, open(sp, 'w'), separators=(',', ':'))
+    push = []
+    for m in msgs:
+        ti, bo = text(m); u = f"https://mandanamkl-eng.github.io/wolf/trade/?{m['kind']}=" + __import__('urllib.parse').parse.quote(m['pid']) + f"#{m['t']}"
+        push.append(dict(title=ti, body=bo, url=u, sym=m['t'], pid=m['pid'], kind=m['kind'])); print('m4', m['kind'], m['t'], flush=True)
+    if push:
+        sys.path.insert(0, eng); from pushlib import webpush_all; webpush_all(push)
+    print('m4', kind, day.date(), len(msgs), 'messages', flush=True)
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'live': live(sys.argv[2], sys.argv[3])

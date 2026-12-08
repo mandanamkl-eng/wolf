@@ -93,7 +93,7 @@ def next_run():
                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
         urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
     except Exception as ex: print('could not start next run', ex, flush=True)
-last5 = last30 = None; lastfull = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0
+last5 = last30 = None; lastfull = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''
 try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
 except Exception: pass
 first = True
@@ -123,6 +123,12 @@ while time.time() - T0 < MAXS:
         if not mkt and u.strftime('%Y-%m-%d') != lastco and u.hour >= 5:
             run([sys.executable, os.path.join(ENG, 'info.py'), 'company', SYM, DD], to=2400); git_push('company data'); lastco = u.strftime('%Y-%m-%d')
     except Exception as ex: print('loop error', ex, flush=True)
+    try:   # WOLF M4: stocks after the US close (16:20 New York, weekdays), coins after the daily candle closes (00:10 UTC)
+        if e.dayofweek < 5 and e.hour * 60 + e.minute >= 16 * 60 + 20 and lastm4s != e.strftime('%Y-%m-%d'):
+            run([sys.executable, os.path.join(ENG, 'm4.py'), 'live', DD, 'stocks'], to=900); git_push('m4 stocks ' + time.strftime('%H:%M')); lastm4s = e.strftime('%Y-%m-%d')
+        if u.hour * 60 + u.minute >= 10 and lastm4c != u.strftime('%Y-%m-%d'):
+            run([sys.executable, os.path.join(ENG, 'm4.py'), 'live', DD, 'coins'], to=300); git_push('m4 coins ' + time.strftime('%H:%M')); lastm4c = u.strftime('%Y-%m-%d')
+    except Exception as ex: print('m4 error', ex, flush=True)
     try:
         if time.time() - lastown > 300:   # personal alerts for each phone's own trades (every 5 min, 24/7 for coins)
             run([sys.executable, os.path.join(ENG, 'owncheck.py'), DD], to=120); lastown = time.time()
