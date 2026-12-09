@@ -648,7 +648,7 @@ function myTrades(){const E2=S.en,NT=['30m','4h','4hb','8h','tps'],nb=[];
     :`<div style="text-align:center;padding:14px 6px 6px"><div style="font-size:46px;line-height:1">😌</div><b style="font-size:21px;display:block;margin-top:8px">${E2.mt_nothing}</b><div class="mut" style="margin:6px auto 4px;font-size:13.5px;max-width:300px">${E2.mt_wait}</div></div>${countdown()}`}
    ${hs.filter(isSell).map(row).join('')}${nb.slice(0,6).map(nrow).join('')}
    ${hs.some(k=>!isSell(k))||os.length?`<div style="margin-top:14px;font-weight:800;font-size:14px">💼 ${E2.mt_h}</div>`:''}${hs.filter(k=>!isSell(k)).map(row).join('')}${os.map(ownRow).join('')}${ownForm()}
-   <div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></div>`}
+   ${etCard()}<div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></div>`}
 document.addEventListener('click',e=>{const id=e.target&&e.target.id;
   if(id==='ofO'){OWNF=true;const y=window.scrollY;render();window.scrollTo(0,y);setTimeout(()=>{const i=$('ofT');if(i)i.focus()},50);return}
   if(id==='ofS'){const t=($('ofT').value||'').trim().toUpperCase().replace(/-USD$/,''),px=parseFloat($('ofP').value),tp=parseFloat($('ofTP').value),sl=parseFloat($('ofSL').value);
@@ -675,7 +675,8 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
    <button class="chip" id="mtY" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">✅ ${S.en.mt_ib}</button><button class="chip" id="mtN" style="padding:13px">${S.en.mt_no}</button></div>`);
   m.querySelector('#mtN').onclick=()=>m.remove();
-  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value);POS[pid]={px:px||null,amt:a>0?a:null,ts:Date.now()};if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)}}
+  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value);POS[pid]={px:px||null,amt:a>0?a:null,ts:Date.now()};if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  try{etBuyUI(m,pid,px)}catch(e){}}
 function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[0],q=o.own?{now:pxNow(t)}:posState(pid),now=(q&&(q.px||q.now))||pxNow(t),r=o.px&&now?(now/o.px-1):null,pnl=o.amt&&r!=null?o.amt*r:null;
   const m=sheet(`<div style="font-size:30px">🔴</div><b style="font-size:19px">${S.en.mt_asks.replace('{t}',E(t))}</b>
    ${o.amt&&pnl!=null?`<div style="margin:12px 0;padding:14px;border-radius:14px;background:${pnl>=0?'#16a34a':'#dc2626'}22;text-align:center"><div class="mut" style="font-size:13px">${S.en.mt_put} ${$$(o.amt)} → ${S.en.mt_nowis} ${$$(o.amt+pnl)}</div>
@@ -689,9 +690,115 @@ function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[
   m.querySelector('#mtD').onclick=()=>{delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   m.querySelector('#mtS').onclick=()=>{const sp=parseFloat(m.querySelector('#mtP').value)||now,rr=o.px&&sp?(sp/o.px-1):null;
     DONE.push({t,sys:o.own?'own':pid.split('|')[1],amt:o.amt||null,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,ts:Date.now()});DONE=DONE.slice(-500);
-    try{localStorage.setItem('wt_done',JSON.stringify(DONE))}catch(e){}delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)}}
+    try{localStorage.setItem('wt_done',JSON.stringify(DONE))}catch(e){}delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  try{etSellUI(m,pid,px=>{if(px)m.querySelector('#mtP').value=px;m.querySelector('#mtS').click()})}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bought],[data-sold]');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.bought)askBought(b.dataset.bought);else askSold(b.dataset.sold)},true);
+// ---- eToro: one tap. "Buy on eToro" sends the order with the safety stop; "Sell on eToro" closes it. The two eToro keys stay on this phone only.
+Object.assign(S.en,{et_h:"eToro",et_conn:"Connect eToro (one tap buy & sell)",et_on:"eToro connected",et_demo:"Demo (practice money)",et_real:"Real money",et_api:"Public API Key",et_usr:"User Key",et_test:"Save & test",et_off:"Disconnect",et_how:"In eToro on the web (not the app): <b>Settings → Trading → API Key Management → Create New Key</b>. Choose <b>Demo</b> first and permission <b>Write</b>. Copy the two keys here.",et_keep:"The keys are saved only on this phone. WOLF never stores them. eToro's API cannot withdraw money. Never send your keys to anyone.",et_ok:"✅ Connected to eToro",et_bad:"eToro did not accept the keys. Check both keys and that the key is for the environment you chose.",et_buy:"Buy on eToro",et_sell:"Sell on eToro",et_usd:"Amount in dollars for eToro",et_send:"Sending to eToro…",et_wait:"Waiting for eToro…",et_done:"Bought on eToro",et_sold:"Sold on eToro",et_units:"units",et_at:"at",et_slset:"Safety stop set at",et_rej:"eToro rejected the order",et_queued:"Order placed. eToro fills it when the market opens.",et_nosym:"eToro does not have this symbol.",et_gone:"This position is already closed in eToro (maybe the safety stop sold it). Write the sell price from eToro.",et_err:"Could not reach eToro. Try again or do it by hand.",et_or:"or by hand",et_mode:"mode",et_realq:"REAL MONEY: buy {t} for ${a} on eToro?",et_limit:"Too many requests. Wait a minute and try again.",et_first:"First do one Buy and one Sell in Demo on this phone. Then Real money opens."});
+function ETK(){try{const k=JSON.parse(localStorage.getItem('wt_etoro')||'null');return k&&k.api&&k.usr?k:null}catch(e){return null}}
+const ETPROXY=()=>'https://wolf-push.wolf5b66b5.workers.dev/etoro';
+async function etCall(op,args,k){k=k||ETK();if(!k)throw new Error('nokeys');
+  const r=await fetch(ETPROXY(),{method:'POST',headers:{'Content-Type':'application/json','X-Etoro-Api':k.api,'X-Etoro-User':k.usr},body:JSON.stringify({env:k.env==='real'?'real':'demo',op,args})});
+  let j=null;try{j=await r.json()}catch(e){}if(!j)throw new Error('net');return j}
+const etSleep=ms=>new Promise(r=>setTimeout(r,ms));
+const etSym=t=>{t=String(t||'').toUpperCase().replace(/-USD$/,'');return t.replace('-','.')};
+let ETI={};try{ETI=JSON.parse(localStorage.getItem('wt_eti')||'{}')||{}}catch(e){}
+async function etFind(t){const s=etSym(t);if(ETI[s])return ETI[s];
+  const norm=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  let j=await etCall('find',{symbol:s});if(!j.ok){const e=new Error('et');e.status=j.status;throw e}let res=(j.data&&(j.data.results||j.data.items))||[];
+  let hit=res.find(x=>norm(x.symbol||x.internalSymbolFull)===norm(s));
+  if(!hit){j=await etCall('search',{query:s});res=(j.data&&(j.data.results||j.data.items))||[];hit=res.find(x=>norm(x.symbol||x.internalSymbolFull)===norm(s))}
+  if(!hit)return null;const id=hit.instrumentId||hit.instrumentID;ETI[s]=id;try{localStorage.setItem('wt_eti',JSON.stringify(ETI))}catch(e){}return id}
+function etStop(pid){const [t,k,sd]=pid.split('|');
+  if(k==='m4'&&M4){const p=(M4.open||{})[t];if(p&&p.sig_d===sd&&p.stop)return +p.stop}
+  if(k==='m4x'||k==='tps'||k==='own')return null;
+  const s=(((D.items||{})[t]||{}).sig||{})[k];return s&&s.stop?+s.stop:null}
+const etErr=j=>{const d=(j&&j.data)||{};return d.status&&d.status.errorMessage||d.errorMessage||d.detail||d.title||d.text||('HTTP '+(j&&j.status))};
+// BUY: find the symbol, send a market order (no leverage) with the stop, wait until eToro fills it
+async function etBuy(pid,usd,say){const t=pid.split('|')[0],k=ETK();say(S.en.et_send);
+  let id;try{id=await etFind(t)}catch(e){return {ok:false,msg:e.status===429?S.en.et_limit:(e.status===401||e.status===403)?S.en.et_bad:S.en.et_err}}if(!id)return {ok:false,msg:S.en.et_nosym};
+  const stop=etStop(pid),rid=(crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-'+String(Date.now()).padStart(12,'0').slice(-12));
+  const j=await etCall('buy',{instrumentId:id,amount:usd,stopLossRate:stop,rid});
+  if(j.status===429)return {ok:false,msg:S.en.et_limit};
+  if(!j.ok||!j.data||!j.data.orderId)return {ok:false,msg:S.en.et_rej+': '+etErr(j)};
+  const oid=j.data.orderId;say(S.en.et_wait);
+  for(let i=0;i<14;i++){await etSleep(i<3?800:1500);let q;try{q=await etCall('order',{orderId:oid})}catch(e){continue}
+    const st=q.data&&q.data.status||{};
+    if(st.id===3||st.id===5){const ex=(q.data.positionExecutions||[])[0]||{},od=ex.openingData||{};
+      return {ok:true,fill:true,et:{env:k.env,orderId:oid,positionId:ex.positionId,instrumentId:id,units:od.units||ex.remainingUnits||null},px:od.avgPrice||null,stop}}
+    if([4,7,8,9,10].includes(st.id))return {ok:false,msg:S.en.et_rej+': '+(st.errorMessage||st.name||st.id)}
+    if(st.id===11||st.id===12)return {ok:true,fill:false,et:{env:k.env,orderId:oid,instrumentId:id},stop}}
+  return {ok:true,fill:false,et:{env:k.env,orderId:oid,instrumentId:id},stop}}
+// a waiting order (market was closed): ask eToro again later and fill in the real price and the position
+async function etRefresh(){if(!ETK())return;let ch=false;
+  for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||o.et.positionId||!o.et.orderId)continue;
+    try{const q=await etCall('order',{orderId:o.et.orderId}),st=q.data&&q.data.status||{};
+      if(st.id===3||st.id===5){const ex=(q.data.positionExecutions||[])[0]||{},od=ex.openingData||{};o.et.positionId=ex.positionId;o.et.units=od.units||ex.remainingUnits||null;if(od.avgPrice)o.px=od.avgPrice;ch=true}
+      else if([4,7,8,9,10].includes(st.id)){delete POS[pid];ch=true}}catch(e){}}
+  if(ch){posSave();const y=window.scrollY;render();window.scrollTo(0,y)}}
+// SELL: close the whole position and read the real sell price
+async function etSell(pid,say){const o=POS[pid],k=ETK();if(!o||!o.et)return {ok:false,msg:S.en.et_err};say(S.en.et_send);
+  if(!o.et.positionId){await etRefresh();if(!POS[pid]||!POS[pid].et.positionId)return {ok:false,msg:S.en.et_queued}}
+  const j=await etCall('close',{positionId:o.et.positionId,instrumentId:o.et.instrumentId});
+  if(j.status===429)return {ok:false,msg:S.en.et_limit};
+  if(!j.ok){let gone=false;try{const p=await etCall('portfolio',{});const ps=((p.data||{}).clientPortfolio||{}).positions;if(p.ok&&Array.isArray(ps)&&!ps.some(x=>String(x.positionID)===String(o.et.positionId)))gone=true}catch(e){}
+    return {ok:false,gone,msg:gone?S.en.et_gone:S.en.et_rej+': '+etErr(j)}}
+  const coid=(j.data.orderForClose||{}).orderID;say(S.en.et_wait);
+  for(let i=0;i<14&&coid;i++){await etSleep(i<3?800:1500);let q;try{q=await etCall('closeinfo',{orderId:coid})}catch(e){continue}
+    const d=q.data||{};if(d.statusID===3){const ps=d.positions||[];let u=0,v=0;ps.forEach(x=>{u+=+x.units||0;v+=(+x.units||0)*(+x.rate||0)});return {ok:true,px:u?v/u:null,proceeds:d.proceeds}}
+    if([4,7,8,9,10].includes(d.statusID))return {ok:false,msg:S.en.et_rej+': '+(d.errorMessage||d.statusID)}}
+  return {ok:true,px:null}}
+// connect / settings card
+function etCard(){const k=ETK(),E2=S.en;return `<div id="etc" style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)">
+  <span style="font-size:13.5px">${k?`🔗 <b>${E2.et_on}</b> <span class="mut">· ${k.env==='real'?E2.et_real:E2.et_demo}</span>`:`🔗 ${E2.et_conn}`}</span><button class="chip" id="etO" style="padding:7px 10px;font-size:12px">${k?'⚙️':E2.et_h}</button></div>`}
+function etSetup(){const k=ETK()||{env:'demo'},E2=S.en,inp='width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px;text-transform:none';
+  const m=sheet(`<div style="font-size:28px">🔗</div><b style="font-size:19px">${E2.et_conn}</b><p class="mut" style="font-size:13px;margin:6px 0">${E2.et_how}</p>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="chip" id="etD" style="padding:10px">${E2.et_demo}</button><button class="chip" id="etR" style="padding:10px">${E2.et_real}</button></div>
+   <label class="mut" style="font-size:13px">${E2.et_api}<input id="etA" autocomplete="off" autocapitalize="off" spellcheck="false" value="${E(k.api||'')}" style="${inp}"></label>
+   <label class="mut" style="font-size:13px;display:block;margin-top:8px">${E2.et_usr}<input id="etU" autocomplete="off" autocapitalize="off" spellcheck="false" value="${E(k.usr||'')}" style="${inp}"></label>
+   <p class="mut" style="font-size:11.5px;margin:8px 0">${E2.et_keep}</p><div id="etM" style="font-size:14px;min-height:18px"></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="chip" id="etS" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">${E2.et_test}</button><button class="chip" id="etX" style="padding:13px">${ETK()?E2.et_off:'✕'}</button></div>`);
+  let env=k.env==='real'?'real':'demo';const paint=()=>{m.querySelector('#etD').style.background=env==='demo'?'#2563eb':'';m.querySelector('#etR').style.background=env==='real'?'#dc2626':''};paint();
+  m.querySelector('#etD').onclick=()=>{env='demo';paint()};m.querySelector('#etR').onclick=()=>{let okd=false;try{okd=localStorage.getItem('wt_etdemo')==='1'}catch(e){}if(!okd){m.querySelector('#etM').innerHTML='<b style="color:#facc15">'+E2.et_first+'</b>';return}env='real';paint()};
+  m.querySelector('#etX').onclick=()=>{if(ETK())try{localStorage.removeItem('wt_etoro')}catch(e){}m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  m.querySelector('#etS').onclick=async()=>{const nk={api:m.querySelector('#etA').value.trim(),usr:m.querySelector('#etU').value.trim(),env};const msg=m.querySelector('#etM');
+    if(!nk.api||!nk.usr){msg.textContent=E2.et_bad;return}msg.textContent=E2.et_wait;
+    try{const j=await etCall('portfolio',{},nk);if(j.ok&&j.data&&j.data.clientPortfolio){try{localStorage.setItem('wt_etoro',JSON.stringify(nk))}catch(e){}msg.innerHTML='<b style="color:#4ade80">'+E2.et_ok+'</b>';setTimeout(()=>{m.remove();const y=window.scrollY;render();window.scrollTo(0,y)},900)}
+      else msg.innerHTML='<b style="color:#f87171">'+E2.et_bad+'</b> <span class="mut">('+E(String(j.status))+')</span>'}catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>'}}}
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='etO'){e.preventDefault();etSetup()}},true);
+// the eToro button inside "Did you buy?" and "Sell?"
+function etBuyUI(m,pid,px){const k=ETK();if(!k)return;const E2=S.en,t=pid.split('|')[0],box=document.createElement('div');
+  box.innerHTML=`${CUR!=='$'?`<label class="mut" style="font-size:13px;display:block;margin-top:10px">${E2.et_usd}<input id="etAmt" type="number" inputmode="decimal" step="any" value="${(()=>{try{return +localStorage.getItem('wt_etamt')||100}catch(e){return 100}})()}" style="width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:18px;font-weight:800"></label>`:''}
+   <button class="chip" id="etB" style="width:100%;margin-top:12px;padding:15px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800;font-size:16px">🟢 ${E2.et_buy} <span id="etBA"></span></button>
+   <div class="mut" style="font-size:11.5px;text-align:center;margin-top:4px">${k.env==='real'?'⚠️ '+E2.et_real:'🧪 '+E2.et_demo} · eToro ${E2.et_mode}</div><div id="etBM" style="font-size:14px;margin-top:8px;text-align:center"></div><div class="mut" style="text-align:center;font-size:12px;margin-top:8px">— ${E2.et_or} —</div>`;
+  const anchor=m.querySelector('label');anchor.parentNode.insertBefore(box,anchor.nextSibling);
+  const amt=()=>{const v=parseFloat((m.querySelector('#etAmt')||m.querySelector('#mtA')).value);return v>0?v:null};
+  const lab=()=>{const a=amt();m.querySelector('#etBA').textContent=a?'$'+a:''};lab();m.addEventListener('input',lab);
+  m.querySelector('#etB').onclick=async()=>{const a=amt(),b=m.querySelector('#etB'),msg=m.querySelector('#etBM');if(!a||b.disabled)return;
+    if(k.env==='real'&&!confirm(E2.et_realq.replace('{t}',t).replace('{a}',a)))return;
+    b.disabled=true;b.style.opacity=.6;const say=x=>msg.textContent=x;
+    try{const r=await etBuy(pid,a,say);
+      if(!r.ok){msg.innerHTML='<b style="color:#f87171">'+E(r.msg)+'</b>';b.disabled=false;b.style.opacity=1;return}
+      const ua=CUR==='$'?a:parseFloat(m.querySelector('#mtA').value)||null;
+      POS[pid]={px:r.px||px||null,amt:ua,ts:Date.now(),et:r.et};try{localStorage.setItem('wt_amt',ua);if(CUR!=='$')localStorage.setItem('wt_etamt',a)}catch(e){}posSave();
+      msg.innerHTML=r.fill?`<b style="color:#4ade80">✅ ${E2.et_done}</b><div class="mut">${r.et.units?N(r.et.units,4)+' '+E2.et_units+' ':''}${r.px?E2.et_at+' '+N(r.px):''}${r.stop?'<br>🛑 '+E2.et_slset+' '+N(r.stop):''}</div>`:`<b style="color:#facc15">⏳ ${E2.et_queued}</b>${r.stop?'<div class="mut">🛑 '+E2.et_slset+' '+N(r.stop)+'</div>':''}`;
+      setTimeout(()=>{m.remove();const y=window.scrollY;render();window.scrollTo(0,y)},2600)}
+    catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
+function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return;const E2=S.en,box=document.createElement('div');
+  box.innerHTML=`<button class="chip" id="etSl" style="width:100%;margin-top:6px;padding:15px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800;font-size:16px">🔴 ${E2.et_sell}</button>
+   <div id="etSM" style="font-size:14px;margin-top:8px;text-align:center"></div><div class="mut" style="text-align:center;font-size:12px;margin:8px 0">— ${E2.et_or} —</div>`;
+  const anchor=m.querySelector('label');anchor.parentNode.insertBefore(box,anchor);
+  m.querySelector('#etSl').onclick=async()=>{const b=m.querySelector('#etSl'),msg=m.querySelector('#etSM');if(b.disabled)return;
+    if(o.et.env==='real'&&!confirm(E2.et_sell+' '+(o.t||pid.split('|')[0])+'? ('+E2.et_real+')'))return;
+    b.disabled=true;b.style.opacity=.6;const say=x=>msg.textContent=x;
+    try{const r=await etSell(pid,say);
+      if(!r.ok){msg.innerHTML='<b style="color:'+(r.gone?'#facc15':'#f87171')+'">'+E(r.msg)+'</b>';if(!r.gone){b.disabled=false;b.style.opacity=1}else b.remove();return}
+      msg.innerHTML=`<b style="color:#4ade80">✅ ${E2.et_sold}</b>${r.px?' <span class="mut">'+E2.et_at+' '+N(r.px)+'</span>':''}`;
+      if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
+    catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
+setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
+window.__wt={etBuy,etSell,etRefresh,etFind,posSave,get POS(){return POS},get M4(){return M4}};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
