@@ -20,6 +20,10 @@ def prices(ses='reg'):
     """Fresh prices for every symbol (stocks, indices, coins) -> px.json, every 5 minutes from the pre-market (04:00 New York) to the end of after-hours (20:00).
     ses = 'pre' | 'reg' | 'post'. rc = the last regular-session close, so the app can show the move in the pre / after market."""
     STK = [s for s in ALLS if not s.endswith('-USD')]
+    try:   # stocks WOLF Swing holds right now (picked from 1,000 stocks, may be outside the app list): live price too
+        m4o = json.load(open(os.path.join(DD, 'm4.json'))).get('open', {})
+        STK += [t for t, p in m4o.items() if p.get('kind', 'stocks') == 'stocks' and t not in STK and '^' + t not in STK]
+    except Exception: pass
     d = yf.download(STK, period='2d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False, prepost=True)
     px = {}; rc = {}
     try:   # coins: one call to Binance for all prices

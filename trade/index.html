@@ -579,7 +579,7 @@ function phases(t,it){// stocks: only daily / weekly (intraday stock candles dif
    ${rows.map(q=>{const c=q.grow?'#4ade80':'#f87171';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:${q.grow?'#16a34a':'#dc2626'}26;border-radius:12px;padding:11px 12px;margin-top:8px;opacity:${q.done?0.6:1}"><div><div style="color:${c};font-weight:800;font-size:13px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:800;font-size:17px">${q.d?fmt(q.d,wt):'—'}</div></div><div style="text-align:end">${q.done?`<b style="color:${c}">✓ ${S.en.ph_done}</b>`:q.px?`<div class="mut" style="font-size:11px">${T('ph_px')}</div><b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:''}</div></div>`}).join('')}
    <div class="mut" style="margin-top:8px">${T('ph_note2')}</div></div>`}
 const guideCard=()=>{const g=k=>(S.en[k]||[]).map(x=>`<div style="margin:7px 0;line-height:1.45">${x}</div>`).join('');let op=LVL==='beg';try{op=localStorage.getItem('wt_gd')!=='0'&&op}catch(e){}
-  return `<details class="sum" ${op?'open':''} ontoggle="try{localStorage.setItem('wt_gd',this.open?'1':'0')}catch(e){}"><summary style="font-weight:800;cursor:pointer">📖 ${S.en.gd_h} · ${LVL==='beg'?'🌱':LVL==='adv'?'📈':'🎯'}</summary><div style="margin-top:6px;font-size:14px">${g('gd_'+(LVL==='beg'?'beg':LVL==='adv'?'adv':'pro'))}</div></details>`};
+  return `<details class="sum" data-free ${op?'open':''} ontoggle="try{localStorage.setItem('wt_gd',this.open?'1':'0')}catch(e){}"><summary style="font-weight:800;cursor:pointer">📖 ${S.en.gd_h} · ${LVL==='beg'?'🌱':LVL==='adv'?'📈':'🎯'}</summary><div style="margin-top:6px;font-size:14px">${g('gd_'+(LVL==='beg'?'beg':LVL==='adv'?'adv':'pro'))}</div></details>`};
 function fcast(t,it){// small rule-based summary of the same timeframe: cycle + momentum + trend, in plain words (no new signal, only reads what the cards above show)
   const cr=kind(t)==='crypto',fs=(cr?['15m','1h','4h','8h','1d','1w']:['1h','4h','1d','1w']).filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f&&(it.tf[f].vh||[]).length>5);if(!fs.length)return '';
   const f=fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0]),x=it.tf[f],ex=gdSeq(x.fmp),wt=TFM[f]<1440;if(!ex.length)return '';
@@ -659,7 +659,7 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='ofT'){const it
 // ---- money: every marked trade keeps the amount you put in; finished trades are kept in "My result"
 let DONE=[];try{DONE=JSON.parse(localStorage.getItem('wt_done')||'[]')||[]}catch(e){}
 const lastAmt=()=>{try{return +localStorage.getItem('wt_amt')||100}catch(e){return 100}};
-const pxNow=t=>((D.items||{})[t]||{}).px||((M4&&M4.view&&M4.view[t])||{}).px||null;
+window.PXL=window.PXL||{};const pxNow=t=>((D.items||{})[t]||{}).px||window.PXL[t]||((M4&&M4.view&&M4.view[t])||{}).px||null;   // live 5-min price, also for WOLF Swing picks outside the app list
 const sigPx=pid=>{const [t,k,sd]=pid.split('|');if(/^m4x?$/.test(k)&&M4){const p=k==='m4x'?((M4.intense||{}).open):(M4.open||{})[t];if(p&&p.sig_d===sd)return p.entry||p.px}const s=(((D.items||{})[t]||{}).sig||{})[k];return (s&&s.last&&s.last.px)||null};
 let CUR='$';try{CUR=localStorage.getItem('wt_cur')||'$'}catch(e){}
 const $$=a=>{const n=Math.abs(a).toLocaleString('en-US',{minimumFractionDigits:Math.abs(a)<100&&Math.abs(a)%1?2:0,maximumFractionDigits:Math.abs(a)<100?2:0});return (a<0?'−':'')+(CUR==='kr'?n.replace(/,/g,' ')+' kr':CUR+n)};
@@ -725,7 +725,7 @@ async function sigPage(){const v=$('view');v.innerHTML=`<p class="mut">…</p>`;
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;text-align:center">
      <div><div class="mut">${E2.m4_f}</div><b>${f}</b></div><div><div class="mut">${E2.m4_w}</div><b style="color:#4ade80">${w}</b></div><div><div class="mut">${E2.m4_a}</div><b>${a}</b></div><div><div class="mut">${E2.m4_h}</div><b>${h}</b></div></div></div></div>`;
   const op=Object.entries(M.open||{});const io=(M.intense||{}).open;if(io)op.unshift(['QQQ',Object.assign({kind:'intense'},io)]);
-  const orow=([t,p])=>{const it=(D.items||{})[t]||{},now=it.px||(M.view&&M.view[t]&&M.view[t].px),pid=m4pid(t,p);
+  const orow=([t,p])=>{const now=pxNow(t),pid=m4pid(t,p);
     const sl=p.stop?` · 🛑 ${E2.m4_stop} ${N(p.stop)}`:'';let st,col;if(p.entry==null){st=`🟢 ${E2.m4_tobuy} (~${N(p.px)})${sl}`;col='#16a34a'}else if(p.sell_d){st=`🔴 ${E2.m4_tosell}`;col='#dc2626'}else{const pn=now?(now/p.entry-1)*100:null;st=`⏳ ${E2.m4_hold} ${N(p.entry)}${pn!=null?` · <b style="color:${pn>=0?'#4ade80':'#f87171'}">${pn>=0?'+':''}${N(pn,1)}%</b>`:''} · ${E2.m4_day} ${p.days+1}/${p.kind==='intense'?60:20}${sl}`;col='#3b82f6'}
     return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border-radius:12px;margin-top:8px;background:${col}1f">
      <div><b data-t="${E(t)}" style="cursor:pointer">${p.kind==='intense'?'🔥 ':p.kind==='coins'?'🪙 ':'🐺 '}${E(t)}</b> <span class="mut" style="font-size:12px">${E2.m4_sig} ${p.sig_d}</span><div style="font-size:13.5px;margin-top:2px">${st}</div></div>
@@ -874,8 +874,8 @@ const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathnam
 (async()=>{try{D=await (await fetch('data/elc.json',{cache:'no-cache'})).json()}catch(e){}
   loadM4().then(()=>{try{if(!cur)render()}catch(e){}});
   try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
-  const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';let ch=D.ses0!==D.ses;D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
-    if(ch&&!document.querySelector('details[open]')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
+  const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';window.PXL=P.px||{};let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
+    if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
   if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}
   // ---- WOLF Trade notifications (Web Push, no other app needed). iPhone: only after the app is added to the Home Screen.
