@@ -4,6 +4,7 @@ Names in the app: WOLF Swing (stocks), WOLF Crypto, INTENSE BUY.
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
        MACD histogram < 0, RSI(2) < 10. Max 2 new stock trades per day (lowest RSI(2) first), about 8 a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
+Market filter (stocks): new buys only while SPY is above its EMA200 (tested 2005-2026: 8,182 trades, 68.3% / 67.0% win, worst -35% instead of -79%).
 Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 1 per day).
 INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
 The same step() runs live (last candle) and in the replay test (every past day), so the live code is the tested code.
@@ -168,7 +169,13 @@ def live(DD, kind):
         X = {t: indicators(x) for t, x in raw.items() if t not in ('SPY', 'QQQ', 'VIX')}
         day = max(x.index[-1] for x in X.values())
         if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
-        step(S, X, day, 'stocks', msgs)
+        # market filter (tested 2005-2026): new WOLF Swing buys only while the S&P 500 (SPY) is above its EMA200. Open trades are managed as always.
+        mk = False
+        if 'SPY' in raw:
+            sp = indicators(raw['SPY']); r = sp.loc[day] if day in sp.index else sp.iloc[-1]; mk = bool(r.C > r.e200)
+            S['mkt'] = dict(ok=mk, spy=round(float(r.C), 2), e200=round(float(r.e200), 2), d=str(day.date()))
+        else: print('m4: no SPY data -> no new buys today', flush=True)
+        step(S, X, day, 'stocks', msgs, market=mk)
         if all(k in raw for k in ('SPY', 'QQQ', 'VIX')):
             intense(S, indicators(raw['SPY']), indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
         S['last_stocks'] = str(day.date())

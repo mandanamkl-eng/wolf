@@ -20,7 +20,8 @@ print('indicators', round(time.time() - t0), 's', flush=True)
 S = {}; msgs = []; T0 = dates.searchsorted(pd.Timestamp('2005-01-01'))
 spy, qqq = FR['SPY'], FR['QQQ']; vix = pd.DataFrame({'C': D['C'][list(D['syms']).index('^VIX')]}, index=dates)
 for d in dates[T0:]:
-    m4.step(S, X, d, 'stocks', msgs); m4.intense(S, spy, qqq, vix, d, msgs)
+    sr = spy.loc[d] if d in spy.index else None
+    m4.step(S, X, d, 'stocks', msgs, market=bool(sr is not None and sr.C > sr.e200)); m4.intense(S, spy, qqq, vix, d, msgs)
 live = pd.DataFrame([c for c in S['closed'] if c['kind'] == 'stocks'])
 print('replay', round(time.time() - t0), 's', len(live), 'trades', flush=True)
 # ---- independent reference (array based, written separately)
@@ -29,6 +30,9 @@ idx = {t: f.index for t, f in FR.items()}; busy = {}; wk = {}
 allidx = dates[T0:]
 pos = {t: {d: i for i, d in enumerate(f.index)} for t, f in FR.items()}
 openp = {}
+_sc = D['C'][list(D['syms']).index('SPY')]; _ok = ~np.isnan(_sc); _sv = _sc[_ok]; _e = np.empty_like(_sv); _e[0] = _sv[0]
+for _i in range(1, len(_sv)): _e[_i] = _e[_i - 1] + (2 / 201) * (_sv[_i] - _e[_i - 1])
+MK = {d: bool(v > e) for d, v, e in zip(dates[_ok], _sv, _e)}
 for d in allidx:
     # exits / fills
     for t in list(openp):
@@ -46,7 +50,7 @@ for d in allidx:
             xp = min(f.O.values[i], p['st']); ref.append((t, str(p['s'].date()), str(f.index[p['e']].date()), str(d.date()), round(100 * (xp / f.O.values[p['e']] - 1 - .002), 2))); del openp[t]; continue
         if ex[t][i] or p['n'] >= 20: p['x'] = d
     w = 0; room = 2
-    if room > 0:
+    if room > 0 and MK.get(d, False):   # market filter: S&P 500 above its own EMA200 (computed here separately)
         c = sorted((FR[t].r2.values[pos[t][d]], t) for t in X if t not in openp and d in pos[t] and sigs[t][pos[t][d]])
         for r2, t in c[:room]: openp[t] = dict(s=d, e=None, x=None, st=round(FR[t].C.values[pos[t][d]] * 0.85, 6)); wk[w] = wk.get(w, 0) + 1
 R = pd.DataFrame(ref, columns=['t', 'sig_d', 'entry_d', 'exit_d', 'r'])
