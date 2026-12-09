@@ -91,7 +91,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796823736';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796824737';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
@@ -842,7 +842,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4}};   // handle for the automatic tests
+window.__wt={deepOpen,deepPend,etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4}};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
@@ -1022,6 +1022,16 @@ function help(){cur=null;$('view').innerHTML=`<div class="help sum">${T('h')}${s
 $('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(v);$('q').value=''}};
 try{const qp=new URLSearchParams(location.search),bp=qp.get('buy');if(qp.get('week')){history.replaceState(null,'',location.pathname);setTimeout(()=>{const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})},1500)}
 const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathname);if(bp)askBought(bp);else{const w=n=>{if(POS[sp]&&(D.at||n>10))askSold(sp);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}}}catch(e){}
+// ---- an alert was tapped while the app was already open (or iOS opened the app without the link): the service worker
+// leaves the link in a small cache and also sends it as a message; open the same question here. Each tap is handled once.
+function deepOpen(u,ts){try{let last=0;try{last=+sessionStorage.getItem('wt_dts')||0}catch(e){}if(ts&&ts<=last)return;try{sessionStorage.setItem('wt_dts',ts||Date.now())}catch(e){}
+  const q=new URL(u,location.href).searchParams,b=q.get('buy'),sl=q.get('sell');if($('sheet'))return;
+  if(b)askBought(b);else if(sl){const w=n=>{if(POS[sl]&&(D.at||n>10))askSold(sl);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}
+  else if(q.get('week')){const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})}}catch(e){}}
+async function deepPend(){try{if(!('caches' in window))return;const c=await caches.open('wt-pend'),r=await c.match('pend');if(!r)return;const j=await r.json();await c.delete('pend');
+  if(!j||!j.u||Date.now()-j.ts>15*60*1000)return;if(DEEP&&!window.__dp1){window.__dp1=1;try{sessionStorage.setItem('wt_dts',j.ts)}catch(e){}return}deepOpen(j.u,j.ts)}catch(e){}}
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.wolfOpen){deepOpen(d.wolfOpen,d.ts);deepPend()}})}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(deepPend,300)});setTimeout(deepPend,1200);window.addEventListener('focus',()=>setTimeout(deepPend,300));
 (async()=>{try{D=await (await fetch('data/elc.json',{cache:'no-cache'})).json()}catch(e){}
   loadM4().then(()=>{try{if(!cur)render()}catch(e){}});
   try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
