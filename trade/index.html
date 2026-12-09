@@ -28,7 +28,7 @@ button.go{font:inherit;font-weight:700;padding:11px 18px;border-radius:12px;bord
 .mut{color:var(--mut);font-size:12px}.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-inline-end:4px;animation:p 1.6s infinite}@keyframes p{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
 .help p{margin:6px 0;font-size:14px}
-.badge{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:800;font-size:13px;color:#fff;background:#64748b}.badge.buy{background:#d93025}.badge.sell{background:#0f9d58}.badge.hold{background:#1d4ed8}.row.sg{grid-template-columns:5.2em 1fr auto}.sigc div{font-size:13px;margin-top:3px}
+.badge{display:inline-block;padding:2px 8px;border-radius:8px;font-weight:800;font-size:13px;color:#fff;background:#64748b}.badge.buy{background:#16a34a}.badge.sell{background:#dc2626}.badge.hold{background:#1d4ed8}.row.sg{grid-template-columns:5.2em 1fr auto}.sigc div{font-size:13px;margin-top:3px}
 .star{font-size:22px;color:#f5b301;padding:4px 2px 4px 8px;cursor:pointer}
 .sum .chip.on,#wled{background:#0d1b2a;color:#fff;border-color:#0d1b2a}
 .pick{display:flex;flex-wrap:wrap;gap:6px;max-height:55vh;overflow:auto}
@@ -526,7 +526,7 @@ function setMode(m){MODE=m;PROD=false;try{localStorage.setItem('wt_mode',m)}catc
 function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE==='simple')return slist();const ks=Object.keys(D.items).filter(t=>tab==='all'||(tab==='fav'?FAV.includes(t):kind(t)===tab)).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
   const ev=[],ho=[];Object.entries(D.items).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(s.state==='buy'||s.state==='sell')ev.push([t,tf,s]);else if(s.state==='hold')ho.push([t,tf,s])}));
   const sigRow=([t,tf,s])=>`<button class="row sg" data-t="${E(t)}"><span><b>${E(t)}</b><br><span class="px">${tf==='30m'?T('short'):tf==='8h'?T('cexp'):tf==='tps'?'🏆 WOLF 90':T('swing')}</span></span><span class="badge ${s.state}">${T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
-  const top=lvlBar()+`<div class="sum"><b>${T('sig_h')}</b>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
+  const top=lvlBar()+myTrades()+resultCard()+`<div class="sum"><b>${T('sig_h')}</b>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
    ${ho.length?`<details style="margin-top:6px"><summary><b>${T('hold_h')}</b> (${ho.length})</summary><div class="list" style="margin-top:6px">${ho.sort((a,b)=>(b[2].pnl||0)-(a[2].pnl||0)).map(sigRow).join('')}</div></details>`:''}
    <p class="mut" style="margin:6px 0 0">${T('rule')}</p></div>`;
   $('view').innerHTML=top+`<div class="tabs">${['all','fav','crypto','stocks','idx'].map(k=>`<button class="chip ${k===tab?'on':''}" data-k="${k}">${T(k)}</button>`).join('')}</div>
