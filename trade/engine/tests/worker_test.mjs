@@ -25,4 +25,10 @@ await call('/sub',{sub:sub(3),own:Array.from({length:60},(_,i)=>({id:'own|ETH|'+
 ok((await call('/sub',{sub:{endpoint:'http://x',keys:{p256dh:'p',auth:'a'}}}))[0]===400,'reject non-https');
 // 7 unsub
 await call('/unsub',{endpoint:sub(3).endpoint});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(L.subs.length===2,'unsub');
+// 8 alert settings (np) are cleaned and stored; missing = null (old apps)
+await call('/sub',{sub:sub(9),np:{lv:['P','S','X','<script>'],allsell:1,quiet:'yes',junk:'x'}});[,L]=await call('/subs',undefined,{'X-Key':'k'});const o9=L.subs.find(x=>x.sub.endpoint.endsWith('/9'));
+ok(JSON.stringify(o9.np)==='{"lv":["S","P"],"allsell":true,"quiet":true}','np cleaned '+JSON.stringify(o9.np));
+await call('/sub',{sub:sub(9),np:{lv:[]}});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(JSON.stringify(L.subs.find(x=>x.sub.endpoint.endsWith('/9')).np)==='{"lv":[],"allsell":false,"quiet":false}','all levels off kept');
+await call('/sub',{sub:sub(9),np:'bad'});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(L.subs.find(x=>x.sub.endpoint.endsWith('/9')).np===null,'bad np -> null');
+ok(L.subs.find(x=>x.sub.endpoint.endsWith('/2')).np==null,'old app: no np');
 console.log(`worker: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);

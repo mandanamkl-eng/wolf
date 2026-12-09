@@ -23,11 +23,15 @@ def webpush_all(msgs):
     gone = []
     for s in subs:
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
+        np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
-            if m.get('kind') == 'sell' and isinstance(pos, list) and m.get('pid') not in pos: continue   # SELL only to phones that bought this trade
-            mm = dict(m)
-            if m.get('kind') == 'sell' and isinstance(pos, list): mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            held = isinstance(pos, list) and m.get('pid') in pos
+            if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
+            if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
+            mm = dict(m); mm.pop('lv', None)
+            if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            if np.get('quiet'): mm['silent'] = True
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
             except Exception as e:
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
@@ -71,7 +75,7 @@ for k, t, tf, s in new:
                 urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
-        PUSH.append(dict(title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+        PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
         sent.append(k); print('sent', k)
         continue
     if s['state'] == 'buy':
@@ -95,7 +99,7 @@ for k, t, tf, s in new:
         except Exception as e: print('ntfy fail', t, e)
     kind = 'buy' if s['state'] == 'buy' else 'sell'
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
-    PUSH.append(dict(title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+    PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
     sent.append(k); print('sent', k)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))

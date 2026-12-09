@@ -193,7 +193,7 @@ def live(DD, kind):
     push = []
     for m in msgs:
         ti, bo = text(m); u = f"https://mandanamkl-eng.github.io/wolf/trade/?{m['kind']}=" + __import__('urllib.parse').parse.quote(m['pid']) + f"#{m['t']}"
-        push.append(dict(title=ti, body=bo, url=u, sym=m['t'], pid=m['pid'], kind=m['kind'])); print('m4', m['kind'], m['t'], flush=True)
+        push.append(dict(lv='S', title=ti, body=bo, url=u, sym=m['t'], pid=m['pid'], kind=m['kind'])); print('m4', m['kind'], m['t'], flush=True)
     if push:
         sys.path.insert(0, eng); from pushlib import webpush_all; webpush_all(push)
     print('m4', kind, day.date(), len(msgs), 'messages', flush=True)

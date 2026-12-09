@@ -13,11 +13,15 @@ def webpush_all(msgs):
     gone = []
     for s in subs:
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
+        np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
-            if m.get('kind') == 'sell' and isinstance(pos, list) and m.get('pid') not in pos: continue   # SELL only to phones that bought this trade
-            mm = dict(m)
-            if m.get('kind') == 'sell' and isinstance(pos, list): mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            held = isinstance(pos, list) and m.get('pid') in pos
+            if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
+            if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
+            mm = dict(m); mm.pop('lv', None)
+            if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            if np.get('quiet'): mm['silent'] = True
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
             except Exception as e:
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
