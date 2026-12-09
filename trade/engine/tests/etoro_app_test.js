@@ -45,7 +45,7 @@ await p.goto(URL0+'?buy='+encodeURIComponent(PID1),{waitUntil:'networkidle'});aw
 ok(await p.$('#sheet #mtY')!==null,'buy question opens');ok(await p.$('#etB')===null,'no eToro button before connecting');
 await p.click('#mtN');ok(await p.$('#etO')!==null,'connect card on home');
 // 2 connect: wrong key refused, right key saved
-await p.click('#etO');await p.waitForTimeout(200);ok((await p.$$('#sheet button.row')).length===6,'broker list: 6 choices');ok(/closed its connection/.test(await p.textContent('#sheet')),'Nordnet honest note');await p.click('#brET');await p.waitForTimeout(200);await p.fill('#etA','WRONG');await p.fill('#etU','USER1');await p.click('#etS');await p.waitForTimeout(700);
+await p.click('#etO');await p.waitForTimeout(200);ok((await p.$$('#sheet button.row')).length===7,'broker list: 6 brokers + by hand');ok(await p.$('#brKeys')===null,'API keys not offered in Simple');await p.click('#brX');await p.evaluate(()=>__wt.etSetup());await p.waitForTimeout(200);await p.fill('#etA','WRONG');await p.fill('#etU','USER1');await p.click('#etS');await p.waitForTimeout(700);
 ok(/did not accept/.test(await p.textContent('#etM')),'wrong keys refused');ok(await LS('wt_etoro')===null,'wrong keys not saved');
 await p.click('#etR');await p.waitForTimeout(100);ok(/First do one Buy/.test(await p.textContent('#etM')),'Real money locked before a Demo round trip');
 await p.fill('#etA','GOODAPI');await p.click('#etS');await p.waitForTimeout(1500);
