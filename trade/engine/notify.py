@@ -8,6 +8,8 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 NM = {'tps': ('🏆 WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
 EXP = {'tps': '92% win, +1.2% per trade (QQQ 1998-2026, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+# every alert starts with the app level it belongs to, so people know where to look
+LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
@@ -69,7 +71,7 @@ for k, t, tf, s in new:
                 urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
-        PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+        PUSH.append(dict(title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
         sent.append(k); print('sent', k)
         continue
     if s['state'] == 'buy':
@@ -93,7 +95,7 @@ for k, t, tf, s in new:
         except Exception as e: print('ntfy fail', t, e)
     kind = 'buy' if s['state'] == 'buy' else 'sell'
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
-    PUSH.append(dict(title=title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+    PUSH.append(dict(title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
     sent.append(k); print('sent', k)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))

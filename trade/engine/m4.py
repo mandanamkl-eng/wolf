@@ -105,6 +105,8 @@ def intense(S, spy, qqq, vix, day, msgs):
 # ---------------- messages ----------------
 def N(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 def text(m):
+    a, b = _text(m); return ('🌱 SIMPLE · ' + a, b)   # WOLF Swing / Crypto / INTENSE are the Simple-level systems
+def _text(m):
     t = m['t']; chg = lambda: f"{100 * (m['px'] / m['entry'] - 1):+.1f}%"
     if m['src'] == 'intense':
         if m['kind'] == 'buy':

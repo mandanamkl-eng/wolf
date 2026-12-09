@@ -6,7 +6,7 @@ await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setIte
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1200);
 for(const lv of ['beg','adv','pro']){await p.click(`[data-lvl=${lv}]`);await p.waitForTimeout(700);
   ok(await p.$('#etc')!==null,lv+': eToro card');ok(await p.$('#mtc')!==null,lv+': my trades');
-  await p.click('#etO');await p.waitForTimeout(250);ok(await p.$('#sheet #etS')!==null,lv+': connect sheet opens');await p.click('#etX');await p.waitForTimeout(200)}
+  ok(/Connect your trading account/.test(await p.textContent('#etc')),lv+': clear title');await p.click('#etO');await p.waitForTimeout(250);ok(await p.$('#sheet #brET')!==null,lv+': broker list opens');await p.click('#brET');await p.waitForTimeout(250);ok(await p.$('#sheet #etS')!==null,lv+': eToro setup opens');await p.click('#etX');await p.waitForTimeout(200)}
 const col=async c=>p.evaluate(c=>{const e=document.createElement('span');e.className='badge '+c;document.body.appendChild(e);const v=getComputedStyle(e).backgroundColor;e.remove();return v},c);
 ok(await col('buy')==='rgb(22, 163, 74)','BUY badge green');ok(await col('sell')==='rgb(220, 38, 38)','SELL badge red');
 await p.screenshot({path:'/tmp/pro.png'});ok(errs.length===0,'no page errors '+errs.join('|'));
