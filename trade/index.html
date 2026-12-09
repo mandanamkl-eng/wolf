@@ -91,7 +91,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796847328';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796850263';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'gold'}catch(e){};document.documentElement.dataset.theme=t})();
@@ -404,7 +404,16 @@ function cxMove(e){if(PZ.p.size>1)return;const sv=e.target.closest&&e.target.clo
   let txt=fmt(new Date(m*60000),c.intra);if(!fu&&c.pv&&c.pv[i]!=null)txt+='  ·  '+N(c.pv[i]);if(fu){txt='≈ '+txt;if(c.fv&&c.fv[i-c.n]!=null)txt+='  ·  ≈ '+N(c.fv[i-c.n])}
   const tw=txt.length*6.7+16,lx=Math.max(2,Math.min(c.W-tw-2,xx-tw/2)),g=sv.querySelector('g.cx');if(!g)return;
   g.innerHTML=`<line x1="${xx}" x2="${xx}" y1="23" y2="${c.H}" stroke="#fff" stroke-width="1" stroke-dasharray="3 3" opacity=".85"/><rect x="${lx}" y="1" width="${tw}" height="21" rx="7" fill="${fu?'#ef5350':'#f5b301'}"/><text x="${lx+tw/2}" y="15.5" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0b1220">${txt}</text>`}
-['pointerdown','pointermove'].forEach(ev=>document.addEventListener(ev,cxMove,{passive:true}));
+// smooth on phones: one update per screen frame, and a sideways finger on a chart keeps the chart (the page does not start scrolling and cut the reading)
+let CXQ=null;function cxQueue(e){const q=!CXQ;CXQ={target:e.target,clientX:e.clientX,clientY:e.clientY};if(q)requestAnimationFrame(()=>{const v=CXQ;CXQ=null;if(v)cxMove(v)})}
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')cxMove(e)},{passive:true});
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')cxQueue(e)},{passive:true});
+let CXT=null;
+document.addEventListener('touchstart',e=>{const sv=e.target.closest&&e.target.closest('svg[data-cx]');if(!sv||e.touches.length>1){CXT=null;return}const t=e.touches[0];CXT={x:t.clientX,y:t.clientY,dir:null,sv};cxMove({target:e.target,clientX:t.clientX,clientY:t.clientY})},{passive:true});
+document.addEventListener('touchmove',e=>{if(!CXT||e.touches.length>1){CXT=null;return}const t=e.touches[0];
+  if(!CXT.dir){const dx=Math.abs(t.clientX-CXT.x),dy=Math.abs(t.clientY-CXT.y);if(dx<4&&dy<4)return;CXT.dir=dx>=dy?'h':'v'}
+  if(CXT.dir==='h'){if(e.cancelable)e.preventDefault();const el=document.elementFromPoint(t.clientX,Math.min(Math.max(t.clientY,CXT.sv.getBoundingClientRect().top+2),CXT.sv.getBoundingClientRect().bottom-2))||CXT.sv;cxQueue({target:el.closest&&el.closest('svg[data-cx]')?el:CXT.sv,clientX:t.clientX,clientY:t.clientY})}},{passive:false});
+document.addEventListener('touchend',()=>{CXT=null},{passive:true});document.addEventListener('touchcancel',()=>{CXT=null},{passive:true});
 function mainSR(x){// the main resistance and support of THIS timeframe: the nearest clear turning point above and below the price in its last 100 candles
   const H=x.ph&&x.ph.length?x.ph:x.pc,L=x.pl&&x.pl.length?x.pl:x.pc,n=H.length,px=x.pc[n-1],w=5,hs=[],ls=[];
   for(let i=w;i<n-2;i++){let ih=true,il=true;for(let k=Math.max(0,i-w);k<=Math.min(n-1,i+w);k++){if(H[k]>H[i])ih=false;if(L[k]<L[i])il=false}if(ih)hs.push(H[i]);if(il)ls.push(L[i])}
@@ -963,7 +972,7 @@ function prime(tf){const k=['4h','1d','1w'].map(f=>tf[f]);if(k.some(x=>!x))retur
   const extra=[];const z4=tf['4h'].z;if(z4<=-2&&tf['4h'].up)extra.push(T('x_turn'));else if(z4<=-2)extra.push(T('x_deep'));if(z4>=2)extra.push(T('x_hot'));
   return `<div class="sum" style="border-left:6px solid ${col}"><b>PRIME · <span style="color:${col}">${T(v)}</span></b><div class="mut" style="margin:4px 0">${T(v+'_d')}</div>${['4h','1d','1w'].map(line).join('')}${extra.length?`<div style="margin-top:4px">💡 ${extra.join(' ')}</div>`:''}</div>`}
 function slides2(a,b,t1,t2){if(!a)return b||'';if(!b)return a;
-  return `<div class="pcw"><div class="tabs" style="margin:0 0 6px"><button class="chip on" data-pcs="0">${t1}</button><button class="chip" data-pcs="1">${t2}</button></div><div class="pcs" style="display:flex;align-items:flex-start;transition:height .2s;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch" onscroll="const i=Math.round(this.scrollLeft/this.clientWidth);pcsFit(this,i);this.nextElementSibling.querySelectorAll('i').forEach((d,k)=>d.style.opacity=k===i?1:.3);this.parentElement.querySelectorAll('[data-pcs]').forEach(x=>x.classList.toggle('on',+x.dataset.pcs===i))">
+  return `<div class="pcw"><div class="tabs" style="margin:0 0 6px"><button class="chip on" data-pcs="0">${t1}</button><button class="chip" data-pcs="1">${t2}</button></div><div class="pcs" style="display:flex;align-items:flex-start;transition:height .2s;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;gap:10px;scrollbar-width:none;-webkit-overflow-scrolling:touch" onscroll="const i=Math.round(this.scrollLeft/this.clientWidth);pcsFit(this,i);this.nextElementSibling.querySelectorAll('i').forEach((d,k)=>d.style.opacity=k===i?1:.3);this.parentElement.querySelectorAll('[data-pcs]').forEach(x=>x.classList.toggle('on',+x.dataset.pcs===i))">
    <div style="flex:0 0 100%;scroll-snap-align:start;min-width:0">${a}</div><div style="flex:0 0 100%;scroll-snap-align:start;min-width:0">${b}</div></div>
    <div style="display:flex;justify-content:center;align-items:center;gap:6px;margin:2px 0 8px;font-size:11.5px" class="mut"><i style="width:7px;height:7px;border-radius:50%;background:#e5e7eb;display:inline-block"></i><i style="width:7px;height:7px;border-radius:50%;background:#f5b301;display:inline-block;opacity:.3"></i><span style="margin-inline-start:6px">${T('pf_swipe')}</span></div></div>`}
 function gdEnd(x){const ex=x&&x.fmp?gdSeq(x.fmp).slice(0,4):[];return ex.length?Math.max(...ex.map(e=>e[1]))+3:0}
@@ -995,8 +1004,8 @@ function momFcChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T
   const cid=regCx(X,NT,W,H,x,o,n,f,null);
   return `<svg ${cid?`data-cx="${cid}"`:''} viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:12px;display:block;touch-action:pan-y">${g}${lab}<g class="cx"></g></svg>
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('fc_note')} ${T('mf_note')}</details>`}
-function pcsFit(c,i){try{const k=c.children[i==null?Math.round(c.scrollLeft/(c.clientWidth||1)):i];if(k){const h=k.offsetHeight;if(h&&c.style.height!==h+'px')c.style.height=h+'px'}}catch(e){}}
-new MutationObserver(()=>document.querySelectorAll('.pcs').forEach(c=>pcsFit(c))).observe(document.documentElement,{childList:true,subtree:true});
+function pcsFit(c,i){try{const k=c.children[i==null?Math.round(c.scrollLeft/(c.clientWidth||1)):i];if(k){const h=k.offsetHeight,o=parseFloat(c.style.height)||0;if(h&&Math.abs(h-o)>2)c.style.height=h+'px'}}catch(e){}}
+new MutationObserver(ms=>{if(ms.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&!(n.closest&&n.closest('svg'))&&(n.matches&&n.matches('.pcs')||n.querySelector&&n.querySelector('.pcs')))))requestAnimationFrame(()=>document.querySelectorAll('.pcs').forEach(c=>pcsFit(c)))}).observe(document.documentElement,{childList:true,subtree:true});   // only when a new chart box appears, never while a finger moves on a chart
 document.addEventListener('toggle',e=>{const c=e.target.closest&&e.target.closest('.pcs');if(c)pcsFit(c)},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pcs]');if(!b)return;const w=b.closest('.pcw'),c=w&&w.querySelector('.pcs');if(!c)return;c.scrollTo({left:+b.dataset.pcs*c.clientWidth,behavior:'smooth'});
   w.querySelectorAll('[data-pcs]').forEach(x=>x.classList.toggle('on',x===b))});
