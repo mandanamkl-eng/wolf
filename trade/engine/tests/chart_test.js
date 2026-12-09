@@ -11,9 +11,9 @@ for(const t of ['BTC','ETH','SOL','DOGE','NVDA','TSLA','AAPL','PRU','QQQ','SPY']
   const tfs=await (await card()).evaluate(e=>[...e.querySelectorAll('.tabs button')].map(x=>x.textContent.trim()));
   for(const f of tfs){await (await card()).evaluate((e,f)=>[...e.querySelectorAll('.tabs button')].find(x=>x.textContent.trim()===f).click(),f);await p.waitForTimeout(250);
     const r=await (await card()).evaluate(e=>{const s=e.querySelector('.pcs');const svg=e.querySelectorAll('svg');const bad=[...e.querySelectorAll('svg *')].some(n=>[...n.attributes].some(a=>/NaN|undefined|Infinity/.test(a.value)));
-      return {slides:s?s.children.length:0,svgs:svg.length,bad,zones:s?s.children[0].querySelectorAll('rect[fill^="rgba(22,163,74"],rect[fill^="rgba(220,38,38"]').length:0,
+      return {boxes:e.querySelectorAll('.pcw').length,slides:s?s.children.length:0,svgs:svg.length,bad,zones:s?s.children[0].querySelectorAll('rect[fill^="rgba(22,163,74"],rect[fill^="rgba(220,38,38"]').length:0,
         dvp:s?[...s.children[0].querySelectorAll('line')].filter(l=>/#4ade80|#f87171/.test(l.getAttribute('stroke'))&&!/3 3/.test(l.getAttribute('stroke-dasharray')||'')).length:0,fill:e.querySelectorAll('polygon[fill^="rgba(34,197,94"],polygon[fill^="rgba(239,68,68"]').length}});
-    checked++;ok(r.slides===2,`${t} ${f}: 2 slides (${r.slides})`);ok(!r.bad,`${t} ${f}: no NaN in the drawing`);zones+=r.zones>0;dvp+=r.dvp>0;fills+=r.fill>0}}
+    checked++;ok(r.slides===2&&r.boxes===2,`${t} ${f}: 2 slides top + 2 slides momentum (${r.slides}, boxes ${r.boxes})`);ok(!r.bad,`${t} ${f}: no NaN in the drawing`);zones+=r.zones>0;dvp+=r.dvp>0;fills+=r.fill>0}}
 ok(zones>10,'growth/decline zones drawn on many charts: '+zones);ok(dvp>5,'divergence lines on the price on several charts: '+dvp);ok(fills>checked*0.8,'positive/negative fill on almost every chart: '+fills+'/'+checked);
 // swipe: second slide visible after scrolling
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/#BTC',{waitUntil:'networkidle'});await p.waitForTimeout(2000);
