@@ -117,7 +117,8 @@ def ladder(h4, n=120, minsw=0.15):
     hi = float(H[ih]); lo = float(L[:ih].min()); sw = hi / lo - 1
     if sw < minsw: return None
     lv = [[round(hi - k * (hi - lo), 6), w] for k, w in ((0.5, 20), (0.786, 30), (1.0, 50))]
-    return dict(hi=round(hi, 6), lo=round(lo, 6), sw=round(100 * sw, 1), lv=lv, tg=[round(p + 0.382 * (hi - p), 6) for p, _ in lv])
+    br = bool(L[ih:].min() < lo)   # broken: after the high the price fell below the swing low, so every step was filled and the swing failed
+    return dict(hi=round(hi, 6), lo=round(lo, 6), sw=round(100 * sw, 1), lv=lv, tg=[round(p + 0.382 * (hi - p), 6) for p, _ in lv], br=br)
 
 def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
