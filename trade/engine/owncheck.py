@@ -15,6 +15,9 @@ if not subs: sys.exit(0)
 px = {}
 try: px.update(json.load(open(os.path.join(DD, 'px.json'))).get('px', {}))
 except Exception: pass
+try:   # stocks found by the Gap Radar (may be outside the app list)
+    for k, v in json.load(open(os.path.join(DD, 'radar.json'))).get('px', {}).items(): px.setdefault(k, v)
+except Exception: pass
 try:
     bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
     for s in subs:

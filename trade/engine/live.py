@@ -97,7 +97,7 @@ def next_run():
                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
         urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
     except Exception as ex: print('could not start next run', ex, flush=True)
-last5 = last30 = None; lastfull = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''
+last5 = last30 = None; lastfull = 0; lastrad = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''
 try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
 except Exception: pass
 first = True
@@ -118,6 +118,8 @@ while time.time() - T0 < MAXS:
             b5 = (e - pd.Timedelta(seconds=40)).floor('5min')
             if b5 != last5:
                 sx = 'pre' if e < o else 'post'; n = prices(sx); git_push(sx + ' prices ' + time.strftime('%H:%M')); last5 = b5; print(sx, 'prices', b5, n, flush=True)
+        if e.dayofweek < 5 and e.normalize() + pd.Timedelta(hours=4) <= e < e.normalize() + pd.Timedelta(hours=20) and time.time() - lastrad > 540:   # 🚀 Gap Radar: +8% jumps among ~1,000 stocks, every 10 min
+            lastrad = time.time(); run([sys.executable, os.path.join(ENG, 'gapradar.py'), os.path.join(ENG, 'm4_symbols.txt') + ',' + SYM, DD], to=420); git_push('radar ' + time.strftime('%H:%M'))
         b8 = (u - pd.Timedelta(minutes=2)).floor('8h')
         if not mkt and (first or b8 != last8 or time.time() - lastfull > 3 * 3600):
             if not first or time.time() - lastfull > 600: full(); lastfull = time.time()

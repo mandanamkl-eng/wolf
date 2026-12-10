@@ -112,7 +112,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796905210';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796905600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -375,9 +375,9 @@ function slist(){cur=null;clearInterval(timer);
   const OP=options();const none=false,beg=LVL==='beg';
   const wl=FAV.filter(t=>D.items[t]);
   document.body.classList.toggle('beg',beg);
-  if(beg){$('view').innerHTML=`${lvlBar()}${myTrades()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
+  if(beg){$('view').innerHTML=`${lvlBar()}${myTrades()}${radarCard()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   $('view').innerHTML=`${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:34px">😴</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   ${lvlBar()}${guideCard()}${myTrades()}${resultCard()}${beg?'':mstrip()}${moodCard()}${w90Card()}
+   ${lvlBar()}${guideCard()}${myTrades()}${radarCard()}${resultCard()}${beg?'':mstrip()}${moodCard()}${w90Card()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">🚀 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
    :`<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
@@ -557,7 +557,7 @@ function setMode(m){MODE=m;PROD=false;try{localStorage.setItem('wt_mode',m)}catc
 function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE==='simple')return slist();const ks=Object.keys(D.items).filter(t=>tab==='all'||(tab==='fav'?FAV.includes(t):kind(t)===tab)).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
   const ev=[],ho=[];Object.entries(D.items).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(s.state==='buy'||s.state==='sell')ev.push([t,tf,s]);else if(s.state==='hold')ho.push([t,tf,s])}));
   const sigRow=([t,tf,s])=>`<button class="row sg" data-t="${E(t)}"><span><b>${E(t)}</b><br><span class="px">${tf==='30m'?T('short'):tf==='8h'?T('cexp'):tf==='tps'?'🏆 WOLF 90':T('swing')}</span></span><span class="badge ${s.state}">${T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
-  const top=lvlBar()+myTrades()+resultCard()+`<div class="sum"><b>${T('sig_h')}</b>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
+  const top=lvlBar()+myTrades()+radarCard()+resultCard()+`<div class="sum"><b>${T('sig_h')}</b>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
    ${ho.length?`<details style="margin-top:6px"><summary><b>${T('hold_h')}</b> (${ho.length})</summary><div class="list" style="margin-top:6px">${ho.sort((a,b)=>(b[2].pnl||0)-(a[2].pnl||0)).map(sigRow).join('')}</div></details>`:''}
    <p class="mut" style="margin:6px 0 0">${T('rule')}</p></div>`;
   $('view').innerHTML=top+`<div class="tabs">${['all','fav','crypto','stocks','idx'].map(k=>`<button class="chip ${k===tab?'on':''}" data-k="${k}">${T(k)}</button>`).join('')}</div>
@@ -634,6 +634,25 @@ const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q
   return {hold:false,now,px:now,r:null}};
 const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx}));
 let OWNF=false;
+/* ===================== 🚀 Gap Radar: +8% news jumps among ~1,000 stocks (pre-market, market, after hours) ===================== */
+let RAD=null;
+async function loadRad(){try{const r=await (await fetch('data/radar.json?x='+Date.now(),{cache:'no-store'})).json();const ch=!RAD||r.at!==RAD.at;RAD=r;return ch}catch(e){return false}}
+const SESN={pre:'pre-market',reg:'market',post:'after hours'};
+function radarCard(){if(!RAD)return '';const cut=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
+  const it=(RAD.items||[]).filter(x=>x.rd>=cut).slice().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,8);
+  const row=x=>{const big=x.g>=15,c=x.up?'#22e58b':'#ffb020',stop=x.px*0.8;
+    return `<div style="padding:11px 12px;border-radius:14px;margin-top:8px;background:#8b5cf614;border:1px solid #8b5cf655" data-radrow="${E(x.t)}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b style="font-size:18px">${E(x.t)}</b> <b style="color:#4ade80;font-size:16px">+${E(x.g)}%</b>${big?' <span style="font-size:10px;font-weight:900;padding:2px 7px;border-radius:999px;background:#22e58b22;color:#4ade80;border:1px solid #22e58b66">BIG</span>':''}
+       <div class="mut" style="font-size:12px">${E(SESN[x.ses]||'')} · ${E((x.at||'').slice(5,16).replace('T',' '))} UTC · <span style="color:${c}">${x.up?'uptrend':'coming back from a fall · riskier'}</span></div></div>
+       <div style="text-align:end;font-size:13px"><span class="mut">from</span> ${N(x.ref)}<br><span class="mut">now</span> <b>${N(x.px)}</b></div></div>
+      ${x.news?`<div style="font-size:12.5px;margin-top:6px;opacity:.9">📰 ${E(x.news)}</div>`:''}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy((typeof ICO!=='undefined'?ICO.stop:'🛑')+' Stop −20%',stop,'#dc262699')}<button class="chip" data-radbuy="${E(x.t)}|${E(x.px)}" style="padding:7px 11px;font-size:12.5px;font-weight:700">➕ I bought — watch it for me</button></div></div>`};
+  return `<div class="sum" id="radc"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:24px">🚀</span><div><b style="font-size:17px">Gap Radar</b><div class="mut" style="font-size:12px">${(RAD.n||1000).toLocaleString('en-US')} stocks watched every 10 min · pre-market, market and after hours</div></div></div>
+   ${it.length?it.map(row).join(''):`<div class="mut" style="font-size:13px;margin-top:8px">No +8% jump in the last days. You get a notification the moment one comes.</div>`}
+   <details style="margin-top:8px"><summary class="mut" style="font-size:12px">What is tested</summary><div class="mut" style="font-size:12px;margin-top:4px">977 stocks, 2005–2026, held up to 40 trading days with a −20% safety stop: buying at the open of a +8% gap gave <b>+4.9%</b> on average (AI stocks +11%), big gaps (+15%) about +7% to +10%. A random buy gave about +2%. <b>Only about half of the gaps keep going</b> — the winners are big, the losers are stopped. Use small money and always the stop. A jump counts only when two prices in a row show it, the price is at least $5 and the stock normally trades $10M a day. Not advice.</div></details></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-radbuy]');if(!b)return;e.preventDefault();const [t,px]=b.dataset.radbuy.split('|');OWNF=true;render();
+  setTimeout(()=>{const a=$('ofT'),p=$('ofP'),sl=$('ofSL');if(!a)return;a.value=t;if(p){p.value=px;p.dataset.typed=1}if(sl)sl.value=20;a.scrollIntoView({block:'center'});if(p)p.focus()},60)});
+
 const ownRow=pid=>{const o=POS[pid],t=o.t,it=(D.items||{})[t]||{},now=it.px,pn=o.px&&now?(now/o.px-1)*100:null,E2=S.en;
   const tags=[o.tp?`🎯 +${o.tp}%`:'',o.sl?`🛑 −${o.sl}%`:'',o.wx?'🔴 WOLF exit':''].filter(Boolean).join(' · ');
   return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border-radius:12px;margin-top:8px;background:#3b82f61a">
@@ -1185,6 +1204,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';window.PXL=P.px||{};let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
     if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
+  const radPoll=async()=>{if(!(await loadRad())||cur||$('sheet'))return;const c=$('radc');if(c&&c.querySelector('details[open]'))return;   // only the radar card is redrawn, the rest of the page stays as it is
+    const h=radarCard();if(c)c.outerHTML=h;else{const m=$('mtc');if(m)m.insertAdjacentHTML('afterend',h)}};
+  radPoll().then(()=>{if(/[?&]radar=1/.test(location.search))setTimeout(()=>{const c=$('radc');if(c)c.scrollIntoView({block:'start'})},400)});setInterval(radPoll,60000);
   if('serviceWorker' in navigator)try{navigator.serviceWorker.register('sw.js')}catch(e){}
   // ---- WOLF Trade notifications (Web Push, no other app needed). iPhone: only after the app is added to the Home Screen.
   const PUSH_URL='https://wolf-push.wolf5b66b5.workers.dev',VAPID='BBjpr0c6qkXghw0lQzh1EW8S7A1PXtHSphLqN4yiE3pgwyItu10zpTtTpJRr3aB9AdcN2wYGRgxx1BgmAErAmzk';
