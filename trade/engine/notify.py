@@ -3,6 +3,9 @@
 import json, os, sys, urllib.request, urllib.parse
 topic = os.environ.get('NTFY_TOPIC', '').strip()
 ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
+# Paused systems: no new BUY alerts (recorded as seen, never sent). SELLs still reach the phones that bought earlier.
+# 30m is paused 2026-12-10: 85 BUY alerts in one day, live record not proven yet. Re-enable only after it passes a new test.
+PAUSE = [x for x in os.environ.get('NTFY_PAUSE', '30m').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
 try: sent = json.load(open(sp))
 except Exception: sent = []
@@ -78,6 +81,8 @@ for k, t, tf, s in new:
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
         sent.append(k); print('sent', k)
         continue
+    if s['state'] == 'buy' and tf in PAUSE:
+        sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
         title = f"🟢 BUY {t} · {nm} ({tf})"
         msg = (f"{t}'s yellow line turned UP from {s['last'].get('z')}σ {'' if tf == '4hb' else ' and the whole market is also oversold'}{' (BTC too, and both above their long-term average)' if tf == '8h' else ''}. "
@@ -90,7 +95,7 @@ for k, t, tf, s in new:
         why = {'sell': f'yellow line turned DOWN above +{sz}σ', 'stop': 'safety stop hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
         msg = f"{why}. Sell ~{s['last']['px']} (bought {s['last'].get('entry')}) → {s['last'].get('r')}%."
         tags = 'chart_with_downwards_trend'
-    if topic:
+    if topic and tf not in PAUSE:
         try:
             import urllib.parse as up
             q = up.urlencode(dict(title=title, tags=tags, priority='4', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))

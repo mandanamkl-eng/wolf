@@ -112,7 +112,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796904595';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796905210';const DEEP=/[?&](buy|sell)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -664,7 +664,7 @@ function numsRow(pid){const n=tradeNums(pid),E2=S.en;if(n.buy==null&&n.stop==nul
   return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy('🛑 '+E2.tn_stop,n.stop,'#dc262699')}${cpy('🎯 '+E2.tn_tg,n.tg,'#16a34a99')}</div>${n.tg!=null?`<div class="mut" style="font-size:11.5px;margin-top:4px">${E2.tn_tgnote}</div>`:''}`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.cpy');if(!b)return;e.preventDefault();e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.cp)}catch(x){}const o=b.innerHTML;b.innerHTML='✓ '+S.en.tn_copied;b.style.borderColor='#16a34a';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},1200)},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skip]');if(!b)return;e.preventDefault();e.stopPropagation();skipBuy(b.dataset.skip);const y=window.scrollY;render();window.scrollTo(0,y)},true);
-function myTrades(){const E2=S.en,NT=['30m','4h','4hb','8h','tps'],nb=[];
+function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m paused 2026-12-10 (too many alerts, not proven live): no new BUY cards; trades already bought stay below
   Object.entries(D.items||{}).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(!NT.includes(tf)||!(s.state==='buy'||s.state==='hold')||!s.last||s.last.ev!=='buy')return;if(tf==='4hb'&&['buy','hold'].includes(((it.sig||{})['4h']||{}).state))return;   // the ⭐⭐⭐ 4h alert covers it
     const ag=(Date.now()-Date.parse(String(s.last.at).replace(' ','T')+'Z'))/864e5;if(!(ag<4))return;   // only fresh alerts (last 4 days)
     const pid=tf==='tps'?t+'|tps':t+'|'+tf+'|'+s.last.at;if(!POS[pid])nb.push([t,tf,s,pid])}));
