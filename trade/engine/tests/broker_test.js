@@ -22,7 +22,7 @@ ok(await p.evaluate(()=>localStorage.getItem('wt_broker'))==='robinhood','choice
 // eToro chosen: deep link + stop chip
 p=await open({wt_broker:'etoro'},'?buy='+encodeURIComponent('ZZT|m4|2026-12-08'));
 ok(await p.getAttribute('#brGo','href')==='https://www.etoro.com/markets/zzt','buy sheet link');ok(/Open ZZT in eToro/.test(await p.textContent('#brGo')),'button text');ok(await p.getAttribute('#brGo','rel')==='noopener noreferrer'&&await p.getAttribute('#brGo','target')==='_blank','opens outside, no opener');
-ok(await p.$('#brkB [data-cp="85"]')!==null,'stop 85 ready to copy');ok(await p.$('#etB')===null,'no API button without keys');
+ok(await p.$('#sheet .cpy[data-cp="85"]')!==null,'stop 85 ready to copy');ok(await p.$('#etB')===null,'no API button without keys');
 await p.fill('#mtA','300');await p.click('#mtY');await p.waitForTimeout(400);const pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(pos['ZZT|m4|2026-12-08']&&pos['ZZT|m4|2026-12-08'].amt===300,'I bought still works');
 await p.click('[data-sold="ZZT|m4|2026-12-08"]');await p.waitForTimeout(400);ok(await p.getAttribute('#sheet #brGo','href')==='https://www.etoro.com/markets/zzt','sell sheet link');await p.close();
 // Nordnet: app link + search chip

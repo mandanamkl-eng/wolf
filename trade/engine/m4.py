@@ -80,11 +80,11 @@ def step(S, X, day, kind, msgs, market=None):
         for t, x in X.items():
             if t in S['open'] or day not in x.index: continue
             r = x.loc[day]
-            if bool(r.sig): c.append((float(r.r2), t, float(r.C)))
-        for r2, t, px in sorted(c)[:room]:
-            stp = round(px * (1 - STOP[kind]), 6)
-            S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2), stop=stp); S['wk'][w] = S['wk'].get(w, 0) + 1
-            msgs.append(dict(kind='buy', t=t, src=kind, px=px, stop=stp, pid=f"{t}|m4|{dk}"))
+            if bool(r.sig): c.append((float(r.r2), t, float(r.C), float(r.e20)))
+        for r2, t, px, e20 in sorted(c)[:room]:
+            stp = round(px * (1 - STOP[kind]), 6); tg = round(e20, 6) if e20 == e20 and e20 > px else None   # target = the EMA 20 line: the sell rule is a close above it
+            S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2), stop=stp, tg=tg); S['wk'][w] = S['wk'].get(w, 0) + 1
+            msgs.append(dict(kind='buy', t=t, src=kind, px=px, stop=stp, tg=tg, pid=f"{t}|m4|{dk}"))
     return S
 
 def intense(S, spy, qqq, vix, day, msgs):
@@ -118,7 +118,8 @@ def _text(m):
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
         tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026: about 68% of trades won, +0.5% on average.'
-        return (f"{'🪙' if m['src'] == 'coins' else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])}). Safety stop: {N(m['stop'])} (-{pct}%) - set it as a stop-loss at your broker. "
+        tg = f" Target ~{N(m['tg'])} (EMA 20, where WOLF usually sells)." if m.get('tg') else ''
+        return (f"{'🪙' if m['src'] == 'coins' else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])}). Safety stop: {N(m['stop'])} (-{pct}%) - set it as a stop-loss at your broker.{tg} "
                 f"Usual hold 2-10 days; you get a SELL alert. {tested} Small size, X1, not advice.")
     if m['why'] == 'stop':
         return (f"🛑 STOP {t} · {name}", f"{t} fell to the safety stop ({N(m['px'])}, bought {N(m['entry'])}, {chg()}). If your stop-loss order was set it is already sold; if not, sell now. This trade is closed.")
@@ -187,7 +188,7 @@ def live(DD, kind):
             intense(S, spx, indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
         S['last_stocks'] = str(day.date())
         S['view'] = {t: dict(px=round(float(x.C.iloc[-1]), 4), r2=round(float(x.r2.iloc[-1]), 1), fib=round(float(x.fib.iloc[-1]), 3) if x.fib.iloc[-1] == x.fib.iloc[-1] else None,
-                             up=bool(x.C.iloc[-1] > x.e200.iloc[-1] and x.e50.iloc[-1] > x.e200.iloc[-1]), mh=round(float(x.mh.iloc[-1]), 4)) for t, x in X.items() if t in S['open']}
+                             up=bool(x.C.iloc[-1] > x.e200.iloc[-1] and x.e50.iloc[-1] > x.e200.iloc[-1]), mh=round(float(x.mh.iloc[-1]), 4), e20=round(float(x.e20.iloc[-1]), 4)) for t, x in X.items() if t in S['open']}
         S['cands'] = sorted([(round(float(x.r2.iloc[-1]), 1), t) for t, x in X.items() if bool(x.sig.iloc[-1])])[:20]
     else:
         raw = load_coins(); X = {t: indicators(x) for t, x in raw.items()}
