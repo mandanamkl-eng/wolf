@@ -170,14 +170,21 @@ def live(DD, kind):
         day = max(x.index[-1] for x in X.values())
         if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
         # market filter (tested 2005-2026): new WOLF Swing buys only while the S&P 500 (SPY) is above its EMA200. Open trades are managed as always.
-        mk = False
-        if 'SPY' in raw:
-            sp = indicators(raw['SPY']); r = sp.loc[day] if day in sp.index else sp.iloc[-1]; mk = bool(r.C > r.e200)
-            S['mkt'] = dict(ok=mk, spy=round(float(r.C), 2), e200=round(float(r.e200), 2), d=str(day.date()))
-        else: print('m4: no SPY data -> no new buys today', flush=True)
-        step(S, X, day, 'stocks', msgs, market=mk)
+        spx = indicators(raw['SPY']) if 'SPY' in raw else None
+        if spx is None: print('m4: no SPY data -> no new buys today', flush=True)
+        def mkt_on(d):
+            if spx is None: return False
+            r = spx.loc[d] if d in spx.index else spx[spx.index <= d].iloc[-1]; S['mkt'] = dict(ok=bool(r.C > r.e200), spy=round(float(r.C), 2), e200=round(float(r.e200), 2), d=str(d.date())); return bool(r.C > r.e200)
+        # catch up days that were missed (engine down or a failed run): open trades get their real fills, stops and sells day by day;
+        # no new BUY is opened on a missed day (its "buy at the next open" is already gone). SELL / STOP messages of missed days are still sent.
+        last = pd.Timestamp(S['last_stocks']) if S.get('last_stocks') else None
+        alld = sorted({d for x in X.values() for d in x.index[-8:]})
+        miss = [d for d in alld if last is not None and last < d < day][-5:]
+        for d in miss:
+            mm = []; mkt_on(d); step(S, X, d, 'stocks', mm, market=False); msgs += [m for m in mm if m['kind'] != 'buy']; print('m4: caught up', d.date(), len(mm), 'messages', flush=True)
+        step(S, X, day, 'stocks', msgs, market=mkt_on(day))
         if all(k in raw for k in ('SPY', 'QQQ', 'VIX')):
-            intense(S, indicators(raw['SPY']), indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
+            intense(S, spx, indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
         S['last_stocks'] = str(day.date())
         S['view'] = {t: dict(px=round(float(x.C.iloc[-1]), 4), r2=round(float(x.r2.iloc[-1]), 1), fib=round(float(x.fib.iloc[-1]), 3) if x.fib.iloc[-1] == x.fib.iloc[-1] else None,
                              up=bool(x.C.iloc[-1] > x.e200.iloc[-1] and x.e50.iloc[-1] > x.e200.iloc[-1]), mh=round(float(x.mh.iloc[-1]), 4)) for t, x in X.items() if t in S['open']}
