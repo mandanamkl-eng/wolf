@@ -50,6 +50,50 @@ def scan(bars, base, now, ses):
         except Exception as e: print('radar', s, e)
     return sorted(out, key=lambda x: -x['g'])
 
+CARDS = [('SPY', 'S&P 500'), ('QQQ', 'Nasdaq 100'), ('DIA', 'Dow 30'), ('IWM', 'Russell 2000'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum'), ('GLD', 'Gold')]
+
+def _spark(c, n=40):
+    """At most n points of a price line, evenly picked, for the small charts."""
+    v = [float(x) for x in c.values]
+    if len(v) > n: v = [v[round(i * (len(v) - 1) / (n - 1))] for i in range(n)]
+    return [round(x, 4) for x in v]
+
+def movers(bars, base, now, k=8):
+    """Market cards (index ETFs, gold, Bitcoin, Ethereum: price, change, today's line) and the top movers among the ~1,000 stocks
+    (change against the last regular close, pre-market and after hours included; only stocks of $5+ that normally trade $10M a day)."""
+    today = now.strftime('%Y-%m-%d'); cards = []; mv = []
+    for s, name in CARDS:
+        b = bars.get(s)
+        if b is None: continue
+        try:
+            c = b['Close'].dropna()
+            if len(c) < 3: continue
+            ix = c.index.tz_convert(ET) if c.index.tz is not None else c.index.tz_localize('UTC').tz_convert(ET)
+            if s.endswith('-USD'):   # coins trade 24/7: change over the last 24 hours
+                t0 = ix[-1] - pd.Timedelta(hours=24); old = c[ix <= t0]; ref = float(old.iloc[-1]) if len(old) else float(c.iloc[0]); line = c[ix > t0]
+            else:
+                bs = base.get(s)
+                if not bs: continue
+                ref = float(bs['c']); line = c[[str(x)[:10] == today for x in ix]]
+                if not len(line): line = c[[str(x)[:10] == str(ix[-1])[:10] for x in ix]]
+            px = float(c.iloc[-1])
+            cards.append(dict(t=s.replace('-USD', ''), n=name, px=round(px, 4), ch=round(100 * (px / ref - 1), 2), sp=_spark(line), ref=round(ref, 4)))
+        except Exception as e: print('card', s, e)
+    for s, b in bars.items():
+        bs = base.get(s)
+        if not bs or s.endswith('-USD') or s in dict(CARDS): continue
+        try:
+            c = b['Close'].dropna()
+            if not len(c): continue
+            ix = c.index.tz_convert(ET) if c.index.tz is not None else c.index.tz_localize('UTC').tz_convert(ET)
+            if str(ix[-1])[:10] != today or bs['d'] >= today: continue
+            px = float(c.iloc[-1])
+            if px < PMIN or float(bs.get('dv', 0)) < DVMIN: continue
+            mv.append(dict(t=s.replace('^', ''), px=round(px, 4), ch=round(100 * (px / float(bs['c']) - 1), 2)))
+        except Exception: pass
+    mv.sort(key=lambda x: -x['ch'])
+    return dict(cards=cards, up=[x for x in mv[:k] if x['ch'] > 0], dn=[x for x in mv[::-1][:k] if x['ch'] < 0])
+
 def message(j, news=None):
     big = j['g'] >= 100 * BIG; where = {'pre': 'pre-market', 'reg': 'today', 'post': 'after hours'}[j['ses']]
     stop = round(j['px'] * 0.8, 2)
@@ -95,6 +139,7 @@ def main():
         syms += [x.strip() for x in open(f) if x.strip() and not x.startswith('#')]
     syms = list(dict.fromkeys(syms))
     syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
+    syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
     base = load_base(syms, DD)
     import yfinance as yf
     bars = {}
@@ -104,7 +149,11 @@ def main():
         for s in ch:
             try: bars[s] = d[s].dropna(how='all')
             except Exception: pass
-    J = scan(bars, base, now, ses)
+    J = scan({k: v for k, v in bars.items() if not k.endswith('-USD')}, base, now, ses)
+    try:
+        M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
+        if len(M['cards']) >= 3: json.dump(M, open(os.path.join(DD, 'movers.json'), 'w'), separators=(',', ':'))
+    except Exception as e: print('movers', e)
     rf = os.path.join(DD, 'radar.json')
     try: R = json.load(open(rf))
     except Exception: R = {}
