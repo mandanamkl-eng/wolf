@@ -2,9 +2,11 @@
 """WOLF M4 - MACD + RSI + Fibonacci + EMA, daily candles (tested 2004-2026 on 981 stocks, see 'WOLF M4 test results').
 Names in the app: WOLF Swing (stocks), WOLF Crypto, INTENSE BUY.
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
-       MACD histogram < 0, RSI(2) < 10. Max 2 new stock trades per day (lowest RSI(2) first), about 8 a week. Buy at the next open.
+       MACD histogram < 0, RSI(2) < 10. The best signal of the day only (lowest RSI(2)), at most 3 new stock trades a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
-Market filter (stocks): new buys only while SPY is above its EMA200 (tested 2005-2026: 8,182 trades, 68.3% / 67.0% win, worst -35% instead of -79%).
+Market (stocks): always on. While SPY is under its EMA200 the buy message says HALF money (tested 2006-2026 on 977 stocks, 3,141 trades,
+       about 3 a week: 69% won, +0.68% a trade (both halves of the years positive); by market: calm 67% / +0.56%, nervous 72% / +1.29%,
+       weak 74% / +0.61%, fear 72% / +0.48%; account with 10% a trade: +9.3% a year, worst fall -22% (paused under the trend: +8.5% / -21%)).
 Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 1 per day).
 INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
 The same step() runs live (last candle) and in the replay test (every past day), so the live code is the tested code.
@@ -13,7 +15,8 @@ import json, os, sys, time, math
 import numpy as np, pandas as pd
 
 COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'BNB', 'ADA', 'DOGE', 'AVAX', 'LINK', 'LTC', 'DOT', 'TRX', 'BCH', 'XLM', 'NEAR']
-MAXD = {'stocks': 2, 'coins': 1}
+MAXD = {'stocks': 1, 'coins': 1}   # WOLF Swing: the best signal of the day only
+MAXW = {'stocks': 3}               # ... and at most 3 new stock trades a week
 STOP = {'stocks': 0.15, 'coins': 0.25}   # safety stop below the signal-day close (tested: costs ~0.1% per trade on stocks, caps a normal loss)
 
 def rsi(c, n):
@@ -65,7 +68,7 @@ def _manage(S, p, t, r, dk, kind, msgs, exit_now, maxd, pidk):
         msgs.append(dict(kind='sell', t=t, src=kind, px=float(r.C), entry=p['entry'], why=p['why'], pid=f"{t}|{pidk}|{p['sig_d']}"))
     return False
 
-def step(S, X, day, kind, msgs, market=None):
+def step(S, X, day, kind, msgs, market=None, weak=False):
     """One day after the close. S = state (dict), X = {sym: indicator frame}, day = date of the closed candle."""
     S.setdefault('open', {}); S.setdefault('closed', []); S.setdefault('wk', {})
     dk = str(pd.Timestamp(day).date()); mine = {t: p for t, p in S['open'].items() if p.get('kind', 'stocks') == kind}
@@ -74,7 +77,8 @@ def step(S, X, day, kind, msgs, market=None):
         if x is None or day not in x.index: continue
         r = x.loc[day]
         if _manage(S, p, t, r, dk, kind, msgs, bool(r.exit), 20, 'm4'): del S['open'][t]
-    w = kind + str(week(day)); room = MAXD[kind]   # max new trades per day (2 stocks, 1 coin): about 8 stock alerts a week
+    w = kind + str(week(day)); room = MAXD[kind]   # max new trades per day (1 stock, 1 coin)
+    if S['wk'].get(w, 0) >= MAXW.get(kind, 99): room = 0   # weekly limit reached
     if room > 0 and (market is None or market):
         c = []
         for t, x in X.items():
@@ -84,7 +88,8 @@ def step(S, X, day, kind, msgs, market=None):
         for r2, t, px, e20 in sorted(c)[:room]:
             stp = round(px * (1 - STOP[kind]), 6); tg = round(e20, 6) if e20 == e20 and e20 > px else None   # target = the EMA 20 line: the sell rule is a close above it
             S['open'][t] = dict(kind=kind, sig_d=dk, px=px, r2=round(r2, 2), stop=stp, tg=tg); S['wk'][w] = S['wk'].get(w, 0) + 1
-            msgs.append(dict(kind='buy', t=t, src=kind, px=px, stop=stp, tg=tg, pid=f"{t}|m4|{dk}"))
+            if weak: S['open'][t]['half'] = True   # weak market: half money
+            msgs.append(dict(kind='buy', t=t, src=kind, px=px, stop=stp, tg=tg, half=bool(weak), pid=f"{t}|m4|{dk}"))
     return S
 
 def intense(S, spy, qqq, vix, day, msgs):
@@ -117,8 +122,9 @@ def _text(m):
     name = 'WOLF Crypto' if m['src'] == 'coins' else 'WOLF Swing'; when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026: about 68% of trades won, +0.5% on average.'
+        tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026 (best signal of the day, at most 3 a week): about 68% of trades won, +0.6% on average.'
         tg = f" Target ~{N(m['tg'])} (EMA 20, where WOLF usually sells)." if m.get('tg') else ''
+        if m.get('half'): tg += ' The market is weak (S&P 500 under its long-term trend): use HALF of your usual money.'
         return (f"{'🪙' if m['src'] == 'coins' else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])}). Safety stop: {N(m['stop'])} (-{pct}%) - set it as a stop-loss at your broker.{tg} "
                 f"Usual hold 2-10 days; you get a SELL alert. {tested} Small size, X1, not advice.")
     if m['why'] == 'stop':
@@ -170,7 +176,7 @@ def live(DD, kind):
         X = {t: indicators(x) for t, x in raw.items() if t not in ('SPY', 'QQQ', 'VIX')}
         day = max(x.index[-1] for x in X.values())
         if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
-        # market filter (tested 2005-2026): new WOLF Swing buys only while the S&P 500 (SPY) is above its EMA200. Open trades are managed as always.
+        # market state: WOLF Swing is always on; while the S&P 500 (SPY) is under its EMA200 the buy says "half money". Open trades are managed as always.
         spx = indicators(raw['SPY']) if 'SPY' in raw else None
         if spx is None: print('m4: no SPY data -> no new buys today', flush=True)
         def mkt_on(d):
@@ -183,7 +189,8 @@ def live(DD, kind):
         miss = [d for d in alld if last is not None and last < d < day][-5:]
         for d in miss:
             mm = []; mkt_on(d); step(S, X, d, 'stocks', mm, market=False); msgs += [m for m in mm if m['kind'] != 'buy']; print('m4: caught up', d.date(), len(mm), 'messages', flush=True)
-        step(S, X, day, 'stocks', msgs, market=mkt_on(day))
+        on = mkt_on(day); S.setdefault('mkt', {})['half'] = not on   # the app shows "weak market: half money" instead of a pause
+        step(S, X, day, 'stocks', msgs, market=spx is not None, weak=not on)
         if all(k in raw for k in ('SPY', 'QQQ', 'VIX')):
             intense(S, spx, indicators(raw['QQQ']), raw['VIX'].rename(columns={'Close': 'C'}), day, msgs)
         S['last_stocks'] = str(day.date())

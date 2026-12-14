@@ -57,9 +57,9 @@ SHORT = {'^VIX': 'VIX', '^TNX': 'US10Y', 'DX-Y.NYB': 'DXY', 'CL=F': 'OIL'}
 FOMC = set('''2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09
 2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-10-27 2027-11-17'''.split())
 # Market weather, tested on WOLF Swing buys 2005-2026 (977 stocks): result per trade by the state of the market on the signal day
-WX = {'calm': ('☀️', 'Calm and rising', 'Normal days: WOLF buys work, but gains are small (68% won, about +0.3% per trade).'),
+WX = {'calm': ('☀️', 'Calm and rising', 'Normal days: WOLF buys work, but gains are small (67% won, about +0.6% per trade).'),
       'nervous': ('⛅', 'Rising, but nervous', 'Historically a good time for WOLF Swing buys: 74% won, about +1.1% per trade.'),
-      'weak': ('🌧', 'Weak and choppy', 'The market is under its long-term trend and jumps often fade. WOLF Swing is paused until it recovers.'),
+      'weak': ('🌧', 'Weak and choppy', 'The market is under its long-term trend and jumps often fade. WOLF Swing keeps buying its best signal, with half money (in weak markets 74% of them won).'),
       'fear': ('⛈', 'Fear', 'Historically the best weeks to buy carefully (77% won, about +1.5% per trade), but crashes like 2008 also start here: small money, always the stop.')}
 
 def weather(base, cards, today, nxt):
@@ -167,9 +167,10 @@ def ai_message(a):
 def message(j, news=None):
     big = j['g'] >= 100 * BIG; where = {'pre': 'pre-market', 'reg': 'today', 'post': 'after hours'}[j['ses']]
     stop = round(j['px'] * 0.8, 2)
-    title = f"🚀 GAP RADAR · {j['t']} +{j['g']:g}% {where}{' · BIG' if big else ''}"
+    title = f"🚀 GAP RADAR · {'🤖 ' if j.get('ai') else ''}{j['t']} +{j['g']:g}% {where}{' · BIG' if big else ''}"
     tested = ('Big gaps (+15%) gained about +7% to +10% on average in 40 days, but only about half win.' if big
               else 'Gaps of +8% gained about +5% on average in 40 days (AI stocks about +11%), but only about half win.')
+    if j.get('ai'): tested = 'For AI and chip stocks such jumps gained about +11% on average in 40 days when bought at the open (317 cases since 2005), but only about half win.'
     body = (f"From {j['ref']:,.2f} (last close) to {j['px']:,.2f}. {'In an uptrend.' if j['up'] else 'Coming back from a fall (riskier).'} "
             f"Tested on 977 stocks 2005-2026: {tested} If you buy: small money, safety stop -20% (~{stop:,.2f}), sell after 40 trading days at the latest."
             + (f" News: {news}" if news else '') + ' Not advice.')
@@ -237,7 +238,15 @@ def main():
     syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
     syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
     AIS = ai_list(); syms += [s for s in AIS + ['SMH'] if s not in syms]
-    base = load_base(syms, DD)
+    fast = '--ai' in sys.argv   # quick pass between the full scans: only the AI stocks and the market cards (a few seconds), so AI jumps are seen sooner
+    if fast:
+        try:
+            B = json.load(open(os.path.join(DD, 'radar_base.json')))
+            if B.get('day') != now.strftime('%Y-%m-%d'): print('radar --ai: waiting for the full scan of today'); return
+            base = B['b']
+        except Exception: print('radar --ai: no base yet'); return
+        syms = [s for s in dict.fromkeys(AIS + ['SMH'] + [c for c, _ in CARDS]) if s in base or s.endswith('-USD') or s == 'CL=F']
+    else: base = load_base(syms, DD)
     import yfinance as yf
     bars = {}
     for i in range(0, len(syms), 200):
@@ -249,6 +258,9 @@ def main():
     J = scan({k: v for k, v in bars.items() if k not in dict(CARDS)}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
     try:
         M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
+        if fast:   # keep the top movers of the last full scan (they need all 1,000 stocks)
+            try: old = json.load(open(os.path.join(DD, 'movers.json'))); M['up'] = old.get('up', []); M['dn'] = old.get('dn', [])
+            except Exception: pass
         M['ai'] = ai_meter(bars, base, now, AIS); M['lab'] = lab_step(DD, M['ai'], bars, base, now, ses, dry)
         if len(M['cards']) >= 3: json.dump(M, open(os.path.join(DD, 'movers.json'), 'w'), separators=(',', ':'))
     except Exception as e: print('movers', e)
@@ -265,12 +277,12 @@ def main():
             for it in items:   # keep the price of a known jump fresh
                 if it['k'] == k: it['px'] = j['px']; it['g'] = j['g']
             continue
-        n = (news.get(j['t']) or [{}])[0].get('t'); j['k'] = k; j['news'] = n
+        n = (news.get(j['t']) or [{}])[0].get('t'); j['k'] = k; j['news'] = n; j['ai'] = j['t'] in AIS
         new.append(j); sent.append(k); items.append(j)
     cut = (now - pd.Timedelta(days=6)).strftime('%Y-%m-%d')
     items = [x for x in items if x['rd'] >= cut][-60:]
     px = {x['t']: x['px'] for x in items}
-    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=len(bars), items=items, px=px, sent=sent[-500:]), open(rf, 'w'), separators=(',', ':'))
+    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:]), open(rf, 'w'), separators=(',', ':'))
     print('radar', ses, len(bars), 'stocks,', len(J), 'jumps,', len(new), 'new:', [(x['t'], x['g']) for x in new])
     if new and not dry:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all

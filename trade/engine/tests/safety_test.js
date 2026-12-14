@@ -15,5 +15,7 @@ const five={};for(let i=0;i<5;i++)five['T'+i+'|m4|2026-12-0'+i]={px:10,amt:100,t
 p=await open({...M,mkt:{ok:false,spy:600,e200:650}},JSON.stringify(five));await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('ZZT|m4|2026-12-08'),{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 ok(/already have 5 trades/.test(await p.textContent('#szL')),'warning at 5 open trades');await p.click('#mtN');await p.waitForTimeout(300);
 ok(await p.$('#mkp')!==null&&/paused/.test(await p.textContent('#mkp')),'pause note when S&P below its line');
+await p.close();p=await open({...M,mkt:{ok:false,half:true,spy:700,e200:730,d:'2026-12-14'},open:{...M.open,ZHF:{kind:'stocks',sig_d:new Date().toISOString().slice(0,10),px:10,stop:8.5,half:true}}});await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1500);
+ok(/half money/.test(await p.textContent('#mkp'))&&!/paused/.test(await p.textContent('#mkp')),'weak market: half-money note instead of a pause');ok(!!(await p.$('#hf_ZHF'))&&/½ MONEY/.test(await p.textContent('#hf_ZHF')),'BUY card of a weak-market pick shows ½ MONEY');
 p=await open({...M,mkt:undefined});await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1200);ok(await p.$('#mkp')===null,'old data without mkt: no note');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`safety: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

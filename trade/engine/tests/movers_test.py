@@ -31,7 +31,7 @@ M=G.movers({},{},now);ok(M=={'wx':None,'cards':[],'up':[],'dn':[]},'empty input 
 # market weather
 W=lambda up,vix,p=0.0,day='2026-12-14',nx='2026-12-15':G.weather({'SPY':dict(c=700,d='x',up=up,p=p)},[{'t':'VIX','px':vix}],day,nx)
 ok(W(True,15)['k']=='calm' and W(True,22)['k']=='nervous' and W(False,26)['k']=='weak' and W(False,31)['k']=='fear','4 weather states')
-ok(W(False,26)['t']=='Weak and choppy' and 'paused' in W(False,26)['x'],'weak text')
+ok(W(False,26)['t']=='Weak and choppy' and 'half money' in W(False,26)['x'],'weak text')
 ok(W(True,15,day='2026-12-09')['notes'][0].startswith('🏦 Fed decision today'),'Fed day note')
 ok(W(True,15,day='2026-12-08',nx='2026-12-09')['notes'][0].startswith('🏦 Fed decision tomorrow'),'day before Fed note')
 ok(any('fell 2%' in n for n in W(True,15,p=-0.025)['notes']) and any('Do not chase' in n for n in W(True,15,p=0.021)['notes']),'big day notes')

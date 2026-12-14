@@ -21,7 +21,7 @@ S = {}; msgs = []; T0 = dates.searchsorted(pd.Timestamp('2005-01-01'))
 spy, qqq = FR['SPY'], FR['QQQ']; vix = pd.DataFrame({'C': D['C'][list(D['syms']).index('^VIX')]}, index=dates)
 for d in dates[T0:]:
     sr = spy.loc[d] if d in spy.index else None
-    m4.step(S, X, d, 'stocks', msgs, market=bool(sr is not None and sr.C > sr.e200)); m4.intense(S, spy, qqq, vix, d, msgs)
+    m4.step(S, X, d, 'stocks', msgs, market=sr is not None, weak=bool(sr is not None and not sr.C > sr.e200)); m4.intense(S, spy, qqq, vix, d, msgs)
 live = pd.DataFrame([c for c in S['closed'] if c['kind'] == 'stocks'])
 print('replay', round(time.time() - t0), 's', len(live), 'trades', flush=True)
 # ---- independent reference (array based, written separately)
@@ -49,8 +49,8 @@ for d in allidx:
         if f.L.values[i] <= p['st']:   # safety stop
             xp = min(f.O.values[i], p['st']); ref.append((t, str(p['s'].date()), str(f.index[p['e']].date()), str(d.date()), round(100 * (xp / f.O.values[p['e']] - 1 - .002), 2))); del openp[t]; continue
         if ex[t][i] or p['n'] >= 20: p['x'] = d
-    w = 0; room = 2
-    if room > 0 and MK.get(d, False):   # market filter: S&P 500 above its own EMA200 (computed here separately)
+    w = int((d - pd.Timestamp('2000-01-03')).days // 7); room = 1 if wk.get(w, 0) < 3 else 0   # best signal of the day, at most 3 a week
+    if room > 0 and d in MK:   # always on (a day needs an S&P 500 candle); under the trend the message says half money
         c = sorted((FR[t].r2.values[pos[t][d]], t) for t in X if t not in openp and d in pos[t] and sigs[t][pos[t][d]])
         for r2, t in c[:room]: openp[t] = dict(s=d, e=None, x=None, st=round(FR[t].C.values[pos[t][d]] * 0.85, 6)); wk[w] = wk.get(w, 0) + 1
 R = pd.DataFrame(ref, columns=['t', 'sig_d', 'entry_d', 'exit_d', 'r'])
