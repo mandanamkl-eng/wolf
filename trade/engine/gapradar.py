@@ -50,7 +50,30 @@ def scan(bars, base, now, ses):
         except Exception as e: print('radar', s, e)
     return sorted(out, key=lambda x: -x['g'])
 
-CARDS = [('SPY', 'S&P 500'), ('QQQ', 'Nasdaq 100'), ('DIA', 'Dow 30'), ('IWM', 'Russell 2000'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum'), ('GLD', 'Gold')]
+CARDS = [('SPY', 'S&P 500'), ('QQQ', 'Nasdaq 100'), ('DIA', 'Dow 30'), ('IWM', 'Russell 2000'), ('^VIX', 'Fear index'), ('^TNX', '10-year yield'),
+         ('DX-Y.NYB', 'US dollar'), ('CL=F', 'Oil'), ('GLD', 'Gold'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum')]
+SHORT = {'^VIX': 'VIX', '^TNX': 'US10Y', 'DX-Y.NYB': 'DXY', 'CL=F': 'OIL'}
+# Fed decision days (statement 14:00 New York), federalreserve.gov; 2027 dates are tentative
+FOMC = set('''2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09
+2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-10-27 2027-11-17'''.split())
+# Market weather, tested on WOLF Swing buys 2005-2026 (977 stocks): result per trade by the state of the market on the signal day
+WX = {'calm': ('☀️', 'Calm and rising', 'Normal days: WOLF buys work, but gains are small (68% won, about +0.3% per trade).'),
+      'nervous': ('⛅', 'Rising, but nervous', 'Historically a good time for WOLF Swing buys: 74% won, about +1.1% per trade.'),
+      'weak': ('🌧', 'Weak and choppy', 'The market is under its long-term trend and jumps often fade. WOLF Swing is paused until it recovers.'),
+      'fear': ('⛈', 'Fear', 'Historically the best weeks to buy carefully (77% won, about +1.5% per trade), but crashes like 2008 also start here: small money, always the stop.')}
+
+def weather(base, cards, today, nxt):
+    """State of the market (S&P 500 vs its 200-day trend + the fear index) and today's tested notes."""
+    spy = base.get('SPY') or {}; vix = next((c['px'] for c in cards if c['t'] == 'VIX'), None)
+    if vix is None or 'up' not in spy: return None
+    k = ('nervous' if vix >= 20 else 'calm') if spy['up'] else ('fear' if vix >= 30 else 'weak')
+    ic, title, txt = WX[k]; notes = []
+    if today in FOMC: notes.append('🏦 Fed decision today at 14:00 New York. Tested 2005-2026: the Nasdaq rose on average +0.35% on decision days (58% up); the day after was slightly negative.')
+    elif nxt in FOMC: notes.append('🏦 Fed decision tomorrow. Tested 2005-2026: the market has tended to drift up into the decision (Nasdaq +0.46% over the 2 days, 61% up).')
+    p = spy.get('p')
+    if p is not None and p <= -0.02: notes.append('📉 The S&P 500 fell 2% or more yesterday. Tested 2005-2026: the next day averaged +0.37% (a bounce).')
+    if p is not None and p >= 0.02: notes.append('📈 The S&P 500 rose 2% or more yesterday. Tested 2005-2026: the next day averaged -0.31%. Do not chase.')
+    return dict(k=k, ic=ic, t=title, x=txt, up=bool(spy['up']), vix=round(float(vix), 1), notes=notes)
 
 def _spark(c, n=40):
     """At most n points of a price line, evenly picked, for the small charts."""
@@ -69,7 +92,7 @@ def movers(bars, base, now, k=8):
             c = b['Close'].dropna()
             if len(c) < 3: continue
             ix = c.index.tz_convert(ET) if c.index.tz is not None else c.index.tz_localize('UTC').tz_convert(ET)
-            if s.endswith('-USD'):   # coins trade 24/7: change over the last 24 hours
+            if s.endswith('-USD') or s == 'CL=F':   # coins and oil trade (almost) around the clock: change over 24 hours: change over the last 24 hours
                 t0 = ix[-1] - pd.Timedelta(hours=24); old = c[ix <= t0]; ref = float(old.iloc[-1]) if len(old) else float(c.iloc[0]); line = c[ix > t0]
             else:
                 bs = base.get(s)
@@ -77,7 +100,7 @@ def movers(bars, base, now, k=8):
                 ref = float(bs['c']); line = c[[str(x)[:10] == today for x in ix]]
                 if not len(line): line = c[[str(x)[:10] == str(ix[-1])[:10] for x in ix]]
             px = float(c.iloc[-1])
-            cards.append(dict(t=s.replace('-USD', ''), n=name, px=round(px, 4), ch=round(100 * (px / ref - 1), 2), sp=_spark(line), ref=round(ref, 4)))
+            cards.append(dict(t=SHORT.get(s, s.replace('-USD', '')), n=name, px=round(px, 4), ch=round(100 * (px / ref - 1), 2), sp=_spark(line), ref=round(ref, 4)))
         except Exception as e: print('card', s, e)
     for s, b in bars.items():
         bs = base.get(s)
@@ -92,7 +115,10 @@ def movers(bars, base, now, k=8):
             mv.append(dict(t=s.replace('^', ''), px=round(px, 4), ch=round(100 * (px / float(bs['c']) - 1), 2)))
         except Exception: pass
     mv.sort(key=lambda x: -x['ch'])
-    return dict(cards=cards, up=[x for x in mv[:k] if x['ch'] > 0], dn=[x for x in mv[::-1][:k] if x['ch'] < 0])
+    nx = now.normalize() + pd.Timedelta(days=1)
+    while nx.dayofweek >= 5: nx += pd.Timedelta(days=1)
+    wx = weather(base, cards, today, nx.strftime('%Y-%m-%d'))
+    return dict(wx=wx, cards=cards, up=[x for x in mv[:k] if x['ch'] > 0], dn=[x for x in mv[::-1][:k] if x['ch'] < 0])
 
 def message(j, news=None):
     big = j['g'] >= 100 * BIG; where = {'pre': 'pre-market', 'reg': 'today', 'post': 'after hours'}[j['ses']]
@@ -110,7 +136,7 @@ def load_base(syms, DD):
     f = os.path.join(DD, 'radar_base.json'); today = pd.Timestamp.now(tz=ET).strftime('%Y-%m-%d')
     try:
         B = json.load(open(f))
-        if B.get('day') == today: return B['b']
+        if B.get('day') == today and 'p' in (B['b'].get('SPY') or {}): return B['b']
     except Exception: pass
     import yfinance as yf
     b = {}
@@ -125,7 +151,8 @@ def load_base(syms, DD):
                 keep = [str(x)[:10] < today for x in ix]; c = c[keep]   # finished days only
                 e = c.ewm(span=200, adjust=False).mean()
                 v = d[s]['Volume'].reindex(c.index).fillna(0); dv = float((c * v).tail(20).mean())
-                b[s] = dict(c=round(float(c.iloc[-1]), 4), d=str(c.index[-1])[:10], up=bool(len(c) >= 200 and c.iloc[-1] > e.iloc[-1]), dv=round(dv))
+                b[s] = dict(c=round(float(c.iloc[-1]), 4), d=str(c.index[-1])[:10], up=bool(len(c) >= 200 and c.iloc[-1] > e.iloc[-1]), dv=round(dv),
+                            p=round(float(c.iloc[-1] / c.iloc[-2] - 1), 5))   # p = the last day's change (for the weather notes)
             except Exception: pass
     if len(b) > 100: json.dump(dict(day=today, b=b), open(f, 'w'), separators=(',', ':'))
     return b
@@ -149,7 +176,7 @@ def main():
         for s in ch:
             try: bars[s] = d[s].dropna(how='all')
             except Exception: pass
-    J = scan({k: v for k, v in bars.items() if not k.endswith('-USD')}, base, now, ses)
+    J = scan({k: v for k, v in bars.items() if k not in dict(CARDS)}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
     try:
         M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
         if len(M['cards']) >= 3: json.dump(M, open(os.path.join(DD, 'movers.json'), 'w'), separators=(',', ':'))
