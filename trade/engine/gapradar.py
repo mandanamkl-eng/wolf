@@ -120,6 +120,50 @@ def movers(bars, base, now, k=8):
     wx = weather(base, cards, today, nx.strftime('%Y-%m-%d'))
     return dict(wx=wx, cards=cards, up=[x for x in mv[:k] if x['ch'] > 0], dn=[x for x in mv[::-1][:k] if x['ch'] < 0])
 
+# ---- AI panic meter -------------------------------------------------------------------------------------------------------------
+# Tested on 47 AI / chip stocks, 2005-2026 (equal average of their day), next day measured on the chip fund SMH after 0.2% costs:
+#   PANIC  : the AI stocks fall 7% or more on average in one day (24 days in 21 years) -> SMH next day +2.9%, up 79% of the time
+#            (first half +4.3%, second half +1.6%); the stocks that fell most bounced most (+3.8% against +2.3%).
+#   FIRST  : they fall 5-7% and there was no 4% drop in the 5 days before (27 days) -> SMH next day -1.3%, up only 26%: do not buy yet.
+#   A 5-7% drop that follows another drop had no edge either way, so it gives no signal.
+def ai_list():
+    try: return open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ai_symbols.txt')).read().split()
+    except Exception: return []
+
+def ai_meter(bars, base, now, AIS):
+    """How the AI stocks are doing today, against their last close: average move, share that fell 5%+, and the tested state."""
+    today = now.strftime('%Y-%m-%d'); mv = []; hist = []
+    for s in AIS:
+        bs = base.get(s); b = bars.get(s)
+        if not bs or b is None or bs['d'] >= today: continue
+        try:
+            c = b['Close'].dropna()
+            if not len(c): continue
+            ix = c.index.tz_convert(ET) if c.index.tz is not None else c.index.tz_localize('UTC').tz_convert(ET)
+            if str(ix[-1])[:10] != today: continue
+            mv.append((s, float(c.iloc[-1]) / float(bs['c']) - 1))
+            if bs.get('h'): hist.append(bs['h'])
+        except Exception: pass
+    if len(mv) < 15: return None
+    sec = float(np.mean([x[1] for x in mv])); br = float(np.mean([x[1] <= -0.05 for x in mv]))
+    h = [float(np.mean([x[k] for x in hist if len(x) > k])) for k in range(5)] if hist else []   # the sector's last 5 days
+    earlier = bool(h) and min(h) <= -0.04
+    k = 'panic' if sec <= -0.07 else ('again' if earlier else 'first') if sec <= -0.05 else 'down' if sec <= -0.03 else 'up' if sec >= 0.03 else 'normal'
+    mv.sort(key=lambda x: x[1])
+    return dict(k=k, sec=round(100 * sec, 2), br=round(100 * br), n=len(mv), worst=[[t, round(100 * v, 1)] for t, v in mv[:5]], best=[[t, round(100 * v, 1)] for t, v in mv[-3:][::-1]])
+
+def ai_message(a):
+    if a['k'] == 'panic':
+        return dict(title=f"🧲 AI PANIC DAY · AI stocks {a['sec']:+.1f}% today", kind='info', url='https://mandanamkl-eng.github.io/wolf/trade/',
+                    body=(f"The AI and chip stocks are down {abs(a['sec']):.1f}% on average today ({a['br']}% of them fell 5% or more). Tested 2005-2026 (24 such days): "
+                          "the chip fund SMH was up the next day 79% of the time, +2.9% on average; the stocks that fell most bounced most. "
+                          f"Hardest hit now: {', '.join(t for t, _ in a['worst'][:4])}. One-day idea: buy near the close, sell tomorrow at the close. Small money, 1 time in 5 it fell further. Not advice."))
+    if a['k'] == 'first':
+        return dict(title=f"⚠️ AI stocks {a['sec']:+.1f}% · do not buy the dip yet", kind='info', url='https://mandanamkl-eng.github.io/wolf/trade/',
+                    body=(f"First big drop of the AI stocks this week ({a['sec']:+.1f}% on average). Tested 2005-2026 (27 such days): SMH was up the next day only 26% of the time, "
+                          "-1.3% on average. The tested bounce comes after a panic day (7% or more), not after the first drop. Not advice."))
+    return None
+
 def message(j, news=None):
     big = j['g'] >= 100 * BIG; where = {'pre': 'pre-market', 'reg': 'today', 'post': 'after hours'}[j['ses']]
     stop = round(j['px'] * 0.8, 2)
@@ -136,10 +180,10 @@ def load_base(syms, DD):
     f = os.path.join(DD, 'radar_base.json'); today = pd.Timestamp.now(tz=ET).strftime('%Y-%m-%d')
     try:
         B = json.load(open(f))
-        if B.get('day') == today and 'p' in (B['b'].get('SPY') or {}): return B['b']
+        if B.get('day') == today and 'p' in (B['b'].get('SPY') or {}) and any('h' in v for v in B['b'].values()): return B['b']
     except Exception: pass
     import yfinance as yf
-    b = {}
+    b = {}; AISET = set(ai_list())
     for i in range(0, len(syms), 200):
         ch = syms[i:i + 200]
         d = yf.download(ch, period='1y', interval='1d', auto_adjust=True, group_by='ticker', threads=True, progress=False)
@@ -153,9 +197,34 @@ def load_base(syms, DD):
                 v = d[s]['Volume'].reindex(c.index).fillna(0); dv = float((c * v).tail(20).mean())
                 b[s] = dict(c=round(float(c.iloc[-1]), 4), d=str(c.index[-1])[:10], up=bool(len(c) >= 200 and c.iloc[-1] > e.iloc[-1]), dv=round(dv),
                             p=round(float(c.iloc[-1] / c.iloc[-2] - 1), 5))   # p = the last day's change (for the weather notes)
+                if s in AISET: b[s]['h'] = [round(float(x), 4) for x in c.pct_change().tail(5).values[::-1]]   # AI stocks: the last 5 day changes, newest first
             except Exception: pass
     if len(b) > 100: json.dump(dict(day=today, b=b), open(f, 'w'), separators=(',', ':'))
     return b
+
+def lab_step(DD, a, bars, base, now, ses, dry=False):
+    """Live record of the AI panic meter: one alert a day in the last half hour of the market (when the day is nearly final), every signal
+    written down with what SMH did until the next close. Nothing is ever removed, so the live results can be compared with the test."""
+    f = os.path.join(DD, 'lab.json'); today = now.strftime('%Y-%m-%d')
+    try: L = json.load(open(f))
+    except Exception: L = dict(start=today, sig=[])
+    ch = False; smh = base.get('SMH') or {}
+    for g in L['sig']:   # fill the result once the next day has closed
+        if g.get('r1') is None and smh.get('d', '') > g['d'] and g.get('smh'):
+            g['r1'] = round(100 * (float(smh['c']) / g['smh'] - 1), 2); g['d1'] = smh['d']; ch = True
+    late = ses == 'reg' and now.hour * 60 + now.minute >= 15 * 60 + 25
+    if a and late and a['k'] in ('panic', 'first') and not any(g['d'] == today for g in L['sig']):
+        px = None
+        try: px = round(float(bars['SMH']['Close'].dropna().iloc[-1]), 4)
+        except Exception: pass
+        L['sig'].append(dict(d=today, k=a['k'], sec=a['sec'], br=a['br'], smh=px, worst=a['worst'][:5])); ch = True
+        m = ai_message(a)
+        if m and not dry:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all
+            webpush_all([m])
+        print('lab: AI signal', a['k'], a['sec'])
+    if ch or not os.path.exists(f): json.dump(L, open(f, 'w'), separators=(',', ':'))
+    return dict(start=L['start'], sig=L['sig'][-12:])
 
 def main():
     SYM, DD = sys.argv[1], sys.argv[2]; dry = '--dry' in sys.argv
@@ -167,6 +236,7 @@ def main():
     syms = list(dict.fromkeys(syms))
     syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
     syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
+    AIS = ai_list(); syms += [s for s in AIS + ['SMH'] if s not in syms]
     base = load_base(syms, DD)
     import yfinance as yf
     bars = {}
@@ -179,6 +249,7 @@ def main():
     J = scan({k: v for k, v in bars.items() if k not in dict(CARDS)}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
     try:
         M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
+        M['ai'] = ai_meter(bars, base, now, AIS); M['lab'] = lab_step(DD, M['ai'], bars, base, now, ses, dry)
         if len(M['cards']) >= 3: json.dump(M, open(os.path.join(DD, 'movers.json'), 'w'), separators=(',', ':'))
     except Exception as e: print('movers', e)
     rf = os.path.join(DD, 'radar.json')

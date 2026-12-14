@@ -205,6 +205,13 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .mth .chev{margin-inline-start:auto;color:var(--mut);font-size:16px;transition:transform .2s;flex:0 0 auto}.mth.open .chev{transform:rotate(180deg)}
 .mth .pv{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.mth .pv span{font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#22e58b1c;color:#4ade80;border:1px solid #22e58b55}.mth .pv span.m{background:none;color:var(--mut);border-color:var(--line)}
 #mtb[hidden],#radb[hidden]{display:none}
+/* AI panic meter: one line under the market pages, details on tap */
+.aim{margin-top:8px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:9px 12px;cursor:pointer;font-size:13px}
+.aim .r1{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.aim .r1>*{white-space:nowrap}.aim .r1 .mut{font-size:11.5px}.aim .r1 b{font-variant-numeric:tabular-nums}.aim .st{margin-inline-start:auto;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.aim.panic{border-color:#22e58b88;background:linear-gradient(90deg,#22e58b1f,var(--card))}.aim.panic .st{background:#22e58b;color:#04130b;border-color:transparent}
+.aim.first{border-color:#ffb02088}.aim.first .st{background:#ffb020;color:#1a0f00;border-color:transparent}
+.aim .more{display:none;margin-top:8px;font-size:12.5px;line-height:1.45}.aim.open .more{display:block}
+.aim .lg{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;margin-top:6px;font-size:12px;font-variant-numeric:tabular-nums}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -213,7 +220,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796906700';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796907000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -284,7 +291,7 @@ function spark(h){if(!h||h.length<3)return '';const W=100,H=42,lo=Math.min(-3,..
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#fff" stroke-width=".6" stroke-dasharray="2 2"/><polyline fill="none" stroke="#f5b301" stroke-width="2.2" points="${h.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/></svg>`}
 
 function ui(){document.documentElement.lang=L;document.documentElement.dir=L==='fa'?'rtl':'ltr';$('sub').textContent=T('sub');$('go').textContent=T('go');$('lang').textContent=L==='fa'?'English':'فارسی';$('mode').textContent=MODE==='simple'?T('m_pro'):T('m_simple');$('mode').onclick=()=>setMode(MODE==='simple'?'pro':'simple');
-  $('foot').innerHTML=`${T('upd')} ${E((D.at||'').replace('T',' ').slice(0,16))} UTC · <a href="#" id="hl">${T('help')}</a> · WOLF Trade · ${T('nfa')}`;$('hl').onclick=e=>{e.preventDefault();help()};render()}
+  $('foot').innerHTML=`${T('upd')} ${E((D.at||'').replace('T',' ').slice(0,16))} UTC · <a href="#" id="hl">${T('help')}</a> · WOLF Trade · ${T('nfa')} · <span id="ver">version ${E(BUILD.slice(-4))}</span>`;$('hl').onclick=e=>{e.preventDefault();help()};render()}
 $('lang').onclick=()=>{L=L==='fa'?'en':'fa';try{localStorage.setItem('wt_lang',L)}catch(e){}ui()};
 function kind(t){return CR[t]?'crypto':IDX.includes(t)?'idx':'stocks'}
 function editor(){nav();const ks=Object.keys(D.items).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
@@ -1403,7 +1410,8 @@ function mkSpark(v,up){if(!v||v.length<2)return '';const W=128,H=42,mn=Math.min(
 const mkPct=v=>(v>0?'▲ +':v<0?'▼ ':'')+Math.abs(v).toFixed(2)+'%';
 const WXC={calm:['#22e58b','GOOD DAY TO FOLLOW THE SIGNALS'],nervous:['#22e58b','GOOD TIME FOR WOLF BUYS'],weak:['#ffb020','BUY LESS · TAKE PROFITS SOONER'],fear:['#ff4d6d','CAREFUL · SMALL MONEY · ALWAYS THE STOP']};
 // pages, most important first: the 4 main markets, then what moves them, then the rest (pro), then the top movers
-const PG1=['SPY','QQQ','BTC','GLD'],PG2=['VIX','US10Y','DXY','OIL'],PG3=['DIA','IWM','ETH'];let MKO=false,MKP=0;
+const PG1=['SPY','QQQ','BTC','GLD'],PG2=['VIX','US10Y','DXY','OIL'],PG3=['DIA','IWM','ETH'];let MKO=false,MKP=0,AIO=false;
+const AIK={panic:['🧲 PANIC DAY'],first:['⚠️ FIRST DROP · wait'],again:['dropping again'],down:['weak day'],up:['strong day'],normal:['normal day']};
 function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(Date.now()-a)/1000:null,w=MKV.wx,by={};MKV.cards.forEach(c=>by[c.t]=c);
   const val=c=>c.t==='US10Y'?N(c.px,2)+'%':(c.t==='BTC'||c.t==='ETH'?'$':'')+N(c.px,c.px>=1000?0:2);
   const good=c=>c.t==='VIX'?c.ch<=0:c.ch>=0;   // a falling fear index is good news, so it is green
@@ -1421,7 +1429,12 @@ function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(D
   if(hasM)pages.push(['Top movers',`${(MKV.up||[]).length?`<div class="mvr" data-auto="1">${two(MKV.up.map(x=>chip(x,1)).join(''))}</div>`:''}${(MKV.dn||[]).length?`<div class="mvr" data-auto="1">${two(MKV.dn.map(x=>chip(x,0)).join(''))}</div>`:''}`]);
   const pg=pages.filter(p=>p[1]);if(MKP>=pg.length)MKP=0;
   return `${hero}<div class="mtb">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E({pre:'pre-market',reg:'today',post:'after hours'}[MKV.ses]||'')}${ag!=null?' · '+lvAgo(ag):''}</span></div>
-   <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>`}
+   <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>${aiRow()}`}
+function aiRow(){const a=MKV&&MKV.ai;if(!a)return '';const L=(MKV.lab&&MKV.lab.sig)||[],c=a.sec>=0?'mku':'mkd';
+  const lg=L.length?`<div style="margin-top:8px;font-weight:800">Live record since ${E((MKV.lab.start||'').slice(0,10))}</div><div class="lg">${L.slice().reverse().map(g=>`<span class="mut">${E(g.d)}</span><span>${g.k==='panic'?'🧲 panic':'⚠️ first drop'} · AI ${N(g.sec,1)}%</span><b class="${g.r1==null?'':g.r1>=0?'mku':'mkd'}">${g.r1==null?'waiting':'SMH '+(g.r1>=0?'+':'')+N(g.r1,1)+'% next day'}</b>`).join('')}</div>`:`<div class="mut" style="margin-top:8px">Live record: no panic day or first drop since ${E(((MKV.lab||{}).start||'').slice(0,10)||'the start')}. Every signal will be listed here with what happened the next day.</div>`;
+  return `<div class="aim ${E(a.k)}${AIO?' open':''}" id="aim" role="button"><div class="r1"><span>🤖 AI stocks</span><b class="${c}">${a.sec>=0?'+':''}${N(a.sec,1)}%</b><span class="mut">${a.br}% fell 5%+</span><span class="st">${E((AIK[a.k]||[''])[0])}</span></div>
+   <div class="more">${(a.worst||[]).length?`<div><span class="mut">Hardest hit:</span> ${a.worst.map(w=>`<b>${E(w[0])}</b> <span class="mkd">${N(w[1],1)}%</span>`).join(' · ')}</div>`:''}
+    <div style="margin-top:6px">Tested on ${a.n} AI and chip stocks, 2005–2026: after a <b>panic day</b> (they fall 7% or more on average; 24 days in 21 years) the chip fund SMH was up the next day <b>79%</b> of the time, <b>+2.9%</b> on average, and the stocks that fell most bounced most. After the <b>first</b> 5–7% drop of a week it was up only <b>26%</b> of the time (−1.3%): too early. You get one notification in the last half hour of the market on such a day. One-day idea only, small money. Not advice.</div>${lg}</div></div>`}
 function mkDraw(){const el=$('mk');if(!el)return;const show=!!MKV&&!cur;el.dataset.lvl=LVL;el.hidden=!show;const tp=$('tape');if(tp)tp.hidden=!!MKV;if(!show)return;
   const keep=[...el.querySelectorAll('[data-auto]')].map(r=>r.scrollLeft);el.innerHTML=mkHTML();const pr=$('pgr');if(pr)pr.scrollLeft=MKP*(pr.clientWidth+12);[...el.querySelectorAll('[data-auto]')].forEach((r,i)=>{r.scrollLeft=keep[i]?keep[i]:r.scrollWidth/2})}
 function mkPage(i,smooth){MKP=i;const pr=$('pgr');if(!pr)return;pr.scrollTo({left:i*(pr.clientWidth+12),behavior:smooth?'smooth':'auto'});document.querySelectorAll('#mk [data-mkp]').forEach(b=>b.classList.toggle('on',+b.dataset.mkp===i))}
@@ -1434,7 +1447,8 @@ function mkSlide(t){const dt=MKLT?Math.min(64,t-MKLT):16;MKLT=t;if(!document.hid
 document.addEventListener('scroll',e=>{const r=e.target;if(r&&r.dataset&&r.dataset.auto&&r._x!=null&&Math.abs(r._x-r.scrollLeft)>2){r._hold=Date.now()+3000;r._x=null}},true);
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest.bind(e.target);if(!c)return;const tb=c('#mk [data-mkp]');if(tb){mkPage(+tb.dataset.mkp,true);return}
   const b=c('#mk [data-mk]');if(b){const t=b.dataset.mk;if(D.items&&D.items[t])open(t);return}
-  const h=c('#wxh');if(h){MKO=!MKO;h.classList.toggle('open',MKO)}});
+  const h=c('#wxh');if(h){MKO=!MKO;h.classList.toggle('open',MKO);return}
+  const ar=c('#aim');if(ar){AIO=!AIO;ar.classList.toggle('open',AIO)}});
 // swiping the pages keeps the tabs in step
 document.addEventListener('scroll',e=>{const r=e.target;if(r&&r.id==='pgr'){const i=Math.round(r.scrollLeft/(r.clientWidth+12));if(i!==MKP){MKP=i;document.querySelectorAll('#mk [data-mkp]').forEach(b=>b.classList.toggle('on',+b.dataset.mkp===i))}}},true);
 requestAnimationFrame(mkSlide);
