@@ -10,7 +10,7 @@ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 const cards=await p.$$eval('#mtc [data-bought]',x=>x.map(b=>b.dataset.bought));
 ok(cards[0]&&cards[0].startsWith('ZZ'),'WOLF Swing BUY cards come first: '+cards.slice(0,3).join(','));
-const card=t=>p.evaluateHandle(t=>[...document.querySelectorAll('#mtc [data-bought]')].find(b=>b.dataset.bought.startsWith(t+'|')).parentElement,t);
+const card=t=>p.evaluateHandle(t=>[...document.querySelectorAll('#mtc [data-bought]')].find(b=>b.dataset.bought.startsWith(t+'|')).closest('[data-card]'),t);
 let c=await card('ZZT');let tx=await c.evaluate(e=>e.innerText);
 ok(/Buy ≈\s*100/.test(tx)&&/Stop\s*85/.test(tx)&&/Target\s*104\.5/.test(tx),'ZZT card: buy 100, stop 85, target 104.5 | '+tx.replace(/\s+/g,' ').slice(0,120));
 c=await card('ZZQ');tx=await c.evaluate(e=>e.innerText);ok(/Target\s*53\.2/.test(tx),'old trade without tg: target from EMA 20 now (53.2)');

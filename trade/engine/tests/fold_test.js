@@ -18,7 +18,10 @@ ok((await p.$$('#mth .pv span')).length===5,'4 previews + "more"');
 ok(await p.$eval('#mtc',e=>e.getBoundingClientRect().height<170),'closed folder is small');
 ok(await p.$eval('#radb',e=>e.hidden)&&/2 jumps/.test(await p.textContent('#radh'))&&/SHOP \+10\.1%/.test(await p.textContent('#radh')),'Gap Radar closed with a preview');
 ok(await p.evaluate(()=>document.getElementById('radc').getBoundingClientRect().top<innerHeight),'Gap Radar row is on the first screen too');
-await p.click('#mth');await p.waitForTimeout(300);ok(await p.$eval('#mtb',e=>!e.hidden)&&(await p.$$('#mtc [data-bought]')).length>=5,'tap opens: the BUY cards are there');
+await p.click('#mth');await p.waitForTimeout(300);const nb0=(await p.$$('#mtc [data-bought]')).length,nAll=+(await p.$eval('#mth em',e=>e.textContent));
+ok(await p.$eval('#mtb',e=>!e.hidden)&&nb0===3&&(await p.textContent('#mtMore')).includes('Show '+(nAll-3)+' more'),'tap opens: 3 BUY cards and "Show '+(nAll-3)+' more"');
+ok(await p.$eval('#mtc [data-card]',e=>e.getBoundingClientRect().height<150),'compact BUY card');ok((await p.$$('#tnNote')).length===1,'the stop/target explanation is shown once, not on every card');
+await p.click('#mtMore');await p.waitForTimeout(300);ok((await p.$$('#mtc [data-bought]')).length===nAll&&!(await p.$('#mtMore')),'Show more opens the rest ('+nAll+')');
 ok(!(await p.$('#mth .pv')),'no preview while open');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2200);ok(await p.$eval('#mtb',e=>!e.hidden),'stays open after a restart (remembered)');
 await p.click('#mth');await p.waitForTimeout(300);ok(await p.$eval('#mtb',e=>e.hidden),'tap closes it again');
@@ -27,7 +30,7 @@ await p.click('#radh');await p.waitForTimeout(300);ok(await p.$eval('#radb',e=>!
 await p.click('[data-radbuy^="SHOP|"]');await p.waitForTimeout(400);ok(await p.$eval('#mtb',e=>!e.hidden)&&await p.evaluate(()=>document.getElementById('ofT').value==='SHOP'),'radar "I bought" opens the folder with the form filled');
 // a SELL is never hidden
 p=await mk({elc:E0,m4:{open:{},closed:[],intense:{open:null},mkt:{ok:true}},pos:JSON.stringify({'TWLO|4h|2026-12-09 14:30':{px:181,amt:1000,ts:Date.now()}})});
-ok(await p.$eval('#mtb',e=>!e.hidden)&&!!(await p.$('#mtc [data-sold^="TWLO|"]')),'a SELL opens the folder by itself');
+ok(await p.$eval('#mtb',e=>e.hidden)&&await p.$eval('#mtc [data-sold^="TWLO|"]',e=>e.offsetParent!==null),'a SELL is shown above the closed folder');ok(await p.$eval('#mtc .sc',e=>e.getBoundingClientRect().height<90),'compact SELL row');
 // nothing to do
 p=await mk({elc:{at:new Date().toISOString(),n:0,items:{}},m4:{open:{},closed:[],intense:{open:null},mkt:{ok:true}}});
 const nt=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(await p.$eval('#mtb',e=>e.hidden)&&nt.length>8&&!/things to do/.test(nt),'nothing to do: one calm row: '+nt);

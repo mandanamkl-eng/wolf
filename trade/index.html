@@ -139,7 +139,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes sweep{to{transform:translateX(100%)}}
 [data-bought]{position:relative;overflow:hidden}
-[data-theme=neon] #mtc [data-bought]::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,#ffffff3d,transparent);transform:translateX(-120%);animation:sheen 4.2s ease-in-out infinite;pointer-events:none}
+[data-theme=neon] #mtc [data-bought].wide::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,#ffffff3d,transparent);transform:translateX(-120%);animation:sheen 4.2s ease-in-out infinite;pointer-events:none}
 @keyframes sheen{0%,62%{transform:translateX(-120%)}100%{transform:translateX(340%)}}
 .bellw{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#8b5cf633,#22d3ee22);border:1px solid #8b5cf666;color:#ffd166;position:relative;flex:0 0 auto}
 .bellw .ic{width:24px;height:24px;transform-origin:50% 10%;animation:ring 3.6s ease-in-out infinite}
@@ -220,7 +220,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796907300';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796907600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -741,7 +741,7 @@ const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q
   if(l.ev&&l.ev!=='buy'&&l.buy_at===at)return {hold:false,now,px:l.px,r:l.r,why:l.why};
   return {hold:false,now,px:now,r:null}};
 const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx}));
-let OWNF=false;let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
+let OWNF=false;let MOREB=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==='mtMore'){MOREB=true;const y=window.scrollY;render();window.scrollTo(0,y)}});let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mth');if(!b)return;const was=b.classList.contains('open');TDO=!was;if(was)OWNF=false;try{localStorage.setItem('wt_todo',TDO?'1':'0')}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 
 /* ===================== 🚀 Gap Radar: +8% news jumps among ~1,000 stocks (pre-market, market, after hours) ===================== */
@@ -793,9 +793,9 @@ function tradeNums(pid){const [t,k,sd]=pid.split('|');let buy=null,stop=null,tg=
   if(tg!=null&&buy!=null&&tg<=buy)tg=null;   // a target is shown only when it is above the buy price
   return {buy,stop,tg}}
 const ICO={bell:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',stop:'<svg class="ic" viewBox="0 0 24 24" style="color:#ff6b81"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12h6"/></svg>',tg:'<svg class="ic" viewBox="0 0 24 24" style="color:#22e58b"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" stroke-width="3"/></svg>',cp:'<svg class="ic" viewBox="0 0 24 24" style="opacity:.6;width:.95em;height:.95em"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'};
-const cpy=(lab,v,c)=>v==null?'':`<button class="chip cpy" data-cp="${E(String(+(+v).toPrecision(6)))}" style="padding:7px 9px;font-size:12.5px;${c?'border-color:'+c:''}"><span class="mut">${lab}</span> <b>${N(v)}</b> ${ICO.cp}</button>`;
+const cpy=(lab,v,c)=>v==null?'':`<button class="chip cpy" data-cp="${E(String(+(+v).toPrecision(6)))}" style="padding:5px 8px;font-size:12px;${c?'border-color:'+c:''}"><span class="mut">${lab}</span> <b>${N(v)}</b> ${ICO.cp}</button>`;
 function numsRow(pid){const n=tradeNums(pid),E2=S.en;if(n.buy==null&&n.stop==null)return '';
-  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy(ICO.stop+' '+E2.tn_stop,n.stop,'#dc262699')}${cpy(ICO.tg+' '+E2.tn_tg,n.tg,'#16a34a99')}</div>${n.tg!=null?`<div class="mut" style="font-size:11.5px;margin-top:4px">${E2.tn_tgnote}</div>`:''}`}
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy(ICO.stop+' '+E2.tn_stop,n.stop,'#dc262699')}${cpy(ICO.tg+' '+E2.tn_tg,n.tg,'#16a34a99')}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.cpy');if(!b)return;e.preventDefault();e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.cp)}catch(x){}const o=b.innerHTML;b.innerHTML='✓ '+S.en.tn_copied;b.style.borderColor='#16a34a';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},1200)},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skip]');if(!b)return;e.preventDefault();e.stopPropagation();skipBuy(b.dataset.skip);const y=window.scrollY;render();window.scrollTo(0,y)},true);
 function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m paused 2026-12-10 (too many alerts, not proven live): no new BUY cards; trades already bought stay below
@@ -810,27 +810,26 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
     return q.hold?`<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;border-radius:14px;margin-top:8px;background:#3b82f61a">
       <div><b data-t="${E(t)}" style="cursor:pointer;font-size:16px">${E(t)}</b> <span class="mut" style="font-size:12px">${sysName(tf,t)}</span><div style="font-size:13.5px;margin-top:2px">⏳ ${E2.mt_hold}</div><div style="font-size:14px;margin-top:2px">${money}</div>${(()=>{const n=tradeNums(pid);return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${cpy(S.en.tn_bought,o.px)}${cpy(ICO.stop+' '+S.en.tn_stop,n.stop,'#dc262699')}${cpy(ICO.tg+' '+S.en.tn_tg,n.tg,'#16a34a99')}</div>`})()}</div>
       <button class="chip" data-sold="${E(pid)}" style="padding:8px 10px;font-size:12px">${E2.mt_early}</button></div>`
-     :`<div class="sc" data-card="${E(pid)}" style="padding:14px 14px 14px 17px;border-radius:14px;margin-top:8px;background:#dc262626;border:1px solid #dc262666">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px;color:#f87171"><span class="pill sell"><i></i>${E2.mt_sell}</span> ${E(t)}</b><span class="mut" style="font-size:12px">${sysName(tf,t)}</span></div>
-      <div style="font-size:15px;margin:6px 0 10px">${money}</div>
-      <button class="chip" data-sold="${E(pid)}" style="width:100%;padding:13px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800">✓ ${E2.mt_isold}</button></div>`};
-  const nrow=([t,tf,s,pid])=>`<div class="bc" data-card="${E(pid)}" style="padding:12px 12px 12px 15px;border-radius:14px;margin-top:8px;background:#16a34a14;border:1px solid #16a34a40">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><span class="pill buy"><i></i>BUY</span> <b data-t="${E(t)}" style="cursor:pointer;font-size:19px;letter-spacing:.01em">${E(t)}</b> <span class="mut" style="font-size:12px">${tf==='M4'?sysName('m4',t):sysName(tf,t)}</span>${tf==='M4'&&M4&&(M4.open[t]||{}).half?` <span id="hf_${E(t)}" style="font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px;background:#ffb02022;color:#ffb020;border:1px solid #ffb02077;white-space:nowrap">½ MONEY</span>`:''}${pxNow(t)?`<div class="mut" style="font-size:12px;margin-top:3px"><span class="live"></span>${S.en.tn_now} <span data-lp="${E(t)}">${N(pxNow(t))}</span></div>`:''}</div>
-      <button data-skip="${E(pid)}" title="${E2.mt_no}" style="background:none;border:0;color:var(--mut);font-size:18px;padding:4px 6px;cursor:pointer">✕</button></div>
-      ${numsRow(pid)}
-      <button class="chip" data-bought="${E(pid)}" style="width:100%;margin-top:10px;padding:11px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">${ICO.ok} ${E2.mt_ib}</button></div>`;
+     :`<div class="sc" data-card="${E(pid)}" style="display:flex;align-items:center;gap:10px;padding:10px 10px 10px 15px;border-radius:14px;margin-top:8px;background:#dc262626;border:1px solid #dc262666">
+      <div style="flex:1;min-width:0"><b style="font-size:16px;color:#f87171"><span class="pill sell"><i></i>${E2.mt_sell}</span> ${E(t)}</b> <span class="mut" style="font-size:11.5px">${sysName(tf,t)}</span><div style="font-size:13.5px;margin-top:3px">${money}</div></div>
+      <button class="chip" data-sold="${E(pid)}" style="flex:0 0 auto;padding:10px 13px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800;white-space:nowrap">✓ ${E2.mt_isold}</button></div>`};
+  const nrow=([t,tf,s,pid])=>`<div class="bc" data-card="${E(pid)}" style="padding:10px 8px 10px 15px;border-radius:14px;margin-top:8px;background:#16a34a14;border:1px solid #16a34a40">
+      <div style="display:flex;align-items:center;gap:6px"><div style="flex:1;min-width:0"><span class="pill buy"><i></i>BUY</span> <b data-t="${E(t)}" style="cursor:pointer;font-size:19px;letter-spacing:.01em">${E(t)}</b> <span class="mut" style="font-size:12px">${tf==='M4'?sysName('m4',t):sysName(tf,t)}</span>${tf==='M4'&&M4&&(M4.open[t]||{}).half?` <span id="hf_${E(t)}" style="font-size:10.5px;font-weight:900;padding:2px 7px;border-radius:999px;background:#ffb02022;color:#ffb020;border:1px solid #ffb02077;white-space:nowrap">½ MONEY</span>`:''}${pxNow(t)?`<div class="mut" style="font-size:12px;margin-top:3px"><span class="live"></span>${S.en.tn_now} <span data-lp="${E(t)}">${N(pxNow(t))}</span></div>`:''}</div>
+      <button class="chip" data-bought="${E(pid)}" style="flex:0 0 auto;padding:9px 12px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800;white-space:nowrap">${ICO.ok} ${E2.mt_ib}</button>
+      <button data-skip="${E(pid)}" title="${E2.mt_no}" style="flex:0 0 auto;background:none;border:0;color:var(--mut);font-size:17px;padding:4px 5px;cursor:pointer">✕</button></div>
+      ${numsRow(pid)}</div>`;
   const isSell=k=>{const q=posState(k);return q&&!q.hold};hs.sort((a,b)=>isSell(b)-isSell(a));
   const dn=DONE.filter(d=>d.pnl!=null),tot=dn.reduce((a,d)=>a+d.pnl,0),won=DONE.filter(d=>d.r>0).length;
   const res=DONE.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)"><span class="mut" style="font-size:13px">${E2.mt_res} · ${DONE.length} ${E2.mt_trades} · ${won} ${E2.m4_won}</span><b style="font-size:17px;color:${tot>=0?'#4ade80':'#f87171'}">${tot>=0?'+':''}${$$(tot)}</b></div>`:'';
   for(let i=nb.length-1;i>=0;i--)if(SKIP[nb[i][3]])nb.splice(i,1);const pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'?0:x[1]==='tps'?1:2;nb.sort((a,b)=>pr(a)-pr(b));
   const todo=hs.some(isSell)||nb.length;
   const nT=hs.filter(isSell).length+Math.min(6,nb.length);
-  const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||hs.some(isSell)||OWNF;   // a SELL or the trade form always opens the folder
+  const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[todo?nT+' '+(nT===1?E2.mt_thing:E2.mt_things):'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
   const pv=!op&&nb.length?`<div class="pv">${nb.slice(0,4).map(x=>`<span>BUY ${E(x[0])}</span>`).join('')}${nb.length>4?`<span class="m">+${Math.min(6,nb.length)-4>0?Math.min(6,nb.length)-4:''} more</span>`:''}</div>`:'';
-  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':'Tap to see your trades and the next check')}</div>${pv}</div><span class="chev">▾</span></button>
+  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':'Tap to see your trades and the next check')}</div>${pv}</div><span class="chev">▾</span></button>${hs.filter(isSell).map(row).join('')}
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:13.5px">${E2.mt_wait}</div>${countdown()}`}
-   ${hs.filter(isSell).map(row).join('')}${nb.slice(0,6).map(nrow).join('')}
+   ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:13px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:11.5px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
    ${hs.some(k=>!isSell(k))||os.length?`<div style="margin-top:14px;font-weight:800;font-size:14px">💼 ${E2.mt_h}</div>`:''}${hs.filter(k=>!isSell(k)).map(row).join('')}${os.map(ownRow).join('')}${ownForm()}
    ${M4&&M4.mkt&&M4.mkt.ok===false?`<div id="mkp" style="margin-top:12px;padding:12px;border-radius:12px;background:#eab30822;border:1px solid #eab30877;font-size:13.5px">${M4.mkt.half?'🌧':'⏸'} <b>${M4.mkt.half?E2.mk_half:E2.mk_pause}</b><div class="mut" style="font-size:12.5px;margin-top:2px">${M4.mkt.half?E2.mk_half2:E2.mk_pause2}</div></div>`:''}
    ${etCard()}<div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></div></div>`}
