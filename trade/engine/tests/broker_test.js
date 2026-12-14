@@ -28,5 +28,5 @@ await p.click('[data-sold="ZZT|m4|2026-12-08"]');await p.waitForTimeout(400);ok(
 // Nordnet: app link + search chip
 p=await open({wt_broker:'nordnet'},'?buy='+encodeURIComponent('ZZT|m4|2026-12-08'));ok(await p.getAttribute('#brGo','href')==='https://www.nordnet.no/'&&/Open Nordnet/.test(await p.textContent('#brGo')),'Nordnet opens the site');ok(await p.$('#brkB [data-cp="ZZT"]')!==null,'symbol ready to copy');await p.close();
 // keys connected (Pro): one-tap button instead of the link
-p=await open({wt_broker:'etoro',wt_etoro:JSON.stringify({api:'a',usr:'u',env:'demo'})},'?buy='+encodeURIComponent('ZZT|m4|2026-12-08'));ok(await p.$('#etB')!==null&&await p.$('#brGo')===null,'with keys: one-tap button, no link');await p.close();
+p=await open({wt_broker:'etoro',wt_etoro:JSON.stringify({api:'a',usr:'u',env:'demo'})},'?buy='+encodeURIComponent('ZZT|m4|2026-12-08'));ok(await p.$('#etB')===null,'with keys: one-tap order stays off (ORDER_SUBMIT=false, pilot gate)');await p.close();
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`broker: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

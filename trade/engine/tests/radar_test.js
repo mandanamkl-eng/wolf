@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 const d0=new Date().toISOString().slice(0,10),old=new Date(Date.now()-9*864e5).toISOString().slice(0,10),ts=(h)=>new Date(Date.now()-h*36e5).toISOString().slice(0,19)+'Z';
 let RAD={at:ts(0),ses:'pre',n:1003,items:[
- {k:'MOD|'+d0,t:'MOD',ref:204.57,rd:d0,px:253.05,g:23.7,up:true,ses:'pre',at:ts(1),news:'Modine wins a big AI cooling order'},
+ {k:'MOD|'+d0,t:'MOD',ref:204.57,rd:d0,px:253.05,g:23.7,up:true,ses:'pre',at:ts(1),news:'MOD: Modine wins a big AI cooling order'},
  {k:'CHWY|'+d0,t:'CHWY',ref:20.5,rd:d0,px:24.7,g:20.5,up:false,ses:'reg',at:ts(2)},
  {k:'ABC|'+d0,t:'ABC',ref:50,rd:d0,px:54.5,g:9,up:true,ses:'post',at:ts(0.5)},
  {k:'OLD|'+old,t:'OLD',ref:10,rd:old,px:12,g:20,up:true,ses:'reg',at:old+'T15:00:00Z'}],px:{},sent:[]};
@@ -11,14 +11,14 @@ const mk=async(url,rad,h)=>{const p=await (await b.newContext({viewport:{width:3
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
  const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/radar\.json/,r=>rad===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(rad)}));
- await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
+ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','adv')});   // Gap Radar is a research list: not on the beginner Today view
  await p.goto(url,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',RAD);
 const rows=await p.$$eval('#radc [data-radrow]',x=>x.map(e=>e.dataset.radrow));
 ok(rows.join()==='ABC,MOD,CHWY','newest first, older than 6 days hidden: '+rows.join());
 let tx=await p.textContent('#radc');
 ok(/MOD\s*\+23\.7%\s*BIG/.test(tx),'MOD +23.7% BIG');ok(/coming back from a fall/.test(await p.textContent('[data-radrow="CHWY"]')),'CHWY marked comeback');
-ok(/Modine wins/.test(tx),'news shown');ok(/1,003 stocks watched/.test(tx),'stock count');ok(/after hours/.test(await p.textContent('[data-radrow="ABC"]')),'ABC after hours');
+ok(/Modine wins/.test(tx),'news shown (headline names the ticker)');ok(/1,003 stocks watched/.test(tx),'stock count');ok(/after hours/.test(await p.textContent('[data-radrow="ABC"]')),'ABC after hours');
 const st=await p.$eval('[data-radrow="MOD"] .cpy',e=>e.dataset.cp);ok(Math.abs(+st-202.44)<0.01,'stop chip = -20%: '+st);
 await p.click('[data-radrow="MOD"] .cpy');await p.waitForTimeout(150);ok(Math.abs(+(await p.evaluate(()=>navigator.clipboard.readText()))-202.44)<0.01,'stop copied');
 await p.click('[data-radbuy^="MOD|"]');await p.waitForTimeout(400);

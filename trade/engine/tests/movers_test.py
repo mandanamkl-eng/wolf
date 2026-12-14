@@ -19,7 +19,7 @@ B={'SPY':pd.concat([bars('2026-12-11 09:30',[690]*20),bars('2026-12-14 04:00',li
 M=G.movers(B,base,now);C={c['t']:c for c in M['cards']}
 ok(C['SPY']['ch']==1.0 and C['SPY']['px']==707,'SPY +1% vs last close: '+str(C['SPY']['ch']))
 ok(len(C['SPY']['sp'])==40 and C['SPY']['sp'][0]==700 and C['SPY']['sp'][-1]==707,'SPY line = today only, 40 points')
-ok(C['QQQ']['ch']==-1.0,'QQQ -1%');ok(C['DIA']['n']=='Dow 30','names')
+ok(C['QQQ']['ch']==-1.0,'QQQ -1%');ok(C['DIA']['n']=='DIA · Dow 30 ETF','names: ETF prices labelled as ETFs (trust brief F)')
 ok(C['BTC']['ch']==2.0,'BTC vs 24h ago +2%: '+str(C.get('BTC',{}).get('ch')))
 ok('ETH' not in C and 'GLD' not in C,'missing data -> no card (no crash)')
 up=[x['t'] for x in M['up']];dn=[x['t'] for x in M['dn']]

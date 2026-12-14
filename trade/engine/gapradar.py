@@ -50,8 +50,8 @@ def scan(bars, base, now, ses):
         except Exception as e: print('radar', s, e)
     return sorted(out, key=lambda x: -x['g'])
 
-CARDS = [('SPY', 'S&P 500'), ('QQQ', 'Nasdaq 100'), ('DIA', 'Dow 30'), ('IWM', 'Russell 2000'), ('^VIX', 'Fear index'), ('^TNX', '10-year yield'),
-         ('DX-Y.NYB', 'US dollar'), ('CL=F', 'Oil'), ('GLD', 'Gold'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum')]
+CARDS = [('SPY', 'SPY · S&P 500 ETF'), ('QQQ', 'QQQ · Nasdaq-100 ETF'), ('DIA', 'DIA · Dow 30 ETF'), ('IWM', 'IWM · Russell 2000 ETF'), ('^VIX', 'VIX · fear index'), ('^TNX', '10-year yield'),   # ETF prices are labelled as ETFs, not as index levels
+         ('DX-Y.NYB', 'US dollar index'), ('CL=F', 'Oil (WTI futures)'), ('GLD', 'GLD · Gold ETF'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum')]
 SHORT = {'^VIX': 'VIX', '^TNX': 'US10Y', 'DX-Y.NYB': 'DXY', 'CL=F': 'OIL'}
 # Fed decision days (statement 14:00 New York), federalreserve.gov; 2027 dates are tentative
 FOMC = set('''2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09
