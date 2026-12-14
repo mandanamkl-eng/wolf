@@ -5,7 +5,7 @@ const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:39
 const H=fs.readFileSync(process.argv[2],'utf8');let bodies=[];
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/wolf-push.*\/sub$/,r=>{bodies.push(JSON.parse(r.request().postData()));r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
-await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_push','1')}catch(e){}
+await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_push','1')}catch(e){}
   const sub={endpoint:'https://push.example/test',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'p',auth:'a'}}}};
   Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()}},configurable:true});window.PushManager=function(){}});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(800);

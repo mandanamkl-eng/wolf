@@ -11,7 +11,7 @@ const mk=async(url,rad,h)=>{const p=await (await b.newContext({viewport:{width:3
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
  const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/radar\.json/,r=>rad===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(rad)}));
- await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1')});
+ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
  await p.goto(url,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',RAD);
 const rows=await p.$$eval('#radc [data-radrow]',x=>x.map(e=>e.dataset.radrow));

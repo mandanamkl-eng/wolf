@@ -10,7 +10,7 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(E)}));
 await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:'{}'}));
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({open:{},closed:[],intense:{open:null},mkt:{ok:true}})}));
-await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_pos',JSON.stringify({'TWLO|30m|2026-12-09 14:30':{px:181,amt:1000,ts:Date.now()}}))});
+await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_pos',JSON.stringify({'TWLO|30m|2026-12-09 14:30':{px:181,amt:1000,ts:Date.now()}}))});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 const bought=await p.$$eval('#mtc [data-bought]',x=>x.map(e=>e.dataset.bought));
 ok(!bought.some(k=>k.includes('|30m|')),'no 30m BUY card: '+bought.join(','));

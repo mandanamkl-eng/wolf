@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
-await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','pro')});
+await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
 for(const t of ['BTC','NVDA']){await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?s='+t+'#'+t,{waitUntil:'networkidle'});await p.waitForTimeout(2500);
  for(const [bi,si] of [[0,0],[0,1],[1,0],[1,1]]){await p.evaluate(([bi,si])=>document.querySelectorAll('.pcw')[bi].querySelector(`[data-pcs="${si}"]`).click(),[bi,si]);await p.waitForTimeout(700);
   const r=await p.evaluate(async([bi,si])=>{const w=document.querySelectorAll('.pcw')[bi],c=w.querySelector('.pcs'),sv=c.children[si].querySelector('svg[data-cx]');sv.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,200));
@@ -14,7 +14,7 @@ for(const t of ['BTC','NVDA']){await p.goto('https://mandanamkl-eng.github.io/wo
   ok(r.miss===0,`${t} box${bi} slide${si}: label shown on every move (${r.miss} missed)`);ok(r.hc===0,`${t} box${bi} slide${si}: box height stable (${r.hc} changes)`);ok(r.sl,`${t}: box did not scroll`);ok(r.n>20,`${t}: date follows the finger (${r.n} different dates)`)}}
 ok(errs.length===0,'no page errors '+errs.join('|'));// real touch: a sideways finger is kept on the chart (page does not scroll), an up/down finger scrolls the page
 const tp=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});const q=await tp.newPage();q.on('pageerror',e=>errs.push(e.message));
-await q.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await q.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','pro')});
+await q.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await q.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
 await q.goto('https://mandanamkl-eng.github.io/wolf/trade/?s=BTC#BTC',{waitUntil:'networkidle'});await q.waitForTimeout(2500);
 const cdp=await tp.newCDPSession(q);const sv=await q.$('.pcw .pcs > div svg[data-cx]');await sv.evaluate(s=>s.scrollIntoView({block:'center'}));await q.waitForTimeout(300);const bb=await sv.boundingBox();
 const y0=await q.evaluate(()=>scrollY);const seen=new Set();let gaps=0;

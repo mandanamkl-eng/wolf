@@ -6,7 +6,7 @@ const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:104.5},ZZQ:{kind
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
-await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1')});
+await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 const cards=await p.$$eval('#mtc [data-bought]',x=>x.map(b=>b.dataset.bought));
 ok(cards[0]&&cards[0].startsWith('ZZ'),'WOLF Swing BUY cards come first: '+cards.slice(0,3).join(','));

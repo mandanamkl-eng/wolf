@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 const p=await b.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
-await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','pro')});
+await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
 const elc=await (await fetch('https://mandanamkl-eng.github.io/wolf/trade/data/elc.json?x='+Date.now())).json();
 const all=Object.entries(elc.items).filter(([t,v])=>v.lv&&v.lv.lad);let broken=0,intact=0,checked=0;
 for(const [t,v] of all.slice(0,40)){await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?s='+t+'#'+t,{waitUntil:'networkidle'});await p.waitForTimeout(1500);

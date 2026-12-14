@@ -9,7 +9,7 @@ let MV={at:at(240),ses:'reg',wx:{k:'weak',ic:'🌧',t:'Weak and choppy',x:'The m
 const mk=async(mv,o={},lvl)=>{const ctx=await b.newContext(Object.assign({viewport:{width:390,height:844},serviceWorkers:'block'},o));const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/movers\.json/,r=>mv===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(typeof mv==='function'?mv():mv)}));
- await p.addInitScript(l=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');if(l)localStorage.setItem('wt_lvl',l)},lvl||'');
+ await p.addInitScript(l=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(l)localStorage.setItem('wt_lvl',l)},lvl||'');
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let cur=MV;let p=await mk(()=>cur);
 ok(await p.$eval('#mk',e=>!e.hidden),'pulse shown');ok(await p.$eval('#tape',e=>e.hidden),'old tape hidden');

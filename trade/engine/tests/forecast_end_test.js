@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 for(const t of ['BTC','ETH','NVDA','TSLA']){const p=await b.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
- await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','pro')});
+ await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/#'+t,{waitUntil:'networkidle'});await p.waitForTimeout(2500);
  const last=await p.evaluate(()=>{const c=[...document.querySelectorAll('#view .sum')].find(x=>/Growth and decline/.test(x.textContent));if(!c)return null;const d=[...c.querySelectorAll('div')].map(x=>x.textContent).filter(x=>/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+/.test(x.trim()));return d.map(x=>x.trim().slice(0,10))});
  const ends=[];for(const [bi,si] of [[0,0],[0,1],[1,0],[1,1]]){await p.evaluate(([bi,si])=>document.querySelectorAll('.pcw')[bi].querySelector(`[data-pcs="${si}"]`).click(),[bi,si]);await p.waitForTimeout(600);

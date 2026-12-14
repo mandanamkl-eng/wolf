@@ -5,7 +5,7 @@ const p=await b.newPage({viewport:{width:390,height:1100},serviceWorkers:'block'
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/wolf-push.*\/sub$/,r=>{bodies.push(JSON.parse(r.request().postData()));r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
 await p.route(/wolf-push.*\/unsub$/,r=>{unsub++;r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
-await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');if(!sessionStorage.getItem('s')){sessionStorage.setItem('s','1');localStorage.setItem('wt_push','1')}
+await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(!sessionStorage.getItem('s')){sessionStorage.setItem('s','1');localStorage.setItem('wt_push','1')}
   const sub={endpoint:'https://push.example/bell',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'p',auth:'a'}}},unsubscribe:async()=>true};
   Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()},addEventListener(){}},configurable:true});window.PushManager=function(){}});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1500);

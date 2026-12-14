@@ -31,7 +31,7 @@ await p.route(/wolf-push.*\/etoro$/,async r=>{const q=r.request(),h=q.headers(),
     case 'closeinfo':{const c=SIM.closes[a.orderId];if(!c)return send(404,{});return send(200,{orderID:+a.orderId,statusID:3,proceeds:c.ps.units*c.rate,positions:[{positionID:c.ps.positionID,rate:c.rate,units:c.ps.units,amount:c.ps.units*c.rate}]})}
     case 'portfolio':return send(200,{clientPortfolio:{positions:Object.values(SIM.pos),credit:10000,orders:[]}});
   }return send(400,{})});
-await p.addInitScript(()=>{if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_push','1');
+await p.addInitScript(()=>{if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_push','1');
   const sub={endpoint:'https://push.example/et',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'p',auth:'a'}}}};
   Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()}},configurable:true});window.PushManager=function(){}});
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));

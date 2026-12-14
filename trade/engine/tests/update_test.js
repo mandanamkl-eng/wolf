@@ -4,7 +4,7 @@ const H=fs.readFileSync(process.argv[2],'utf8');const build=(H.match(/const BUIL
 const open=async(ver,url)=>{const p=await b.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});
   await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
   await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:ver})}));
-  await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1')});
+  await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
   await p.goto('https://mandanamkl-eng.github.io/wolf/trade/'+url,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 ok(/^\d{9,}$/.test(build||''),'page has a build number');
 if(process.argv[3]){const lv=JSON.parse(fs.readFileSync(process.argv[3],'utf8')).v;ok(lv===build,'version.json equals the page build ('+lv+' / '+build+')')}

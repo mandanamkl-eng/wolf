@@ -10,7 +10,7 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
 await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(PX)}));
 await p.route(/data\/movers\.json/,r=>r.fulfill({status:404,body:'no'}));   // without the market strip the old price tape is shown
-await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1')});
+await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
 // market clock, New York time (EST = UTC-5 in winter, EDT = UTC-4 in summer)
 const ms=iso=>p.evaluate(i=>WLIVE.mktState(new Date(i)),iso);let m;
