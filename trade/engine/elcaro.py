@@ -120,7 +120,7 @@ def ladder(h4, n=120, minsw=0.15):
     br = bool(L[ih:].min() < lo)   # broken: after the high the price fell below the swing low, so every step was filled and the swing failed
     return dict(hi=round(hi, 6), lo=round(lo, 6), sw=round(100 * sw, 1), lv=lv, tg=[round(p + 0.382 * (hi - p), 6) for p, _ in lv], br=br)
 
-def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None):
+def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, mz=99.0, ok=None, op=None):
     # tested rule (exact Elcaro VOL, stocks): buy when the yellow line turns UP from <= buyz sigma, sell when it turns DOWN from >= +1 sigma.
     # Smart rules (tested Dec 2026, 267 stocks, first half picks / second half checks), market filter = SPY's own yellow line on the same timeframe:
     #   4h swing : stock turns up from <=-2σ while SPY <=-1.5σ, sell on turn-down from >=+1.5σ, safety stop 20%, max 30 bars -> n=1025, 65% win both halves, +2.1%/+1.9% per trade, ~9 trading days
@@ -132,6 +132,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     now = pd.Timestamp.now(tz=c.index.tz) if c.index.tz is not None else pd.Timestamp.now()
     if c.index[-1] + pd.Timedelta(step) > now: c = c.iloc[:-1]
     hi = hi.reindex(c.index); lo = lo.reindex(c.index)
+    O_ = op.reindex(c.index).values if op is not None else None   # correction 2026-12-14 (CORRECTIONS.md #1): a gap through the stop fills at the open
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
     M = mkt.reindex(c.index, method='ffill').values if mkt is not None else np.full(len(c), -99.0)
     OK = ok.reindex(c.index, method='ffill').fillna(False).values.astype(bool) if ok is not None else np.ones(len(c), bool)
@@ -142,7 +143,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
         if ins:
             why = 'stop' if L_[i] <= e * (1 - stop) else 'sell' if (td and z[i - 1] >= sellz) else 'time' if i - eb >= mx else None
             if why:
-                px = e * (1 - stop) if why == 'stop' else P[i]; r = px / e - 1 - 0.002
+                px = (min(float(O_[i]), e * (1 - stop)) if O_ is not None and O_[i] == O_[i] else e * (1 - stop)) if why == 'stop' else P[i]; r = px / e - 1 - 0.002
                 trades.append(r); TL.append([eb, round(float(e), 4), i, round(float(px), 4), round(100 * r, 2)]); last = dict(ev='sell', why=why, buy_at=str(c.index[eb])[:16], entry=round(float(e), 4), at=str(c.index[i])[:16], px=round(float(px), 4), r=round(100 * r, 2), i=i); ins = False
                 continue
         if not ins and tu and z[i - 1] <= buyz and M[i] <= mz and OK[i]:
@@ -259,7 +260,7 @@ def one_bn(sym):
         if 'btc8h' in MKT and len(h8) > 300:
             okc = (h8['Close'] > h8['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8.index, method='ffill').fillna(False).astype(bool)
             mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
-            SG['8h'] = sig(h8['Close'], h8['High'], h8['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc)
+            SG['8h'] = sig(h8['Close'], h8['High'], h8['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc, op=h8['Open'])
         px = float(m15['Close'].iloc[-1]) if len(m15) else float(d1['Close'].iloc[-1])
         LV = FT = None
         try: LV = levels(d1)
@@ -293,8 +294,8 @@ def one_yf(sym):
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
-        if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16)   # tier 1 (no market filter)
-        if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5)
+        if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, op=m30['Open'])   # tier 1 (no market filter)
+        if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5, op=m30['Open'])
         if len(h1):
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
             h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
@@ -313,9 +314,9 @@ def one_yf(sym):
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
                 okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
                 mk = MKT['btc8h'].copy(); mk.index = mk.index.tz_convert('UTC') if mk.index.tz is not None else mk.index.tz_localize('UTC')
-                SG['8h'] = sig(h8u['Close'], h8u['High'], h8u['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc)
-            if not cr: SG['4hb'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30)   # tier 2 (no market filter): 57% win, +1.1%
-            if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5)
+                SG['8h'] = sig(h8u['Close'], h8u['High'], h8u['Low'], '8h', buyz=-1.5, sellz=2.0, stop=0.25, mx=90, mkt=mk, mz=-1.5, ok=okc, op=h8u['Open'])
+            if not cr: SG['4hb'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, op=h4['Open'])   # tier 2 (no market filter): 57% win, +1.1%
+            if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5, op=h4['Open'])
         if len(d1):
             out['1d'] = E(d1, '1d', CRX)
             out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna(), '1w', CRX)

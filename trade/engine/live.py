@@ -57,7 +57,7 @@ def check(do4h):
     for s in syms:
         df = m30.get(s)
         if df is None or len(df) < 200: continue
-        r = E.sig(df['Close'], df['High'], df['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=mk30, mz=-1.5)
+        r = E.sig(df['Close'], df['High'], df['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=mk30, mz=-1.5, op=df['Open'])
         if r: out.setdefault(s.replace('^', ''), {})['30m'] = r
     if do4h:
         h1 = dl('700d', '1h'); f = lambda d: d.resample('4h', origin='start_day', offset='9h30min').agg(E.AG).dropna()
@@ -65,7 +65,7 @@ def check(do4h):
         for s in syms:
             df = h1.get(s)
             if df is None or len(df) < 500: continue
-            h4 = f(df); r = E.sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=mk4, mz=-1.5)
+            h4 = f(df); r = E.sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=mk4, mz=-1.5, op=h4['Open'])
             if r: out.setdefault(s.replace('^', ''), {})['4h'] = r
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), sig=out), open(os.path.join(DD, 'live.json'), 'w'), separators=(',', ':'), allow_nan=False)
     # notify.py reads {"items": {T: {"sig": ...}}}
