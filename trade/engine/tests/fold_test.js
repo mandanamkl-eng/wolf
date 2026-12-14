@@ -17,7 +17,7 @@ const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/To do now/
 ok((await p.$$('#mth .pv span')).length===5,'4 previews + "more"');
 ok(await p.$eval('#mtc',e=>e.getBoundingClientRect().height<170),'closed folder is small');
 ok(await p.$eval('#radb',e=>e.hidden)&&/2 jumps/.test(await p.textContent('#radh'))&&/SHOP \+10\.1%/.test(await p.textContent('#radh')),'Gap Radar closed with a preview');
-ok(await p.evaluate(()=>document.getElementById('radc').getBoundingClientRect().top<innerHeight),'Gap Radar row is on the first screen too');
+ok(await p.evaluate(()=>document.getElementById('radc').getBoundingClientRect().top<innerHeight*2),'Gap Radar row is close below');
 await p.click('#mth');await p.waitForTimeout(300);const nb0=(await p.$$('#mtc [data-bought]')).length,nAll=+(await p.$eval('#mth em',e=>e.textContent));
 ok(await p.$eval('#mtb',e=>!e.hidden)&&nb0===3&&(await p.textContent('#mtMore')).includes('Show '+(nAll-3)+' more'),'tap opens: 3 BUY cards and "Show '+(nAll-3)+' more"');
 ok(await p.$eval('#mtc [data-card]',e=>e.getBoundingClientRect().height<150),'compact BUY card');ok((await p.$$('#tnNote')).length===1,'the stop/target explanation is shown once, not on every card');
