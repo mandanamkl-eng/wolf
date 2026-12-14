@@ -167,7 +167,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 @media (prefers-reduced-motion:reduce){.tape .tpi,.lvb .ld::after,.lvb svg.ecg path,.pill i,.bc.nw,.sc.nw,.bc.nw::after,.sc.nw::after,[data-bought]::after,.bellw .ic,html[data-theme=neon] body::after,[data-theme=neon] .hdr::after,[data-theme=neon] .hdr img,.fl.u,.fl.d{animation:none!important}.lvb svg.ecg path{stroke-dashoffset:0}}
 
 /* ===================== market strip: index cards with a small line + top movers, sliding slowly ===================== */
-.mk{margin:8px 0 2px}.mk[hidden]{display:none}
+.mk{margin:8px 0 10px}.mk[hidden]{display:none}
 .wxh{border-radius:20px;padding:14px 14px 12px;border:1px solid var(--line);background:linear-gradient(135deg,var(--card2,var(--card)),var(--card));box-shadow:var(--sh);position:relative;overflow:hidden}
 .wxh::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:var(--wxc,#64748b);box-shadow:0 0 18px var(--wxc,#64748b)}
 .wxh .top{display:flex;align-items:center;gap:12px}.wxh .ic{font-size:38px;line-height:1;width:auto;height:auto;stroke:none}
@@ -175,8 +175,16 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .wxh .vd{display:inline-block;margin-top:9px;padding:6px 11px;border-radius:10px;font-size:12.5px;font-weight:900;letter-spacing:.06em;color:#0b0d1f;background:var(--wxc,#64748b)}
 .wxh .tx{font-size:13.5px;margin-top:8px;line-height:1.4}.wxh .nt{font-size:12.5px;margin-top:7px;padding:8px 10px;border-radius:10px;background:var(--bg2,#0003);border:1px solid var(--line);line-height:1.4}
 .wxh .fa{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.wxh .fa span{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg2,#0003)}
-.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-.pt{position:relative;overflow:hidden;border-radius:14px;padding:8px 8px 24px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;min-height:88px}
+.pg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.wxh{cursor:pointer;padding:10px 12px 10px 16px}.wxh .top{gap:10px}.wxh .ic{font-size:28px}.wxh .nm{font-size:17px}.wxh .tt{font-size:10px}
+.wxh .vd{margin-top:0;font-size:10.5px;padding:5px 8px;white-space:nowrap}.wxh .chev{margin-inline-start:auto;color:var(--mut);font-size:15px;transition:transform .2s;flex:0 0 auto}
+.wxh .sm{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}.wxh .sm i{font-style:normal;font-size:11px;font-weight:700;color:var(--acc,#ffb020)}
+.wxh .more{display:none}.wxh.open .more{display:block}.wxh.open .chev{transform:rotate(180deg)}
+.mtb{display:flex;gap:6px;margin:8px 0 6px;align-items:center}.mtb button{font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
+.mtb button.on{color:#0b0d1f;background:linear-gradient(90deg,#c4b5fd,#67e8f9);border-color:transparent}.mtb span{margin-inline-start:auto;font-size:10.5px;color:var(--mut)}
+.pgr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:12px}.pgr::-webkit-scrollbar{display:none}
+.pgp{flex:0 0 100%;scroll-snap-align:start;min-width:0}
+.pt{position:relative;overflow:hidden;border-radius:14px;padding:7px 8px 22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;min-height:82px}
 .pt.u{background:linear-gradient(180deg,color-mix(in srgb,var(--up) calc(var(--a,10)*1%),var(--card)),var(--card));border-color:color-mix(in srgb,var(--up) 30%,var(--line))}
 .pt.d{background:linear-gradient(180deg,color-mix(in srgb,var(--dn) calc(var(--a,10)*1%),var(--card)),var(--card));border-color:color-mix(in srgb,var(--dn) 30%,var(--line))}
 .pt small{display:block;font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -191,6 +199,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .mv b{font-weight:800;letter-spacing:.02em}.mv em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .mv.u{border-color:color-mix(in srgb,var(--up) 35%,var(--line))}.mv.d{border-color:color-mix(in srgb,var(--dn) 35%,var(--line))}
 
+[data-theme] .hdr{padding:8px 12px}[data-theme] .hdr img{width:44px!important;height:44px!important;border-radius:12px!important}[data-theme] .hdr h1{font-size:19px}[data-theme] .hdr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;max-width:52vw}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -199,7 +208,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796906100';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1796906400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1379,23 +1388,29 @@ function mkSpark(v,up){if(!v||v.length<2)return '';const W=128,H=42,mn=Math.min(
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${up?'#22e58b':'#ff4d6d'}" stop-opacity=".35"/><stop offset="1" stop-color="${up?'#22e58b':'#ff4d6d'}" stop-opacity="0"/></linearGradient></defs><path d="M${pt.map(p=>p.join(' ')).join(' L')} L${W} ${H} L0 ${H}Z" fill="url(#${id})"/><path d="M${pt.map(p=>p.join(' ')).join(' L')}" fill="none" stroke="${c}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`}
 const mkPct=v=>(v>0?'▲ +':v<0?'▼ ':'')+Math.abs(v).toFixed(2)+'%';
 const WXC={calm:['#22e58b','GOOD DAY TO FOLLOW THE SIGNALS'],nervous:['#22e58b','GOOD TIME FOR WOLF BUYS'],weak:['#ffb020','BUY LESS · TAKE PROFITS SOONER'],fear:['#ff4d6d','CAREFUL · SMALL MONEY · ALWAYS THE STOP']};
-const PGS=['SPY','QQQ','BTC','GLD'],PGA=['SPY','QQQ','VIX','US10Y','DXY','OIL','GLD','BTC'];   // simple view: 4 tiles, advanced: 8, pro: everything
+// pages, most important first: the 4 main markets, then what moves them, then the rest (pro), then the top movers
+const PG1=['SPY','QQQ','BTC','GLD'],PG2=['VIX','US10Y','DXY','OIL'],PG3=['DIA','IWM','ETH'];let MKO=false,MKP=0;
 function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(Date.now()-a)/1000:null,w=MKV.wx,by={};MKV.cards.forEach(c=>by[c.t]=c);
-  const want=LVL==='beg'?PGS:LVL==='pro'?MKV.cards.map(c=>c.t):PGA,cs=want.map(t=>by[t]).filter(Boolean);
   const val=c=>c.t==='US10Y'?N(c.px,2)+'%':(c.t==='BTC'||c.t==='ETH'?'$':'')+N(c.px,c.px>=1000?0:2);
   const good=c=>c.t==='VIX'?c.ch<=0:c.ch>=0;   // a falling fear index is good news, so it is green
   const tile=c=>`<button type="button" class="pt ${good(c)?'u':'d'}" data-mk="${E(c.t)}" style="--a:${Math.min(34,6+Math.abs(c.ch)*7).toFixed(0)}">${mkSpark(c.sp,good(c))}<small>${E(c.n||c.t)}</small><b>${val(c)}</b><em class="${good(c)?'mku':'mkd'}">${mkPct(c.ch)}</em></button>`;
   const chip=(x,u)=>`<button type="button" class="mv ${u?'u':'d'}" data-mk="${E(x.t)}"><b>${E(x.t)}</b><em class="${u?'mku':'mkd'}">${mkPct(x.ch)}</em></button>`;
   const two=h=>h+h;   // the row is drawn twice so it can slide forever
-  const hero=w?`<div class="wxh" id="wxh" style="--wxc:${(WXC[w.k]||[])[0]||'#64748b'}"><div class="top"><span class="ic">${E(w.ic)}</span><div><div class="tt">Market weather${ag!=null?' · '+lvAgo(ag):''}</div><div class="nm">${E(w.t)}</div></div></div>
-     <span class="vd">${E((WXC[w.k]||[])[1]||'')}</span><div class="tx">${E(w.x)}</div>
-     <div class="fa"><span>${w.up?'✅ S&P 500 above its trend':'⚠️ S&P 500 under its trend'}</span><span>${w.vix>=30?'😱':w.vix>=20?'😬':'😌'} Fear index ${N(w.vix,1)}</span></div>
-     ${(w.notes||[]).map(n=>`<div class="nt">${E(n)}</div>`).join('')}</div>`:'';
-  return `${hero}<div class="pg">${cs.map(tile).join('')}</div>
-   ${(MKV.up||[]).length||(MKV.dn||[]).length?`<div class="mkh"><b>Top movers</b><span>${E({pre:'pre-market',reg:'today',post:'after hours'}[MKV.ses]||'today')} · 1,000 stocks</span></div>
-   ${(MKV.up||[]).length?`<div class="mvr" data-auto="1">${two(MKV.up.map(x=>chip(x,1)).join(''))}</div>`:''}${(MKV.dn||[]).length?`<div class="mvr" data-auto="1">${two(MKV.dn.map(x=>chip(x,0)).join(''))}</div>`:''}`:''}`}
+  const nn=w?(w.notes||[]).length:0;
+  const hero=w?`<div class="wxh${MKO?' open':''}" id="wxh" role="button" style="--wxc:${(WXC[w.k]||[])[0]||'#64748b'}"><div class="top"><span class="ic">${E(w.ic)}</span><div><div class="tt">Market weather</div><div class="nm">${E(w.t)}</div></div><span class="chev">▾</span></div>
+     <div class="sm"><span class="vd">${E((WXC[w.k]||[])[1]||'')}</span>${nn?`<i>● ${nn} note${nn>1?'s':''} for today</i>`:''}</div>
+     <div class="more"><div class="tx">${E(w.x)}</div><div class="fa"><span>${w.up?'✅ S&P 500 above its trend':'⚠️ S&P 500 under its trend'}</span><span>${w.vix>=30?'😱':w.vix>=20?'😬':'😌'} Fear index ${N(w.vix,1)}</span></div>
+     ${(w.notes||[]).map(n=>`<div class="nt">${E(n)}</div>`).join('')}</div></div>`:'';
+  const grid=ts=>{const cs=ts.map(t=>by[t]).filter(Boolean);return cs.length?`<div class="pg">${cs.map(tile).join('')}</div>`:''};
+  const hasM=(MKV.up||[]).length||(MKV.dn||[]).length;
+  const pages=[['Markets',grid(PG1)]];if(LVL!=='beg'){pages.push(['Drivers',grid(PG2)]);if(LVL==='pro')pages.push(['More',grid(PG3)])}
+  if(hasM)pages.push(['Top movers',`${(MKV.up||[]).length?`<div class="mvr" data-auto="1">${two(MKV.up.map(x=>chip(x,1)).join(''))}</div>`:''}${(MKV.dn||[]).length?`<div class="mvr" data-auto="1">${two(MKV.dn.map(x=>chip(x,0)).join(''))}</div>`:''}`]);
+  const pg=pages.filter(p=>p[1]);if(MKP>=pg.length)MKP=0;
+  return `${hero}<div class="mtb">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E({pre:'pre-market',reg:'today',post:'after hours'}[MKV.ses]||'')}${ag!=null?' · '+lvAgo(ag):''}</span></div>
+   <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>`}
 function mkDraw(){const el=$('mk');if(!el)return;const show=!!MKV&&!cur;el.dataset.lvl=LVL;el.hidden=!show;const tp=$('tape');if(tp)tp.hidden=!!MKV;if(!show)return;
-  const keep=[...el.querySelectorAll('[data-auto]')].map(r=>r.scrollLeft);el.innerHTML=mkHTML();[...el.querySelectorAll('[data-auto]')].forEach((r,i)=>{r.scrollLeft=keep[i]!=null?keep[i]:r.scrollWidth/2})}
+  const keep=[...el.querySelectorAll('[data-auto]')].map(r=>r.scrollLeft);el.innerHTML=mkHTML();const pr=$('pgr');if(pr)pr.scrollLeft=MKP*(pr.clientWidth+12);[...el.querySelectorAll('[data-auto]')].forEach((r,i)=>{r.scrollLeft=keep[i]?keep[i]:r.scrollWidth/2})}
+function mkPage(i,smooth){MKP=i;const pr=$('pgr');if(!pr)return;pr.scrollTo({left:i*(pr.clientWidth+12),behavior:smooth?'smooth':'auto'});document.querySelectorAll('#mk [data-mkp]').forEach(b=>b.classList.toggle('on',+b.dataset.mkp===i))}
 // slow slide from left to right; a finger on the row stops it, it starts again 3 s after
 const MKRM=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;let MKLT=0;
 function mkSlide(t){const dt=MKLT?Math.min(64,t-MKLT):16;MKLT=t;if(!document.hidden&&!MKRM){document.querySelectorAll('#mk [data-auto]').forEach((r,i)=>{if(r._hold&&Date.now()<r._hold)return;const half=r.scrollWidth/2;if(half<=r.clientWidth)return;
@@ -1403,7 +1418,11 @@ function mkSlide(t){const dt=MKLT?Math.min(64,t-MKLT):16;MKLT=t;if(!document.hid
 ['pointerdown','touchstart'].forEach(ev=>document.addEventListener(ev,e=>{const r=e.target.closest&&e.target.closest('#mk [data-auto]');if(r){r._hold=Infinity;r._x=null}},{passive:true}));   // stopped while the finger is on it
 ['pointerup','touchend','pointercancel','touchcancel','wheel'].forEach(ev=>document.addEventListener(ev,e=>{const r=e.target.closest&&e.target.closest('#mk [data-auto]');if(r){r._hold=Date.now()+3000;r._x=null}},{passive:true}));
 document.addEventListener('scroll',e=>{const r=e.target;if(r&&r.dataset&&r.dataset.auto&&r._x!=null&&Math.abs(r._x-r.scrollLeft)>2){r._hold=Date.now()+3000;r._x=null}},true);
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mk [data-mk]');if(!b)return;const t=b.dataset.mk;if(D.items&&D.items[t])open(t)});
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest.bind(e.target);if(!c)return;const tb=c('#mk [data-mkp]');if(tb){mkPage(+tb.dataset.mkp,true);return}
+  const b=c('#mk [data-mk]');if(b){const t=b.dataset.mk;if(D.items&&D.items[t])open(t);return}
+  const h=c('#wxh');if(h){MKO=!MKO;h.classList.toggle('open',MKO)}});
+// swiping the pages keeps the tabs in step
+document.addEventListener('scroll',e=>{const r=e.target;if(r&&r.id==='pgr'){const i=Math.round(r.scrollLeft/(r.clientWidth+12));if(i!==MKP){MKP=i;document.querySelectorAll('#mk [data-mkp]').forEach(b=>b.classList.toggle('on',+b.dataset.mkp===i))}}},true);
 requestAnimationFrame(mkSlide);
 
 liveTick();setInterval(()=>{if(!document.hidden)liveTick()},1000);

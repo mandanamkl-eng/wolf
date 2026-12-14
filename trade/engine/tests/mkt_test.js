@@ -1,4 +1,4 @@
-// Market Pulse: weather verdict at one glance, pulse tiles (4 simple / 8 advanced / all pro), top movers sliding slowly left to right, updates by itself, hidden on a stock page, falls back to the tape
+// Market Pulse: calm first screen - weather verdict in one line (details on tap), pages by importance (Markets / Drivers / More / Top movers) with tabs and swipe, movers sliding slowly, updates by itself
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
 const at=s=>new Date(Date.now()-s*1000).toISOString().slice(0,19)+'Z';const sp=n=>Array.from({length:40},(_,i)=>100+Math.sin(i/4)*n+i/5);
@@ -14,22 +14,30 @@ const mk=async(mv,o={},lvl)=>{const ctx=await b.newContext(Object.assign({viewpo
 let cur=MV;let p=await mk(()=>cur);
 ok(await p.$eval('#mk',e=>!e.hidden),'pulse shown');ok(await p.$eval('#tape',e=>e.hidden),'old tape hidden');
 // weather: the verdict at one glance
-const hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/BUY LESS · TAKE PROFITS SOONER/.test(hx)&&/WOLF Swing is paused/.test(hx),'weather: name, verdict, text');
-ok(/S&P 500 under its trend/.test(hx)&&/Fear index 23\.4/.test(hx)&&/Fed decision tomorrow/.test(hx)&&/4 min ago/i.test(hx),'weather: facts, note, age');
+let hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/BUY LESS · TAKE PROFITS SOONER/.test(hx)&&/1 note for today/.test(hx),'weather closed: name, verdict, note count');
+ok(!/WOLF Swing is paused/.test(hx)&&!/Fed decision/.test(hx),'details hidden until tapped');
+ok(await p.evaluate(()=>{const m=document.getElementById('mtc')||document.querySelector('#view .sum');return m&&m.getBoundingClientRect().top<innerHeight-120}),'To do now is visible on the first screen');
+await p.click('#wxh .nm');await p.waitForTimeout(200);hx=await p.$eval('#wxh',e=>e.innerText);
+ok(/WOLF Swing is paused/.test(hx)&&/S&P 500 under its trend/.test(hx)&&/Fear index 23\.4/.test(hx)&&/Fed decision tomorrow/.test(hx),'tap opens: text, facts, note');
+ok(/4 min ago/.test(await p.textContent('#mk .mtb')),'age of the data shown');
 ok(await p.$eval('#wxh',e=>e.style.getPropertyValue('--wxc')==='#ffb020'),'weak = amber');
 // tiles by level
-const tl=()=>p.$$eval('#mk .pt',x=>x.map(e=>e.dataset.mk));
+const tl=()=>p.$$eval('#mk .pt',x=>x.map(e=>e.dataset.mk));const tabs=()=>p.$$eval('#mk [data-mkp]',x=>x.map(e=>e.textContent+(e.classList.contains('on')?'*':'')));
+ok((await tabs()).join()==='Markets*,Top movers','simple: 2 pages '+(await tabs()));
 ok((await tl()).join()==='SPY,QQQ,BTC,GLD','simple: 4 tiles '+(await tl()));
 ok(await p.$eval('#mk .pt[data-mk="SPY"]',e=>/S&P 500/.test(e.innerText)&&/708\.11/.test(e.innerText)&&/▲ \+0\.66%/.test(e.innerText)&&e.classList.contains('u')),'S&P tile green');
 ok(await p.$eval('#mk .pt[data-mk="BTC"]',e=>/\$47,224/.test(e.innerText)&&/▼ 2\.59%/.test(e.innerText)&&e.classList.contains('d')),'Bitcoin tile red, $');
 ok(await p.$eval('#mk .pt[data-mk="SPY"] svg path[stroke]',e=>e.getAttribute('d').split('L').length===40),'small line with 40 points');
 await p.evaluate(()=>[...document.querySelectorAll('[data-lvl]')].find(b=>b.dataset.lvl==='adv').click()).catch(()=>{});await p.waitForTimeout(1600);
 let t2=await tl();if(t2.length===4){await p.evaluate(()=>{localStorage.setItem('wt_lvl','adv')});await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2500);t2=await tl()}
-ok(t2.join()==='SPY,QQQ,VIX,US10Y,DXY,OIL,GLD,BTC','advanced: 8 tiles '+t2);
+ok(t2.join()==='SPY,QQQ,BTC,GLD,VIX,US10Y,DXY,OIL','advanced: markets first, then the drivers '+t2);ok((await tabs()).join()==='Markets*,Drivers,Top movers','advanced: 3 pages '+(await tabs()));
+ok(await p.$eval('#wxh',e=>e.classList.contains('open')),'weather stays open after a redraw');
+await p.click('#mk [data-mkp="1"]');await p.waitForTimeout(900);ok(await p.$eval('#pgr',r=>Math.round(r.scrollLeft/(r.clientWidth+12))===1)&&(await tabs())[1]==='Drivers*','tab opens the Drivers page');
+await p.$eval('#pgr',r=>r.scrollTo({left:0}));await p.waitForTimeout(500);ok((await tabs())[0]==='Markets*','swiping back moves the tab');
 ok(await p.$eval('#mk .pt[data-mk="VIX"]',e=>e.classList.contains('u')&&/▼ 10\.60%/.test(e.innerText)),'falling fear index is green');
 ok(await p.$eval('#mk .pt[data-mk="US10Y"]',e=>/4\.88%/.test(e.innerText)),'10-year yield shown as %');
 // movers
-ok(/Top movers/.test(await p.textContent('#mk')),'movers title');
+await p.click('#mk [data-mkp="2"]');await p.waitForTimeout(900);ok((await tabs())[2]==='Top movers*','movers page open');
 const up=await p.evaluate(()=>[...document.querySelectorAll('#mk .mvr')[0].querySelectorAll('.mv')].map(e=>e.dataset.mk));ok(up.slice(0,5).join()==='UAL,NVDA,COHR,LI,SHOP','up row order kept');
 ok(await p.$eval('#mk .mv[data-mk="GME"]',e=>/▼ 17\.16%/.test(e.innerText)&&e.classList.contains('d')),'GME red chip');
 const s0=await p.$$eval('#mk [data-auto]',x=>x.map(r=>r.scrollLeft));await p.waitForTimeout(1500);const s1=await p.$$eval('#mk [data-auto]',x=>x.map(r=>r.scrollLeft));
@@ -42,11 +50,12 @@ ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no si
 cur=JSON.parse(JSON.stringify(MV));cur.at=at(5);cur.cards[0].px=710.5;cur.wx={k:'fear',ic:'⛈',t:'Fear',x:'Careful.',up:false,vix:33,notes:[]};cur.up.unshift({t:'MU',px:800,ch:14.2});
 await p.waitForFunction(()=>/710\.5/.test((document.querySelector('#mk .pt[data-mk="SPY"]')||{}).innerText||''),null,{timeout:70000}).catch(()=>{});
 ok(/710\.5/.test(await p.$eval('#mk .pt[data-mk="SPY"]',e=>e.innerText)),'new prices arrive by themselves');ok(!!(await p.$('#mk .mv[data-mk="MU"]')),'new mover arrives');
-ok(await p.$eval('#wxh',e=>/Fear/.test(e.innerText)&&/CAREFUL/.test(e.innerText)&&e.style.getPropertyValue('--wxc')==='#ff4d6d'),'weather changes to Fear (red)');
+ok((await tabs())[2]==='Top movers*'&&await p.$eval('#pgr',r=>Math.round(r.scrollLeft/(r.clientWidth+12))===2),'the open page stays open after an update');
+ok(await p.$eval('#wxh',e=>/Fear/.test(e.innerText)&&/CAREFUL/.test(e.innerText)&&e.style.getPropertyValue('--wxc')==='#ff4d6d'),'weather changes to Fear (red)');await p.click('#mk [data-mkp="0"]');await p.waitForTimeout(800);
 // tap, stock page
 await p.$eval('#mk .pt[data-mk="QQQ"]',e=>e.click());await p.waitForTimeout(1500);ok(await p.evaluate(()=>location.hash==='#QQQ'),'tap Nasdaq opens QQQ');await p.waitForTimeout(1200);ok(await p.$eval('#mk',e=>e.hidden),'hidden on the stock page');
 // pro: everything; no weather in the file: tiles still shown; fallback; reduced motion
-p=await mk(MV,{},'pro');ok((await p.$$('#mk .pt')).length===11,'pro: all 11 tiles');
+p=await mk(MV,{},'pro');ok((await p.$$('#mk .pt')).length===11&&(await p.$$eval('#mk [data-mkp]',x=>x.map(e=>e.textContent))).join()==='Markets,Drivers,More,Top movers','pro: all 11 tiles on 4 pages');
 const nw=JSON.parse(JSON.stringify(MV));nw.wx=null;p=await mk(nw);ok(!(await p.$('#wxh'))&&(await p.$$('#mk .pt')).length===4,'no weather data: tiles only, no crash');
 p=await mk(null);ok(await p.$eval('#mk',e=>e.hidden)&&await p.$eval('#tape',e=>!e.hidden),'no movers file: old tape stays');
 p=await mk(MV,{reducedMotion:'reduce'});const r0=await p.$eval('#mk .mvr',r=>r.scrollLeft);await p.waitForTimeout(1200);ok(await p.$eval('#mk .mvr',r=>r.scrollLeft)===r0,'reduced motion: no sliding');
