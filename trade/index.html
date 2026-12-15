@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797009500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797010500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1204,14 +1204,18 @@ async function sigPage(){const v=$('view');v.innerHTML=`<p class="mut">…</p>`;
   const cl=(M.closed||[]).slice().reverse(),live=cl.filter(c=>c.exit_d>=(M.start||'2026-12-08'));
   const stat=x=>{if(!x.length)return '—';const w=x.filter(c=>c.r>0).length;return `${x.length} · ${Math.round(100*w/x.length)}% ${E2.m4_won} · ${E2.m4_avg} ${(x.reduce((a,c)=>a+c.r,0)/x.length).toFixed(2)}%`};
   const crow=c=>`<div style="display:grid;grid-template-columns:1fr auto;gap:6px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13.5px"><span>${c.kind==='intense'?'🔥':c.kind==='coins'?'🪙':'🐺'} <b>${E(c.t)}</b> <span class="mut">${c.entry_d} → ${c.exit_d}</span></span><b style="color:${c.r>=0?'#4ade80':'#f87171'}">${c.r>=0?'+':''}${c.r.toFixed(2)}%</b></div>`;
-  v.innerHTML=`${lvlBar()}${scoreboard()}<div class="sum"><b style="font-size:18px">⚡ ${E2.m4_title}</b><p class="mut" style="margin:6px 0 0">${E2.m4_intro}</p>${sys.map(card).join('')}
-    <div style="margin-top:12px;padding:12px;border-radius:12px;background:#eab30814;font-size:14px;line-height:1.5">💡 <b>${E2.m4_which}</b><br>${E2.m4_which2}</div></div>
-   <div class="sum"><b>🐺 ${E2.m4_open}</b>${op.length?op.map(orow).join(''):`<p class="mut" style="margin:6px 0 0">${E2.m4_none}</p>`}
+  // owner, 15 Dec 2026: every section on this page folds up; closed by default, the phone remembers what she opened
+  const fold=(k,title,inner)=>{let o=false;try{o=localStorage.getItem('wt_f_'+k)==='1'}catch(e){}return `<details class="sum" data-free data-fold="${k}"${o?' open':''} ontoggle="try{localStorage.setItem('wt_f_${k}',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:800;font-size:16px">${title}</summary>${inner}</details>`};
+  v.innerHTML=`${lvlBar()}
+   ${fold('open','🐺 '+E2.m4_open+` <span class="mut" style="font-size:12.5px;font-weight:500">(${op.length})</span>`,`${op.length?op.map(orow).join(''):`<p class="mut" style="margin:6px 0 0">${E2.m4_none}</p>`}
     ${(M.cands||[]).length?`<div class="mut" style="font-size:12px;margin-top:8px">${E2.m4_cand}: ${(M.cands||[]).slice(0,8).map(c=>E(c[1])).join(', ')}</div>`:''}
-    <div class="mut" style="font-size:11.5px;margin-top:8px">${E2.m4_how}</div></div>
-   <div class="sum"><b>📒 ${E2.m4_rec}</b><div class="mut" style="font-size:13px;margin:4px 0">${E2.m4_live}: ${stat(live)}</div>
+    <div class="mut" style="font-size:11.5px;margin-top:8px">${E2.m4_how}</div>`)}
+   ${fold('sb','📊 '+E2.sb_h,scoreboard())}
+   ${fold('sys','⚡ '+E2.m4_title,`<p class="mut" style="margin:6px 0 0">${E2.m4_intro}</p>${sys.map(card).join('')}
+    <div style="margin-top:12px;padding:12px;border-radius:12px;background:#eab30814;font-size:14px;line-height:1.5">💡 <b>${E2.m4_which}</b><br>${E2.m4_which2}</div>`)}
+   ${fold('rec','📒 '+E2.m4_rec,`<div class="mut" style="font-size:13px;margin:4px 0">${E2.m4_live}: ${stat(live)}</div>
     <details><summary class="mut">${E2.m4_past} (${cl.length})</summary>${cl.slice(0,60).map(crow).join('')}</details>
-    <div class="mut" style="font-size:11.5px;margin-top:8px">${E2.m4_test}</div></div>`}
+    <div class="mut" style="font-size:11.5px;margin-top:8px">${E2.m4_test}</div>`)}`}
 // ---- My result: what THIS phone's owner earned (finished trades), by week and month. Nothing leaves the phone.
 const wkStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getTime()};
 function resultCard(){const E2=S.en,open=Object.keys(POS).filter(k=>POS[k]&&POS[k].amt&&!POS[k].own);if(!DONE.length&&!open.length)return '';
