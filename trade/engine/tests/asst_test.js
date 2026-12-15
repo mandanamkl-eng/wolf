@@ -27,7 +27,7 @@ await p.click('#asC');await p.waitForTimeout(200);ok(await p.$eval('#asA',e=>+e.
 p=await mk({m4:M(true),ls:{wt_cur:'kr',wt_budget:JSON.stringify({amt:20000,pct:0.1})}});t=await p.textContent('#asst');
 ok(/Today: buy EL with 1 000 kr\./.test(t)&&/half of your usual amount/.test(t),'weak market: half (1 000 kr)');ok(/Put 1 000 kr · ½/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card: half');
 // careful plan, dollars, rounding
-p=await mk({m4:M(false),ls:{wt_cur:'$',wt_budget:JSON.stringify({amt:3333,pct:0.05})}});ok(/Today: buy EL with \$170\./.test(await p.textContent('#asst')),'careful 5% of $3,333 = $170 (rounded): '+(await p.textContent('#asst')).replace(/\s+/g,' ').slice(0,60));
+p=await mk({m4:M(false),ls:{wt_cur:'$',wt_budget:JSON.stringify({amt:3333,pct:0.05})}});ok(/Today: buy EL with \$160\./.test(await p.textContent('#asst')),'careful 5% of $3,333 = $160 (rounded down, never above the plan, audit W10): '+(await p.textContent('#asst')).replace(/\s+/g,' ').slice(0,60));
 // a SELL comes first
 const E={at:new Date().toISOString(),n:1,items:{TWLO:{sym:'TWLO',px:165,lv:{},ft:{},tf:{},sig:{'30m':{state:'sell',px:165,last:{ev:'sell',why:'time',buy_at:'2026-12-09 14:30',entry:181,at,px:165,r:-8}}}}}};
 p=await mk({m4:M(false),elc:E,ls:{wt_budget:JSON.stringify({amt:2000,pct:0.1}),wt_pos:JSON.stringify({'TWLO|30m|2026-12-09 14:30':{px:181,amt:200,ts:Date.now()}})}});
@@ -37,6 +37,6 @@ p=await mk({m4:{open:{},closed:[],intense:{open:null},mkt:{ok:true}},ls:{wt_budg
 // skipped buy is not proposed
 p=await mk({m4:M(false),ls:{wt_budget:JSON.stringify({amt:2000,pct:0.1}),wt_skip:JSON.stringify({['EL|m4|'+today]:Date.now()})}});ok(/Nothing to do today/.test(await p.textContent('#asst')),'a skipped BUY is not proposed');
 // level 2: eToro one-tap offered on every level
-p=await mk({m4:M(false),ls:{wt_lvl:'beg'}});await p.evaluate(()=>brokerSheet());await p.waitForTimeout(300);ok(!!(await p.$('#brKeys'))&&/your own account, you confirm every order/.test(await p.textContent('#brKeys')),'eToro one-tap can be connected from Simple');
+p=await mk({m4:M(false),ls:{wt_lvl:'beg'}});await p.evaluate(()=>brokerSheet());await p.waitForTimeout(300);ok(!!(await p.$('#brKeys'))&&/your own key; Demo first; Real only after you confirm each order/.test(await p.textContent('#brKeys')),'eToro one-tap can be connected from Simple');
 ok(errs.length===0,'no page errors: '+errs.join(' | '));
 console.log(`assistant: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
