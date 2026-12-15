@@ -239,7 +239,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797032600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797033200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -527,9 +527,18 @@ function wcLive(x,it){// EMA 9 if the engine file is older, and the last candle 
 // owner, 15 Dec 2026 ("only what tested right"): info line only, never an alert. Backtest: US stocks, daily RSI 14, 2017–2025 (checked on 2007–2016 too),
 // share of cases higher 10 trading days later. Normal = 54%. Coins are not covered by this test, so no line for coins.
 const RSIODDS=[[20,53],[30,57],[40,56],[60,55],[70,54],[80,52],[101,49]];
-function rsiOdds(t,it){if(it.src==='binance'||(typeof kind==='function'&&kind(t)==='crypto'))return '';const x=((it.tf||{})['1d']||{}).ind;if(!x||!x.rsi)return '';
-  const r=x.rsi[x.rsi.length-1];if(r==null)return '';const p=RSIODDS.find(([m])=>r<m)[1],d=p-54;
-  return `<div style="margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5">📐 <b>RSI (daily) now ${r.toFixed(0)}</b> · in the past, stocks at this RSI were higher 10 days later in <b style="color:${d>0?'#4ade80':d<0?'#f87171':'inherit'}">${p}%</b> of cases (normal ${54}%).<div class="mut" style="font-size:11.5px">Tested on US stocks 2007–2025. A small edge, information only: not a buy or sell signal.</div></div>`}
+// 15 Dec 2026 (owner OK 18:16): per-timeframe research. Stocks: 4h RSI14 under 20 → higher 3 days later in 58–70% of cases (normal 50–54%).
+// Coins: daily RSI14 20–30 → higher 10 days later in about 60% (normal 49%). Other bands: no tested edge, so only the normal rate is shown.
+const lastV=a=>{if(!a)return null;for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return a[i];return null};
+const oddBox=(h,sub)=>`<div style="margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5">${h}<div class="mut" style="font-size:11.5px">${sub}</div></div>`;
+function rsiOdds(t,it){const tf=it.tf||{},cr=it.src==='binance'||(typeof kind==='function'&&kind(t)==='crypto');
+  if(cr){const r=lastV(((tf['1d']||{}).ind||{}).rsi);if(r==null)return '';const hit=r>=20&&r<30;
+    return oddBox(`📐 <b>RSI (daily) now ${r.toFixed(0)}</b> · ${hit?`in the past, coins at this RSI were higher 10 days later in <b style="color:#4ade80">about 60%</b> of cases (normal 49%).`:`no tested edge at this level (normal: higher 10 days later in 49% of cases). The tested zone for coins is daily RSI 20–30.`}`,'Tested on the 15 biggest coins. Information only: not a buy or sell signal.')}
+  let o='';const r4=lastV(((tf['4h']||{}).ind||{}).rsi);
+  if(r4!=null&&r4<20)o+=oddBox(`📐 <b>RSI (4h) now ${r4.toFixed(0)}</b>: under 20. In the past, stocks here were higher 3 days later in <b style="color:#4ade80">58–70%</b> of cases (normal 50–54%).`,'Tested on 255 US stocks 2024–2026. Information only: not a buy or sell signal. WOLF is test-recording this rule without alerts.');
+  const x=(tf['1d']||{}).ind;if(!x||!x.rsi)return o;
+  const r=lastV(x.rsi);if(r==null)return o;const p=RSIODDS.find(([m])=>r<m)[1],d=p-54;
+  return o+`<div style="margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5">📐 <b>RSI (daily) now ${r.toFixed(0)}</b> · in the past, stocks at this RSI were higher 10 days later in <b style="color:${d>0?'#4ade80':d<0?'#f87171':'inherit'}">${p}%</b> of cases (normal ${54}%).<div class="mut" style="font-size:11.5px">Tested on US stocks 2007–2025. A small edge, information only: not a buy or sell signal.</div></div>`}
 // owner, 15 Dec 2026: drag the chart left/right into history and pinch (or ＋/－) to zoom, like TradingView. Indicators are sliced with the candles, so they stay aligned.
 let WCV={n:80,off:0},WCDRAG=0;window.wcView=()=>WCV;
 const WCK=['t','o','h','l','c','e9','e20','e50','e200','rsi','m','ms','v'];

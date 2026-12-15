@@ -57,8 +57,9 @@ def load(syms):
     return D, H
 
 def stock4h(h):
-    k = h.groupby(h.index.normalize()).cumcount(); key = h.index.normalize().astype('int64') // 10**9 * 10 + (k >= 4)
-    g = h.groupby(key)
+    day = pd.Series(h.index.date, index=h.index); k = day.groupby(day).cumcount()
+    key = day.astype(str) + np.where(k.values >= 4, 'b', 'a')   # 9:30-13:30 = a, 13:30-16:00 = b
+    g = h.groupby(key.values, sort=True)
     return pd.DataFrame(dict(Open=g.Open.first().values, High=g.High.max().values, Low=g.Low.min().values, Close=g.Close.last().values),
                         index=pd.DatetimeIndex([x.index[0] for _, x in g]))
 
