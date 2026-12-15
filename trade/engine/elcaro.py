@@ -175,7 +175,7 @@ def rsi2j(c):
     return 100 - 100 / (1 + u / np.maximum(dn, 1e-12))
 
 def tps(d1, fin=True):
-    """WOLF 90: TPS ladder on QQQ / SPY (tested 1998-2026, entry next open, 0.2% costs: QQQ 92.3%/90.7% win, +1.20%/+1.36% per trade, PF 8.7; SPY 91.5%/89.3%, +0.8%).
+    """WOLF 90: TPS ladder on QQQ / SPY (re-tested 15 Dec 2026, QQQ 1999-2026, entry next open, 0.2% costs: 391 trades, 86% win, +1.1% per trade, PF 6.5, worst -7%; SPY 82% win, +0.75%. Same-day close entry would be ~92%).
     Arm when RSI(2) < 25 above the 200-day MA; add 1/2/3/4 units on every lower close; sell all when RSI(2) > 70. Finished daily bars only."""
     d = d1.dropna(subset=['Close'])
     if fin and len(d) and str(d.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime(time.time() - 21 * 3600)):
@@ -195,7 +195,7 @@ def tps(d1, fin=True):
                 units.append((float(C[i]), W[len(units)])); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=len(units))
         elif r2[i] < 25 and C[i] > ma200[i]:
             units.append((float(C[i]), 1)); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=1)
-    out = dict(state='hold' if units else 'wait', last=last, n=403, win=92, avg=1.2, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
+    out = dict(state='hold' if units else 'wait', last=last, n=391, win=86, avg=1.1, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
     if units:
         b = sum(p * w for p, w in units) / sum(w for _, w in units)
         out.update(units=[[round(p, 2), w] for p, w in units], basis=round(float(b), 2), nxt=round(float(units[-1][0]), 2) if len(units) < 4 else None)

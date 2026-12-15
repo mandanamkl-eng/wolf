@@ -112,25 +112,35 @@ def intense(S, spy, qqq, vix, day, msgs):
 def N(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 def text(m):
     a, b = _text(m); return ('🌱 SIMPLE · ' + a, b)   # WOLF Swing / Crypto / INTENSE are the Simple-level systems
+def _by(days):
+    import datetime as _d
+    return (_d.datetime.now(_d.timezone.utc) + _d.timedelta(days=days)).strftime('%a %d %b')
+def _pc(a, b): return f"{100 * (a / b - 1):+.1f}%"
+# owner, 15 Dec 2026: two alerts per trade. BUY = price, stop-loss, take profit, amount, tested win %, how long; then one SELL at the exit.
+# Every number is the rule's own (tested values from the docstring above, stop/target from step()); nothing new is invented here.
+# The "💰 Amount" line is replaced on the phone by the person's own amount (sw.js, from the budget saved in the app), never sent to the server.
+AMT = '💰 Amount: about 10% of your trading money'
 def _text(m):
-    t = m['t']; chg = lambda: f"{100 * (m['px'] / m['entry'] - 1):+.1f}%"
+    t = m['t']; res = lambda: f"result {100 * (m['px'] / m['entry'] - 1):+.1f}%"
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
-            return (f"🔥 INTENSE BUY · QQQ", f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). Buy QQQ at tomorrow's open (~{N(m['px'])}). "
-                    f"Tested since 2004 with this exact code: 9 of 10 won, average +8%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
-        return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {chg()}).")
-    name = '🔁 Swing · crypto' if m['src'] == 'coins' else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
+            return (f"🔥 INTENSE BUY · QQQ", f"Buy QQQ at tomorrow's open (~{N(m['px'])}). The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}).\n"
+                    f"🛑 Stop-loss: none by design (it can fall further first) - keep it small\n🎯 Take profit: SELL alert when the market has recovered (tested average +8%, ≈ {N(m['px'] * 1.08)})\n"
+                    f"{AMT}\n✅ Tested since 2004: 9 of 10 won\n⏱ Hold: usually 1-3 months, sells by {_by(85)} at the latest\nX1, not advice.")
+        return (f"🔴 SELL · QQQ (INTENSE)", f"Sell QQQ at tomorrow's open (~{N(m['px'])}).\nWhy: the market has recovered\nBought {N(m['entry'])} → {res()}")
+    coin = m['src'] == 'coins'
+    name = '🔁 Swing · crypto' if coin else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if coin else "at tomorrow's open"
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026 (best signal of the day, at most 3 a week): about 68% of trades won, +0.6% on average.'
-        tg = f" Target ~{N(m['tg'])} (EMA 20, where WOLF usually sells)." if m.get('tg') else ''
-        if m.get('half'): tg += ' The market is weak (S&P 500 under its long-term trend): use HALF of your usual money.'
-        return (f"{'🪙' if m['src'] == 'coins' else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])}). Safety stop: {N(m['stop'])} (-{pct}%) - set it as a stop-loss at your broker.{tg} "
-                f"Usual hold 2-10 days; you get a SELL alert. {tested} Small size, X1, not advice.")
+        tested = '✅ Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% on average' if coin else '✅ Tested 2005-2026 (best signal of the day, at most 3 a week): about 68% of trades won, +0.6% on average'
+        tg = f"🎯 Take profit: ~{N(m['tg'])} ({_pc(m['tg'], m['px'])}, the EMA 20 line where WOLF sells) - you also get a SELL alert" if m.get('tg') else '🎯 Take profit: you get a SELL alert when the bounce is done'
+        amt = AMT + (' - the market is weak (S&P 500 under its long-term trend): use HALF of your usual money' if m.get('half') else '')
+        return (f"{'🪙' if coin else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])})\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
+                f"⏱ Hold: usually 2-10 days, sells by {_by(29 if not coin else 21)} at the latest\nX1, not advice.")
     if m['why'] == 'stop':
-        return (f"🛑 STOP {t} · {name}", f"{t} fell to the safety stop ({N(m['px'])}, bought {N(m['entry'])}, {chg()}). If your stop-loss order was set it is already sold; if not, sell now. This trade is closed.")
-    why = 'it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else '20 days passed'
-    return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])}): {why}. Bought {N(m['entry'])} → {chg()} now.")
+        return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If your stop-loss order was set it is already sold; if not, sell now.\nBought {N(m['entry'])} → {res()} ❌\nThis trade is closed.")
+    why = '🏆 take profit reached: it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else 'time limit (20 days) reached'
+    return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])})\nWhy: {why}\nBought {N(m['entry'])} → {res()}")
 
 # ---------------- data ----------------
 def load_stocks(syms, period='2y'):
@@ -208,7 +218,7 @@ def live(DD, kind):
     push = []
     for m in msgs:
         ti, bo = text(m); u = f"https://mandanamkl-eng.github.io/wolf/trade/?{m['kind']}=" + __import__('urllib.parse').parse.quote(m['pid']) + f"#{m['t']}"
-        push.append(dict(lv='S', title=ti, body=bo, url=u, sym=m['t'], pid=m['pid'], kind=m['kind'])); print('m4', m['kind'], m['t'], flush=True)
+        push.append(dict(lv='S', title=ti, body=bo, url=u, sym=m['t'], pid=m['pid'], kind=m['kind'], sz=0.5 if m.get('half') else 1)); print('m4', m['kind'], m['t'], flush=True)
     if push:
         sys.path.insert(0, eng); from pushlib import webpush_all, log_alerts; log_alerts(push); webpush_all(push)
     print('m4', kind, day.date(), len(msgs), 'messages', flush=True)

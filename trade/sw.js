@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v70';
+const C = 'wt-v71';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -29,7 +29,10 @@ self.addEventListener('push', e => {
     const cfg = await cfgGet();
     let silent = !!d.silent;
     try { if (Array.isArray(cfg.qh)) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date()) % 24, [a, b] = cfg.qh; if (a > b ? (h >= a || h < b) : (h >= a && h < b)) silent = true } } catch (err) {}
-    const title = cfg.priv ? '🐺 WOLF Trade' : (d.title || 'WOLF Trade'), body = cfg.priv ? 'New alert. Open WOLF to see it.' : (d.body || '');
+    let bd = d.body || '';
+    // BUY alerts carry a size share (sz: 1 = one trade, 0.5 = half money, 0.1-0.4 = a WOLF 90 step); with the budget saved in the app the line shows her own amount
+    try { if (d.kind === 'buy' && cfg.per > 0 && d.sz > 0) { let a = cfg.per * d.sz; const st = a >= 5000 ? 500 : a >= 1000 ? 100 : a >= 200 ? 50 : a >= 50 ? 10 : a >= 10 ? 5 : 1; a = Math.max(st, Math.floor(a / st) * st); const n = a.toLocaleString('en-US'); bd = bd.replace(/💰 Amount:[^\n]*/, '💰 Amount: ' + (cfg.cur === 'kr' ? n.replace(/,/g, ' ') + ' kr' : (cfg.cur || '$') + n) + (d.sz === 0.5 ? ' (half money: weak market)' : '')) } } catch (err) {}
+    const title = cfg.priv ? '🐺 WOLF Trade' : (d.title || 'WOLF Trade'), body = cfg.priv ? 'New alert. Open WOLF to see it.' : bd;
     const tag = 'w' + String((d.title || '') + '|' + (d.body || '')).split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
     await note('last', { at: Date.now(), title: cfg.priv ? '' : (d.title || '') });
     await self.registration.showNotification(title, { body, icon: 'icon.png', badge: 'icon180.png', data: d.url || './', silent, tag });

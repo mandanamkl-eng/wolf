@@ -11,7 +11,7 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '92% win, +1.2% per trade (QQQ 1998-2026, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '86% win, +1.1% per trade (QQQ 1999-2026, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
 EXPN = {'30m': (60, None), '4h': (65, 2.0), '4hb': (57, 1.1), '8h': (54, 5.0)}
@@ -67,13 +67,19 @@ for k, t, tf, s in new:
         if l['ev'] == 'buy':
             u = l.get('unit', 1); money = [10, 20, 30, 40][u - 1]
             title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
-            msg = (f"{t} is washed out above its long-term trend. Buy step {u} of 4 with {money}% of the money set aside for this trade, ~{l['px']}. "
-                   f"{'More steps come only if it closes lower. ' if u < 4 else 'This is the last step. '}Sell alert comes when RSI(2) crosses 70, usually within 2-5 days. "
-                   f"Tested 1998-2026 with costs: 92% win, +1.2% per trade, worst single trade -8%. No stop-loss by design - risk is controlled by the small size. X1 only, not advice.")
+            # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
+            msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
+                   f"🛑 Stop-loss: none yet (deepest dip in 28 years of tests about -12%) - keep it small\n"
+                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +1.1%, ≈ {round(l['px'] * 1.011, 2)})\n"
+                   f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
+                   f"✅ Tested 1999-2026 with costs: 86% won, worst trade -7%\n"
+                   f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
             tags = 'trophy'
         else:
-            title = f"🏆 WOLF 90 · SELL {t}"
-            msg = f"RSI(2) crossed 70 - sell everything ~{l['px']} (average cost {l.get('entry')}) -> {l.get('r')}% in this trade."
+            title = f"🔴 SELL {t} · 🏆 WOLF 90"
+            r = l.get('r')
+            msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: {'🏆 take profit reached - ' if (r or 0) > 0 else ''}RSI(2) crossed 70 (bounce done)\n"
+                   f"Average cost {l.get('entry')} → result {r}%")
             tags = 'trophy'
         if topic:
             try:
@@ -82,7 +88,7 @@ for k, t, tf, s in new:
                 urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
-        PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+        PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
         sent.append(k); print('sent', k)
         continue
     if s['state'] == 'buy' and tf in PAUSE:
@@ -92,20 +98,26 @@ for k, t, tf, s in new:
         # owner, 15 Dec 2026: every BUY alert is a full, simple trade card: buy, stop-loss, expected result, how long, when the SELL comes.
         # The numbers are the rule's own tested values (EXPN) and its fixed stop/max hold in elcaro.sig; nothing new is invented here.
         win, avg = EXPN.get(tf, (None, None)); px = s['px']; stp = s.get('stop')
-        exp = f"+{avg}% per trade on average (≈ {round(px * (1 + avg / 100), 4)}), {win}% of tested trades won" if avg else (f"{win}% of tested trades won" if win else '')
-        by = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=MAXD.get(tf, 14))).strftime('%d %b')
-        msg = (f"Buy now ~{px}\n"
-               f"Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''}\n"
-               f"Expected: {exp}\n"
-               f"Duration: usually {hold}, sell by {by} at the latest\n"
-               f"Sell: you get a SELL alert when it is time (or when the stop is hit). Leverage X1, not advice.")
+        by = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=MAXD.get(tf, 14))).strftime('%a %d %b')
+        # BUY = price, stop-loss, take profit, amount, tested win %, how long (owner, 15 Dec 2026). These rules sell on a signal, not a fixed price,
+        # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
+        msg = (f"Buy {t} now ~{px}\n"
+               f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
+               f"🎯 Take profit: you get a SELL alert when it is time{f' (tested average +{avg}%, ≈ {round(px * (1 + avg / 100), 4)})' if avg else ''}\n"
+               f"💰 Amount: about 10% of your trading money\n"
+               f"✅ Tested: {win}% of trades won\n"
+               f"⏱ Hold: usually {hold}, sells by {by} at the latest\n"
+               f"X1, not advice.")
         tags = 'chart_with_upwards_trend'
     else:
         if f"{t}|{tf}|buy|{s['last'].get('buy_at')}" not in sent:   # only send a SELL for a BUY we sent
             sent.append(k); continue
         title = f"🔴 SELL {t} · {nm}"
-        why = {'sell': 'the tested sell signal came', 'stop': 'stop-loss hit', 'time': 'sell-by date reached'}.get(s['last'].get('why'), '')
-        msg = f"Sell now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {s['last'].get('r')}%"
+        why = {'sell': 'the tested sell signal came', 'stop': '🛑 stop-loss hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
+        r = s['last'].get('r')
+        if s['last'].get('why') == 'sell' and (r or 0) > 0: why = '🏆 take profit reached - ' + why
+        if s['last'].get('why') == 'stop': title = f"🛑 STOP {t} · {nm}"
+        msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {r}%"
         tags = 'chart_with_downwards_trend'
     if topic and tf not in PAUSE:
         try:
@@ -116,7 +128,7 @@ for k, t, tf, s in new:
         except Exception as e: print('ntfy fail', t, e)
     kind = 'buy' if s['state'] == 'buy' else 'sell'
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
-    PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
+    PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))
     sent.append(k); print('sent', k)
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts(PUSH)

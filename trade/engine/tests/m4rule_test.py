@@ -22,7 +22,7 @@ b2=[m for m in msgs if m['kind']=='buy'][n0:]
 ok([m['t'] for m in b2]==['AAA','CCC'][:0]+['CCC','EEE'],'new week: buying again, next best that is not held: '+str([m['t'] for m in b2]))
 ok(all(m['half'] for m in b2) and S['open']['CCC'].get('half') is True,'weak market: marked half money')
 ti,bo=m4.text(b2[0]);ok('BUY CCC' in ti and 'HALF of your usual money' in bo and 'at most 3 a week' in bo and '68%' in bo,'weak-market buy text: '+bo[-150:])
-ti,bo=m4.text(buys[0]);ok('HALF' not in bo and 'Safety stop: 85.00 (-15%)' in bo,'normal buy text has no half-money line')
+ti,bo=m4.text(buys[0]);ok('HALF' not in bo and 'Stop-loss: 85.00 (-15%)' in bo and 'Take profit' in bo and 'Amount' in bo and 'Hold' in bo,'normal buy text has no half-money line')
 S2={};m2=[];m4.step(S2,X,days[0],'stocks',m2,market=False,weak=False);ok(m2==[],'market=False (catch-up day / no S&P data) still opens nothing')
 # coins keep their own rule: 1 a day, no weekly limit, gated by BTC
 Xc={'ETH':frame(True,3.0),'SOL':frame(True,4.0),'XRP':frame(True,5.0),'ADA':frame(True,6.0)};Sc={};mc=[]
