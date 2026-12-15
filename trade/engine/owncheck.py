@@ -57,7 +57,7 @@ for s in subs:
             kk = o['id'] + '|' + k
             if kk in fired: continue
             try:
-                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + ' Not advice.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + '\nNot financial advice. Every trade has risk; figures are estimates.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
                 new.append(kk); print('own alert', t, k)
             except Exception as e: print('own push fail', e)
     if new:

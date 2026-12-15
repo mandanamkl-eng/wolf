@@ -85,7 +85,7 @@ for k, t, tf, s in new:
             try:
                 import urllib.parse as up
                 q = up.urlencode(dict(title=title, tags=tags, priority='5', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
+                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
@@ -123,7 +123,7 @@ for k, t, tf, s in new:
         try:
             import urllib.parse as up
             q = up.urlencode(dict(title=title, tags=tags, priority='4', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-            rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST')
+            rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST')
             urllib.request.urlopen(rq, timeout=15)
         except Exception as e: print('ntfy fail', t, e)
     kind = 'buy' if s['state'] == 'buy' else 'sell'

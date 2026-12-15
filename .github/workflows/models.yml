@@ -4,14 +4,16 @@ name: wolf-models
 # trade/data/models.json (symbol, entry, stop, target, sell-by, result) and the BUY / SELL / near-stop / near-target alerts.
 on:
   schedule:
-    - cron: "7,27,47 19,20 * * 1-5"   # scan: daily models in the last hour before the US close (summer + winter time)
+    - cron: "27,40,52 19,20 * * 1-5"  # scan: fixed trade time, last 30 min before the US close (summer + winter time)
+    - cron: "5 13,14 * * 1-5"         # plan: morning game plan before the US open (once a day)
+    - cron: "30 21 * * 5"             # week: Friday review of every model trade
     - cron: "35,55 17,18 * * 1-5"     # scan: 4h model after the 13:30 New York bar
     - cron: "*/15 13-21 * * 1-5"      # watch: stop / target / near alerts during market hours
     - cron: "10 0 * * *"              # crypto: BTC/ETH daily close
     - cron: "40 */3 * * *"            # watch: crypto trades around the clock
   workflow_dispatch:
     inputs:
-      mode: { description: "scan | watch | crypto", default: "watch" }
+      mode: { description: "scan | watch | crypto | plan | week", default: "watch" }
       force: { description: "1 = run the scan outside its time window", default: "0" }
 permissions:
   contents: write
@@ -39,7 +41,9 @@ jobs:
           MODELS_FORCE: "${{ github.event.inputs.force || '0' }}"
         run: |
           case "${{ github.event.schedule }}" in
-            "7,27,47 19,20 * * 1-5"|"35,55 17,18 * * 1-5") MODE=scan ;;
+            "27,40,52 19,20 * * 1-5"|"35,55 17,18 * * 1-5") MODE=scan ;;
+            "5 13,14 * * 1-5") MODE=plan ;;
+            "30 21 * * 5") MODE=week ;;
             "10 0 * * *") MODE=crypto ;;
             "") MODE="${{ github.event.inputs.mode || 'watch' }}" ;;
             *) MODE=watch ;;
