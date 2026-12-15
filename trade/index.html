@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797023600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797024200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1238,9 +1238,33 @@ const BRK={
  firi:{n:'Firi',i:'🇳🇴',d:'br_fi',deep:0,url:()=>'https://platform.firi.com/'}};
 function BRK_ME(){try{const k=localStorage.getItem('wt_broker');return BRK[k]?k:null}catch(e){return null}}
 function brkUrl(k,t){const b=BRK[k];if(!b)return null;const s=etSym(t);if(!/^[A-Z0-9.]{1,12}$/.test(s))return b.url('',false);return b.url(s,!!CR[String(t).toUpperCase()])}
+// eToro check (owner, 15 Dec 2026; audit W02 follow-up): READ ONLY. Compares the open positions at eToro with WOLF's "my trades".
+// It never sends, changes or closes an order; it only reports what differs, so a "Close requested" is confirmed or shown as not done.
+let ETR=null;try{ETR=JSON.parse(localStorage.getItem('wt_etr')||'null')}catch(e){}
+async function etRecon(force){if(!ETK())return null;if(!force&&ETR&&Date.now()-ETR.at<5*60*1000)return ETR;
+  let p;try{p=await etCall('portfolio',{})}catch(e){return ETR}
+  if(!p||!p.ok){ETR={at:Date.now(),err:p&&p.status===401?'key':'net'};try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR}
+  const cp=(p.data||{}).clientPortfolio||{},ps=Array.isArray(cp.positions)?cp.positions:[],ids=new Set(ps.map(x=>String(x.positionID)));
+  const linked=new Set(),r={at:Date.now(),n:ps.length,ok:[],gone:[],closed:[],still:[],extra:[]};
+  for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||!o.et.positionId)continue;const id=String(o.et.positionId);linked.add(id);const t=o.t||pid.split('|')[0];
+    if(ids.has(id)){(o.et.closeReq?r.still:r.ok).push(t)}else{(o.et.closeReq?r.closed:r.gone).push(t)}}
+  const nm={};for(const [s_,i] of Object.entries(ETI))nm[String(i)]=s_;
+  ps.filter(x=>!linked.has(String(x.positionID))).forEach(x=>r.extra.push(nm[String(x.instrumentID)]||('#'+x.instrumentID)));
+  ETR=r;try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR}
+function etReconHTML(){const r=ETR;if(!r)return `<div class="mut" style="font-size:12px;margin-top:6px">🔄 eToro check: not run yet.</div>`;
+  const tm=new Date(r.at).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(r.err)return `<div style="font-size:12.5px;margin-top:6px;color:#facc15">🔄 eToro check ${tm}: ${r.err==='key'?'the key was refused. Check it in ⚙️.':'eToro did not answer. Try again later.'}</div>`;
+  const L_=(a,ic,tx,col)=>a.length?`<div style="color:${col}">${ic} ${tx}: <b>${a.map(E).join(', ')}</b></div>`:'';
+  const all=!r.gone.length&&!r.closed.length&&!r.still.length&&!r.extra.length;
+  return `<div style="font-size:12.5px;margin-top:6px;line-height:1.5">🔄 <b>eToro check</b> · ${tm} Oslo · ${r.n} open at eToro${all?` · <span style="color:#4ade80">✅ everything matches</span>`:''}
+   ${L_(r.ok,'✅','Matches',"var(--mut)")}${L_(r.closed,'✅','Close confirmed (sold at eToro)','#4ade80')}${L_(r.still,'⏳','Close requested but still open at eToro','#facc15')}
+   ${L_(r.gone,'⚠️','In WOLF but no longer open at eToro: record the sale','#facc15')}${L_(r.extra,'ℹ️','Open at eToro but not in WOLF','var(--mut)')}
+   <div class="mut" style="font-size:11.5px">Read only: WOLF never changes or sends anything here.</div></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-etrc]');if(!b)return;b.disabled=true;b.textContent='…';await etRecon(true);const y=window.scrollY;render();window.scrollTo(0,y)});
+setTimeout(()=>{if(ETK())etRecon(false).then(()=>{const c=$('etrc');if(c)c.innerHTML=etReconHTML()})},4000);
 function etCard(){const k=ETK(),E2=S.en,me=BRK_ME();
   if(k)return `<div id="etc" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:12px 14px;border-radius:14px;background:#16a34a1f;border:1px solid #16a34a66">
-   <span style="font-size:14px">🔗 <b>${E2.et_on}</b><div class="mut" style="font-size:12px">${k.env==='real'?'⚠️ '+E2.et_real:'🧪 '+E2.et_demo} · ${E2.br_onetap}</div></span><button class="chip" id="etO" style="padding:8px 12px;font-size:13px">⚙️</button></div>`;
+   <span style="font-size:14px">🔗 <b>${E2.et_on}</b><div class="mut" style="font-size:12px">${k.env==='real'?'⚠️ '+E2.et_real:'🧪 '+E2.et_demo} · ${E2.br_onetap}</div></span><span style="display:flex;gap:6px"><button class="chip" data-etrc="1" style="padding:8px 10px;font-size:13px">🔄</button><button class="chip" id="etO" style="padding:8px 12px;font-size:13px">⚙️</button></span></div><div id="etrc">${etReconHTML()}</div>`;
   if(me)return `<div id="etc" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:12px 14px;border-radius:14px;background:#16a34a1f;border:1px solid #16a34a66">
    <span style="font-size:14px">${BRK[me].i} ${E2.br_mine} <b>${BRK[me].n}</b><div class="mut" style="font-size:12px">${E2.br_mine2}</div></span><button class="chip" id="etO" style="padding:8px 12px;font-size:13px">${E2.br_change}</button></div>`;
   return `<div id="etc" style="margin-top:14px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#eab30826,#16a34a1f);border:1.5px solid #eab30899">
