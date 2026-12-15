@@ -3,6 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 const open=async(m4,init)=>{const p=await b.newPage({viewport:{width:390,height:1200},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
   await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+  await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{ZZT:100,ZHF:10}})}));   // a live price, so the BUY is still valid (audit W05)
   await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(m4)}));
   await p.addInitScript(i=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(i)localStorage.setItem('wt_pos',i)},init||null);return p};
 const M={open:{ZZT:{kind:'stocks',sig_d:'2026-12-08',px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:'2026-12-08',mkt:{ok:true,spy:724,e200:650}};

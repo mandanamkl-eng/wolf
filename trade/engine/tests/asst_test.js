@@ -6,7 +6,7 @@ const M=(half)=>({open:{EL:{kind:'stocks',sig_d:today,px:110,stop:93.5,tg:114.2,
 const EMPTY={at:new Date().toISOString(),n:0,items:{}};
 const mk=async(o)=>{const p=await (await b.newContext({viewport:{width:390,height:900},serviceWorkers:'block'})).newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
- await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.m4)}));await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.elc||EMPTY)}));await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:'{}'}));
+ await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.m4)}));await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.elc||EMPTY)}));await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{EL:110,TWLO:165}})}));
  await p.addInitScript(i=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');for(const [k,v] of Object.entries(i))localStorage.setItem(k,v)},o.ls||{});
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 // first visit: the questions

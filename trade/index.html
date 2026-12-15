@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797013500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797015000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -802,11 +802,15 @@ function fcast(t,it){// small rule-based summary of the same timeframe: cycle + 
    <div class="mut" style="margin-top:8px;font-size:11px">${E.fc_note2}</div></div>`}
 // ---- My trades: the phone remembers what YOU bought after a BUY alert, and tells the push server, so the SELL alert goes only to the phones that bought
 const posSave=()=>{try{localStorage.setItem('wt_pos',JSON.stringify(POS))}catch(e){}try{window.pushSync&&window.pushSync()}catch(e){}};
-const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q.sell?{hold:false,now:q.now,px:q.now,r:null}:q}const [t,tf,at]=pid.split('|'),it=(D.items||{})[t]||{},s=(it.sig||{})[tf]||{},l=s.last||{},now=it.px;
+// audit W01 (15 Dec 2026): missing or unreadable data is "unknown" (keep holding, warn), never a SELL. Only an explicit exit for this same trade id is a SELL.
+const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q.sell?{hold:false,now:q.now,px:q.now,r:null}:q;const t0=pid.split('|')[0];return {hold:true,unknown:true,now:pxNow(t0)}}const [t,tf,at]=pid.split('|'),it=(D.items||{})[t]||{},s=(it.sig||{})[tf]||{},l=s.last||{},now=it.px;
+  if(!s.state)return {hold:true,unknown:true,now};
   if(tf==='tps'){if(s.state==='buy'||s.state==='hold')return {hold:true,now,u:l.unit||s.units};return {hold:false,now,px:l.ev==='sell'?l.px:now,r:l.ev==='sell'?l.r:null}}
   if((s.state==='buy'||s.state==='hold')&&l.at===at)return {hold:true,now};
   if(l.ev&&l.ev!=='buy'&&l.buy_at===at)return {hold:false,now,px:l.px,r:l.r,why:l.why};
-  return {hold:false,now,px:now,r:null}};
+  return {hold:true,unknown:true,now}};
+// decision 8: when data is missing, say when the last good data came (Oslo time)
+const dataAge=()=>{try{const a=D&&D.at;if(!a)return 'not loaded yet';return new Date(a).toLocaleString('en-GB',{timeZone:'Europe/Oslo',weekday:'short',hour:'2-digit',minute:'2-digit'})+' Oslo'}catch(e){return 'unknown'}};
 const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx}));
 Object.assign(S.en,{as_hi:"Hi! I'm your WOLF assistant.",as_q1:"How much money do you want to use for trading?",as_q1b:"Only money you can do without for a while. It stays in your own broker account; WOLF only tells you what to do with it.",as_next:"Next",
  as_q2:"How careful should I be?",as_care:"Careful",as_care2:"About {a} in each trade",as_norm:"Normal · the tested plan",as_norm2:"About {a} in each trade (10%)",as_q2b:"Every trade has a safety stop. In a weak market I tell you to use half. You can change this any time.",
@@ -847,7 +851,8 @@ function todayBuys(){const NT=['4h','4hb','8h','tps'],nb=[];
   if(M4){Object.entries(M4.open||{}).forEach(([t,p])=>{const pid=m4pid(t,p);if(POS[pid]||p.sell_d||SKIP[pid])return;if((Date.now()-Date.parse(p.sig_d+'T21:00:00Z'))/864e5<4)nb.push([t,'M4',{},pid])})}
   // owner, 15 Dec 2026: a BUY that is no longer a good entry disappears by itself (price ran away, or already under the stop). Trades she marked as bought are never touched (they live in POS).
   const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return nb.filter(x=>buyValid(x[0],x[3])).sort((a,b)=>pr(a)-pr(b))}
-function buyValid(t,pid){try{const n=tradeNums(pid),it=(D.items||{})[t]||{},px=(window.PXL||{})[t]||it.px;if(!(px>0)||!(n.buy>0))return true;if(n.stop&&px<=n.stop)return false;const lim=n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03;return px<=lim}catch(e){return true}}
+// audit W05: one check for every place a BUY can be shown or opened; unknown price or any error = not a BUY (view only)
+function buyValid(t,pid){try{const n=tradeNums(pid),it=(D.items||{})[t]||{},px=(window.PXL||{})[t]||it.px;if(!(px>0)||!(n.buy>0))return false;if(n.stop&&px<=n.stop)return false;const lim=n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03;return px<=lim}catch(e){return false}}
 // owner, 15 Dec 2026: every BUY card says how often it won in tests, how often the target came first, and how long the trade usually lasts (numbers from the tests and the live record, no formulas)
 function cardInfo(tf,t){const k=tf==='M4'?((M4&&M4.open&&M4.open[t]&&M4.open[t].kind)==='coins'?'M4c':'M4'):tf;
   const I={M4:['68%','~8 of 10 reach the target before the time limit','usually 1–4 weeks (max 20 market days)'],M4c:['69%','sell alert, no fixed price','usually 2–10 days'],'🔥 INTENSE':['90%','sell alert, no fixed price','usually 1–3 months'],
@@ -942,7 +947,7 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const row=pid=>{const o=POS[pid],[t,tf]=pid.split('|'),q=posState(pid)||{hold:true,now:pxNow(t)},now=q.hold?(q.now||pxNow(t)):(q.px||q.now||pxNow(t));const r=o.px&&now?(now/o.px-1):null,pnl=o.amt&&r!=null?o.amt*r:null,c=r==null?'var(--mut)':r>=0?'#4ade80':'#f87171';
     const money=pnl!=null?`<b style="color:${c}">${pnl>=0?'+':''}${$$(pnl)}</b> <span class="mut">(${$$(o.amt)} → ${$$(o.amt+pnl)})</span>`:r!=null?`<b style="color:${c}">${r>=0?'+':''}${(100*r).toFixed(1)}%</b>`:'';
     return q.hold?`<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:12px;border-radius:14px;margin-top:8px;background:#3b82f61a">
-      <div><b data-t="${E(t)}" style="cursor:pointer;font-size:16px">${E(t)}</b> <span class="mut" style="font-size:12px">${sysName(tf,t)}</span><div style="font-size:13.5px;margin-top:2px">⏳ ${E2.mt_hold}</div><div style="font-size:14px;margin-top:2px">${money}</div>${(()=>{const n=tradeNums(pid);return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${cpy(S.en.tn_bought,o.px)}${cpy(ICO.stop+' '+S.en.tn_stop,n.stop,'#dc262699')}${cpy(ICO.tg+' '+S.en.tn_tg,n.tg,'#16a34a99')}</div>`})()}</div>
+      <div><b data-t="${E(t)}" style="cursor:pointer;font-size:16px">${E(t)}</b> <span class="mut" style="font-size:12px">${sysName(tf,t)}</span><div style="font-size:13.5px;margin-top:2px">${q.unknown?`⚠️ <b>Data unavailable.</b> <span class="mut">Last data ${dataAge()}. Keep the position as it is; this is not a sell signal.</span> <button class="chip" onclick="window.wtRetry&&wtRetry()" style="padding:4px 10px;margin-left:4px">↻ Retry</button>`:`⏳ ${E2.mt_hold}`}</div><div style="font-size:14px;margin-top:2px">${money}</div>${(()=>{const n=tradeNums(pid);return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${cpy(S.en.tn_bought,o.px)}${cpy(ICO.stop+' '+S.en.tn_stop,n.stop,'#dc262699')}${cpy(ICO.tg+' '+S.en.tn_tg,n.tg,'#16a34a99')}</div>`})()}</div>
       <button class="chip" data-sold="${E(pid)}" style="padding:8px 10px;font-size:12px">${E2.mt_early}</button></div>`
      :`<div class="sc" data-card="${E(pid)}" style="display:flex;align-items:center;gap:10px;padding:10px 10px 10px 15px;border-radius:14px;margin-top:8px;background:#dc262626;border:1px solid #dc262666">
       <div style="flex:1;min-width:0"><b style="font-size:16px;color:#f87171"><span class="pill sell"><i></i>${E2.mt_sell}</span> ${E(t)}</b> <span class="mut" style="font-size:11.5px">${sysName(tf,t)}</span><div style="font-size:13.5px;margin-top:3px">${money}</div></div>
@@ -988,6 +993,9 @@ function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.
   m.innerHTML=`<div class="sum" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();document.body.appendChild(m);return m}
 function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
+  // audit W05/W20: re-check the signal at the moment the form opens (also from an old alert). Not valid any more = no new BUY; logging an earlier real buy stays possible.
+  if(tries!=='past'&&!pid.startsWith('own|')&&!buyValid(t,pid)){const mm=sheet(`<div style="font-size:30px">⌛</div><b style="font-size:19px">Entry window closed for ${E(t)}</b><p class="mut" style="margin:8px 0 12px;font-size:13.5px">The price moved too far from the signal, the stop was already hit, or the live price cannot be checked right now. Do not buy now. See the original alert in 📬.</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:800">OK</button>`);
+    mm.querySelector('#abN').onclick=()=>mm.remove();mm.querySelector('#abP').onclick=()=>{mm.remove();askBought(pid,'past')};return}
   const m=sheet(`<div style="font-size:30px">🟢</div><b style="font-size:19px">${S.en.mt_ask.replace('{t}',E(t))}</b>
    <p class="mut" style="margin:6px 0 10px">${S.en.mt_askd}</p>
    
@@ -1470,6 +1478,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       if(j&&j.items&&j.at&&j.at!==D.at){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t]});D=Object.assign(j,keep);ch=true}
       const m0=M4&&M4.at;await loadM4();if(M4&&M4.at!==m0)ch=true;
       if(ch&&!cur&&!$('sheet')&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
+  window.wtRetry=async()=>{await sigPoll();if(!cur&&!$('sheet')){const y=window.scrollY;render();window.scrollTo(0,y)}};
   setInterval(sigPoll,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sigPoll()});
   const radPoll=async()=>{if(!(await loadRad())||cur||$('sheet'))return;const c=$('radc');if(c&&c.querySelector('details[open]'))return;   // only the radar card is redrawn, the rest of the page stays as it is
     const h=radarCard();if(c)c.outerHTML=h;else{const m=$('mtc');if(m)m.insertAdjacentHTML('afterend',h)}};

@@ -5,7 +5,8 @@ const today=new Date().toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:104.5},ZZQ:{kind:'stocks',sig_d:today,px:50,stop:42.5}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{ZZQ:{px:50,e20:53.2}}};
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
+await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{ZZT:100,ZZQ:50}})}));   // live price so the BUY is valid (audit W05)
+  await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 const cards=await p.$$eval('#mtc [data-bought]',x=>x.map(b=>b.dataset.bought));
