@@ -237,7 +237,7 @@ def E(df, tf=None, cr=False):
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
     if r and tf in ('5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
         try:
-            x = ind(df)
+            x = ind(df, 200 if tf in ('1h', '4h', '1d') else 120)   # a little history to drag back into
             if x: r['ind'] = x
             if tf == '5m':   # 10-minute chart built from the 5-minute candles
                 d10 = df.resample('10min').agg({k: v for k, v in AGV.items() if k in df}).dropna(subset=['Close'])

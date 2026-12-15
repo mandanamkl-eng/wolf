@@ -239,7 +239,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797028400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797029000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -485,7 +485,7 @@ let LINES=[];try{LINES=JSON.parse(localStorage.getItem('wt_lines')||'[]')||[]}ca
 const linesSave=()=>{try{localStorage.setItem('wt_lines',JSON.stringify(LINES))}catch(e){};try{pushSync()}catch(e){}};
 // a price line rides on the push server's personal-alert list (same fields as "my trade"): base = price when set, tp/sl = % to the line
 const lineOwn=window.WT_LO=()=>LINES.filter(l=>l&&l.t&&l.b>0&&l.lv>0).slice(-30).map(l=>l.lv>=l.b?{id:l.id,t:l.t,px:l.b,tp:+(100*(l.lv/l.b-1)).toFixed(4)||0.0001,sl:null,wx:false}:{id:l.id,t:l.t,px:l.b,tp:null,sl:+(100*(1-l.lv/l.b)).toFixed(4)||0.0001,wx:false});
-function indJ(a,n=120){// a: [time ms, high, low, close, open, volume]
+function indJ(a,n=400){// a: [time ms, high, low, close, open, volume]
   if(!a||a.length<60)return null;const c=a.map(x=>x[3]),ema=k=>{const al=2/(k+1);let e=c[0];return c.map(v=>e=e+al*(v-e))};
   const e9=ema(9),e20=ema(20),e50=ema(50),e200=ema(200),m12=ema(12),m26=ema(26),m=m12.map((v,i)=>v-m26[i]);let s=m[0];const ms=m.map(v=>s=s+0.2*(v-s));
   let g=0,l=0;const rsi=c.map((v,i)=>{if(!i)return null;const d=v-c[i-1];g=g+(Math.max(d,0)-g)/14;l=l+(Math.max(-d,0)-l)/14;return l>0?100-100/(1+g/l):100});
@@ -508,13 +508,13 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,W=360,PX=W-46,top=8,PH=big?
   if(x.v){const vm=Math.max(...x.v)||1;for(let i=0;i<n;i++){const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'#22c55e':'#ef4444'}" opacity=".55"/>`}
     g+=`<text x="6" y="${yV+9}" fill="#94a3b8" font-size="9">Volume</text>`}else g+=`<text x="6" y="${yV+20}" fill="#475569" font-size="9">Volume: not available for this timeframe</text>`;
   if(!sim){const YR=v=>yR+RH*(100-v)/100;g+=`<rect x="4" y="${YR(70)}" width="${PX-4}" height="${YR(30)-YR(70)}" fill="#eab308" opacity=".06"/>`+[30,50,70].map(v=>`<line x1="4" x2="${PX}" y1="${YR(v)}" y2="${YR(v)}" stroke="${v===50?'#1e293b':'#475569'}" stroke-dasharray="3 3"/><text x="${PX+3}" y="${YR(v)+3}" fill="#64748b" font-size="9">${v}</text>`).join('')+pl(x.rsi,WCC.rsi,YR,1.4);
-  const lr=x.rsi[n-1];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">RSI 14 · ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}</text>`;
+  const lr=x.rsi[n-1];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">RSI ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}</text>`;
   const mv=[...x.m,...x.ms].filter(v=>v!=null),mx=Math.max(...mv.map(Math.abs))||1,YM=v=>yM+MH/2-(MH/2)*v/mx;
   for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'#22c55e':'#ef4444'}" opacity=".6"/>`}
   g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="#334155"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`}
   const d0=new Date(x.t[0]*1000),d1=new Date(x.t[n-1]*1000),fd=d=>d.toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',...(['1d','1w','1M'].includes(WCF)?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})});
   g+=`<text x="6" y="${H-4}" fill="#64748b" font-size="9">${fd(d0)}</text><text x="${PX}" y="${H-4}" fill="#64748b" font-size="9" text-anchor="end">${fd(d1)} Oslo</text>`;
-  return `<svg data-wcsvg="${E(t)}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation;cursor:crosshair">${g}</svg>`}
+  return `<svg data-wcsvg="${E(t)}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
 // owner, 15 Dec 2026: every frame from 5 minutes to 1 month (10m is built from the 5m candles by the engine)
 const WTF=['5m','10m','15m','30m','1h','4h','1d','1w','1M'];
 const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(tf[f]||{}).ind;
@@ -528,11 +528,17 @@ const RSIODDS=[[20,53],[30,57],[40,56],[60,55],[70,54],[80,52],[101,49]];
 function rsiOdds(t,it){if(it.src==='binance'||(typeof kind==='function'&&kind(t)==='crypto'))return '';const x=((it.tf||{})['1d']||{}).ind;if(!x||!x.rsi)return '';
   const r=x.rsi[x.rsi.length-1];if(r==null)return '';const p=RSIODDS.find(([m])=>r<m)[1],d=p-54;
   return `<div style="margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5">📐 <b>RSI (daily) now ${r.toFixed(0)}</b> · in the past, stocks at this RSI were higher 10 days later in <b style="color:${d>0?'#4ade80':d<0?'#f87171':'inherit'}">${p}%</b> of cases (normal ${54}%).<div class="mut" style="font-size:11.5px">Tested on US stocks 2007–2025. A small edge, information only: not a buy or sell signal.</div></div>`}
+// owner, 15 Dec 2026: drag the chart left/right into history and pinch (or ＋/－) to zoom, like TradingView. Indicators are sliced with the candles, so they stay aligned.
+let WCV={n:80,off:0},WCDRAG=0;window.wcView=()=>WCV;
+const WCK=['t','o','h','l','c','e9','e20','e50','e200','rsi','m','ms','v'];
+function wcSlice(x){const L=x.c.length,n=Math.max(15,Math.min(L,Math.round(WCV.n))),off=Math.max(0,Math.min(L-n,Math.round(WCV.off)));WCV.n=n;WCV.off=off;
+  const a=L-off-n,b=L-off,y={...x};WCK.forEach(k=>{if(Array.isArray(x[k]))y[k]=x[k].slice(a,b)});y.full=L;return y}
+const wcNav=()=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 2px;flex-wrap:wrap"><button class="chip" data-wcz="in" style="padding:5px 12px;font-weight:800">＋</button><button class="chip" data-wcz="out" style="padding:5px 12px;font-weight:800">－</button><button class="chip" data-wcz="back" style="padding:5px 10px">◀</button><button class="chip" data-wcz="fwd" style="padding:5px 10px">▶</button><button class="chip" data-wcz="now" style="padding:5px 10px;font-size:12px">⟲ Now</button><span class="mut" style="font-size:11.5px">drag ↔ · pinch to zoom</span></div>`;
 function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf,f)),f=av.includes(WCF)?WCF:(av.includes('1h')?'1h':av[0]);
   const mine=LINES.filter(l=>l.t===t),px=it.px;
   const chips=`<div class="tabs" style="margin:6px 0">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:13px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
   const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin:2px 0 6px">${[['e9','EMA 9'],['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].filter(([k])=>k!=='e9'||true).map(([k,n])=>`<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed #facc15;vertical-align:middle"></i> my price alert</span></div>`;
-  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{const x=wcLive(wcX(tf,f),it);WCF=f;body=leg+wcSvg(x,t,big);const k=x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
+  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:0,f:f+t}}const xf=wcLive(wcX(tf,f),it),x=wcSlice(xf);WCF=f;body=leg+wcNav()+wcSvg(x,t,big);const k=x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
     if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
   body+=rsiOdds(t,it);
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
@@ -552,10 +558,28 @@ function wcFull(t){const old=$('wcBox');if(old)old.id='wcBox0';const o=document.
   const close=()=>{o.remove();tvLock(false);const b=$('wcBox0');if(b){b.id='wcBox';b.innerHTML=wcInner(t)}};$('wcX').onclick=()=>{close();if(history.state&&history.state.wcfs)history.back()};window.addEventListener('popstate',function f(){if($('wcFS'))close();window.removeEventListener('popstate',f)})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wcfull]');if(!b)return;const box=$('wcBox');if(box&&box.dataset.wct&&!$('wcFS'))wcFull(box.dataset.wct)});
 const wcRedraw=t=>{const b=$('wcBox');if(b)b.innerHTML=wcInner(t)};
+let wcRAF=0;const wcSoon=inPlace=>{if(wcRAF)return;wcRAF=requestAnimationFrame(()=>{wcRAF=0;const b=$('wcBox');if(!b||!b.dataset.wct)return;
+  const old=b.querySelector('svg[data-wcsvg]');if(inPlace&&old){// keep the same svg element while a finger is on it (iOS stops events if it is replaced)
+    const tmp=document.createElement('div');tmp.innerHTML=wcInner(b.dataset.wct);const nv=tmp.querySelector('svg[data-wcsvg]');if(nv){[...nv.attributes].forEach(a=>old.setAttribute(a.name,a.value));old.innerHTML=nv.innerHTML;return}}
+  const sc=$('wcFS')?$('wcFS').scrollTop:null;b.innerHTML=wcInner(b.dataset.wct);if(sc!=null)$('wcFS').scrollTop=sc})};
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-wcz]');if(!z)return;const k=z.dataset.wcz,n=WCV.n;
+  if(k==='in')WCV.n=n/1.4;else if(k==='out')WCV.n=n*1.4;else if(k==='back')WCV.off+=Math.round(n/2);else if(k==='fwd')WCV.off-=Math.round(n/2);else{WCV.off=0;WCV.n=80}wcSoon()});
+(()=>{const P=new Map();let st=null;
+  const svgOf=e=>e.target.closest&&e.target.closest('svg[data-wcsvg]');
+  document.addEventListener('pointerdown',e=>{const sv=svgOf(e);if(!sv)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=sv.getBoundingClientRect();
+    st={w:r.width,n:WCV.n,off:WCV.off,x0:e.clientX,y0:e.clientY,d0:P.size===2?Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...P.values()])):0,moved:false}},{passive:true});
+  document.addEventListener('pointermove',e=>{if(!st||!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(!st.d0){st.d0=d;st.n=WCV.n;return}if(d>10){WCV.n=st.n*st.d0/d;st.moved=true;WCDRAG=Date.now();wcSoon(1)}return}
+    const dx=e.clientX-st.x0,dy=e.clientY-st.y0;if(!st.moved&&Math.abs(dx)<8)return;if(!st.moved&&Math.abs(dy)>Math.abs(dx))return;st.moved=true;WCDRAG=Date.now();
+    const pw=st.w*(314/360);WCV.off=st.off+dx/(pw/st.n);wcSoon(1)},{passive:true});
+  const up=e=>{P.delete(e.pointerId);if(P.size===0){if(st&&st.moved)setTimeout(()=>wcSoon(),30);st=null}else if(st){st.d0=0}};document.addEventListener('pointerup',up,{passive:true});document.addEventListener('pointercancel',up,{passive:true});
+  // iOS: stop the page itself from zooming when two fingers are on the chart
+  document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&svgOf(e))e.preventDefault()},{passive:false});
+  document.addEventListener('gesturestart',e=>{if(svgOf(e))e.preventDefault()});})();
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcf],[data-wcadd],[data-wcdel],[data-wcsvg]');if(!el)return;const box=$('wcBox');const t=box&&box.dataset.wct;if(!t)return;
   if(el.dataset.wcf){WCF=el.dataset.wcf;try{localStorage.setItem('wt_wcf',WCF)}catch(x){};wcRedraw(t);return}
   if(el.dataset.wcdel){LINES=LINES.filter(l=>l.id!==el.dataset.wcdel);linesSave();wcRedraw(t);return}
-  if(el.hasAttribute('data-wcsvg')){const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
+  if(el.hasAttribute('data-wcsvg')){if(Date.now()-WCDRAG<400)return;const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
     if(y<top||y>top+ph)return;const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);i.focus()}return}
   if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(i&&i.value),px=(D.items[t]||{}).px;
     if(!(v>0)){if(m)m.textContent='Type a price first, or tap the chart.';return}
@@ -811,11 +835,17 @@ function hlevels(t,it){const lv=it.lv;if(!lv||!lv.s4||!lv.b4)return null;const q
 function firstBar(R,px){// tested: which of R1 / S1 is touched first depends only on where the price is between them (6 coins, 10,900 4h candles)
   const r=R.up[0],d=R.dn[0];if(r[2]||d[2]||!px)return '';const u=Math.log(px/d[0])/Math.log(r[0]/d[0]),pu=Math.max(3,Math.min(97,Math.round(100*u-2))),pd=100-pu;
   return `<div style="margin-top:10px"><b style="font-size:13px">⚖️ ${T('lv_first')}</b><div style="display:flex;height:22px;border-radius:8px;overflow:hidden;margin:6px 0;font-size:12px;font-weight:800;color:#0b1220"><div style="width:${pd}%;background:#4ade80;display:flex;align-items:center;padding:0 6px;white-space:nowrap">S1 ${pd}%</div><div style="width:${pu}%;background:#f87171;display:flex;align-items:center;justify-content:flex-end;padding:0 6px;white-space:nowrap">R1 ${pu}%</div></div><div class="mut" style="font-size:12px">${T('lv_firstn')}</div></div>`}
+// owner, 15 Dec 2026: "what does this mean, where will it go?" One plain summary on top of the levels, from the same tested numbers. Levels are not signals.
+function lvPlain(t,it,R,px,h4,day){if(!R||!R.up||!R.dn||!R.up[0]||!R.dn[0])return '';const u=R.up[0],d=R.dn[0],w=h4?'in this 4-hour candle':day?'today':'in the next 10 days',pc=x=>{const v=100*(x[0]/px-1);return (v>0?'+':'')+v.toFixed(1)+'%'};
+  const one=(x,nm)=>x[2]?`${nm} <b>${N(x[0])}</b> was already reached`:`${nm} <b>${N(x[0])}</b> (${pc(x)}) is reached in <b>${Math.round(x[1])} of 100</b> cases ${w}`;
+  const x=act(it),a=x.a;const sig=a==='buy'?'🟢 There is a BUY signal now: see the card above for buy, stop and target.':a==='hold'?'🔵 A trade is open: keep the stop; WOLF sends the SELL alert.':a==='sell'?'🔴 The signal says SELL now.':'⚪ No buy signal now. Nothing to do: when a tested rule fires, WOLF sends a BUY alert with the stop and the target.';
+  return `<div style="margin:2px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--acc);font-size:13.5px;line-height:1.55">🧭 <b>In plain words</b><br>Price now <b>${N(px)}</b>. Next level up: ${one(u,'R1')}. Next level down: ${one(d,'S1')}.<br>${sig}<div class="mut" style="font-size:11.5px;margin-top:3px">Levels show how far price usually moves, not where it will go. They are not buy or sell signals.</div></div>`}
 function levelsCard(it){const lv=it.lv,px=it.px,t=cur,h4=LVM==='4h',day=LVM==='day'||h4,R=h4?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it),cr=kind(t)==='crypto';if(!lv||!px)return '';
   const row=(x,up,i)=>{const d=100*(x[0]/px-1),c=up?'#f87171':'#4ade80';return `<div class="lvr" style="border-color:${c}55;background:${c}14"><span style="color:${c};font-weight:800">${up?'R':'S'}${i}</span><b style="font-size:18px;font-variant-numeric:tabular-nums">${N(x[0])}</b><span style="color:${c};font-weight:700">${d>0?'+':''}${d.toFixed(1)}%</span><span class="mut" style="text-align:end">${x[2]?`<b style="color:var(--acc)">✓ ${T('lv_done')}</b>`:`${T('lv_reach')} <b style="color:var(--ink)">${Math.round(x[1])}%</b>`}</span></div>`};
   return `<div class="sum"><b>🎚 ${T('lv_h')}</b>
    <div class="tabs" style="margin:6px 0"><button class="chip ${h4?'on':''}" data-lvm="4h">${T('lv_4h')}</button><button class="chip ${LVM==='day'?'on':''}" data-lvm="day">${T('lv_day')}</button><button class="chip ${day?'':'on'}" data-lvm="10">${T(cr?'lv_10c':'lv_10')}</button></div>
    <div class="mut" style="margin:2px 0 8px">${T(h4?'lv_sub_4':day?'lv_sub_d':(cr?'lv_sub_c':'lv_sub'))}${h4?(lv.b4t?' '+T('lv_fixed4').replace('{d}',fmt(new Date(lv.b4t.replace(' ','T')+':00Z'),true)):''):((day?lv.dbd:lv.bd)?' '+T('lv_fixed').replace('{d}',E(day?lv.dbd:lv.bd)):'')}</div>
+   ${lvPlain(t,it,R,px,h4,day)}
    ${R?R.up.slice().reverse().map((x,i)=>row(x,true,3-i)).join(''):''}
    <div class="lvr" style="border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)"><span style="color:var(--acc);font-weight:800">●</span><b style="font-size:18px;font-variant-numeric:tabular-nums">${N(px)}</b><span style="color:var(--acc);font-weight:700">${T('fc_now')}</span><span></span></div>
    ${R?R.dn.map((x,i)=>row(x,false,i+1)).join(''):''}
