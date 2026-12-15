@@ -290,6 +290,8 @@ def main():
         if len(new) > MAXPUSH:
             msgs.append(dict(title=f'🚀 GAP RADAR · {len(new) - MAXPUSH} more jumps', body='Open the Gap Radar in the app to see all of them. Not advice.',
                              url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", kind='info'))
-        log_alerts(msgs); webpush_all(msgs)
+        # owner, 15 Dec 2026: a jump is information, not a tested buy/sell signal, so it goes to the 📬 inbox only, no phone notification.
+        log_alerts(msgs)
+        if os.environ.get('RADAR_PUSH') == '1': webpush_all(msgs)
 
 if __name__ == '__main__': main()

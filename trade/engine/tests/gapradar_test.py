@@ -55,7 +55,7 @@ def dl(ch,**k):
     for s in ch:df[(s,'Close')]=b.Close.values;df[(s,'Volume')]=b.Volume.values
     return df
 yf.download=dl;sys.modules['yfinance']=yf
-pl=types.ModuleType('pushlib');pl.webpush_all=lambda m:sent.extend(m);pl.log_alerts=lambda m:None;sys.modules['pushlib']=pl
+pl=types.ModuleType('pushlib');pl.webpush_all=lambda m:sent.extend(m);logd=[];pl.log_alerts=lambda m:logd.extend(m);os.environ['RADAR_PUSH']='1';sys.modules['pushlib']=pl
 G.pd.Timestamp.now=classmethod(lambda cls,tz=None:pd.Timestamp('2026-12-10 07:00',tz=ET))
 sys.argv=['g',sy,d];G.main();ok(len(sent)==2 and all(x['kind']=='info' for x in sent),'2 alerts sent: '+str([x['title'] for x in sent]))
 R=json.load(open(os.path.join(d,'radar.json')));ok(len(R['items'])==2 and R['px']['AAA']==110,'radar.json items + prices')
@@ -77,7 +77,7 @@ ok2('🤖 MU +12%' in m['title'] and '+11%' in m['body'] and '317 cases' in m['b
 m=G.message(dict(t='KO',ref=100,px=112,g=12,up=True,ses='reg'),None);ok2('🤖' not in m['title'] and '317 cases' not in m['body'],'other stocks keep the normal text')
 d3=tempfile.mkdtemp();open(os.path.join(d3,'s.txt'),'w').write('AAA\nZZZ\n')
 G.ai_list=lambda:['AAA'];sent.clear()
-sys.argv=['g',os.path.join(d3,'s.txt'),d3,'--ai'];G.main();ok2(sent==[] and not os.path.exists(os.path.join(d3,'radar.json')),'quick pass without a base of today: does nothing')
+os.environ.pop('RADAR_PUSH',None);logd.clear();sys.argv=['g',os.path.join(d3,'s.txt'),d3,'--ai'];G.main();ok2(sent==[] and not os.path.exists(os.path.join(d3,'radar.json')),'quick pass without a base of today: does nothing')
 json.dump(dict(day='2026-12-10',b={'AAA':dict(c=100,d='2026-12-09',up=True,dv=5e7),'ZZZ':dict(c=100,d='2026-12-09',up=True,dv=5e7)}),open(os.path.join(d3,'radar_base.json'),'w'))
 json.dump(dict(cards=[],up=[{'t':'OLDUP','ch':9}],dn=[{'t':'OLDDN','ch':-9}]),open(os.path.join(d3,'movers.json'),'w'))
 asked=[]
@@ -87,6 +87,6 @@ def dl2(ch,**k):
     return df
 yf.download=dl2;G.main()
 ok2('AAA' in asked and 'ZZZ' not in asked,'quick pass downloads the AI stocks only: '+str(sorted(set(asked))[:6]))
-ok2(len(sent)==1 and '🤖 AAA' in sent[0]['title'],'AI jump alerted from the quick pass')
+ok2(len(logd)==1 and '🤖 AAA' in logd[0]['title'] and sent==[],'AI jump goes to the inbox from the quick pass, no phone push (owner 15 Dec)')
 ok2(json.load(open(os.path.join(d3,'radar.json')))['items'][0]['ai'] is True,'jump marked as AI in radar.json')
 print(f'gap radar (AI pass): {P2} passed, {F2} failed');sys.exit(1 if (F or F2) else 0)
