@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797008500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797009500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1426,8 +1426,12 @@ function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('not
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;detail(t,it);if(b.classList.contains('box'))document.getElementById('bc').scrollIntoView({behavior:'smooth',block:'center'})});
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
 async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();cur=t;clearInterval(timer);history.replaceState(null,'','#'+t);detail(t);window.scrollTo(0,0);
-  if(D.items[t]&&!D.items[t].ch){try{const ch=await (await fetch('data/c/'+encodeURIComponent(t)+'.json',{cache:'no-cache'})).json();const it=D.items[t];it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)});if(cur===t)detail(t)}catch(e){}}
+  // owner, 15 Dec 2026: every stock and coin. Not in the live list: try the wider stock list (~1,000 stocks, refreshed hourly), then any coin on Binance.
+  if(!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)){const w=await wideItem(t);if(w){D.items[t]=w;if(cur===t)detail(t)}else if(/^[A-Z0-9]{2,10}$/.test(t)){CR[t]=t+'USDT';const r=await liveCrypto(t).catch(()=>null);if(r&&r.tf&&Object.keys(r.tf).length){D.items[t]=Object.assign({sym:t+'-USD',src:'binance'},r,{tf:r.tf,lv:r.LVL||{}});if(cur===t)detail(t)}else delete CR[t]}}
+  if(D.items[t]&&!D.items[t].ch){try{const ch=await (await fetch((D.items[t].wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json',{cache:'no-cache'})).json();const it=D.items[t];it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)});if(cur===t)detail(t)}catch(e){}}
   if(CR[t]){const go=async()=>{const r=await liveCrypto(t);if(r&&cur===t){const o=D.items[t]||{};D.items[t]=Object.assign({},o,r,{tf:Object.assign({},o.tf||{},r.tf),lv:Object.assign({},o.lv||{},r.LVL||{})});detail(t)}};go();timer=setInterval(go,60000)}}
+const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';let WIDEJ=null;
+async function wideItem(t){try{if(!WIDEJ)WIDEJ=await (await fetch(WIDE+'elc.json?x='+Math.floor(Date.now()/6e5))).json();const it=WIDEJ&&WIDEJ.items&&WIDEJ.items[t];if(!it)return null;const o=JSON.parse(JSON.stringify(it));o.wide=1;const p=(window.PXL||{})[t];if(p)o.px=p;return o}catch(e){return null}}
 function help(){cur=null;$('view').innerHTML=`<div class="help sum">${T('h')}${scaleBar()}<p><button class="chip" id="bk2">${T('back')}</button></p></div>`;$('bk2').onclick=list}
 $('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(v);$('q').value=''}};
 try{const qp=new URLSearchParams(location.search),bp=qp.get('buy');if(qp.get('week')){history.replaceState(null,'',location.pathname);setTimeout(()=>{const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})},1500)}
