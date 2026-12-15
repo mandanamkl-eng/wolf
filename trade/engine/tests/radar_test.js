@@ -10,6 +10,7 @@ let RAD={at:ts(0),ses:'pre',n:1003,items:[
 const mk=async(url,rad,h)=>{const p=await (await b.newContext({viewport:{width:390,height:h||1600},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']})).newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
  const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
+ await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{MOD:253.05}})}));   // latest price = jump price here, so the -20% stop is fixed (audit W09 uses the latest price)
  await p.route(/data\/radar\.json/,r=>rad===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(rad)}));
  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
  await p.goto(url,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
