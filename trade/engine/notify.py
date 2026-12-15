@@ -117,6 +117,9 @@ for k, t, tf, s in new:
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
     PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind))
     sent.append(k); print('sent', k)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts(PUSH)
+except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))
 print(len(new), 'new signals')

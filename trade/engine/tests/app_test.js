@@ -7,7 +7,7 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.route(/wolf-push.*\/sub$/,r=>{bodies.push(JSON.parse(r.request().postData()));r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
 await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_push','1')}catch(e){}
   const sub={endpoint:'https://push.example/test',toJSON(){return {endpoint:this.endpoint,keys:{p256dh:'p',auth:'a'}}}};
-  Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()}},configurable:true});window.PushManager=function(){}});
+  Object.defineProperty(navigator,'serviceWorker',{value:{ready:Promise.resolve({pushManager:{getSubscription:async()=>sub},showNotification(){}}),register(){return Promise.resolve()}},configurable:true});window.PushManager=function(){};window.Notification={permission:'granted',requestPermission:async()=>'granted'}});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(800);
 const syms=['BTC','ETH','SOL','NVDA','KO','AAPL','TSLA','EQNR','MOD','QQQ','btc-usd','amzn','PDD','SONY','MU','AMD','GOOGL','DOGE','XRP','SPY'];
 for(const [i,t] of syms.entries()){await p.click('#ofO');await p.waitForTimeout(90);await p.fill('#ofT',t);await p.dispatchEvent('#ofT','input');

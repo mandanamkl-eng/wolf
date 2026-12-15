@@ -221,8 +221,8 @@ def lab_step(DD, a, bars, base, now, ses, dry=False):
         L['sig'].append(dict(d=today, k=a['k'], sec=a['sec'], br=a['br'], smh=px, worst=a['worst'][:5])); ch = True
         m = ai_message(a)
         if m and not dry:
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all
-            webpush_all([m])
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all, log_alerts
+            log_alerts([m]); webpush_all([m])
         print('lab: AI signal', a['k'], a['sec'])
     if ch or not os.path.exists(f): json.dump(L, open(f, 'w'), separators=(',', ':'))
     return dict(start=L['start'], sig=L['sig'][-12:])
@@ -285,11 +285,11 @@ def main():
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:]), open(rf, 'w'), separators=(',', ':'))
     print('radar', ses, len(bars), 'stocks,', len(J), 'jumps,', len(new), 'new:', [(x['t'], x['g']) for x in new])
     if new and not dry:
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all, log_alerts
         msgs = [message(j, j.get('news')) for j in new[:MAXPUSH]]
         if len(new) > MAXPUSH:
             msgs.append(dict(title=f'🚀 GAP RADAR · {len(new) - MAXPUSH} more jumps', body='Open the Gap Radar in the app to see all of them. Not advice.',
                              url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", kind='info'))
-        webpush_all(msgs)
+        log_alerts(msgs); webpush_all(msgs)
 
 if __name__ == '__main__': main()

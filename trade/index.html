@@ -224,14 +224,14 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .asst .chg{background:none;border:0;color:var(--mut);font-size:11.5px;text-decoration:underline;cursor:pointer;padding:0;margin-top:7px}
 .sug{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:5px 9px;border-radius:999px;background:#8b5cf622;border:1px solid #8b5cf677;color:var(--ink)}
 </style></head><body><div class="wrap">
-<div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
+<div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center"></span></button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
 <div id="view"></div>
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1796990000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797000500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1407,21 +1407,48 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       <div class="mut" style="font-size:12.5px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
       <div style="margin-top:10px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12.5px;line-height:1.5">🎵 ${E2.np_ring}</div>
+      <div id="npSt" style="margin-top:10px;font-size:12.5px;line-height:1.45" class="mut">Checking this phone…</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="chip" id="npTest" style="padding:12px;font-weight:700">🧪 Test this phone</button><button class="chip" id="npFix" style="padding:12px;font-weight:700">🔄 Reconnect alerts</button></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="chip" id="npOk" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">${E2.np_done}</button><button class="chip" id="npOff" style="padding:13px">${E2.np_off}</button></div>`);
       m.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{const k=b.dataset.np;if('SAP'.includes(k)&&k.length===1){np.lv=np.lv.includes(k)?np.lv.filter(x=>x!==k):np.lv.concat(k)}else np[k]=!np[k];
         try{localStorage.setItem('wt_np',JSON.stringify(np))}catch(e){}pushSync();draw()});
+      // owner, 15 Dec 2026: alerts did not arrive. Show whether this phone is really registered, let her test it, and re-register in one tap.
+      pushState().then(st=>{const e=m.querySelector('#npSt');if(e)e.innerHTML=st.ok?'✅ This phone is registered for WOLF alerts.':'⚠️ This phone is NOT registered ('+st.why+'). Tap 🔄 Reconnect alerts.';});
+      m.querySelector('#npTest').onclick=async()=>{try{const r=await navigator.serviceWorker.ready;await r.showNotification('🐺 WOLF Trade · test',{body:'If you can see this, this phone can show WOLF alerts.',icon:'icon.png'})}catch(e){alert('Test failed: '+e.message)}};
+      m.querySelector('#npFix').onclick=async()=>{try{await pushSub(true);const e=m.querySelector('#npSt');if(e)e.innerHTML='✅ Reconnected. This phone is registered again.'}catch(e){alert(T('push_err')+' ('+e.message+')')}};
       m.querySelector('#npOk').onclick=()=>m.remove();m.querySelector('#npOff').onclick=async()=>{if(confirm(T('push_off'))){await pushOff();m.remove()}}};draw()}
   window.bellSheet=bellSheet;
+  // Alert inbox (owner, 15 Dec 2026): every alert the engine sent (data/alerts.json), newest first, so nobody misses one even if the phone did not ring.
+  const ihE=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let INBOX=[];const inSeen=()=>{try{return localStorage.getItem('wt_inbox_seen')||''}catch(e){return ''}};
+  const inBadge=()=>{const e=$('inboxN');if(!e)return;const n=INBOX.filter(x=>x.at>inSeen()).length;e.style.display=n?'':'none';e.textContent=n>99?'99+':n};
+  async function loadInbox(){try{const j=await (await fetch('data/alerts.json?x='+Date.now(),{cache:'no-store'})).json();INBOX=Array.isArray(j.items)?j.items:[]}catch(e){}inBadge()}
+  function inboxSheet(){const seen=inSeen();const ic=k=>k==='buy'?'🟢':k==='sell'?'🔴':'🔔';
+    const tm=a=>{try{return new Date(a).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return a}};
+    const rows=INBOX.map((x,i)=>`<button class="row" data-ib="${i}" style="display:block;width:100%;text-align:start;padding:12px;margin-top:8px;border-radius:14px;${x.at>seen?'border-color:#16a34a;':''}"><div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:14.5px;flex:1">${ic(x.kind)} ${ihE(x.title)}</b><span class="mut" style="font-size:11.5px;white-space:nowrap">${ihE(tm(x.at))}</span></div><div class="mut" style="font-size:12.5px;line-height:1.45;margin-top:4px;white-space:pre-line">${ihE(x.body)}</div></button>`).join('');
+    const m=sheet(`<div style="font-size:28px">📬</div><b style="font-size:19px">All alerts</b><div class="mut" style="font-size:12.5px;margin-top:6px">Every alert WOLF sent, newest first, also the ones your phone did not show.</div>${rows||'<div class="mut" style="margin-top:14px">No alerts yet. New BUY / SELL alerts will be listed here.</div>'}<button class="chip" id="ibOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);
+    m.querySelectorAll('[data-ib]').forEach(b=>b.onclick=()=>{const x=INBOX[+b.dataset.ib];if(x&&x.url){m.remove();location.href=x.url}});m.querySelector('#ibOk').onclick=()=>m.remove();
+    try{if(INBOX[0])localStorage.setItem('wt_inbox_seen',INBOX[0].at)}catch(e){}inBadge()}
+  window.inboxSheet=inboxSheet;if($('inbox'))$('inbox').onclick=()=>{loadInbox().then(inboxSheet)};loadInbox();setInterval(loadInbox,120000);
+  // subscribe (fresh=true: drop the old subscription first, so a stale one can never block alerts) and register it with the push server
+  async function pushSub(fresh){if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')throw new Error('notifications not allowed')}
+    const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
+    if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
+    if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})});if(!q.ok)throw new Error(q.status);
+    try{localStorage.setItem('wt_push','1')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
+  async function pushState(){try{if(!('Notification' in window))return{ok:false,why:'not supported here'};if(Notification.permission!=='granted')return{ok:false,why:'notifications not allowed in iPhone Settings'};
+    const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?{ok:true}:{ok:false,why:'no subscription on this phone'}}catch(e){return{ok:false,why:e.message}}}
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'#16a34a':'';b.style.borderColor=pushOn()?'#16a34a':''};bellUI();
-  async function pushSync(){if(!pushOn()||!PUSH_URL)return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})})}catch(e){}}
+  async function pushSync(){if(!pushOn()||!PUSH_URL)return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
+    if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
+    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})})}catch(e){}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios&&!standalone){alert(T('push_inst'));return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!PUSH_URL){alert(T('push_soon'));return}
     if(pushOn()){bellSheet();return}
     try{const p=await Notification.requestPermission();if(p!=='granted'){alert(T('push_denied'));return}
-      const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-      const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})});if(!q.ok)throw new Error(q.status);
-      try{localStorage.setItem('wt_push','1')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}catch(e){alert(T('push_err')+' ('+e.message+')')}};
+      await pushSub(false)}catch(e){alert(T('push_err')+' ('+e.message+')')}};
   window.pushSync=pushSync;pushSync();
   // install banner: only in the browser (not when already installed), dismissible, iOS vs Android text
   try{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;

@@ -55,7 +55,7 @@ def dl(ch,**k):
     for s in ch:df[(s,'Close')]=b.Close.values;df[(s,'Volume')]=b.Volume.values
     return df
 yf.download=dl;sys.modules['yfinance']=yf
-pl=types.ModuleType('pushlib');pl.webpush_all=lambda m:sent.extend(m);sys.modules['pushlib']=pl
+pl=types.ModuleType('pushlib');pl.webpush_all=lambda m:sent.extend(m);pl.log_alerts=lambda m:None;sys.modules['pushlib']=pl
 G.pd.Timestamp.now=classmethod(lambda cls,tz=None:pd.Timestamp('2026-12-10 07:00',tz=ET))
 sys.argv=['g',sy,d];G.main();ok(len(sent)==2 and all(x['kind']=='info' for x in sent),'2 alerts sent: '+str([x['title'] for x in sent]))
 R=json.load(open(os.path.join(d,'radar.json')));ok(len(R['items'])==2 and R['px']['AAA']==110,'radar.json items + prices')

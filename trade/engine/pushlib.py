@@ -1,6 +1,23 @@
 # -*- coding: utf-8 -*-
 """Shared Web Push sender (same routing as notify.py: BUY to every phone, SELL only to phones that marked the trade)."""
 import json, os, urllib.request
+def log_alerts(msgs, path=None):
+    """In-app alert inbox (owner, 15 Dec 2026): every alert the engine sends is also kept in data/alerts.json (newest first, last 300),
+    so anyone who missed a notification can read it in the app. Public data only: title, text, symbol, kind, level, link, time.
+    Writes only on the GitHub runner (or with an explicit path), so local tests never touch the real file."""
+    if not msgs: return
+    if path is None:
+        if os.environ.get('GITHUB_ACTIONS') != 'true': return
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'alerts.json')
+    import time
+    try: old = json.load(open(path)).get('items', [])
+    except Exception: old = []
+    at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+    new = [dict(at=at, title=m.get('title', ''), body=m.get('body', ''), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url')) for m in msgs]
+    try:
+        with open(path + '.tmp', 'w') as f: json.dump(dict(at=at, items=(new[::-1] + old)[:300]), f, ensure_ascii=False, separators=(',', ':'))
+        os.replace(path + '.tmp', path)
+    except Exception as e: print('alert log fail', e)
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
