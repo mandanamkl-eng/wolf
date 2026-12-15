@@ -239,7 +239,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797027800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797028400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -522,12 +522,19 @@ const wcEma=(c,n)=>{const k=2/(n+1);let e=null;return c.map(v=>v==null?e:(e=e==n
 function wcLive(x,it){// EMA 9 if the engine file is older, and the last candle follows WOLF's live price
   if(!x.e9)x.e9=wcEma(x.c,9);const p=+it.px,k=x.c.length-1;if(!(p>0)||!x.c[k])return x;if(Math.abs(p/x.c[k]-1)>0.15)return x;
   const y={...x,c:[...x.c],h:[...x.h],l:[...x.l]};y.c[k]=p;y.h[k]=Math.max(y.h[k],p);y.l[k]=Math.min(y.l[k],p);return y}
+// owner, 15 Dec 2026 ("only what tested right"): info line only, never an alert. Backtest: US stocks, daily RSI 14, 2017–2025 (checked on 2007–2016 too),
+// share of cases higher 10 trading days later. Normal = 54%. Coins are not covered by this test, so no line for coins.
+const RSIODDS=[[20,53],[30,57],[40,56],[60,55],[70,54],[80,52],[101,49]];
+function rsiOdds(t,it){if(it.src==='binance'||(typeof kind==='function'&&kind(t)==='crypto'))return '';const x=((it.tf||{})['1d']||{}).ind;if(!x||!x.rsi)return '';
+  const r=x.rsi[x.rsi.length-1];if(r==null)return '';const p=RSIODDS.find(([m])=>r<m)[1],d=p-54;
+  return `<div style="margin-top:8px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5">📐 <b>RSI (daily) now ${r.toFixed(0)}</b> · in the past, stocks at this RSI were higher 10 days later in <b style="color:${d>0?'#4ade80':d<0?'#f87171':'inherit'}">${p}%</b> of cases (normal ${54}%).<div class="mut" style="font-size:11.5px">Tested on US stocks 2007–2025. A small edge, information only: not a buy or sell signal.</div></div>`}
 function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf,f)),f=av.includes(WCF)?WCF:(av.includes('1h')?'1h':av[0]);
   const mine=LINES.filter(l=>l.t===t),px=it.px;
   const chips=`<div class="tabs" style="margin:6px 0">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:13px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
   const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin:2px 0 6px">${[['e9','EMA 9'],['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].filter(([k])=>k!=='e9'||true).map(([k,n])=>`<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed #facc15;vertical-align:middle"></i> my price alert</span></div>`;
   let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{const x=wcLive(wcX(tf,f),it);WCF=f;body=leg+wcSvg(x,t,big);const k=x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
     if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
+  body+=rsiOdds(t,it);
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
   return `<b>📊 WOLF chart</b> <span class="mut" style="font-size:12px">· candles, EMA, volume, RSI, MACD</span> ${big?"":`<button class="chip" data-wcfull="1" style="padding:4px 10px;font-size:12px;float:inline-end">⛶ Full screen</button>`}${chips}${body}
    <div style="margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px">🔔 Price alert</div><div class="mut" style="font-size:12px;margin:2px 0 6px">Tap the chart at a price, or type it. You get a notification when ${E(t)} reaches it.</div>
