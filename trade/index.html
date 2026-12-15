@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797020000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797020600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -846,11 +846,16 @@ function sugAmt(pid){if(!BUD||!(BUD.amt>0))return null;const t=(pid||'').split('
   const used=Object.values(POS).reduce((x,o)=>x+(o&&!o.own&&o.amt||0),0),left=Math.max(0,BUD.amt-used);
   let a=Math.min(BUD.amt*BUD.pct*(half?0.5:1),left);if(!(a>0))return null;const st=a>=5000?500:a>=1000?100:a>=200?50:a>=50?10:a>=10?5:1;a=Math.floor(a/st)*st;return a>0?a:null}
 const sugChip=pid=>{const a=sugAmt(pid);return a?`<span class="sug" data-sug="${E(pid)}">💰 ${E(S.en.as_put)} ${$$(a)}${weakMkt()?' · ½':''}</span>`:''};
+// decision 2 (15 Dec 2026): before any money question, one real past trade from the WOLF Swing test, a win and a loss, with dates. The newest of each, not hand-picked.
+function exSheet(){const c=((M4&&M4.closed)||[]).filter(x=>x.entry&&x.exit&&x.kind!=='coins');const w=c.filter(x=>x.r>0).slice(-1)[0],l=c.filter(x=>x.r<=0).slice(-1)[0];
+  const box=(x,h)=>x?`<div style="margin-top:10px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:13px;line-height:1.55"><b>${h}: ${E(x.t)}</b> ${resBadge(x.r,x.why)}<br>📅 Alert on ${E(x.sig_d||'')}: “Buy ${E(x.t)}”, bought next day at <b>${N(x.entry)}</b>.<br>⏳ Waited for the tested SELL.<br>🔔 ${E(x.exit_d)}: ${x.why==='time'?'time limit reached':'SELL alert'}, sold at <b>${N(x.exit)}</b> → <b style="color:${x.r>0?'#4ade80':'#f87171'}">${x.r>0?'+':''}${(+x.r).toFixed(1)}%</b>.<br><span class="mut">With $100 that is ${x.r>0?'+':'−'}$${Math.abs(+x.r).toFixed(2)}.</span></div>`:'';
+  const m=sheet(`<div style="font-size:28px">🎬</div><b style="font-size:19px">A real example first</b><div class="mut" style="font-size:12.5px;margin-top:6px">The newest win and the newest loss from the WOLF Swing test (not hand-picked). This is what an alert looks like from start to end.</div>${box(w,'Win')}${box(l,'Loss')}<div class="mut" style="font-size:11.5px;margin-top:10px">Past test trades, not a promise. In the test about 2 of 3 trades won.</div><button class="chip" id="exOk" style="width:100%;margin-top:12px;padding:12px;font-weight:800">Got it</button>`);m.querySelector('#exOk').onclick=()=>m.remove()}
+window.exSheet=exSheet;
 function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt=""></div>`;
   // audit W23: the money question can wait; signals come first. Set it any time in ⚙️ › My money & plan
   if(!BUD&&!ASTEP){try{if(localStorage.getItem('wt_asl')==='1')return ''}catch(e){}}
   if(!BUD||ASTEP){const st=BUD?ASTEP:(ASTEP||1);
-    if(st===1)return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_hi}</b><div style="margin-top:4px">${E2.as_q1}</div>
+    if(st===1)return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_hi}</b><div style="margin-top:6px"><button type="button" class="chip" onclick="exSheet()" style="padding:8px 12px;font-size:13px">🎬 First show me a real example</button></div><div style="margin-top:8px">${E2.as_q1}</div>
       <div class="ops" style="margin-top:8px">${['$','kr','€'].map(c=>`<button type="button" data-acur="${c}" class="${CUR===c?'pri':''}">${c}</button>`).join('')}</div>
       <input id="asA" type="number" inputmode="decimal" step="any" placeholder="${CUR==='kr'?'20000':'2000'}" value="${BUD&&BUD.amt?BUD.amt:''}">
       <div class="mut" style="font-size:12px;margin-top:6px">${E2.as_q1b}</div><div class="ops"><button type="button" class="pri" id="asN">${E2.as_next} →</button>${BUD?'':`<button type="button" id="asL">Later</button>`}</div></div></div></div>`;
