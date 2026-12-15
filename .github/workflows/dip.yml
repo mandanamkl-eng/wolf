@@ -1,0 +1,27 @@
+name: wolf-dip-shadow
+# WOLF Dip v1 shadow run: records every signal, stop and exit silently (no pushes) for 2 weeks before alerts are switched on.
+on:
+  schedule:
+    - cron: "40 21 * * 1-5"   # after the US close (stocks)
+    - cron: "20 0 * * *"      # after the daily candle close (coins)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: wolf-dip, cancel-in-progress: false }
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yfinance pandas numpy
+      - run: timeout 15m python trade/engine/dip.py trade/engine/symbols.txt trade/engine/m4_symbols.txt trade/data/dip.json
+      - name: commit
+        run: |
+          git config user.name "wolf-bot"
+          git config user.email "wolf-bot@users.noreply.github.com"
+          git add trade/data/dip.json
+          git commit -m "dip shadow $(date -u +%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done
