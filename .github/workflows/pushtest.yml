@@ -21,9 +21,13 @@ jobs:
           for s in subs:
               try: webpush(subscription_info=s['sub'], data=json.dumps({'title': '🐺 WOLF Trade', 'body': os.environ.get('MSG') or 'test', 'url': 'https://mandanamkl-eng.github.io/wolf/trade/'}), vapid_private_key=os.environ['VAPID_PRIV'], vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}); print('sent')
               except Exception as e: print('fail', e)
+          t = os.environ.get('NTFY_TOPIC', '').strip()
+          if t:
+              urllib.request.urlopen(urllib.request.Request('https://ntfy.sh/' + t + '?title=WOLF%20Trade', data=(os.environ.get('MSG') or 'test').encode(), method='POST'), timeout=15); print('ntfy sent')
           PY
         env:
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
           MSG: "${{ github.event.inputs.msg }}"
+          NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
