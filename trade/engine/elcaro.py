@@ -223,12 +223,12 @@ def ind(df, n=120):
     Standard indicators on the full history, only the last n candles are sent: time, OHLC, volume, EMA 20/50/200, RSI 14, MACD 12/26/9."""
     d = df.dropna(subset=['Close']); c = d['Close']
     if len(c) < 60: return None
-    e = {k: c.ewm(span=k, adjust=False).mean() for k in (20, 50, 200)}
+    e = {k: c.ewm(span=k, adjust=False).mean() for k in (9, 20, 50, 200)}
     dl = c.diff(); g = dl.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean(); l = (-dl.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean(); rs = 100 - 100 / (1 + g / l.replace(0, np.nan))
     m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean(); ms = m.ewm(span=9, adjust=False).mean()
     t = d.index[-n:]; ts = [int(pd.Timestamp(x).timestamp()) for x in t]
     col = lambda s_: [_sig4(float(x)) for x in s_.iloc[-n:].values]
-    out = dict(t=ts, o=col(d['Open']) if 'Open' in d else None, h=col(d['High']), l=col(d['Low']), c=col(c), e20=col(e[20]), e50=col(e[50]),
+    out = dict(t=ts, o=col(d['Open']) if 'Open' in d else None, h=col(d['High']), l=col(d['Low']), c=col(c), e9=col(e[9]), e20=col(e[20]), e50=col(e[50]),
                e200=col(e[200]) if len(c) >= 200 else None, rsi=[None if x is None else round(x, 1) for x in col(rs)], m=col(m), ms=col(ms))
     if 'Volume' in d and float(d['Volume'].iloc[-n:].sum()) > 0: out['v'] = [int(x) if x == x else 0 for x in d['Volume'].iloc[-n:].values]
     return out
