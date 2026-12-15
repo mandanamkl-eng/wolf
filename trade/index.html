@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797004500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797005500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -836,7 +836,9 @@ function todayBuys(){const NT=['4h','4hb','8h','tps'],nb=[];
   Object.entries(D.items||{}).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(!NT.includes(tf)||!(s.state==='buy'||s.state==='hold')||!s.last||s.last.ev!=='buy')return;if(tf==='4hb'&&['buy','hold'].includes(((it.sig||{})['4h']||{}).state))return;
     if(!((Date.now()-Date.parse(String(s.last.at).replace(' ','T')+'Z'))/864e5<4))return;const pid=tf==='tps'?t+'|tps':t+'|'+tf+'|'+s.last.at;if(!POS[pid]&&!SKIP[pid])nb.push([t,tf,s,pid])}));
   if(M4){Object.entries(M4.open||{}).forEach(([t,p])=>{const pid=m4pid(t,p);if(POS[pid]||p.sell_d||SKIP[pid])return;if((Date.now()-Date.parse(p.sig_d+'T21:00:00Z'))/864e5<4)nb.push([t,'M4',{},pid])})}
-  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return nb.sort((a,b)=>pr(a)-pr(b))}
+  // owner, 15 Dec 2026: a BUY that is no longer a good entry disappears by itself (price ran away, or already under the stop). Trades she marked as bought are never touched (they live in POS).
+  const ok=x=>{try{const n=tradeNums(x[3]),it=(D.items||{})[x[0]]||{},px=(window.PXL||{})[x[0]]||it.px;if(!(px>0)||!(n.buy>0))return true;if(n.stop&&px<=n.stop)return false;const lim=n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03;return px<=lim}catch(e){return true}};
+  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return nb.filter(ok).sort((a,b)=>pr(a)-pr(b))}
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest.bind(e.target);if(!c)return;
   const cu=c('[data-acur]');if(cu){CUR=cu.dataset.acur;try{localStorage.setItem('wt_cur',CUR)}catch(x){}const v=($('asA')||{}).value;rerAsst();if(v&&$('asA'))$('asA').value=v;return}
   if(c('#asN')){const a=parseFloat(($('asA')||{}).value);if(!(a>0)){const i=$('asA');if(i){i.focus();i.style.borderColor='#f87171'}return}BUD=Object.assign({},BUD||{},{amt:a,pct:(BUD&&BUD.pct)||0.10});ASTEP=2;budSave();rerAsst();return}
@@ -1423,6 +1425,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';window.PXL=P.px||{};let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
     if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
+  // owner, 15 Dec 2026: new or expired signals show up without a manual refresh: reload the signal files every 2 minutes and when the app comes back to the front
+  const sigPoll=async()=>{try{const j=await (await fetch('data/elc.json?x='+Date.now(),{cache:'no-store'})).json();let ch=false;
+      if(j&&j.items&&j.at&&j.at!==D.at){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t]});D=Object.assign(j,keep);ch=true}
+      const m0=M4&&M4.at;await loadM4();if(M4&&M4.at!==m0)ch=true;
+      if(ch&&!cur&&!$('sheet')&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
+  setInterval(sigPoll,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sigPoll()});
   const radPoll=async()=>{if(!(await loadRad())||cur||$('sheet'))return;const c=$('radc');if(c&&c.querySelector('details[open]'))return;   // only the radar card is redrawn, the rest of the page stays as it is
     const h=radarCard();if(c)c.outerHTML=h;else{const m=$('mtc');if(m)m.insertAdjacentHTML('afterend',h)}};
   radPoll().then(()=>{if(/[?&]radar=1/.test(location.search))setTimeout(()=>{const c=$('radc');if(c)c.scrollIntoView({block:'start'})},400)});setInterval(radPoll,60000);
