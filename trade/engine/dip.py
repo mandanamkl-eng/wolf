@@ -39,7 +39,9 @@ def trades(sym, x, crypto, start):
     cost = 0.002 if crypto else 0.001
     while i < n:
         if not sig[i] or str(idx[i].date()) < start or np.isnan(A[i]): i += 1; continue
-        t = {'sym': sym, 'kind': 'crypto' if crypto else 'stock', 'signal': str(idx[i].date()), 'signal_close': round(float(C[i]), 6), 'atr': round(float(A[i]), 6)}
+        t = {'sym': sym, 'kind': 'crypto' if crypto else 'stock', 'signal': str(idx[i].date()), 'signal_close': round(float(C[i]), 6), 'atr': round(float(A[i]), 6),
+             # 15 Dec 2026 research: the same signal closing in the bottom 20% of its day range (IBS < 0.2) tested better (PF 1.86 vs 1.64); tagged so the shadow review can compare both
+             'plus': bool((H[i] - L[i]) > 0 and (C[i] - L[i]) / (H[i] - L[i]) < 0.2)}
         if i == n - 1:   # signal on the last bar: buy at the next open
             t.update(state='buy_next_open', stop_est=round(float(C[i] - 3 * A[i]), 6)); out.append(t); break
         e = O[i + 1]; st = e - 3 * A[i]; t.update(entry=round(float(e), 6), entry_day=str(idx[i + 1].date()), stop=round(float(st), 6))
