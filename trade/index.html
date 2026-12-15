@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797019400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797020000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -378,6 +378,19 @@ document.addEventListener('toggle',e=>{const w=e.target;if(!w||w.id!=='tvw'||!w.
   const f=document.createElement('iframe');f.title='TradingView';f.loading='lazy';f.style.cssText='width:100%;height:100%;border:0';f.setAttribute('allowfullscreen','');
   f.src='https://s.tradingview.com/widgetembed/?symbol=NASDAQ%3AQQQ&interval=60&theme=dark&style=1&timezone=Europe%2FOslo&withdateranges=1&allow_symbol_change=1&hide_side_toolbar=0&saveimage=0&studies=%5B%7B%22id%22%3A%22MAExp%40tv-basicstudies%22%2C%22inputs%22%3A%7B%22length%22%3A20%7D%7D%2C%7B%22id%22%3A%22MAExp%40tv-basicstudies%22%2C%22inputs%22%3A%7B%22length%22%3A50%7D%7D%2C%7B%22id%22%3A%22MAExp%40tv-basicstudies%22%2C%22inputs%22%3A%7B%22length%22%3A200%7D%7D%2C%22RSI%40tv-basicstudies%22%2C%22MACD%40tv-basicstudies%22%2C%22Volume%40tv-basicstudies%22%5D&hideideas=1&locale=en';b.appendChild(f)},true);
 // owner, 15 Dec 2026: one ⚙️ Settings place that gathers everything (money & plan, alerts, inbox, level, watchlist, how WOLF works)
+// decision 19 / audit W21 (15 Dec 2026): trades live only on this phone, so the owner can save them as a file and load them on a new phone
+const BK=['wt_pos','wt_done','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog'];
+function wtBackup(){const o={app:'WOLF Trade',v:BUILD,at:new Date().toISOString(),data:{}};BK.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o.data[k]=v}catch(e){}});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='wolf-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  sheet(`<div style="font-size:28px">💾</div><b style="font-size:18px">Backup saved</b><p class="mut" style="font-size:13px;line-height:1.5">The file is in your Downloads / Files. It holds your trades, results and settings, nothing else. Keep it somewhere safe; on a new phone use ⚙️ › Restore.</p><button class="chip" onclick="this.closest('#sheet').remove()" style="width:100%;padding:12px;font-weight:800">OK</button>`)}
+function wtRestore(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(!o||o.app!=='WOLF Trade'||!o.data)throw new Error('not a WOLF backup');
+    if(!confirm('Replace the trades and settings on this phone with the backup from '+String(o.at||'').slice(0,10)+'?'))return;Object.entries(o.data).forEach(([k,v])=>{if(BK.includes(k))localStorage.setItem(k,v)});location.reload()}catch(e){alert('Could not restore: '+e.message)}};i.click()}
+// decision 20: report a problem with a tracking number; opens a public GitHub issue, so it carries no account, amounts or personal data
+function wtBug(){const id='WT-'+Date.now().toString(36).toUpperCase();const m=sheet(`<div style="font-size:28px">🐞</div><b style="font-size:18px">Report a problem</b><div class="mut" style="font-size:12.5px;margin:6px 0">Tracking number <b>${id}</b>. What happened? Do not write amounts, account names or passwords: the report is public.</div><textarea id="bgT" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"></textarea><button class="chip" id="bgS" style="width:100%;margin-top:10px;padding:12px;font-weight:800">Send report</button><button class="chip" id="bgN" style="width:100%;margin-top:8px;padding:12px">Cancel</button>`);
+  m.querySelector('#bgN').onclick=()=>m.remove();m.querySelector('#bgS').onclick=()=>{const txt=m.querySelector('#bgT').value.slice(0,1500);const body=`Tracking: ${id}\nBuild: ${BUILD}\nPage: ${PAGE}${cur?' / '+cur:''}\nScreen: ${innerWidth}x${innerHeight}\nPhone app: ${(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'yes':'no'}\n\n${txt}`;
+    try{localStorage.setItem('wt_lastbug',id)}catch(e){}window.open('https://github.com/mandanamkl-eng/wolf/issues/new?title='+encodeURIComponent('['+id+'] '+txt.slice(0,60))+'&body='+encodeURIComponent(body),'_blank');m.remove()}}
+// decision 18: one-tap decision log (I bought / just watching / not for me), kept on this phone, shown in My result
+function dlog(act,pid){try{const a=JSON.parse(localStorage.getItem('wt_dlog')||'[]');a.push({act,pid,ts:Date.now()});localStorage.setItem('wt_dlog',JSON.stringify(a.slice(-500)))}catch(e){}}
 function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:start;padding:13px;margin-top:8px;border-radius:14px"><span style="font-size:22px">${ic}</span><span><b style="font-size:15px">${t}</b><div class="mut" style="font-size:12px;line-height:1.35">${d}</div></span><span class="mut">›</span></button>`;
   const lv=(k,t)=>`<button class="chip${LVL===k?' on':''}" data-stl="${k}" style="padding:11px;font-weight:700">${t}</button>`;
   const m=sheet(`<div style="font-size:28px">⚙️</div><b style="font-size:19px">Settings</b>
@@ -387,6 +400,9 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('watch','⭐','My watchlist','Pick the stocks and coins I follow')}
     ${r('how','📖','How WOLF works','The tested rules and their results')}
     ${r('tv','📊','TradingView','Full TradingView chart; Pro users open their own account')}
+    ${r('backup','💾','Back up my trades','Save my trades, results and settings as a file')}
+    ${r('restore','📥','Restore from a backup','New phone? Load the file you saved')}
+    ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
     <div class="mut" style="font-size:12.5px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('adv','📈 Advanced')}${lv('pro','🎯 Pro')}</div>
     <button class="chip" id="stOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);
   m.querySelector('#stOk').onclick=()=>m.remove();
@@ -397,6 +413,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='watch'){go('watch');EDIT=true;render()}
     else if(k==='how')howSheet();
     else if(k==='tv')tvPage();
+    else if(k==='backup')wtBackup();else if(k==='restore')wtRestore();else if(k==='bug')wtBug();
     else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}
 // owner, 15 Dec 2026: "How WOLF works" = the trade types and how to trade them. Short and simple, no formulas (the rules stay private).
 function howSheet(){const ty=(ic,n,d,st,x)=>`<div style="margin-top:10px;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:16px">${ic} ${n}</b><span class="mut" style="font-size:12px;white-space:nowrap">${d}</span></div><div style="font-size:13px;line-height:1.5;margin-top:4px">${x}</div>${st?`<div style="font-size:11.5px;margin-top:6px;font-weight:700;color:${st[0]==='✓'?'#16a34a':'#f59e0b'}">${st}</div>`:''}</div>`;
@@ -962,8 +979,8 @@ function numsRow(pid){const n=tradeNums(pid),E2=S.en;if(n.buy==null&&n.stop==nul
   return `${live}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy(ICO.stop+' '+E2.tn_stop+sl,n.stop,'#dc262699')}${cpy(ICO.tg+' '+E2.tn_tg+tl,n.tg,'#16a34a99')}</div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.cpy');if(!b)return;e.preventDefault();e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.cp)}catch(x){}const o=b.innerHTML;b.innerHTML='✓ '+S.en.tn_copied;b.style.borderColor='#16a34a';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},1200)},true);
 // decision 6: three clear answers on a BUY card: I bought it / just watching (goes to my watchlist) / not for me (✕)
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-watch]');if(!b)return;e.preventDefault();e.stopPropagation();const t=b.dataset.watch.split('|')[0];if(!FAV.includes(t)){FAV.push(t);saveFav()}skipBuy(b.dataset.watch);const y=window.scrollY;render();window.scrollTo(0,y)},true);
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skip]');if(!b)return;e.preventDefault();e.stopPropagation();skipBuy(b.dataset.skip);const y=window.scrollY;render();window.scrollTo(0,y)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-watch]');if(!b)return;e.preventDefault();e.stopPropagation();const t=b.dataset.watch.split('|')[0];if(!FAV.includes(t)){FAV.push(t);saveFav()}dlog('watch',b.dataset.watch);skipBuy(b.dataset.watch);const y=window.scrollY;render();window.scrollTo(0,y)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skip]');if(!b)return;e.preventDefault();e.stopPropagation();dlog('skip',b.dataset.skip);skipBuy(b.dataset.skip);const y=window.scrollY;render();window.scrollTo(0,y)},true);
 // decision 15 (15 Dec 2026): one short "since your last visit" line instead of a chain of alerts. Most important first; shown only when something changed.
 let LV0=null;try{LV0=+localStorage.getItem('wt_lv')||null}catch(e){}
 const lvSave=()=>{try{localStorage.setItem('wt_lv',String(Date.now()))}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.hidden)lvSave()});window.addEventListener('pagehide',lvSave);
@@ -1043,7 +1060,7 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
    <button class="chip" id="mtY" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">✅ ${S.en.mt_ib}</button><button class="chip" id="mtN" style="padding:13px">${S.en.mt_no}</button></div>`);
   m.querySelector('#mtN').onclick=()=>{skipBuy(pid);m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
-  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value),bp=parseFloat(m.querySelector('#mtPx').value);POS[pid]={px:bp>0?bp:(px||null),amt:a>0?a:null,cur:CUR,ts:Date.now()};if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value),bp=parseFloat(m.querySelector('#mtPx').value);POS[pid]={px:bp>0?bp:(px||null),amt:a>0?a:null,cur:CUR,ts:Date.now()};dlog(tries==='past'?'bought-earlier':'bought',pid);if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   try{const k=pid.split('|'),mp=k[1]==='m4'&&M4&&(M4.open||{})[t],tn=tradeNums(pid),pcF=()=>{const bp=parseFloat(m.querySelector('#mtPx').value)||tn.buy;return tn.stop&&bp?1-tn.stop/bp:null},nOpen=Object.keys(POS).filter(x=>POS[x]&&!POS[x].own).length;
     const d=document.createElement('div');d.id='szL';d.className='mut';d.style.cssText='font-size:12.5px;margin-top:8px;line-height:1.45';m.querySelector('label').after(d);
     const up=()=>{const a=parseFloat(m.querySelector('#mtA').value),pc=pcF();d.innerHTML=(pc>0&&a>0?`🛑 Distance to the stop from my price: about <b style="color:#f87171">${$$(a*pc)}</b> (−${(100*pc).toFixed(0)}%). Not a maximum loss: a gap can open below the stop.<br>`:tn.stop?'':'⚠️ This trade has <b>no fixed stop-loss</b>.<br>')+(nOpen>=5?`<b style="color:#facc15">⚠️ ${S.en.sz_many.replace('{n}',nOpen)}</b><br>`:'')+S.en.sz_plan};up();m.querySelector('#mtA').addEventListener('input',up);m.querySelector('#mtPx').addEventListener('input',up)}catch(e){}
@@ -1305,6 +1322,7 @@ function resultCard(){const E2=S.en,open=Object.keys(POS).filter(k=>POS[k]&&POS[
    ${DONE.length?`<details style="margin-top:10px"><summary class="mut">${E2.rs_det}</summary>
      ${st(E2.rs_wr,A.n?Math.round(100*A.won/A.n)+'% ('+A.won+' / '+A.n+')':'—')}${st(E2.rs_avg,A.n?sg(A.sum/A.n):'—')}${st(E2.rs_streak,streak)}${best?st(E2.rs_best,E(best.t)+' '+sg(best.pnl||0)):''}${worst&&worst.pnl<0?st(E2.rs_worst,E(worst.t)+' '+sg(worst.pnl)):''}
      <div style="margin-top:8px;font-weight:800;font-size:13.5px">${E2.rs_last}</div>${DONE.slice().reverse().slice(0,30).map(lrow).join('')}</details>`:''}
+   ${(()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_dlog')||'[]').filter(x=>x.ts>Date.now()-30*864e5)}catch(e){}if(!a.length)return '';const c=k=>a.filter(x=>x.act===k||(k==='bought'&&x.act==='bought-earlier')).length,late=a.filter(x=>x.act==='bought-earlier').length;return `<div style="font-size:12.5px;margin-top:10px;line-height:1.5"><b>My decisions, last 30 days:</b> ${c('bought')} bought${late?` (${late} logged late)`:''} · ${c('watch')} just watching · ${c('skip')} not for me</div>`})()}
    <div class="mut" style="font-size:11px;margin-top:8px">${E2.rs_note}</div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cur]');if(!b)return;CUR=b.dataset.cur;try{localStorage.setItem('wt_cur',CUR)}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 const trustStrip=()=>{const E2=S.en,t=(a,b)=>`<div style="padding:12px 4px;text-align:center"><b style="font-size:19px;display:block">${a}</b><span class="mut" style="font-size:11.5px">${b}</span></div>`;
