@@ -228,11 +228,11 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
 <div id="view"></div>
-<details id="tvw" style="display:none;margin:14px 0 4px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden"><summary style="padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer;list-style:none">📊 TradingView <span class="mut" style="font-weight:500;font-size:12.5px">· open full chart (optional)</span></summary><div id="tvBox" style="height:520px"></div></details>
+<details id="tvw" style="display:none;margin:14px 0 4px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden"><summary style="padding:14px 16px;font-weight:800;font-size:15px;cursor:pointer;list-style:none">📊 TradingView <span class="mut" style="font-weight:500;font-size:12.5px">· open full chart (optional)</span></summary><div id="tvBox" style="height:520px"></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px"><button class="chip" id="tvFull" style="padding:11px;font-weight:700">⛶ Full screen</button><a class="chip" id="tvOut" href="https://www.tradingview.com/chart/?symbol=NASDAQ%3AQQQ" target="_blank" rel="noopener" style="padding:11px;font-weight:700;text-align:center;text-decoration:none;color:inherit">↗ Open in TradingView</a></div></details>
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797010500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797011500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -386,6 +386,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('inbox','📬','All alerts','Every alert WOLF sent, also missed ones')}
     ${r('watch','⭐','My watchlist','Pick the stocks and coins I follow')}
     ${r('how','📖','How WOLF works','The tested rules and their results')}
+    ${r('tv','📊','TradingView','Full TradingView chart; Pro users open their own account')}
     <div class="mut" style="font-size:12.5px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('adv','📈 Advanced')}${lv('pro','🎯 Pro')}</div>
     <button class="chip" id="stOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);
   m.querySelector('#stOk').onclick=()=>m.remove();
@@ -395,6 +396,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='inbox'){if(window.inboxSheet)$('inbox').click()}
     else if(k==='watch'){go('watch');EDIT=true;render()}
     else if(k==='how')howSheet();
+    else if(k==='tv')tvPage();
     else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}
 // owner, 15 Dec 2026: "How WOLF works" = the trade types and how to trade them. Short and simple, no formulas (the rules stay private).
 function howSheet(){const ty=(ic,n,d,st,x)=>`<div style="margin-top:10px;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:16px">${ic} ${n}</b><span class="mut" style="font-size:12px;white-space:nowrap">${d}</span></div><div style="font-size:13px;line-height:1.5;margin-top:4px">${x}</div>${st?`<div style="font-size:11.5px;margin-top:6px;font-weight:700;color:${st[0]==='✓'?'#16a34a':'#f59e0b'}">${st}</div>`:''}</div>`;
@@ -408,6 +410,13 @@ function howSheet(){const ty=(ic,n,d,st,x)=>`<div style="margin-top:10px;padding
     <div class="mut" style="font-size:11.5px;margin-top:10px">Every rule is tested on many years of data before it may send an alert. Past results are not a promise. Not financial advice.</div>
     <button class="chip" id="hwOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);m.querySelector('#hwOk').onclick=()=>m.remove()}
 window.howSheet=howSheet;window.setSheet=setSheet;if($('gear'))$('gear').onclick=setSheet;
+// owner, 15 Dec 2026: a full TradingView page inside WOLF (the free TradingView chart, their branding kept). Pro users tap "Open in TradingView" to continue in their own paid account.
+const tvSrc=sym=>'https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=60&theme=dark&style=1&timezone=Europe%2FOslo&withdateranges=1&allow_symbol_change=1&hide_side_toolbar=0&saveimage=0&hideideas=1&locale=en';
+function tvPage(sym){sym=sym||'NASDAQ:QQQ';const o=document.createElement('div');o.id='tvpg';o.style.cssText='position:fixed;inset:0;z-index:120;background:#0b0d1f;display:flex;flex-direction:column';
+  o.innerHTML=`<div style="display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px"><button class="chip" id="tvX" style="padding:8px 12px;font-weight:800">✕</button><input id="tvQ" placeholder="Symbol, e.g. AAPL, BTCUSD" style="flex:1;min-width:0;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:15px"><a class="chip" id="tvO" target="_blank" rel="noopener" style="padding:8px 10px;font-weight:700;text-decoration:none;color:inherit;white-space:nowrap">↗ TradingView</a></div><iframe id="tvF" title="TradingView" style="flex:1;width:100%;border:0" allowfullscreen></iframe>`;
+  document.body.appendChild(o);const set=x=>{o.querySelector('#tvF').src=tvSrc(x);o.querySelector('#tvO').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x)};set(sym);
+  o.querySelector('#tvX').onclick=()=>o.remove();o.querySelector('#tvQ').onkeydown=e=>{if(e.key==='Enter'){const v=e.target.value.trim().toUpperCase();if(v)set(v)}}}
+window.tvPage=tvPage;document.addEventListener('click',e=>{if(e.target&&e.target.id==='tvFull'){e.preventDefault();tvPage()}});
 function go(p){PAGE=p;cur=null;EDIT=false;try{localStorage.setItem('wt_page',p)}catch(e){};history.replaceState(null,'',location.pathname);render();window.scrollTo(0,0)}
 const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 8h6M7 12h6M7 16h4"/></svg>',company:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>',watch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></svg>'};
 function nav(){$('nav').innerHTML=[['trade',IC.trade],['sig',IC.sig],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
