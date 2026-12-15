@@ -224,7 +224,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .asst .chg{background:none;border:0;color:var(--mut);font-size:11.5px;text-decoration:underline;cursor:pointer;padding:0;margin-top:7px}
 .sug{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:5px 9px;border-radius:999px;background:#8b5cf622;border:1px solid #8b5cf677;color:var(--ink)}
 </style></head><body><div class="wrap">
-<div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center"></span></button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
+<div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
 <div id="view"></div>
@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797002500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797003500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -377,6 +377,26 @@ setInterval(()=>{const w=$('tvw');if(w)w.style.display=(PAGE==='trade'&&!cur&&!E
 document.addEventListener('toggle',e=>{const w=e.target;if(!w||w.id!=='tvw'||!w.open)return;const b=$('tvBox');if(!b||b.firstChild)return;
   const f=document.createElement('iframe');f.title='TradingView';f.loading='lazy';f.style.cssText='width:100%;height:100%;border:0';f.setAttribute('allowfullscreen','');
   f.src='https://s.tradingview.com/widgetembed/?symbol=NASDAQ%3AQQQ&interval=60&theme=dark&style=1&timezone=Europe%2FOslo&withdateranges=1&allow_symbol_change=1&hide_side_toolbar=0&saveimage=0&hideideas=1&locale=en';b.appendChild(f)},true);
+// owner, 15 Dec 2026: one ⚙️ Settings place that gathers everything (money & plan, alerts, inbox, level, watchlist, how WOLF works)
+function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" style="display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;width:100%;text-align:start;padding:13px;margin-top:8px;border-radius:14px"><span style="font-size:22px">${ic}</span><span><b style="font-size:15px">${t}</b><div class="mut" style="font-size:12px;line-height:1.35">${d}</div></span><span class="mut">›</span></button>`;
+  const lv=(k,t)=>`<button class="chip${LVL===k?' on':''}" data-stl="${k}" style="padding:11px;font-weight:700">${t}</button>`;
+  const m=sheet(`<div style="font-size:28px">⚙️</div><b style="font-size:19px">Settings</b>
+    ${r('money','💰','My money & plan','How much I trade with and how much per trade')}
+    ${r('alerts','🔔','Alerts on this phone','Turn on, test, reconnect, which alerts, quiet')}
+    ${r('inbox','📬','All alerts','Every alert WOLF sent, also missed ones')}
+    ${r('watch','⭐','My watchlist','Pick the stocks and coins I follow')}
+    ${r('how','📖','How WOLF works','The tested rules and their results')}
+    <div class="mut" style="font-size:12.5px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('adv','📈 Advanced')}${lv('pro','🎯 Pro')}</div>
+    <button class="chip" id="stOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);
+  m.querySelector('#stOk').onclick=()=>m.remove();
+  m.querySelectorAll('[data-stl]').forEach(b=>b.onclick=()=>{m.remove();setLvl(b.dataset.stl)});
+  m.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st;m.remove();
+    if(k==='alerts'){if(localStorage.getItem('wt_push')==='1'&&window.bellSheet)bellSheet();else $('bell').click()}
+    else if(k==='inbox'){if(window.inboxSheet)$('inbox').click()}
+    else if(k==='watch'){go('watch');EDIT=true;render()}
+    else if(k==='how')go('sig');
+    else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}
+window.setSheet=setSheet;if($('gear'))$('gear').onclick=setSheet;
 function go(p){PAGE=p;cur=null;EDIT=false;try{localStorage.setItem('wt_page',p)}catch(e){};history.replaceState(null,'',location.pathname);render();window.scrollTo(0,0)}
 const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 8h6M7 12h6M7 16h4"/></svg>',company:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>',watch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></svg>'};
 function nav(){$('nav').innerHTML=[['trade',IC.trade],['sig',IC.sig],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
@@ -1481,7 +1501,7 @@ const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floo
 const lvAgo=s=>s<60?Math.max(0,Math.floor(s))+'s ago':s<3600?Math.floor(s/60)+' min ago':s<172800?Math.floor(s/3600)+' h ago':Math.floor(s/86400)+' d ago';
 const LV={px:{},seen:null,cu:0,sig:''};
 function liveBar(){const el=$('lvb');if(!el)return;const m=mktState(),nm={open:'US market open',pre:'Pre-market',post:'After hours',closed:'US market closed'}[m.st];
-  const cd=m.next==='close'?'closes in '+dur(m.sec):m.sec!=null?(m.st==='pre'?'live prices · US open in ':'opens in ')+dur(m.sec):m.day?'opens '+(DAYN[m.day]||m.day):'';
+  const cd=m.next==='close'?'closes in '+dur(m.sec):m.sec!=null?(m.st==='pre'?'live · open in ':'opens in ')+dur(m.sec):m.day?'opens '+(DAYN[m.day]||m.day):'';
   const at=Date.parse(D.pxat||D.at||''),age=isFinite(at)?(Date.now()-at)/1000:null,old=age!=null&&age>1500;
   const h=`<span class="ld ${m.st==='open'?'open':m.st==='closed'?'':'ext'}"></span><span class="ms">${nm}</span><span class="mc">${cd}</span><span class="sp"></span>${age==null?'':`<span class="ag${old?' old':''}" title="last price update"><svg class="ecg" viewBox="0 0 34 14"><path d="M0 7h8l2-5 3 10 3-8 2 3h16"/></svg>${lvAgo(age)}</span>`}`;
   if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
