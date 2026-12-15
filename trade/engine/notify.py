@@ -9,7 +9,8 @@ PAUSE = [x for x in os.environ.get('NTFY_PAUSE', '30m').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
 try: sent = json.load(open(sp))
 except Exception: sent = []
-NM = {'tps': ('🏆 WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
+# owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
+NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
 EXP = {'tps': '92% win, +1.2% per trade (QQQ 1998-2026, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
@@ -87,7 +88,7 @@ for k, t, tf, s in new:
     if s['state'] == 'buy' and tf in PAUSE:
         sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
-        title = f"🟢 BUY {t} · {nm} ({tf})"
+        title = f"🟢 BUY {t} · {nm}"
         # owner, 15 Dec 2026: every BUY alert is a full, simple trade card: buy, stop-loss, expected result, how long, when the SELL comes.
         # The numbers are the rule's own tested values (EXPN) and its fixed stop/max hold in elcaro.sig; nothing new is invented here.
         win, avg = EXPN.get(tf, (None, None)); px = s['px']; stp = s.get('stop')
@@ -102,8 +103,8 @@ for k, t, tf, s in new:
     else:
         if f"{t}|{tf}|buy|{s['last'].get('buy_at')}" not in sent:   # only send a SELL for a BUY we sent
             sent.append(k); continue
-        title = f"🔴 SELL {t} · {nm} ({tf})"
-        why = {'sell': f'yellow line turned DOWN above +{sz}σ', 'stop': 'safety stop hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
+        title = f"🔴 SELL {t} · {nm}"
+        why = {'sell': 'the tested sell signal came', 'stop': 'stop-loss hit', 'time': 'sell-by date reached'}.get(s['last'].get('why'), '')
         msg = f"Sell now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {s['last'].get('r')}%"
         tags = 'chart_with_downwards_trend'
     if topic and tf not in PAUSE:
