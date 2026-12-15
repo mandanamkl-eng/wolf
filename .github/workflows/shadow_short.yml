@@ -1,0 +1,27 @@
+name: wolf-shadow-short
+# Hourly / 2-day test rules A, B, C (trade/engine/shadow_short.py): SHADOW ONLY - no alerts, no app screen, no money.
+# Rebuilds every trade since 15 Dec 2026 from price history after each US close. Review with the owner at the end of January 2027.
+on:
+  schedule:
+    - cron: "50 21 * * 1-5"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: { group: wolf-shadow-short, cancel-in-progress: false }
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q yfinance pandas numpy
+      - run: timeout 20m python trade/engine/shadow_short.py trade/engine/symbols.txt trade/data/shadow_short.json
+      - name: commit
+        run: |
+          git config user.name "wolf-bot"
+          git config user.email "wolf-bot@users.noreply.github.com"
+          git add trade/data/shadow_short.json
+          git commit -m "short shadow $(date -u +%H:%M)" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done
