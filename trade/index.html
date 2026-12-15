@@ -1508,6 +1508,16 @@ document.addEventListener('scroll',e=>{const r=e.target;if(r&&r.id==='pgr'){cons
 requestAnimationFrame(mkSlide);
 
 liveTick();setInterval(()=>{if(!document.hidden)liveTick()},1000);
+// live coin prices every second: Binance public market-data stream (no key, read only). Updates the ticker, cards and the live price spans.
+(function(){const CS=Object.keys(CR);let ws=null,tries=0;
+  const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket('wss://data-stream.binance.vision/stream?streams='+CS.map(t=>CR[t].toLowerCase()+'@miniTicker').join('/'))}catch(e){return}
+    ws.onopen=()=>{tries=0};
+    ws.onmessage=ev=>{try{const d=JSON.parse(ev.data).data||{},t=CS.find(k=>CR[k]===d.s),v=+d.c;if(!t||!(v>0))return;window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;LV.cws=Date.now();
+      const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
+      if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
+      const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
+    ws.onclose=()=>{ws=null;if(!document.hidden)setTimeout(open,Math.min(30000,1000*2**tries++))}};
+  if(window.WebSocket){open();document.addEventListener('visibilitychange',()=>{if(!document.hidden)open()})}})();
 const mvPoll=async()=>{if(await loadMv())mkDraw()};mvPoll();setInterval(mvPoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()});
 }
 </script><nav id="nav" class="bnav"></nav></body></html>
