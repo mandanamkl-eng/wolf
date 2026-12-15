@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797017000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797017600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1526,7 +1526,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const b64u=a=>{const p='='.repeat((4-a.length%4)%4),r=atob((a+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
   const pushOn=()=>{try{return localStorage.getItem('wt_push')==='1'}catch(e){return false}};
   // my alert settings (kept on this phone, sent to the push server with the subscription): which levels, all SELL alerts or only mine, quiet delivery
-  const NP=()=>{let j=null;try{j=JSON.parse(localStorage.getItem('wt_np')||'null')}catch(e){}j=j||{};return {lv:Array.isArray(j.lv)?j.lv.filter(x=>'SAP'.includes(x)):['S','A','P'],allsell:!!j.allsell,quiet:!!j.quiet}};
+  const NP=()=>{let j=null;try{j=JSON.parse(localStorage.getItem('wt_np')||'null')}catch(e){}j=j||{};return {lv:Array.isArray(j.lv)?j.lv.filter(x=>'SAP'.includes(x)):['S','A','P'],allsell:!!j.allsell,quiet:!!j.quiet,priv:!!j.priv,qh:!!j.qh}};
+  // decisions 12/14: the phone's own alert settings for the service worker (private lock screen, quiet hours 22–07 Oslo)
+  const swCfg=async()=>{try{const n=NP(),c=await caches.open('wt-pend');await c.put('cfg',new Response(JSON.stringify({priv:n.priv,qh:n.qh?[22,7]:null}),{headers:{'Content-Type':'application/json'}}))}catch(e){}};swCfg();
+  const swNote=async k=>{try{const r=await (await caches.open('wt-pend')).match(k);return r?await r.json():null}catch(e){return null}};
   async function pushOff(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});await s.unsubscribe()}}catch(e){}try{localStorage.removeItem('wt_push')}catch(e){}bellUI()}
   function bellSheet(){const E2=S.en;let np=NP();
     const tg=(id,on,t,d)=>`<button class="row" data-np="${id}" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:start;padding:12px;margin-top:6px;border-radius:14px"><span><b style="font-size:15px">${t}</b><div class="mut" style="font-size:12px;line-height:1.35">${d}</div></span><span style="font-size:13px;font-weight:800;color:${on?'#16a34a':'#64748b'}">${on?'ON':'OFF'}</span></button>`;
@@ -1537,14 +1540,18 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       ${tg('allsell',np.allsell,E2.np_all,E2.np_alld)}
       <div class="mut" style="font-size:12.5px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
+      ${tg('qh',np.qh,'🌙 Quiet hours 22:00–07:00 (Oslo)','Alerts still arrive and stay in 📬, but without sound at night.')}
+      <div class="mut" style="font-size:12.5px;margin:12px 0 0">Privacy</div>
+      ${tg('priv',np.priv,'🔒 Private lock screen','The lock screen only says “New alert”. No symbol or numbers. Open WOLF to see it.')}
       <div style="margin-top:10px;padding:12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:12.5px;line-height:1.5">🎵 ${E2.np_ring}</div>
       <div id="npSt" style="margin-top:10px;font-size:12.5px;line-height:1.45" class="mut">Checking this phone…</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="chip" id="npTest" style="padding:12px;font-weight:700">🧪 Test this phone</button><button class="chip" id="npFix" style="padding:12px;font-weight:700">🔄 Reconnect alerts</button></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="chip" id="npOk" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">${E2.np_done}</button><button class="chip" id="npOff" style="padding:13px">${E2.np_off}</button></div>`);
       m.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{const k=b.dataset.np;if('SAP'.includes(k)&&k.length===1){np.lv=np.lv.includes(k)?np.lv.filter(x=>x!==k):np.lv.concat(k)}else np[k]=!np[k];
-        try{localStorage.setItem('wt_np',JSON.stringify(np))}catch(e){}pushSync();draw()});
+        try{localStorage.setItem('wt_np',JSON.stringify(np))}catch(e){}swCfg();pushSync();draw()});
       // owner, 15 Dec 2026: alerts did not arrive. Show whether this phone is really registered, let her test it, and re-register in one tap.
-      pushState().then(st=>{const e=m.querySelector('#npSt');if(e)e.innerHTML=st.ok?'✅ This phone is registered for WOLF alerts.':'⚠️ This phone is NOT registered ('+st.why+'). Tap 🔄 Reconnect alerts.';});
+      pushState().then(async st=>{const e=m.querySelector('#npSt');if(!e)return;const tm=x=>x&&x.at?new Date(x.at).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Oslo':'not yet';const la=await swNote('last'),op=await swNote('opened'),pm=('Notification' in window)?Notification.permission:'unknown';
+        e.innerHTML=(st.ok?'✅ This phone is registered for WOLF alerts.':'⚠️ This phone is NOT registered ('+st.why+'). Tap 🔄 Reconnect alerts.')+'<br>Phone permission: <b>'+pm+'</b><br>Last alert received on this phone: <b>'+tm(la)+'</b><br>Last alert opened: <b>'+tm(op)+'</b>';});
       m.querySelector('#npTest').onclick=async()=>{try{const r=await navigator.serviceWorker.ready;await r.showNotification('🐺 WOLF Trade · test',{body:'If you can see this, this phone can show WOLF alerts.',icon:'icon.png'})}catch(e){alert('Test failed: '+e.message)}};
       m.querySelector('#npFix').onclick=async()=>{try{await pushSub(true);const e=m.querySelector('#npSt');if(e)e.innerHTML='✅ Reconnected. This phone is registered again.'}catch(e){alert(T('push_err')+' ('+e.message+')')}};
       m.querySelector('#npOk').onclick=()=>m.remove();m.querySelector('#npOff').onclick=async()=>{if(confirm(T('push_off'))){await pushOff();m.remove()}}};draw()}
