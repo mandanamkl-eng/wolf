@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797007500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797008500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -853,7 +853,20 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
   const pc=c('[data-apct]');if(pc){BUD.pct=+pc.dataset.apct;ASTEP=0;budSave();const y=window.scrollY;render();window.scrollTo(0,y);return}
   if(c('#asC')){ASTEP=1;rerAsst()}});
 function rerAsst(){const a=$('asst');if(a)a.outerHTML=asstCard()}
-let MOREB=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==='mtMore'){MOREB=true;const y=window.scrollY;render();window.scrollTo(0,y)}});let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
+let MOREB=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==='mtMore'){MOREB=true;const y=window.scrollY;render();window.scrollTo(0,y)}});document.addEventListener('click',e=>{if(!(e.target&&e.target.id==='soldAll'))return;e.preventDefault();e.stopPropagation();
+  // owner, 15 Dec 2026: clear every SELL task in one tap: record them as sold at the sell-signal price, or remove marks that were never real trades
+  const ks=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&!q.hold});if(!ks.length)return;
+  const m=sheet(`<div style="font-size:30px">🔴</div><b style="font-size:19px">${ks.length} trades to sell</b><div class="mut" style="font-size:13px;margin:6px 0 10px">${ks.map(k=>E(k.split('|')[0])).join(', ')}</div>
+    <button class="chip" id="saY" style="width:100%;padding:13px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800">✓ I sold them all (at the SELL price)</button>
+    <button class="chip" id="saD" style="width:100%;padding:12px;margin-top:8px">🗑 Remove them, I never really bought these</button>
+    <button class="chip" id="saN" style="width:100%;padding:12px;margin-top:8px">Not now</button>`);
+  const done=()=>{posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  m.querySelector('#saN').onclick=()=>m.remove();
+  m.querySelector('#saD').onclick=()=>{ks.forEach(k=>delete POS[k]);done()};
+  m.querySelector('#saY').onclick=()=>{ks.forEach(k=>{const o=POS[k],t=o.t||k.split('|')[0],q=posState(k)||{},sp=q.px||q.now||pxNow(t),rr=o.px&&sp?(sp/o.px-1):null;
+      DONE.push({t,sys:k.split('|')[1],amt:o.amt||null,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,ts:Date.now()});delete POS[k]});
+    DONE=DONE.slice(-500);try{localStorage.setItem('wt_done',JSON.stringify(DONE))}catch(x){}done()}},true);
+let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mth');if(!b)return;const was=b.classList.contains('open');TDO=!was;if(was)OWNF=false;try{localStorage.setItem('wt_todo',TDO?'1':'0')}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 
 /* ===================== 🚀 Gap Radar: +8% news jumps among ~1,000 stocks (pre-market, market, after hours) ===================== */
@@ -938,13 +951,14 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const nT=hs.filter(isSell).length+Math.min(6,nb.length);
   const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[todo?nT+' '+(nT===1?E2.mt_thing:E2.mt_things):'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
-  const pv=!op&&nb.length?`<div class="pv">${nb.slice(0,4).map(x=>`<span>BUY ${E(x[0])}</span>`).join('')}${nb.length>4?`<span class="m">+${Math.min(6,nb.length)-4>0?Math.min(6,nb.length)-4:''} more</span>`:''}</div>`:'';
-  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':'Tap to see your trades and the next check')}</div>${pv}</div><span class="chev">▾</span></button>${hs.filter(isSell).map(row).join('')}
+  const nSell=hs.filter(isSell).length;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nb.slice(0,4).map(x=>`<span>BUY ${E(x[0])}</span>`).join('')}${nSell?`<span style="color:#f87171">${nSell} to sell</span>`:''}${nb.length>4?`<span class="m">+${Math.min(6,nb.length)-4>0?Math.min(6,nb.length)-4:''} more</span>`:''}</div>`:'';
+  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':'Tap to see your trades and the next check')}</div>${pv}</div><span class="chev">▾</span></button>
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:13.5px">${E2.mt_wait}</div>${countdown()}`}
    ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:13px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:11.5px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
-   ${hs.some(k=>!isSell(k))||os.length?`<div style="margin-top:14px;font-weight:800;font-size:14px">💼 ${E2.mt_h}</div>`:''}${hs.filter(k=>!isSell(k)).map(row).join('')}${os.map(ownRow).join('')}${ownForm()}
+   ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
+   ${hs.some(k=>!isSell(k))||os.length?`<div style="margin-top:14px;font-weight:800;font-size:14px">💼 ${E2.mt_h}</div>`:''}${hs.filter(k=>!isSell(k)).map(row).join('')}${os.map(ownRow).join('')}<details data-free id="mtx"${OWNF||(()=>{try{return localStorage.getItem('wt_mtx')==='1'}catch(e){return false}})()?' open':''} ontoggle="try{localStorage.setItem('wt_mtx',this.open?'1':'0')}catch(e){}" style="margin-top:12px"><summary class="mut" style="cursor:pointer;font-size:12.5px">➕ My own trades & broker</summary>${ownForm()}
    ${M4&&M4.mkt&&M4.mkt.ok===false?`<div id="mkp" style="margin-top:12px;padding:12px;border-radius:12px;background:#eab30822;border:1px solid #eab30877;font-size:13.5px">${M4.mkt.half?'🌧':'⏸'} <b>${M4.mkt.half?E2.mk_half:E2.mk_pause}</b><div class="mut" style="font-size:12.5px;margin-top:2px">${M4.mkt.half?E2.mk_half2:E2.mk_pause2}</div></div>`:''}
-   ${etCard()}<div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></div></div>`}
+   ${etCard()}<div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></details></div></div>`}
 document.addEventListener('click',e=>{const id=e.target&&e.target.id;
   if(id==='ofO'){OWNF=true;const y=window.scrollY;render();window.scrollTo(0,y);setTimeout(()=>{const i=$('ofT');if(i)i.focus()},50);return}
   if(id==='ofS'){const t=($('ofT').value||'').trim().toUpperCase().replace(/-USD$/,''),px=parseFloat($('ofP').value),tp=parseFloat($('ofTP').value),sl=parseFloat($('ofSL').value);
