@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797024200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797024800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1849,6 +1849,25 @@ liveTick();setInterval(()=>{if(!document.hidden)liveTick()},1000);
       const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
     ws.onclose=()=>{ws=null;if(!document.hidden)setTimeout(open,Math.min(30000,1000*2**tries++))}};
   if(window.WebSocket){open();document.addEventListener('visibilitychange',()=>{if(!document.hidden)open()})}})();
+// live STOCK prices about every second (owner, 15 Dec 2026: "stocks per second, like coins"): Yahoo's public streaming quotes
+// (the same free feed yfinance's live mode uses; no key, read only). Best effort: if it does not connect, the 5-minute prices stay.
+// Messages are base64 protobuf PricingData: 1 id (string), 2 price (float), 3 time (sint64 ms).
+function yPx(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const dv=new DataView(u.buffer);let i=0,o={};
+  const vi=()=>{let r=0,m=1,b;do{b=u[i++];r+=(b&127)*m;m*=128}while(b&128&&i<u.length);return r};
+  while(i<u.length){const k=vi(),f=Math.floor(k/8),w=k&7;
+    if(w===0){const v=vi();if(f===3)o.time=(v%2?-(v+1)/2:v/2)}else if(w===5){const v=dv.getFloat32(i,true);i+=4;if(f===2)o.price=v;if(f===8)o.chp=v}
+    else if(w===1)i+=8;else if(w===2){const n=vi();if(f===1)o.id=new TextDecoder().decode(u.subarray(i,i+n));i+=n}else break}return o}
+window.yPx=yPx;
+(function(){let ws=null,tries=0,last={};const YS={'BRK.B':'BRK-B'},YB={};
+  const syms=()=>{const a=Object.keys((D&&D.items)||{}).filter(t=>!CR[t]&&/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)).slice(0,400);a.forEach(t=>{const y=YS[t]||t;YB[y]=t});return a.map(t=>YS[t]||t)};
+  const open=()=>{if(ws&&ws.readyState<2)return;const sy=syms();if(!sy.length){setTimeout(open,3000);return}
+    try{ws=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch(e){return}
+    ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({subscribe:sy}))}catch(e){}};
+    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),q=yPx(m.message||''),t=YB[q.id]||q.id,v=q.price;if(!t||!(v>0)||CR[t])return;
+      const now=Date.now();if(last[t]&&now-last[t]<900)return;last[t]=now;window.PXL=window.PXL||{};window.PXL[t]=v;LV.sws=now;const it=D.items&&D.items[t];if(it)it.px=v;
+      const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
+    ws.onclose=()=>{ws=null;if(!document.hidden&&tries<8)setTimeout(open,Math.min(60000,2000*2**tries++))}};
+  if(window.WebSocket){setTimeout(open,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}})}})();
 const mvPoll=async()=>{if(await loadMv())mkDraw()};mvPoll();setInterval(mvPoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()});
 }
 </script><nav id="nav" class="bnav"></nav></body></html>
