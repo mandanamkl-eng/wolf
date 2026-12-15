@@ -254,6 +254,8 @@ def one_bn(sym):
         out = {}; SG = {}
         m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1300), bnk(sym, '4h', 1500), bnk(sym, '8h', 1300), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
         h1 = bnk(sym, '1h', 1300)
+        try: out['5m'] = E(bnk(sym, '5m', 1000), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        except Exception as e: print('5m', sym, e)
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX); out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
         if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna(), '2w', CRX)
         out['1M'] = E(M1, '1M', CRX)
@@ -294,6 +296,8 @@ def one_yf(sym):
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
+        try: out['5m'] = E(t.history(period='30d', interval='5m', auto_adjust=True), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        except Exception as e: print('5m', sym, e)
         if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, op=m30['Open'])   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5, op=m30['Open'])
         if len(h1):
