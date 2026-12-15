@@ -43,6 +43,11 @@ for s in subs:
         t, b = o['t'], o.get('px'); p = px.get(t)
         if not b or not p: continue
         r = (p / b - 1) * 100; ev = []
+        if str(o.get('id', '')).startswith('L|'):   # a price line drawn on the WOLF chart (owner, 15 Dec 2026): base price + % to the line
+            up = bool(o.get('tp')); lv = b * (1 + o['tp'] / 100) if up else b * (1 - (o.get('sl') or 0) / 100)
+            if (up and p >= lv * 0.99995) or (not up and o.get('sl') and p <= lv * 1.00005):
+                ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} (your line {N(lv)}). Open WOLF to see the chart."))
+            o = dict(o, tp=None, sl=None, wx=False)
         if o.get('tp') and r >= o['tp']: ev.append(('tp', f'🎯 {t} reached your target +{o["tp"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%). Time to take profit?'))
         if o.get('sl') and r <= -o['sl']: ev.append(('sl', f'🛑 {t} hit your stop −{o["sl"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         if o.get('wx'):

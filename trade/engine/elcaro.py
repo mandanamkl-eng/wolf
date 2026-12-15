@@ -167,6 +167,7 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     return out
 
 AG = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
+AGV = dict(AG, Volume='sum')   # chart frames only (WOLF chart volume); signal frames keep AG exactly as tested
 MKT = {}
 
 def rsi2j(c):
@@ -216,9 +217,29 @@ def market():
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
 import fm
+def _sig4(a): return None if a is None or not np.isfinite(a) else float(f'{a:.5g}')
+def ind(df, n=120):
+    """WOLF chart (owner, 15 Dec 2026: EMA 20/50/200 in their own colours, RSI, MACD and volume inside WOLF, no TradingView needed).
+    Standard indicators on the full history, only the last n candles are sent: time, OHLC, volume, EMA 20/50/200, RSI 14, MACD 12/26/9."""
+    d = df.dropna(subset=['Close']); c = d['Close']
+    if len(c) < 60: return None
+    e = {k: c.ewm(span=k, adjust=False).mean() for k in (20, 50, 200)}
+    dl = c.diff(); g = dl.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean(); l = (-dl.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean(); rs = 100 - 100 / (1 + g / l.replace(0, np.nan))
+    m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean(); ms = m.ewm(span=9, adjust=False).mean()
+    t = d.index[-n:]; ts = [int(pd.Timestamp(x).timestamp()) for x in t]
+    col = lambda s_: [_sig4(float(x)) for x in s_.iloc[-n:].values]
+    out = dict(t=ts, o=col(d['Open']) if 'Open' in d else None, h=col(d['High']), l=col(d['Low']), c=col(c), e20=col(e[20]), e50=col(e[50]),
+               e200=col(e[200]) if len(c) >= 200 else None, rsi=[None if x is None else round(x, 1) for x in col(rs)], m=col(m), ms=col(ms))
+    if 'Volume' in d and float(d['Volume'].iloc[-n:].sum()) > 0: out['v'] = [int(x) if x == x else 0 for x in d['Volume'].iloc[-n:].values]
+    return out
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
+    if r and tf in ('1h', '4h', '1d'):
+        try:
+            x = ind(df)
+            if x: r['ind'] = x
+        except Exception as e: print('ind', tf, e)
     if r and tf:   # cycle forecast, exactly our final TradingView code Mandana_Goertzel (fm.py): price cycle + momentum cycle
         try:
             c = df['Close'].dropna().values; v = vol_of(df['Close'].dropna()); sN = float(v.rolling(100, min_periods=50).std(ddof=0).iloc[-1])
@@ -242,8 +263,8 @@ def bnk(sym, iv, n=1000):
         if not a: break
         rows = a + rows; end = a[0][0] - 1
         if len(a) < 1000: break
-    if not rows: return pd.DataFrame(columns=['Open', 'High', 'Low', 'Close'])
-    df = pd.DataFrame([[float(r[1]), float(r[2]), float(r[3]), float(r[4])] for r in rows], columns=['Open', 'High', 'Low', 'Close'])
+    if not rows: return pd.DataFrame(columns=['Open', 'High', 'Low', 'Close', 'Volume'])
+    df = pd.DataFrame([[float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])] for r in rows], columns=['Open', 'High', 'Low', 'Close', 'Volume'])
     df.index = pd.to_datetime([r[0] for r in rows], unit='ms', utc=True); return df[~df.index.duplicated()]
 
 def one(sym):
@@ -317,7 +338,7 @@ def one_yf(sym):
                     if len(hx) < len(h1): hx = h1
                 except Exception: hx = h1
             out['1h'] = E(hx, '1h', CRX)
-            out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AG).dropna(), '4h', CRX)
+            out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), '4h', CRX)
             out['8h'] = E(h8, '8h', CRX)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
@@ -391,7 +412,7 @@ if __name__ == '__main__':
             lv['dbase'] = ol['dbase']; lv['s1'] = ol['s1']; lv['dbd'] = ol.get('dbd', lv['bd'])
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm', 'ind') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     def _clean(o):   # one bad number (NaN / inf) in one symbol must never break the whole file
         if isinstance(o, float): return o if math.isfinite(o) else None

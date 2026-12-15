@@ -232,7 +232,7 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797022400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797023600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -287,10 +287,10 @@ function gPriceJ(c){const g=goertzelJ(c);if(!g)return null;const {wave,cy,back}=
   return {p:[],f:Array.from(wave.slice(back+1)),w0:wave[back],sc,cy,...gTurnJ(wave,back)}}
 function gMomJ(c){const v=c.map((_,t)=>{if(t<49)return NaN;let s=0;for(let i=0;i<49;i++)s+=KER[i]*(c[t-i]-c[t-i-1]);return s}),g=goertzelJ(v);if(!g)return null;const {wave,cy,back}=g;let a=0;for(let i=back-100;i<wave.length;i++)a=Math.max(a,Math.abs(wave[i]));a=a||1;
   return {p:[],f:Array.from(wave.slice(back+1)).map(x=>x/a),w0:wave[back]/a,cy,...gTurnJ(wave,back)}}
-async function kl(sym,iv,lim=500,end){const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&limit=${lim}`+(end?`&endTime=${end}`:''));if(!r.ok)throw new Error(r.status);return (await r.json()).map(k=>[k[0],+k[2],+k[3],+k[4],+k[1]])}
+async function kl(sym,iv,lim=500,end){const r=await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym}&interval=${iv}&limit=${lim}`+(end?`&endTime=${end}`:''));if(!r.ok)throw new Error(r.status);return (await r.json()).map(k=>[k[0],+k[2],+k[3],+k[4],+k[1],+k[5]])}
 async function klN(sym,iv,n){let a=await kl(sym,iv,Math.min(1000,n));if(a.length===1000&&n>1000){try{const b=await kl(sym,iv,Math.min(1000,n-1000),a[0][0]-1);a=b.concat(a)}catch(e){}}return a}
 async function liveCrypto(t){const s=CR[t];if(!s)return null;const ivs={'5m':'5m','15m':'15m','30m':'30m','1h':'1h','4h':'4h','8h':'8h','1d':'1d','1w':'1w','1M':'1M'};const tf={},LVL={};let px=null;
-  await Promise.all(Object.entries(ivs).map(async([k,iv])=>{try{const a=await klN(s,iv,k==='1d'?2000:1300);const c=a.map(x=>x[3]);if(k==='15m')px=c[c.length-1];const r_=elc(c,a.map(x=>x[1]),a.map(x=>x[2]),a.map(x=>x[4]),a.map(x=>x[0]));if(r_){try{const P=gPriceJ(c),M=gMomJ(c);if(P)r_.fmp=P;if(M)r_.fmm=M}catch(e){}tf[k]=r_};if(k==='4h'||k==='1d'){// live levels for crypto: last finished candle + normal candle size
+  await Promise.all(Object.entries(ivs).map(async([k,iv])=>{try{const a=await klN(s,iv,k==='1d'?2000:1300);const c=a.map(x=>x[3]);if(k==='15m')px=c[c.length-1];const r_=elc(c,a.map(x=>x[1]),a.map(x=>x[2]),a.map(x=>x[4]),a.map(x=>x[0]));if(r_){try{const P=gPriceJ(c),M=gMomJ(c);if(P)r_.fmp=P;if(M)r_.fmm=M}catch(e){}if(['1h','4h','1d'].includes(k))try{r_.ind=indJ(a)}catch(e){}tf[k]=r_};if(k==='4h'||k==='1d'){// live levels for crypto: last finished candle + normal candle size
       const f=a.slice(0,-1),cl=f.map(x=>x[3]).slice(-41),r=[];for(let i=1;i<cl.length;i++)r.push(Math.log(cl[i]/cl[i-1]));const m=r.reduce((s,x)=>s+x,0)/r.length,sd=Math.sqrt(r.reduce((s,x)=>s+(x-m)**2,0)/r.length),L=a[a.length-1],b=f[f.length-1];
       if(k==='4h')Object.assign(LVL,{s4:sd,b4:b[3],b4t:new Date(b[0]).toISOString().slice(0,16).replace('T',' '),h4h:L[1],h4l:L[2]});
       else{const r20=r.slice(-20),m2=r20.reduce((s,x)=>s+x,0)/r20.length,s1=Math.sqrt(r20.reduce((s,x)=>s+(x-m2)**2,0)/r20.length);Object.assign(LVL,{s1,dbase:b[3],dbd:new Date(b[0]).toISOString().slice(0,10),th:L[1],tl:L[2],base:b[3],bd:new Date(b[0]).toISOString().slice(0,10),s10:s1*Math.sqrt(10)})}}if(k==='1w'){const c2=[],h2=[],l2=[],o2=[],t2=[];for(let i=a.length%2;i<a.length;i+=2){const j=Math.min(i+1,a.length-1);o2.push(a[i][4]);t2.push(a[i][0]);c2.push(a[j][3]);h2.push(Math.max(a[i][1],a[j][1]));l2.push(Math.min(a[i][2],a[j][2]))}const r2=elc(c2,h2,l2,o2,t2);if(r2){try{const P=gPriceJ(c2),M=gMomJ(c2);if(P)r2.fmp=P;if(M)r2.fmm=M}catch(e){}tf['2w']=r2}}}catch(e){}}));
@@ -439,7 +439,71 @@ function tvPage(sym){sym=sym||'NASDAQ:QQQ';const o=document.createElement('div')
   o.innerHTML=`<div style="display:flex;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 10px 8px"><button class="chip" id="tvX" style="padding:8px 12px;font-weight:800">✕</button><input id="tvQ" placeholder="Symbol, e.g. AAPL, BTCUSD" style="flex:1;min-width:0;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:15px"><a class="chip" id="tvO" target="_blank" rel="noopener" style="padding:8px 10px;font-weight:700;text-decoration:none;color:inherit;white-space:nowrap">🔗 My TradingView</a></div><div style="display:flex;gap:6px;padding:0 10px 8px"><button class="chip on" data-tvs="a" style="padding:7px 11px;font-size:13px">RSI · MACD · Volume</button><button class="chip" data-tvs="b" style="padding:7px 11px;font-size:13px">EMA 20 · 50 · 200</button></div><iframe id="tvF" title="TradingView" style="flex:1;width:100%;border:0" allowfullscreen></iframe>`;
   document.body.appendChild(o);let SET='a',SYM=sym;const set=x=>{SYM=x;o.querySelector('#tvF').srcdoc=tvDoc(x,SET);o.querySelector('#tvO').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x)};set(sym);
   o.querySelectorAll('[data-tvs]').forEach(b=>b.onclick=()=>{SET=b.dataset.tvs;o.querySelectorAll('[data-tvs]').forEach(x=>x.classList.toggle('on',x===b));set(SYM)});o.querySelector('#tvX').onclick=()=>o.remove();o.querySelector('#tvQ').onkeydown=e=>{if(e.key==='Enter'){const v=e.target.value.trim().toUpperCase();if(v)set(v)}}}
-window.tvPage=tvPage;document.addEventListener('click',e=>{if(e.target&&e.target.id==='tvFull'){e.preventDefault();tvPage()}});
+window.tvPage=tvPage;
+// ===================== WOLF chart (owner, 15 Dec 2026) =====================
+// Her own chart inside WOLF, so she never needs TradingView: candles, EMA 20/50/200 in their own colours, volume, RSI 14 and MACD 12/26/9,
+// plus price-line alerts: tap the chart (or type a price), and the phone gets a push when the price reaches the line.
+// Stocks: indicators come with the symbol file (engine, full history). Coins: computed here from the live Binance candles.
+let WCF='1h';try{WCF=localStorage.getItem('wt_wcf')||'1h'}catch(e){}
+let LINES=[];try{LINES=JSON.parse(localStorage.getItem('wt_lines')||'[]')||[]}catch(e){LINES=[]}
+const linesSave=()=>{try{localStorage.setItem('wt_lines',JSON.stringify(LINES))}catch(e){};try{pushSync()}catch(e){}};
+// a price line rides on the push server's personal-alert list (same fields as "my trade"): base = price when set, tp/sl = % to the line
+const lineOwn=window.WT_LO=()=>LINES.filter(l=>l&&l.t&&l.b>0&&l.lv>0).slice(-30).map(l=>l.lv>=l.b?{id:l.id,t:l.t,px:l.b,tp:+(100*(l.lv/l.b-1)).toFixed(4)||0.0001,sl:null,wx:false}:{id:l.id,t:l.t,px:l.b,tp:null,sl:+(100*(1-l.lv/l.b)).toFixed(4)||0.0001,wx:false});
+function indJ(a,n=120){// a: [time ms, high, low, close, open, volume]
+  if(!a||a.length<60)return null;const c=a.map(x=>x[3]),ema=k=>{const al=2/(k+1);let e=c[0];return c.map(v=>e=e+al*(v-e))};
+  const e20=ema(20),e50=ema(50),e200=ema(200),m12=ema(12),m26=ema(26),m=m12.map((v,i)=>v-m26[i]);let s=m[0];const ms=m.map(v=>s=s+0.2*(v-s));
+  let g=0,l=0;const rsi=c.map((v,i)=>{if(!i)return null;const d=v-c[i-1];g=g+(Math.max(d,0)-g)/14;l=l+(Math.max(-d,0)-l)/14;return l>0?100-100/(1+g/l):100});
+  const o=a.length-Math.min(n,a.length),sl=x=>x.slice(o);
+  return {t:sl(a.map(x=>Math.round(x[0]/1000))),o:sl(a.map(x=>x[4])),h:sl(a.map(x=>x[1])),l:sl(a.map(x=>x[2])),c:sl(c),e20:sl(e20),e50:sl(e50),e200:c.length>=200?sl(e200):null,rsi:sl(rsi),m:sl(m),ms:sl(ms),v:a[0].length>5&&a.some(x=>x[5]>0)?sl(a.map(x=>x[5]||0)):null}}
+const WCC={e20:'#f59e0b',e50:'#3b82f6',e200:'#a855f7',rsi:'#eab308',m:'#22d3ee',ms:'#f97316'};
+function wcSvg(x,t){const n=x.c.length,W=360,PX=W-46,top=8,PH=190,VH=38,RH=70,MH=80,gap=14,yV=top+PH+4,yR=yV+VH+gap,yM=yR+RH+gap,H=yM+MH+16;
+  const ln=LINES.filter(l=>l.t===t).map(l=>l.lv),pv=[...x.h,...x.l,...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
+  let hi=Math.max(...x.h.filter(v=>v!=null)),lo=Math.min(...x.l.filter(v=>v!=null));const ea=[...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
+  ea.forEach(v=>{if(v<hi+(hi-lo)*0.6&&v>lo-(hi-lo)*0.6){hi=Math.max(hi,v);lo=Math.min(lo,v)}});const pd=(hi-lo)*0.04||hi*0.01;hi+=pd;lo-=pd;
+  const X=i=>4+(i+0.5)*(PX-4)/n,bw=Math.max(1,(PX-4)/n*0.65),Y=v=>top+PH*(hi-v)/(hi-lo);
+  let g=`<rect x="0" y="0" width="${W}" height="${H}" fill="#0b1220"/>`;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g+=`<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="#1e293b"/><text x="${PX+3}" y="${y+3}" fill="#64748b" font-size="9">${N(v)}</text>`}
+  for(let i=0;i<n;i++){const o=x.o?x.o[i]:x.c[i-1]||x.c[i],c=x.c[i];if(c==null)continue;const up=c>=o,col=up?'#22c55e':'#ef4444';g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h[i])}" y2="${Y(x.l[i])}" stroke="${col}"/><rect x="${X(i)-bw/2}" y="${Math.min(Y(o),Y(c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(o)-Y(c)))}" fill="${col}"/>`}
+  const pl=(a,col,yf,w=1.6)=>{if(!a)return '';let p='',on=false;a.forEach((v,i)=>{if(v==null||!isFinite(v)){on=false;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+yf(v).toFixed(1);on=true});return `<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}"/>`};
+  const clip=v=>Math.max(top,Math.min(top+PH,Y(v)));
+  ['e200','e50','e20'].forEach(k=>g+=pl(x[k],WCC[k],clip));
+  ln.forEach(v=>{if(v<lo||v>hi)return;const y=Y(v);g+=`<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="#facc15" stroke-dasharray="5 4" stroke-width="1.4"/><text x="${PX+3}" y="${y-3}" fill="#facc15" font-size="9" font-weight="700">🔔${N(v)}</text>`});
+  const lc=x.c[n-1];g+=`<line x1="4" x2="${PX}" y1="${Y(lc)}" y2="${Y(lc)}" stroke="#94a3b8" stroke-dasharray="1 3"/><rect x="${PX+1}" y="${Y(lc)-7}" width="45" height="13" rx="3" fill="#334155"/><text x="${PX+3}" y="${Y(lc)+3}" fill="#fff" font-size="9" font-weight="700">${N(lc)}</text>`;
+  if(x.v){const vm=Math.max(...x.v)||1;for(let i=0;i<n;i++){const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'#22c55e':'#ef4444'}" opacity=".55"/>`}
+    g+=`<text x="6" y="${yV+9}" fill="#94a3b8" font-size="9">Volume</text>`}else g+=`<text x="6" y="${yV+20}" fill="#475569" font-size="9">Volume: not available for this timeframe</text>`;
+  const YR=v=>yR+RH*(100-v)/100;g+=`<rect x="4" y="${YR(70)}" width="${PX-4}" height="${YR(30)-YR(70)}" fill="#eab308" opacity=".06"/>`+[30,50,70].map(v=>`<line x1="4" x2="${PX}" y1="${YR(v)}" y2="${YR(v)}" stroke="${v===50?'#1e293b':'#475569'}" stroke-dasharray="3 3"/><text x="${PX+3}" y="${YR(v)+3}" fill="#64748b" font-size="9">${v}</text>`).join('')+pl(x.rsi,WCC.rsi,YR,1.4);
+  const lr=x.rsi[n-1];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">RSI 14 · ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}</text>`;
+  const mv=[...x.m,...x.ms].filter(v=>v!=null),mx=Math.max(...mv.map(Math.abs))||1,YM=v=>yM+MH/2-(MH/2)*v/mx;
+  for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'#22c55e':'#ef4444'}" opacity=".6"/>`}
+  g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="#334155"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`;
+  const d0=new Date(x.t[0]*1000),d1=new Date(x.t[n-1]*1000),fd=d=>d.toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',...(WCF==='1d'?{}:{hour:'2-digit',minute:'2-digit'})});
+  g+=`<text x="6" y="${H-4}" fill="#64748b" font-size="9">${fd(d0)}</text><text x="${PX}" y="${H-4}" fill="#64748b" font-size="9" text-anchor="end">${fd(d1)} Oslo</text>`;
+  return `<svg data-wcsvg="${E(t)}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:manipulation;cursor:crosshair">${g}</svg>`}
+function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=['1h','4h','1d'].filter(f=>tf[f]&&tf[f].ind),f=av.includes(WCF)?WCF:av[0];
+  const mine=LINES.filter(l=>l.t===t),px=it.px;
+  const chips=`<div class="tabs" style="margin:6px 0">${['1h','4h','1d'].map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'}>${k}</button>`).join('')}</div>`;
+  const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin:2px 0 6px">${[['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].map(([k,n])=>`<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed #facc15;vertical-align:middle"></i> my price alert</span></div>`;
+  let body;if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{const x=tf[f].ind;WCF=f;body=leg+wcSvg(x,t)}
+  const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
+  return `<b>📊 WOLF chart</b> <span class="mut" style="font-size:12px">· candles, EMA, volume, RSI, MACD</span>${chips}${body}
+   <div style="margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px">🔔 Price alert</div><div class="mut" style="font-size:12px;margin:2px 0 6px">Tap the chart at a price, or type it. You get a notification when ${E(t)} reaches it.</div>
+   <div style="display:flex;gap:6px"><input id="wcIn" type="number" inputmode="decimal" step="any" placeholder="${px?N(px):'price'}" style="flex:1;min-width:0;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:15px"><button class="chip on" data-wcadd="${E(t)}" style="padding:9px 14px;font-weight:800">Alert me</button></div>
+   <div id="wcMsg" class="mut" style="font-size:12px;margin-top:4px"></div>${rows}</div>`}
+const wcBox=t=>`<div class="sum" id="wcBox" data-wct="${E(t)}">${wcInner(t)}</div>`;
+const wcRedraw=t=>{const b=$('wcBox');if(b)b.innerHTML=wcInner(t)};
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcf],[data-wcadd],[data-wcdel],[data-wcsvg]');if(!el)return;const box=$('wcBox');const t=box&&box.dataset.wct;if(!t)return;
+  if(el.dataset.wcf){WCF=el.dataset.wcf;try{localStorage.setItem('wt_wcf',WCF)}catch(x){};wcRedraw(t);return}
+  if(el.dataset.wcdel){LINES=LINES.filter(l=>l.id!==el.dataset.wcdel);linesSave();wcRedraw(t);return}
+  if(el.hasAttribute('data-wcsvg')){const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
+    if(y<top||y>top+ph)return;const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);i.focus()}return}
+  if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(i&&i.value),px=(D.items[t]||{}).px;
+    if(!(v>0)){if(m)m.textContent='Type a price first, or tap the chart.';return}
+    if(!(px>0)){if(m)m.textContent='No live price right now, try again later.';return}
+    if(Math.abs(v/px-1)<0.0005){if(m)m.textContent='That is the price right now. Pick a level above or below it.';return}
+    if(LINES.length>=30){if(m)m.textContent='You have 30 price alerts. Remove one first.';return}
+    LINES.push({id:'L|'+t+'|'+Date.now().toString(36),t,lv:v,b:px,at:Date.now()});linesSave();wcRedraw(t);
+    const m2=$('wcMsg');if(m2)m2.innerHTML=(localStorage.getItem('wt_push')==='1'?'✅ Saved. You get a notification when it gets there (checked every few minutes).':'✅ Saved. <b>Turn on the 🔔 bell</b> to get the notification.')}});
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='tvFull'){e.preventDefault();tvPage()}});
 function go(p){PAGE=p;cur=null;EDIT=false;try{localStorage.setItem('wt_page',p)}catch(e){};history.replaceState(null,'',location.pathname);render();window.scrollTo(0,0)}
 const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 8h6M7 12h6M7 16h4"/></svg>',company:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>',watch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></svg>'};
 function nav(){$('nav').innerHTML=[['trade',IC.trade],['sig',IC.sig],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
@@ -745,6 +809,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
    ${rule}
    ${chance(t,it)}
+   ${wcBox(t)}
    ${mlBar()}
    <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
    <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
@@ -843,7 +908,7 @@ const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q
   return {hold:true,unknown:true,now}};
 // decision 8: when data is missing, say when the last good data came (Oslo time)
 const dataAge=()=>{try{const a=D&&D.at;if(!a)return 'not loaded yet';return new Date(a).toLocaleString('en-GB',{timeZone:'Europe/Oslo',weekday:'short',hour:'2-digit',minute:'2-digit'})+' Oslo'}catch(e){return 'unknown'}};
-const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx}));
+const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx})).concat(window.WT_LO?window.WT_LO():[]);
 Object.assign(S.en,{as_hi:"Hi! I'm your WOLF assistant.",as_q1:"How much money do you want to use for trading?",as_q1b:"Only money you can do without for a while. It stays in your own broker account; WOLF only tells you what to do with it.",as_next:"Next",
  as_q2:"How careful should I be?",as_care:"Careful",as_care2:"About {a} in each trade",as_norm:"Normal · the tested plan",as_norm2:"About {a} in each trade (10%)",as_q2b:"Swing and Trend trades have a stop-loss; WOLF 90 and INTENSE have none by design, so keep those small. In a weak market I tell you to use half. You can change this any time.",
  as_put:"Put",as_buy:"Today: buy {t} with {a}.",as_half:"The market is weak, so this is half of your usual amount.",as_more:"+{n} more chance(s) in To do now.",as_sell:"Sell {t} now.",as_sell2:"The tested sell signal came. Then tap I sold.",
@@ -1526,6 +1591,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
    ${scaleBar()}</details>
+   ${wcBox(t)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
    ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
      ${s.state==='hold'||s.state==='buy'?`<div>${T('entry')} ${N(s.entry||s.px)} · ${T('stop')} ${N(s.stop||(s.px*0.92))}</div>${s.pnl!=null?`<div>${s.pnl>0?'+':''}${N(s.pnl,2)}% · ${T('since')} ${E((s.since||'').slice(5,16))}</div>`:''}`:''}
