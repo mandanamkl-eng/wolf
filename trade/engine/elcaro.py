@@ -235,10 +235,14 @@ def ind(df, n=120):
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
-    if r and tf in ('1h', '4h', '1d'):
+    if r and tf in ('5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
         try:
             x = ind(df)
             if x: r['ind'] = x
+            if tf == '5m':   # 10-minute chart built from the 5-minute candles
+                d10 = df.resample('10min').agg({k: v for k, v in AGV.items() if k in df}).dropna(subset=['Close'])
+                x = ind(d10)
+                if x: r['ind10'] = x
         except Exception as e: print('ind', tf, e)
     if r and tf:   # cycle forecast, exactly our final TradingView code Mandana_Goertzel (fm.py): price cycle + momentum cycle
         try:
@@ -349,9 +353,9 @@ def one_yf(sym):
             if not cr and '4h' in MKT: SG['4h'] = sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=MKT['4h'], mz=-1.5, op=h4['Open'])
         if len(d1):
             out['1d'] = E(d1, '1d', CRX)
-            out['1w'] = E(d1.resample('W-FRI').agg(AG).dropna(), '1w', CRX)
+            out['1w'] = E(d1.resample('W-FRI').agg(AGV if 'Volume' in d1 else AG).dropna(), '1w', CRX)
             out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna(), '2w', CRX)
-            out['1M'] = E(d1.resample('ME').agg(AG).dropna(), '1M', CRX)
+            out['1M'] = E(d1.resample('ME').agg(AGV if 'Volume' in d1 else AG).dropna(), '1M', CRX)
         if sym in ('QQQ', 'SPY') and len(d1):
             try:
                 t9 = tps(d1)
@@ -412,7 +416,7 @@ if __name__ == '__main__':
             lv['dbase'] = ol['dbase']; lv['s1'] = ol['s1']; lv['dbd'] = ol.get('dbd', lv['bd'])
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm', 'ind') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm', 'ind', 'ind10') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     def _clean(o):   # one bad number (NaN / inf) in one symbol must never break the whole file
         if isinstance(o, float): return o if math.isfinite(o) else None
