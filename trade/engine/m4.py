@@ -119,7 +119,7 @@ def _text(m):
             return (f"🔥 INTENSE BUY · QQQ", f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). Buy QQQ at tomorrow's open (~{N(m['px'])}). "
                     f"Tested since 2004 with this exact code: 9 of 10 won, average +8%, but it can fall further first. You get a SELL alert when the market has recovered. Small size, X1, not advice.")
         return (f"🔴 SELL · QQQ (INTENSE)", f"The market has recovered. Sell QQQ at tomorrow's open (~{N(m['px'])}, bought {N(m['entry'])}, {chg()}).")
-    name = 'WOLF Crypto' if m['src'] == 'coins' else 'WOLF Swing'; when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
+    name = '🔁 Swing · crypto' if m['src'] == 'coins' else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if m['src'] == 'coins' else "at tomorrow's open"
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
         tested = 'Tested 2018-2026 on the 15 biggest coins: about 7 of 10 won, +1.5% or more on average.' if m['src'] == 'coins' else 'Tested 2005-2026 (best signal of the day, at most 3 a week): about 68% of trades won, +0.6% on average.'
