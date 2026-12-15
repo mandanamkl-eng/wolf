@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Send each NEW buy/sell signal (30m short + 4h swing, stocks); a SELL is sent only for a BUY that was sent once to the phone via ntfy.sh.  Usage: python notify.py elc.json sent.json"""
-import json, os, sys, urllib.request, urllib.parse
+import json, os, sys, urllib.request, urllib.parse, datetime as _dt
 topic = os.environ.get('NTFY_TOPIC', '').strip()
 ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 # Paused systems: no new BUY alerts (recorded as seen, never sent). SELLs still reach the phones that bought earlier.
@@ -12,6 +12,9 @@ except Exception: sent = []
 NM = {'tps': ('🏆 WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ short ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 swing ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 swing ⭐⭐', 1.5, '~2 weeks'), '8h': ('🧪 crypto (experimental)', 2.0, '~2-3 weeks')}
 EXP = {'tps': '92% win, +1.2% per trade (QQQ 1998-2026, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
+# tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
+EXPN = {'30m': (60, None), '4h': (65, 2.0), '4hb': (57, 1.1), '8h': (54, 5.0)}
+MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 def webpush_all(msgs):
@@ -85,15 +88,23 @@ for k, t, tf, s in new:
         sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
         title = f"🟢 BUY {t} · {nm} ({tf})"
-        msg = (f"{t}'s yellow line turned UP from {s['last'].get('z')}σ {'' if tf == '4hb' else ' and the whole market is also oversold'}{' (BTC too, and both above their long-term average)' if tf == '8h' else ''}. "
-               f"Buy ~{s['px']} · safety stop {s.get('stop')}. Usual hold {hold}. Tested: {EXP.get(tf, '')}. You will get a SELL alert when the {tf} line turns down above +{sz}σ. Leverage X1, not advice.")
+        # owner, 15 Dec 2026: every BUY alert is a full, simple trade card: buy, stop-loss, expected result, how long, when the SELL comes.
+        # The numbers are the rule's own tested values (EXPN) and its fixed stop/max hold in elcaro.sig; nothing new is invented here.
+        win, avg = EXPN.get(tf, (None, None)); px = s['px']; stp = s.get('stop')
+        exp = f"+{avg}% per trade on average (≈ {round(px * (1 + avg / 100), 4)}), {win}% of tested trades won" if avg else (f"{win}% of tested trades won" if win else '')
+        by = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=MAXD.get(tf, 14))).strftime('%d %b')
+        msg = (f"Buy now ~{px}\n"
+               f"Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''}\n"
+               f"Expected: {exp}\n"
+               f"Duration: usually {hold}, sell by {by} at the latest\n"
+               f"Sell: you get a SELL alert when it is time (or when the stop is hit). Leverage X1, not advice.")
         tags = 'chart_with_upwards_trend'
     else:
         if f"{t}|{tf}|buy|{s['last'].get('buy_at')}" not in sent:   # only send a SELL for a BUY we sent
             sent.append(k); continue
         title = f"🔴 SELL {t} · {nm} ({tf})"
         why = {'sell': f'yellow line turned DOWN above +{sz}σ', 'stop': 'safety stop hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
-        msg = f"{why}. Sell ~{s['last']['px']} (bought {s['last'].get('entry')}) → {s['last'].get('r')}%."
+        msg = f"Sell now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {s['last'].get('r')}%"
         tags = 'chart_with_downwards_trend'
     if topic and tf not in PAUSE:
         try:
