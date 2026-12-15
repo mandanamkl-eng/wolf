@@ -130,7 +130,12 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     c = close.dropna()
     if len(c) < 160: return None
     now = pd.Timestamp.now(tz=c.index.tz) if c.index.tz is not None else pd.Timestamp.now()
-    if c.index[-1] + pd.Timedelta(step) > now: c = c.iloc[:-1]
+    end = c.index[-1] + pd.Timedelta(step)
+    # audit W19 (15 Dec 2026): the last US stock bar of the day (13:30-16:00 New York) is finished at the 16:00 close, not 4 hours after it started
+    if c.index.tz is not None and str(c.index.tz) == 'America/New_York':
+        cl = c.index[-1].normalize() + pd.Timedelta(hours=16)
+        if c.index[-1] < cl < end: end = cl
+    if end > now: c = c.iloc[:-1]
     hi = hi.reindex(c.index); lo = lo.reindex(c.index)
     O_ = op.reindex(c.index).values if op is not None else None   # correction 2026-12-14 (CORRECTIONS.md #1): a gap through the stop fills at the open
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd

@@ -3,12 +3,13 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 const open=async(m4,init)=>{const p=await b.newPage({viewport:{width:390,height:1200},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
   await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+  await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{ZZT:100,ZHF:10}})}));   // a live price, so the BUY is still valid (audit W05)
   await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(m4)}));
   await p.addInitScript(i=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(i)localStorage.setItem('wt_pos',i)},init||null);return p};
 const M={open:{ZZT:{kind:'stocks',sig_d:'2026-12-08',px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:'2026-12-08',mkt:{ok:true,spy:724,e200:650}};
 let p=await open(M);await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('ZZT|m4|2026-12-08'),{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 await p.fill('#mtA','1000');await p.dispatchEvent('#mtA','input');let t=await p.textContent('#szL');
-ok(/lose about/.test(t)&&/\$150/.test(t)&&/15%/.test(t),'1000 at 15% stop -> $150: '+t);ok(/10% of your trading money/.test(t),'tested plan shown');ok(!/already have/.test(t),'no warning with 0 open');
+ok(/Distance to the stop/.test(t)&&/\$150/.test(t)&&/15%/.test(t)&&/Not a maximum loss/.test(t),'1000 at 15% stop -> $150: '+t);ok(/10% of your trading money/.test(t),'tested plan shown');ok(!/already have/.test(t),'no warning with 0 open');
 await p.fill('#mtA','200');await p.dispatchEvent('#mtA','input');ok(/\$30/.test(await p.textContent('#szL')),'updates live: $30');
 await p.click('#mtN');ok(await p.$('#mkp')===null,'no pause note when market ok');await p.close();
 const five={};for(let i=0;i<5;i++)five['T'+i+'|m4|2026-12-0'+i]={px:10,amt:100,ts:1};
