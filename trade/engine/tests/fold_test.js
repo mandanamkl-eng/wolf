@@ -9,18 +9,18 @@ const mk=async(o={})=>{const ctx=await b.newContext({viewport:{width:390,height:
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.m4||M)}));await p.route(/data\/radar\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(RAD)}));
  if(o.elc){await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.elc)}));await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:'{}'}))}
- await p.addInitScript(pos=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','adv');if(pos)localStorage.setItem('wt_pos',pos)},o.pos||'');
+ await p.addInitScript(pos=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');if(pos)localStorage.setItem('wt_pos',pos)},o.pos||'');
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/'+(o.q||''),{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let p=await mk();
 ok(await p.$eval('#mtb',e=>e.hidden),'To do now is closed on a fresh phone');
-const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/Needs review/.test(hd)&&/ideas to review/.test(hd)&&/(WAIT|IDEA) ZZ/.test(hd)&&/more/.test(hd),'row shows the count and a preview: '+hd);
+const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/To do now/.test(hd)&&/things to do/.test(hd)&&/BUY ZZ/.test(hd)&&/more/.test(hd),'row shows the count and a preview: '+hd);
 ok((await p.$$('#mth .pv span')).length===5,'4 previews + "more"');
 ok(await p.$eval('#mtc',e=>e.getBoundingClientRect().height<170),'closed folder is small');
 ok(await p.$eval('#radb',e=>e.hidden)&&/2 jumps/.test(await p.textContent('#radh'))&&/SHOP \+10\.1%/.test(await p.textContent('#radh')),'Gap Radar closed with a preview');
 ok(await p.evaluate(()=>document.getElementById('radc').getBoundingClientRect().top<innerHeight*2),'Gap Radar row is close below');
 await p.click('#mth');await p.waitForTimeout(300);const nb0=(await p.$$('#mtc [data-bought]')).length,nAll=+(await p.$eval('#mth em',e=>e.textContent));
 ok(await p.$eval('#mtb',e=>!e.hidden)&&nb0===3&&(await p.textContent('#mtMore')).includes('Show '+(nAll-3)+' more'),'tap opens: 3 BUY cards and "Show '+(nAll-3)+' more"');
-{const hh=await p.$eval('#mtc [data-card]',e=>e.getBoundingClientRect().height);ok(hh<200,'compact idea card (now also shows rule version + entry window): '+hh)};ok((await p.$$('#tnNote')).length===1,'the stop/target explanation is shown once, not on every card');
+ok(await p.$eval('#mtc [data-card]',e=>e.getBoundingClientRect().height<150),'compact BUY card');ok((await p.$$('#tnNote')).length===1,'the stop/target explanation is shown once, not on every card');
 await p.click('#mtMore');await p.waitForTimeout(300);ok((await p.$$('#mtc [data-bought]')).length===nAll&&!(await p.$('#mtMore')),'Show more opens the rest ('+nAll+')');
 ok(!(await p.$('#mth .pv')),'no preview while open');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2200);ok(await p.$eval('#mtb',e=>!e.hidden),'stays open after a restart (remembered)');
