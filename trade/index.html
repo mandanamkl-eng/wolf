@@ -239,7 +239,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797032000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797032600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1693,7 +1693,7 @@ function priceChart(x,f){if(!x||!x.pc||x.pc.length<10)return '';const p=x.pc,t=x
   (x.dv||[]).forEach(([i,j,tp])=>{if(i<0||j>=n)return;const bull=tp==='b'||tp==='hb',A=bull?(x.pl&&x.pl.length===n?x.pl:p):(x.ph&&x.ph.length===n?x.ph:p),c=bull?'#4ade80':'#f87171';
     g+=`<line x1="${X(i).toFixed(1)}" y1="${y(A[i]).toFixed(1)}" x2="${X(j).toFixed(1)}" y2="${y(A[j]).toFixed(1)}" stroke="${c}" stroke-width="1.6"${tp[0]==='h'?' stroke-dasharray="4 3"':''}/>`});
   for(let i=1;i<t.length;i++){const up=t[i]<p[i],upp=t[i-1]<p[i-1];if(up!==upp)continue;g+=`<line x1="${X(i-1)}" y1="${y(t[i-1])}" x2="${X(i)}" y2="${y(t[i])}" stroke="${up?'#16a34a':'#dc2626'}" stroke-width="2.4"/>`}
-  {const yl=y(p[n-1]),ly=Math.min(H-4,Math.max(10,yl+3));g+=`<circle cx="${X(n-1)}" cy="${yl}" r="3.5" fill="#fff"/><rect x="${W-36}" y="${ly-9}" width="35" height="12" rx="3" fill="#0b1220"/><text x="${W-2}" y="${ly}" text-anchor="end" font-size="9" font-weight="700" fill="#fff">${N(p[n-1])}</text>`;
+  {const yl=y(p[n-1]),ly=Math.min(H-4,Math.max(10,yl+3));g+=`<rect x="${W-36}" y="${ly-9}" width="35" height="12" rx="3" fill="#0b1220"/><text x="${W-2}" y="${ly}" text-anchor="end" font-size="9" font-weight="700" fill="#fff">${N(p[n-1])}</text>`;
   if(Math.abs(y(hi)+8-ly)>13)g+=`<text x="${W-2}" y="${y(hi)+8}" text-anchor="end" font-size="9" fill="#8d9aa8">${N(hi)}</text>`;if(Math.abs(y(lo)-2-ly)>13)g+=`<text x="${W-2}" y="${y(lo)-2}" text-anchor="end" font-size="9" fill="#8d9aa8">${N(lo)}</text>`}
   const cid=regCx(X,NT,W,H,x,0,n,f,p,null);
   return `<svg ${cid?`data-cx="${cid}"`:''} viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:12px;display:block;margin-bottom:6px;touch-action:pan-y">${g}<g class="cx"></g></svg><details class="mut" style="font-size:12px;margin:4px 0 6px"><summary>${T('howread')}</summary>${T('pnote')}${FN&&ex.length?' '+T('pz_note'):''} ${(x.dv||[]).length?T('dv_note'):''}</details>`}
