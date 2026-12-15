@@ -12,6 +12,9 @@ B  "2-day bounce": on a good day, at 15:30 ET the price is more than 5% below th
 C  "bounce plus": at 15:30 ET (live prices) SPY is above its EMA200 and more than 2% below its close 5 days ago; the symbol is more than
    5% below its close 5 days ago, more than 2% below yesterday's close and above its SMA200. Buy at 15:30, take profit +2%, stop -8%,
    else sell at the close 2 trading days later. Only the 5 most liquid symbols per day, stocks and ETFs separately.
+D  "4h oversold" (stocks, added 15 Dec 2026 from research n1_rsi_tf / n3_combo): 4h bars are 9:30-13:30 and 13:30-16:00 ET.
+   When a 4h bar closes with RSI14 (4h) below 20, buy at the next 4h open and sell at the close 6 bars later. No stop yet.
+   Backtest 255 stocks 2024-26, 0.1% cost: first half 70% up vs 54% normal (+1.9%), second half 58% vs 50% (+0.85%).
 Stateless: every run rebuilds all trades since START from price history. Results include 0.1% round-trip costs.
 Usage: python shadow_short.py <symbols.txt> <out.json>"""
 import sys, json, time
@@ -52,6 +55,24 @@ def load(syms):
                 if len(x) > 220 and len(y) > 50: D[s], H[s] = x, y
             except Exception: pass
     return D, H
+
+def stock4h(h):
+    k = h.groupby(h.index.normalize()).cumcount(); key = h.index.normalize().astype('int64') // 10**9 * 10 + (k >= 4)
+    g = h.groupby(key)
+    return pd.DataFrame(dict(Open=g.Open.first().values, High=g.High.max().values, Low=g.Low.min().values, Close=g.Close.last().values),
+                        index=pd.DatetimeIndex([x.index[0] for _, x in g]))
+
+def rule_d(H, start):
+    out = []
+    for s, h in H.items():
+        if s in ETFS or len(h) < 80: continue
+        f = stock4h(h); r14 = rsi(f.Close, 14)
+        for i in range(20, len(f) - 1):
+            if str(f.index[i].date()) < start or not (r14.iloc[i] < 20): continue
+            e = float(f.Open.iloc[i + 1]); r = rec('D', 'STOCK', s, f.index[i + 1], e, rsi=round(float(r14.iloc[i]), 1), status='open')
+            if i + 6 < len(f): close_(r, float(f.Close.iloc[i + 6]), f.index[i + 6], '6 bars')
+            out.append(r)
+    return out
 
 def run(D, H, start=START):
     spy, spyh = D['SPY'], H['SPY']; sc = spy.Close
@@ -117,9 +138,10 @@ def run(D, H, start=START):
                     if hi >= tp: close_(r, max(o_, tp), after.index[q], 'take profit'); break
                 if r['status'] == 'open' and len(fin) == 2: close_(r, float(x.Close.loc[fin[1]]), fin[1], 'day2 close')
                 out.append(r)
+    out += rule_d(H, start)
     out.sort(key=lambda r: (r['sig'], r['rule'], r['sym']))
     summ = {}
-    for k in ('A', 'B', 'C'):
+    for k in ('A', 'B', 'C', 'D'):
         for g in ('STOCK', 'ETF'):
             cl = [r['r'] for r in out if r['rule'] == k and r['grp'] == g and r['status'] == 'closed']
             if any(r['rule'] == k and r['grp'] == g for r in out):
