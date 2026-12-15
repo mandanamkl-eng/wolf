@@ -1,0 +1,21 @@
+name: wolf-push-info
+# Lists the registered phones without secrets: push service, when registered, alert settings. For checking delivery problems.
+on: { workflow_dispatch: {} }
+jobs:
+  info:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          u = os.environ['PUSH_URL'].rstrip('/')
+          subs = json.load(urllib.request.urlopen(urllib.request.Request(u + '/subs', headers={'X-Key': os.environ['PUSH_KEY'], 'User-Agent': 'wolf-engine'}), timeout=20))['subs']
+          print('phones:', len(subs))
+          for s in subs:
+              ep = (s.get('sub') or {}).get('endpoint', '')
+              info = {k: v for k, v in s.items() if k not in ('sub', 'pos', 'fav')}
+              print(json.dumps({'service': urllib.parse.urlparse(ep).netloc, 'trades_marked': len(s.get('pos') or []), 'favs': len(s.get('fav') or []), **info}))
+          PY
+        env:
+          PUSH_URL: "${{ vars.PUSH_URL }}"
+          PUSH_KEY: "${{ secrets.PUSH_KEY }}"
