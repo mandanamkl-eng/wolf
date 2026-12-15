@@ -568,7 +568,7 @@ document.addEventListener('pointermove',e=>{if(!PZ.p.has(e.pointerId))return;PZ.
 ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{PZ.p.delete(e.pointerId);if(PZ.p.size<2)PZ.d0=0},{passive:true}));
 function sigChart(x,s,f){// candles + trend trail + buy/sell arrows + ELC-FM price cycle (our TradingView code ELC_FM_Price, drawn on its own scale like TradingView)
   if(!x||!x.pc||x.pc.length<10)return '';const HN=Math.min(ZP[CZ][0],x.pc.length),o=x.pc.length-HN,F=x.fmp&&x.fmp.f&&x.fmp.f.length?x.fmp:null,FN=F?Math.min(F.f.length,Math.max(ZP[CZ][1],gdEnd(x))):0;
-  const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=220,P=22;
+  const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=300,P=22;
   const SR=mainSR(x),all=[...p,...t,...ph,...pl_,SR.r,SR.s].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo||1),X=i=>8+i*(W-22)/(NT-1),cw=Math.max(1.2,(W-22)/NT*0.62);
   const xn=X(n-1)+cw;
   let g=FN?`<defs><linearGradient id="fz" x1="0" x2="1"><stop offset="0" stop-color="#ef5350" stop-opacity=".10"/><stop offset="1" stop-color="#ef5350" stop-opacity=".02"/></linearGradient></defs><rect x="${xn}" y="0" width="${W-xn}" height="${H}" fill="url(#fz)"/><line x1="${xn}" x2="${xn}" y1="0" y2="${H}" stroke="#f5b301" stroke-width="1" stroke-dasharray="2 3"/><text x="${xn+5}" y="12" font-size="9.5" font-weight="700" fill="#f0b90b">${T('cy_lab')}</text>`:'';
@@ -641,8 +641,9 @@ function chance(t,it){// tested chance that price is higher after 10 trading day
   if((x.a==='buy'||x.a==='hold')&&W[x.f]&&W[x.f]>=up){up=W[x.f];src=T('ch_sig').replace('{r}',T(RN[x.f]));why=[]}
   return `<div class="sum"><b>⚖️ ${T('ch_h')}</b> <span class="mut">${T(cr?'ch_h10c':'ch_h10')}</span><div style="display:flex;height:34px;border-radius:10px;overflow:hidden;margin:8px 0 6px;font-weight:800;font-size:15px;color:#fff"><div style="width:${up}%;background:#16a34a;display:flex;align-items:center;justify-content:center">▲ ${up}%</div><div style="flex:1;background:#dc2626;display:flex;align-items:center;justify-content:center">▼ ${100-up}%</div></div><div class="mut">${src}${why.length?' '+why.join(' · '):''}</div>
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('ch_note')}</details></div>`}
-function boxes(tf){return `<div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
-     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()}
+function tfgOpen(){try{return localStorage.getItem('wt_tfg')!=='0'}catch(e){return true}}
+function boxes(tf){return `<details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 15m – 1M</summary><div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
+     return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>`+scaleBar()+'</details>'}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
@@ -1207,7 +1208,7 @@ function gdEnd(x){const ex=x&&x.fmp?gdSeq(x.fmp).slice(0,4):[];return ex.length?
 function pcSlides(x,f){return slides2(priceChart(x,f),sigChart(x,null,f),'📈 '+T('pf_t1'),'🔮 '+T('pf_t2'))}
 function momSlides(x,f){return slides2(bigChart(x,f),x&&x.vh&&x.vh.length>=10?momFcChart(x,f):'','〰️ '+T('mf_t1'),'🔮 '+T('mf_t2'))}
 function momFcChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T('nochart')}</p>`;const HN=Math.min(40,x.vh.length),FN=Math.max(30,Math.min(250,gdEnd(x))),o=x.vh.length-HN;
-  const v=x.vh.slice(o),s=x.sh.slice(o),hb=(x.hb||[]).slice(o),lb=(x.lb||[]).slice(o),n=v.length,NT=n+FN,W=360,H=240,P=10,sN=s[n-1]||1;
+  const v=x.vh.slice(o),s=x.sh.slice(o),hb=(x.hb||[]).slice(o),lb=(x.lb||[]).slice(o),n=v.length,NT=n+FN,W=360,H=300,P=10,sN=s[n-1]||1;
   // forecast path: smooth waves between the predicted turns; height = typical turn levels
   const seq=fseq(x,f),fut=[];let p0=0,v0=v[n-1];
   for(const t of seq){const target=t.down?Math.max(v0+0.3*sN,1.3*sN):Math.min(v0-0.3*sN,-1.3*sN);for(let b=p0+1;b<=Math.min(t.b,FN);b++){const u=(b-p0)/(t.b-p0);fut[b]=v0+(target-v0)*(1-Math.cos(Math.PI*u))/2}if(t.b>=FN)break;p0=t.b;v0=target}
@@ -1239,7 +1240,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   w.querySelectorAll('[data-pcs]').forEach(x=>x.classList.toggle('on',x===b))});
 function fcChart(x,f){const s=null;// candles + trend trail + buy/sell arrows + our forecast path
   if(!x||!x.pc||x.pc.length<10)return '';const HN=Math.min(40,x.pc.length),o=x.pc.length-HN,FN=x.vh?30:0;
-  const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=220,P=22;
+  const p=x.pc.slice(o),t=(x.tr||[]).slice(o),po=(x.po||[]).slice(o),ph=(x.ph||[]).slice(o),pl_=(x.pl||[]).slice(o),n=p.length,NT=n+FN,W=360,H=300,P=22;
   // forecast: price moves with the line (rises while the line is above 0, falls below); strength fitted on the last 100 candles
   let fp=[],sd=0;if(FN){const v=x.vh,pc=x.pc;let sa=0,sv=0,m=0;for(let i=1;i<pc.length;i++){const d=pc[i]-pc[i-1];sa+=Math.abs(d);sd+=d*d;m++}sd=Math.sqrt(sd/m);
     const seq=fseq(x,f),sN=x.sh[x.sh.length-1]||1;let p0=0,v0=v[v.length-1],last=p[n-1],fut=[];
@@ -1268,7 +1269,7 @@ function fcChart(x,f){const s=null;// candles + trend trail + buy/sell arrows + 
   g+=lab(ih,vh_,T('hi_l'),true)+lab(il,vl,T('lo_l'),false);
 }
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:#0b1220;border-radius:14px;display:block">${g}</svg><details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('pf_note')}</details>`}
-function priceChart(x,f){if(!x||!x.pc||x.pc.length<10)return '';const p=x.pc,t=x.tr||[],n=p.length,W=360,H=220,P=10;
+function priceChart(x,f){if(!x||!x.pc||x.pc.length<10)return '';const p=x.pc,t=x.tr||[],n=p.length,W=360,H=300,P=10;
   // coming growth / decline phases (same dates as the "Growth and decline phases" card) as coloured zones to the right of the price
   const cr=kind(cur||'')==='crypto',okf=(cr?['15m','1h','4h','8h','1d','1w']:['1h','4h','1d','1w']).includes(f),ex=okf?gdSeq(x.fmp).slice(0,4):[];
   const FN=ex.length?Math.min(Math.max(...ex.map(e=>e[1]))+3,250):0,NT=n+FN;
@@ -1295,7 +1296,7 @@ function fseq(x,f){// forecast of the next turns (in candles) from our tested wa
   const age=Math.min(Math.max((x.bars||1)-1,0),12),zb=Math.max(-3,Math.min(2,Math.floor(x.z)));const q=T2[`${x.up?1:0}|${zb}|${age}`]||T2[`${x.up?1:0}|${zb}|0`]||[2,4,7];
   const out=[];let pos=Math.max(1,q[1]),up=x.up;for(let k=0;k<5;k++){out.push({b:pos,down:up});up=!up;const w=T2[`${up?1:0}|${up?-2:1}|0`]||T2[`${up?1:0}|${up?-1:0}|0`]||[3,5,8];pos+=Math.max(2,w[1])}return out}
 function bigChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T('nochart')}</p>`;const M=x.fmm&&x.fmm.f&&x.fmm.f.length?x.fmm:null,HN=Math.min(ZP[CZ][0],x.vh.length),FN=M?Math.min(M.f.length,Math.max(ZP[CZ][1],gdEnd(x))):0,o=x.vh.length-HN;
-  const v=x.vh.slice(o),s=x.sh.slice(o),hb=(x.hb||[]).slice(o),lb=(x.lb||[]).slice(o),n=v.length,NT=n+FN,W=360,H=240,P=10,sN=s[n-1]||1;
+  const v=x.vh.slice(o),s=x.sh.slice(o),hb=(x.hb||[]).slice(o),lb=(x.lb||[]).slice(o),n=v.length,NT=n+FN,W=360,H=300,P=10,sN=s[n-1]||1;
   // ELC-FM momentum cycle (our TradingView code ELC_FM, mode 'Momentum (exact Elcaro VOL)'): fit on the past + the next candles
   const fut=[],mp=[],m0=M?2*sN*(M.w0!=null?M.w0:M.f[0]):0;if(M)for(let b=1;b<=FN;b++)fut[b]=2*sN*M.f[b-1];
   const all=[...v,...mp,...fut.filter(a=>a!=null),3.2*sN,-3.2*sN,...s.map(a=>3.2*a),...s.map(a=>-3.2*a)].filter(a=>a!=null&&!isNaN(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>P+(H-2*P)*(hi-a)/(hi-lo),X=i=>4+i*(W-40)/(NT-1);
@@ -1340,9 +1341,9 @@ function detail(t,it){it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('not
    ${prime(tf)}
    ${levelsCard(it)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
-   <div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
+   <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 15m – 1M</summary><div class="grid">${TF.map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
-   ${scaleBar()}
+   ${scaleBar()}</details>
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
    ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
      ${s.state==='hold'||s.state==='buy'?`<div>${T('entry')} ${N(s.entry||s.px)} · ${T('stop')} ${N(s.stop||(s.px*0.92))}</div>${s.pnl!=null?`<div>${s.pnl>0?'+':''}${N(s.pnl,2)}% · ${T('since')} ${E((s.since||'').slice(5,16))}</div>`:''}`:''}
