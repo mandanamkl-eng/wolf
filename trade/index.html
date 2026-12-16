@@ -124,7 +124,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 .tape .ti{display:inline-flex;align-items:baseline;gap:6px;padding:0 13px;border-inline-end:1px solid var(--line);font-size:12.5px;cursor:pointer;background:none;border-top:0;border-bottom:0;border-inline-start:0;color:var(--ink);font-family:inherit}
 .tape .ti b{font-weight:800;letter-spacing:.03em}.tape .ti span{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .tape .ti i{font-style:normal;font-size:9px}.tape .ti.u i{color:var(--up)}.tape .ti.d i{color:var(--dn)}.tape .ti.u span.fl,.mdPl{border-radius:12px;padding:9px 11px;margin:8px 0;background:rgba(245,179,1,.08);border:1px solid rgba(245,179,1,.3);font-size:13.5px;line-height:1.55}.mdTT{margin-top:2px}.mdPl .mdS{font-size:13.5px}
-.mdRv{display:grid;grid-template-columns:1.2fr 1.6fr .6fr;gap:6px 8px;font-size:13px;margin-top:8px}
+.mdRvW summary{cursor:pointer;font-size:15px}.mdRv{display:grid;grid-template-columns:1.5fr .7fr 1.3fr;align-items:start;gap:6px 8px;font-size:13px;margin-top:8px}
 .mdW{padding:12px}.mdT{display:flex;justify-content:space-between;align-items:center;font-size:17px}.mdM{margin:12px 0 4px;font-weight:800;font-size:14px}
 .mdC{border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px 12px;margin:6px 0;background:rgba(15,23,42,.35)}.mdC.mdHi{border-color:var(--acc,#f59e0b);box-shadow:0 0 0 2px var(--acc,#f59e0b)}
 .mdH{display:flex;align-items:baseline;gap:10px}.mdS{font-size:19px;cursor:pointer}.mdP{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.mdR{margin-left:auto;font-weight:800}
@@ -337,7 +337,7 @@ let MODE='simple',PROD=false;try{MODE=localStorage.getItem('wt_mode')||'simple'}
 let LVL='beg';try{LVL=localStorage.getItem('wt_lvl')||(MODE==='pro'?'pro':'beg')}catch(e){};MODE=LVL==='pro'?'pro':'simple';
 function setLvl(l){LVL=l;try{localStorage.setItem('wt_lvl',l)}catch(e){};setMode(l==='pro'?'pro':'simple')}
 // owner, 15 Dec 2026: the three levels must be clearly different, each with a very short guide
-const LVG={en:{beg:['🌱 <b>Simple</b> · only ready trades. WOLF tells you what to do.','🟢 BUY alert → buy, set the stop and target it shows.','🔴 SELL alert → sell. No alert = do nothing.'],
+const LVG={en:{beg:['🌱 <b>Simple</b> · only trades that are still valid right now.','🟢 BUY alert → buy, set the stop and target it shows.','🔴 SELL alert → sell. No alert = do nothing.'],
   adv:['📈 <b>Advanced</b> · Simple + the reasons behind each trade.','📊 Every stock: WOLF chart with EMA 20/50/200, RSI, MACD and volume, plus the Mandana Line.','✅ Live result of each rule, Trend (4h) alerts, 🔔 your own price alerts.'],
   pro:['🎯 <b>Pro</b> · everything, for experienced traders.','⏱ All timeframes 15m–1M, full backtest numbers and the journal.','🧪 Test rules (marked), exact indicator values on the chart.']},
  fa:{beg:['🌱 <b>ساده</b> · فقط معاملهٔ آماده. WOLF می‌گوید چه کنی.','🟢 هشدار خرید ← بخر، حد ضرر و حد سودِ نوشته‌شده را بگذار.','🔴 هشدار فروش ← بفروش. هشدار نیامد = کاری نکن.'],
@@ -657,10 +657,23 @@ function mdlHtml(){const J=MDL;if(!J||!J.models)return '';const ord=J.order||Obj
   if(op.length)ord.forEach(k=>{const M=J.models[k],a=op.filter(t=>t.m===k);if(!M||!a.length)return;h+=`<div class="mdM">${E(M.name)} <span class="mut">${E(M.tag||'')}</span></div>`+a.map(t=>mdlCard(t,M)).join('')});
   else h+=`<p class="mut" style="margin:6px 0">No model trade open now. Each model waits for its tested setup; you get a 🔔 BUY with price, stop and target the moment one appears.</p>`;
   h+=`<details class="mdL"><summary class="mut">The ${ord.length} models · tested numbers</summary>${ord.map(k=>{const M=J.models[k];return M?`<div class="mdLi"><b>${E(M.name)}</b> <span class="mut">${E(M.tag||'')}</span><br><span class="mut">${M.win}% won · ${M.aw?`avg win +${M.aw}% / loss ${M.al}%`:`avg ${M.avg>0?'+':''}${M.avg}%`} · hold ${E(M.hold)} · ${E(M.freq)}</span></div>`:''}).join('')}<p class="mut" style="font-size:12px">Past tests, not a promise. Keep each trade small. Not financial advice. Every trade has risk; figures are estimates.</p></details>`;
-  {const R=J.rec||{},ks=ord.filter(k=>R[k]&&R[k].n);h+=`<details class="mdL" data-mid="review" ${MDLGO==='review'?'open':''}><summary class="mut">📒 Live review since ${E(J.since||'')} · ${cl.length?tr.filter(t=>t.status==='closed').length+' closed':'no trade closed yet'}</summary>${ks.length?`<div class="mdRv"><span class="mut">Model</span><span class="mut">Live</span><span class="mut">Test</span>${ks.map(k=>{const r=R[k],M=J.models[k]||{};return `<span>${E(M.name||k)}</span><span><b style="color:${r.win>=50?'#22e58b':'#ff5d6c'}">${r.win}%</b> of ${r.n} · avg ${r.avg>0?'+':''}${r.avg}%<br><span class="mut">🎯${r.target||0} 🔁${r.rule||0} ⏱${r.time||0} 🛑${r.stop||0}</span></span><span>${M.win}%</span>`}).join('')}</div>`:'<p class="mut">Every model trade from the first live day is counted here automatically: target, model exit, time or stop. Results are never edited.</p>'}</details>`}
+  h+=mdlReview(J,ord);
   if((J.feed||[]).length)h+=`<details class="mdL" data-mid="room"><summary class="mut">📣 Trade room · latest updates</summary>${J.feed.slice(0,12).map(f=>`<div class="mdLi"><span class="mut">${new Date(f.at).toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit'})}</span> <b>${E(f.title)}</b><div class="mut" style="white-space:pre-line;font-size:12.5px">${E((f.body||'').split('\n').slice(0,3).join('\n'))}</div></div>`).join('')}</details>`;
   if(cl.length)h+=`<details class="mdL"><summary class="mut">Last closed model trades</summary>${cl.map(t=>`<div class="mdLi">${E(t.sym)} · ${E((J.models[t.m]||{}).name||'')} <b style="color:${t.r>=0?'#22e58b':'#ff5d6c'}">${mdlSg(t.r)}</b> <span class="mut">${E({target:'target',stop:'stop',time:'time',rule:'exit'}[t.why]||'')}</span></div>`).join('')}</details>`;
   return h+'</div>'}
+// owner, 16 Dec 2026: "how many of the signals reached their goal?" One table for the WOLF Models and the older WOLF signals, from the live records only (never edited).
+// goal = target hit, or the model's own exit in profit; stop = stop-loss hit; time = sold at the end of the holding time; exit at a loss = the model's exit below the buy price.
+let MDLJ=null;const JNAME={'30m':'⚡ Scalp 30m (paused)','30mb':'⚡ Scalp 30m ⭐ (paused)','4h':'📈 Trend 4h ⭐⭐⭐','4hb':'📈 Trend 4h ⭐⭐','8h':'🪙 Crypto 8h','tps':'🏆 WOLF 90'};
+function rvRow(name,a,test){const n=a.length;if(!n)return '';const g=a.filter(x=>x.why==='target'||((x.why==='rule'||x.why==='sell'||x.why==='signal')&&x.r>0)).length,st=a.filter(x=>x.why==='stop').length,tm=a.filter(x=>x.why==='time').length,lo=n-g-st-tm,avg=a.reduce((q,x)=>q+(+x.r||0),0)/n,pc=v=>Math.round(100*v/n)+'%';
+  return `<span><b>${E(name)}</b><br><span class="mut">${n} closed${test!=null?` · test ${test}% won`:''}</span></span><span><b style="color:${g/n>=0.5?'#22e58b':'#ff5d6c'}">🎯 ${pc(g)}</b></span><span class="mut">🛑 ${pc(st)} · ⏱ ${pc(tm)}${lo?` · ↘ ${pc(lo)}`:''}<br>avg ${avg>0?'+':''}${avg.toFixed(2)}%</span>`}
+function mdlReview(J,ord){const cl=(J.trades||[]).filter(t=>t.status==='closed'&&t.r!=null);let rows=ord.map(k=>{const M=J.models[k]||{};return rvRow(M.name||k,cl.filter(t=>t.m===k),M.win)}).join('');
+  const jc=(MDLJ&&MDLJ.closed)||[];const old=Object.keys(JNAME).map(k=>rvRow(JNAME[k],jc.filter(x=>x.tf===k),null)).join('');
+  const nOpen=(J.trades||[]).filter(t=>t.status==='open').length;
+  const all=[...cl,...jc],gAll=all.filter(x=>x.why==='target'||((x.why==='rule'||x.why==='sell'||x.why==='signal')&&x.r>0)).length;
+  return `<details class="mdL mdRvW" data-mid="review" ${MDLGO==='review'?'open':''}><summary><b>📒 Review · did the signals reach their goal?</b>${all.length?`<div class="mut" style="font-size:12.5px;margin:2px 0 0 18px">🎯 ${Math.round(100*gAll/all.length)}% of ${all.length} closed signals · tap for each model</div>`:''}</summary>
+  <p class="mut" style="font-size:12.5px;margin:6px 0">Live results only, counted automatically and never edited. 🎯 = target hit or the model's own exit in profit · 🛑 = stop-loss · ⏱ = sold at the end of the holding time · ↘ = model exit at a loss. ${nOpen} trade${nOpen===1?'':'s'} still open (not counted yet).</p>
+  ${rows?`<div class="mdM">🐺 WOLF Models <span class="mut">since ${E(J.since||'')}</span></div><div class="mdRv">${rows}</div>`:`<p class="mut" style="font-size:13px">🐺 WOLF Models: no trade closed yet (first trades opened ${E(J.since||'')}). Each one is added here when it ends.</p>`}
+  ${old?`<div class="mdM">Older WOLF signals <span class="mut">since ${E(String((MDLJ&&MDLJ.start)||'').slice(0,10))}</span></div><div class="mdRv">${old}</div>`:''}</details>`}
 function mdlSlot(){return MDL?mdlHtml():'<span id="mdl" hidden></span>'}
 function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-mib]').forEach(x=>x.onclick=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]')}catch(e){}const id=x.dataset.mib;a=a.includes(id)?a.filter(y=>y!==id):[...a,id].slice(-200);try{localStorage.setItem('wt_mbuy',JSON.stringify(a))}catch(e){}mdlFill()});b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
 function mdlFill(){const o=$('mdl');if(!o)return;const w=document.createElement('div');w.innerHTML=mdlHtml();const n=w.firstElementChild;if(n){const ds=[...o.querySelectorAll('details')].map(d=>d.open);o.replaceWith(n);n.querySelectorAll('details').forEach((d,i)=>{if(ds[i])d.open=true});mdlBind()}}
@@ -668,7 +681,7 @@ function mdlTick(){if(!MDL||!$('mdl'))return;if(!$('mdl').dataset.b){$('mdl').da
   document.querySelectorAll('[data-mp="'+t.id+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',px>=o?'u':'d')}});
   document.querySelectorAll('[data-mr="'+t.id+'"]').forEach(e=>{e.textContent=mdlSg(r);e.style.color=r>=0?'#22e58b':'#ff5d6c'});
   if(t.stop&&t.tp)document.querySelectorAll('[data-mb="'+t.id+'"]').forEach(e=>e.style.left=Math.max(0,Math.min(100,100*(px-t.stop)/(t.tp-t.stop))).toFixed(1)+'%')})}
-async function mdlLoad(){try{const j=await (await fetch('data/models.json?x='+Date.now(),{cache:'no-store'})).json();if(!j||j.at===MDLT)return;const first=!MDL;MDL=j;MDLT=j.at;window.MDL=j;
+async function mdlLoad(){try{if(!MDLJ||Date.now()-(MDLJ._t||0)>3e5){try{MDLJ=await (await fetch('data/journal.json?x='+Math.floor(Date.now()/3e5))).json();MDLJ._t=Date.now();MDLT=0}catch(e){}}const j=await (await fetch('data/models.json?x='+Date.now(),{cache:'no-store'})).json();if(!j||j.at===MDLT)return;const first=!MDL;MDL=j;MDLT=j.at;window.MDL=j;
   const sy=[...new Set((j.trades||[]).filter(t=>t.status==='open'&&t.m!=='cbs').map(t=>t.sym))];if(window.ySub)window.ySub(sy);mdlFill();
   if(first&&MDLGO){const go=()=>{const c=document.querySelector('[data-mid="'+CSS.escape(MDLGO)+'"]');if(c){if(c.tagName==='DETAILS')c.open=true;c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('mdHi');history.replaceState(null,'',location.pathname)}};
     if(PAGE!=='trade'||cur){PAGE='trade';cur=null;render()}setTimeout(go,400)}}catch(e){}}
@@ -802,7 +815,7 @@ function slist(){cur=null;clearInterval(timer);
   const OP=options();const none=false,beg=LVL==='beg';
   const wl=FAV.filter(t=>D.items[t]);
   document.body.classList.toggle('beg',beg);
-  if(beg){$('view').innerHTML=`${lvlBar()}${sinceCard()}${mdlSlot()}${asstCard()}${myTrades()}${radarCard()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
+  if(beg){$('view').innerHTML=`${lvlBar()}${sinceCard()}${asstCard()}${myTrades()}${mdlSlot()}${radarCard()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   $('view').innerHTML=`${mdlSlot()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:34px">😴</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
    ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${radarCard()}${resultCard()}${beg?'':mstrip()}${moodCard()}${w90Card()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">🚀 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
@@ -1118,18 +1131,47 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
   const sells=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&!q.hold}),buys=todayBuys();let say;
   if(sells.length)say=`<b class="big">${E2.as_sell.replace('{t}',sells.map(k=>E(k.split('|')[0])).join(', '))}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_sell2}</div>`;
   else if(buys.length){const b=buys[0],t=b[0],n=tradeNums(b[3]);say=`<b class="big">${E2.as_buy.replace('{t}',E(t)).replace('{a}',$$(sugAmt(b[3])))}</b><div style="font-size:13px;margin-top:3px">🛑 ${E2.tn_stop} ${n.stop!=null?N(n.stop):'—'}${n.tg!=null?' · 🎯 '+E2.tn_tg+' '+N(n.tg):''}</div>${weakMkt()?`<div class="mut" style="font-size:12.5px;margin-top:3px">🌧 ${E2.as_half}</div>`:''}${buys.length>1?`<div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_more.replace('{n}',buys.length-1)}</div>`:''}`}
-  else say=`<b class="big">${E2.as_wait}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_wait2}</div>`;
+  else say=`<b class="big">${E2.as_wait}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${gateWhy()}</div>`;
   const inT=Object.values(POS).reduce((a,o)=>a+(o&&o.amt||0),0),res=DONE.reduce((a,d)=>a+(d.pnl||0),0);
   return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub">${say}
     <div class="mny"><div>${E2.as_m1}<b>${$$(BUD.amt)}</b></div><div>${E2.as_m2}<b style="${inT>BUD.amt?'color:#ef4444':''}">${$$(inT)}</b>${inT>BUD.amt?'<span style="display:block;font-size:10.5px;color:#ef4444">more than my money</span>':''}</div><div>${E2.as_m3}<b class="${res>=0?'mku':'mkd'}">${res>=0?'+':'−'}${$$(Math.abs(res))}</b></div></div>
     <button type="button" class="chg" id="asC">${E2.as_chg.replace('{p}',Math.round(BUD.pct*100))}</button></div></div></div>`}
+// ---- review v1.2 §1 (owner, 16 Dec 2026): ONE decision for every place a BUY can appear (page, To do, assistant, alert link, cached page).
+// A BUY is shown only inside its own tested entry window, on fresh data, at a price that still fits. Late entries are not tested, so they are never a BUY.
+// Expired signals never come back when the price falls. Trades already marked as bought (POS) are not touched by this.
+const nyOff=ms=>{try{const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return p?+p[1]:-5}catch(e){return -5}};
+const nyMs=s=>{const b=Date.parse(String(s).replace(' ','T').slice(0,16)+'Z');if(isNaN(b))return NaN;return b-nyOff(b)*36e5};   // a New York wall-clock time -> epoch ms
+const nextTd=d=>{const x=new Date(Date.parse(d+'T12:00:00Z'));do{x.setUTCDate(x.getUTCDate()+1)}while(x.getUTCDay()===0||x.getUTCDay()===6);return x.toISOString().slice(0,10)};
+const DATA_MAX=3*36e5;   // engine data older than 3 hours = not enough data for a BUY
+function dataFresh(){const a=Date.parse(D&&D.at||'');return a>0&&Date.now()-a<DATA_MAX}
+function entryDeadline(x){const [t,tf,s]=x;try{
+  if(tf==='M4'){const p=(M4&&M4.open||{})[t]||{};if(!p.sig_d)return NaN;const d=nextTd(p.sig_d);return CR[t]?Date.parse(p.sig_d+'T00:00:00Z')+48*36e5:nyMs(d+' 16:00')}   // tested: buy at the next open; valid that day only
+  if(tf==='🔥 INTENSE')return Infinity;   // own step ladder, checked by its own rule
+  if(!s||s.state!=='buy'||!s.last||s.last.ev!=='buy')return NaN;   // engine says HOLD = the signal candle has passed = late entry (not tested)
+  const at=String(s.last.at||'');
+  if(CR[t]){const a=Date.parse(at.replace(' ','T')+'Z');const h=tf==='8h'?8:4;return a+2*h*36e5}   // crypto: until the end of the candle after the signal candle
+  if(tf==='tps'){const d=at.slice(0,10);return nyMs(nextTd(d)+' 16:00')}
+  // stock 4h bars are 09:30-13:30 and 13:30-16:00 New York: valid until the end of the bar after the signal bar
+  const d=at.slice(0,10),hm=at.slice(11,16);return hm<'13:30'?nyMs(d+' 16:00'):nyMs(nextTd(d)+' 13:30')}catch(e){return NaN}}
+function entryGate(x){const [t,tf,s,pid]=x;
+  if(!dataFresh())return {ok:false,why:'nodata'};
+  const dl=entryDeadline(x);if(!(dl>Date.now()))return {ok:false,why:'expired'};
+  if(!buyValid(t,pid))return {ok:false,why:'price'};
+  return {ok:true}}
+let GATE={nodata:0,expired:[],price:[]};
+const BUY_MAX=2;   // at most 2 BUYs shown at once (review v1.2: max 2 entry alerts a day across all models)
+function gateList(nb){GATE={nodata:0,expired:[],price:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
+function gateWhy(){if(GATE.nodata)return `⚠️ <b>Not enough data.</b> Last data ${dataAge()}. No BUY is shown until fresh prices arrive.`;
+  const ex=[...new Set(GATE.expired)];if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
+  const pr=[...new Set(GATE.price)];if(pr.length)return `↗ <b>Price moved away</b> from the signal for ${pr.slice(0,4).map(E).join(', ')}: not a buy now.`;
+  return `🛡 <b>No confirmed opportunity right now.</b> Keeping your money safe is also a good decision.`}
 // the BUY alerts of today, in the order of the To do list (same rules as "To do now")
 function todayBuys(){const NT=['4h','4hb','8h','tps'],nb=[];
   Object.entries(D.items||{}).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(!NT.includes(tf)||!(s.state==='buy'||s.state==='hold')||!s.last||s.last.ev!=='buy')return;if(tf==='4hb'&&['buy','hold'].includes(((it.sig||{})['4h']||{}).state))return;
     if(!((Date.now()-Date.parse(String(s.last.at).replace(' ','T')+'Z'))/864e5<4))return;const pid=tf==='tps'?t+'|tps':t+'|'+tf+'|'+s.last.at;if(!POS[pid]&&!SKIP[pid])nb.push([t,tf,s,pid])}));
   if(M4){Object.entries(M4.open||{}).forEach(([t,p])=>{const pid=m4pid(t,p);if(POS[pid]||p.sell_d||SKIP[pid])return;if((Date.now()-Date.parse(p.sig_d+'T21:00:00Z'))/864e5<4)nb.push([t,'M4',{},pid])})}
   // owner, 15 Dec 2026: a BUY that is no longer a good entry disappears by itself (price ran away, or already under the stop). Trades she marked as bought are never touched (they live in POS).
-  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return nb.filter(x=>buyValid(x[0],x[3])&&lateOk(x)).sort((a,b)=>pr(a)-pr(b))}
+  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return gateList(nb).sort((a,b)=>pr(a)-pr(b)).slice(0,BUY_MAX)}
 // audit W04: the engine says HOLD = the signal candle has passed. For someone without the trade that is a late entry: shown only while the price is not above the signal price, and labelled as late
 function lateOk(x){const s=x[2]||{};if(x[1]==='M4'||x[1]==='🔥 INTENSE'||s.state!=='hold')return true;const n=tradeNums(x[3]),px=(window.PXL||{})[x[0]]||((D.items||{})[x[0]]||{}).px;return px>0&&n.buy>0&&px<=n.buy*1.005}
 function lateNote(x){const s=x[2]||{};if(s.state!=='hold'||!s.last||!s.last.at)return '';const h=Math.round((Date.now()-Date.parse(String(s.last.at).replace(' ','T')+(CR[x[0]]?'Z':'-05:00')))/36e5);return `<div style="font-size:12px;margin-top:6px;color:#facc15">⌛ Late entry: the signal came ${h<48?h+' h':Math.round(h/24)+' days'} ago at ${N(s.last.px)}. The price is still at or below it, so the plan still holds; late entries are not tested separately.</div>`}
@@ -1315,13 +1357,13 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const isSell=k=>{const q=posState(k);return q&&!q.hold};hs.sort((a,b)=>isSell(b)-isSell(a));
   const dn=DONE.filter(d=>d.pnl!=null),tot=dn.reduce((a,d)=>a+d.pnl,0),won=DONE.filter(d=>d.r>0).length;
   const res=DONE.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)"><span class="mut" style="font-size:13px">${E2.mt_res} · ${DONE.length} ${E2.mt_trades} · ${won} ${E2.m4_won}</span><b style="font-size:17px;color:${tot>=0?'#4ade80':'#f87171'}">${tot>=0?'+':''}${$$(tot)}</b></div>`:'';
-  for(let i=nb.length-1;i>=0;i--)if(SKIP[nb[i][3]]||!buyValid(nb[i][0],nb[i][3])||!lateOk(nb[i]))nb.splice(i,1);const pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'?0:x[1]==='tps'?1:2;nb.sort((a,b)=>pr(a)-pr(b));
+  {const ok=gateList(nb);nb.length=0;nb.push(...ok)}const pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'?0:x[1]==='tps'?1:2;nb.sort((a,b)=>pr(a)-pr(b));nb.splice(BUY_MAX);
   const todo=hs.some(isSell)||nb.length;
   const nT=hs.filter(isSell).length+Math.min(6,nb.length);
   const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[todo?nT+' '+(nT===1?E2.mt_thing:E2.mt_things):'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
   const nSell=hs.filter(isSell).length;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nb.slice(0,4).map(x=>`<span>BUY ${E(x[0])}</span>`).join('')}${nSell?`<span style="color:#f87171">${nSell} to sell</span>`:''}${nb.length>4?`<span class="m">+${Math.min(6,nb.length)-4>0?Math.min(6,nb.length)-4:''} more</span>`:''}</div>`:'';
-  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':'Tap to see your trades and the next check')}</div>${pv}</div><span class="chev">▾</span></button>
+  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:30px;line-height:1">😌</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':gateWhy())}</div>${pv}</div><span class="chev">▾</span></button>
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:13.5px">${E2.mt_wait}</div>${countdown()}`}
    ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:13px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:11.5px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
    ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
@@ -1346,10 +1388,15 @@ const $$=a=>{const n=Math.abs(a).toLocaleString('en-US',{minimumFractionDigits:M
 const sysName=(k,t)=>k==='tps'?'Swing · WOLF 90':k==='m4'?(t&&CR[t]?'Swing · crypto':'Trend · WOLF'):k==='m4x'?'Invest · INTENSE':k==='4h'?'Trend ⭐⭐⭐':k==='4hb'?'Trend ⭐⭐':k==='30m'?'Scalp':k==='8h'?'Trend · crypto':k;
 function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:flex-end;justify-content:center;padding:16px';
   m.innerHTML=`<div class="sum" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();document.body.appendChild(m);return m}
+function pidGate(pid){try{const [t,k,at]=pid.split('|'),it=(D.items||{})[t]||{},s=(it.sig||{})[k];
+  if(s&&s.last&&(k==='tps'||String(s.last.at)===at))return entryGate([t,k,s,pid]).ok;
+  if(M4&&M4.open&&M4.open[t]&&m4pid(t,M4.open[t])===pid)return entryGate([t,'M4',{},pid]).ok;
+  if(k==='m4x')return buyValid(t,pid)&&dataFresh();
+  return false}catch(e){return false}}
 function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
   // audit W05/W20: re-check the signal at the moment the form opens (also from an old alert). Not valid any more = no new BUY; logging an earlier real buy stays possible.
-  if(tries!=='past'&&!pid.startsWith('own|')&&!buyValid(t,pid)){const mm=sheet(`<div style="font-size:30px">⌛</div><b style="font-size:19px">Entry window closed for ${E(t)}</b><p class="mut" style="margin:8px 0 12px;font-size:13.5px">The price moved too far from the signal, the stop was already hit, or the live price cannot be checked right now. Do not buy now. See the original alert in 📬.</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:800">OK</button>`);
+  if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){const mm=sheet(`<div style="font-size:30px">⌛</div><b style="font-size:19px">Entry window closed for ${E(t)}</b><p class="mut" style="margin:8px 0 12px;font-size:13.5px">The entry window of this signal is over, the price moved too far, the stop was already hit, or fresh prices are missing right now. Do not buy now. See the original alert in 📬.</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:800">OK</button>`);
     mm.querySelector('#abN').onclick=()=>mm.remove();mm.querySelector('#abP').onclick=()=>{mm.remove();askBought(pid,'past')};return}
   const m=sheet(`<div style="font-size:30px">🟢</div><b style="font-size:19px">${S.en.mt_ask.replace('{t}',E(t))}</b>
    <p class="mut" style="margin:6px 0 10px">${S.en.mt_askd}</p>
