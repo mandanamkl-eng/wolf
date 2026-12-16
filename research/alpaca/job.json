@@ -36,7 +36,27 @@
     "META",
     "AMZN",
     "PLTR",
-    "CBRS"
+    "CBRS",
+    "SNDK",
+    "ALAB",
+    "CRDO",
+    "COHR",
+    "WDC",
+    "STX",
+    "NBIS",
+    "CRWV",
+    "IREN",
+    "GEV",
+    "CEG",
+    "VST",
+    "LNG",
+    "NRG",
+    "TLN",
+    "OKLO",
+    "SMR",
+    "ETN",
+    "PWR",
+    "CCJ"
    ]
   },
   {
@@ -342,7 +362,23 @@
     "MPWR",
     "ANET",
     "VRT",
-    "DELL"
+    "DELL",
+    "ALAB",
+    "CRDO",
+    "COHR",
+    "NBIS",
+    "CRWV",
+    "IREN",
+    "CEG",
+    "VST",
+    "LNG",
+    "NRG",
+    "TLN",
+    "OKLO",
+    "SMR",
+    "ETN",
+    "PWR",
+    "CCJ"
    ],
    "timeframe": "1Day"
   }
