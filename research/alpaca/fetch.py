@@ -2,9 +2,16 @@
 Output: one gzip CSV per symbol and timeframe, then an encrypted bundle (AES-256 key wrapped with the lab's RSA public key),
 so the raw data is not exposed in this public repository. Only counts/coverage are logged."""
 import os, sys, json, time, gzip, csv, urllib.request, urllib.parse, datetime as dt
-KEY, SEC = os.environ['ALPACA_KEY_ID'], os.environ['ALPACA_SECRET_KEY']
+def pick(names):
+    for n in names:
+        if os.environ.get(n, '').strip(): return n, os.environ[n].strip()
+    return None, ''
+kn, KEY = pick(['ALPACA_KEY_ID', 'ALPACA_API_KEY_ID', 'ALPACA_API_KEY', 'ALPACA_KEY', 'APCA_API_KEY_ID', 'ALPACA_KEYID', 'ALPACA_ID'])
+sn, SEC = pick(['ALPACA_SECRET_KEY', 'ALPACA_API_SECRET_KEY', 'ALPACA_SECRET', 'APCA_API_SECRET_KEY'])
+print('key secret name used:', kn, '| secret name used:', sn)  # names only, never values
+if not KEY or not SEC: print('MISSING KEY OR SECRET - stop'); sys.exit(1)
 J = json.load(open('research/alpaca/job.json')); OUT = 'out'; os.makedirs(OUT, exist_ok=True)
-END = (dt.datetime.utcnow() - dt.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
+END = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
 calls = 0; t_last = 0.0
 def get(params):
     global calls, t_last
@@ -26,6 +33,8 @@ report = {}
 probe = get(dict(symbols='SPY', timeframe='1Min', start='2016-01-04T14:30:00Z', end='2016-01-04T14:40:00Z', feed='sip', adjustment='all', limit=10))
 feed = 'sip' if probe and probe.get('bars', {}).get('SPY') else 'iex'
 print('feed used:', feed)
+if feed == 'iex' and not get(dict(symbols='SPY', timeframe='1Day', start='2024-01-02T00:00:00Z', end='2024-01-10T00:00:00Z', feed='iex', limit=10)):
+    print('AUTH OR ACCESS FAILED on IEX too - stop'); sys.exit(1)
 for job in J['jobs']:
     for s in job['symbols']:
         p = dict(symbols=s, timeframe=job['timeframe'], start=J['start'] + 'T00:00:00Z', end=END, feed=feed, adjustment='all', limit=10000)
