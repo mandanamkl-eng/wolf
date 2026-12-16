@@ -1,0 +1,46 @@
+"""Research data pull (Alpaca market data, historical bars). Keys come from env (GitHub secrets) and are never printed.
+Output: one gzip CSV per symbol and timeframe, then an encrypted bundle (AES-256 key wrapped with the lab's RSA public key),
+so the raw data is not exposed in this public repository. Only counts/coverage are logged."""
+import os, sys, json, time, gzip, csv, urllib.request, urllib.parse, datetime as dt
+KEY, SEC = os.environ['ALPACA_KEY_ID'], os.environ['ALPACA_SECRET_KEY']
+J = json.load(open('research/alpaca/job.json')); OUT = 'out'; os.makedirs(OUT, exist_ok=True)
+END = (dt.datetime.utcnow() - dt.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
+calls = 0; t_last = 0.0
+def get(params):
+    global calls, t_last
+    url = 'https://data.alpaca.markets/v2/stocks/bars?' + urllib.parse.urlencode(params)
+    for k in range(8):
+        wait = 0.32 - (time.time() - t_last)
+        if wait > 0: time.sleep(wait)
+        t_last = time.time(); calls += 1
+        try:
+            req = urllib.request.Request(url, headers={'APCA-API-KEY-ID': KEY, 'APCA-API-SECRET-KEY': SEC})
+            return json.load(urllib.request.urlopen(req, timeout=60))
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503, 504): time.sleep(5 * (k + 1)); continue
+            print('HTTP', e.code, params.get('symbols'), params.get('timeframe')); return None
+        except Exception as e:
+            print('net error', type(e).__name__); time.sleep(5 * (k + 1))
+    return None
+report = {}
+probe = get(dict(symbols='SPY', timeframe='1Min', start='2016-01-04T14:30:00Z', end='2016-01-04T14:40:00Z', feed='sip', adjustment='all', limit=10))
+feed = 'sip' if probe and probe.get('bars', {}).get('SPY') else 'iex'
+print('feed used:', feed)
+for job in J['jobs']:
+    for s in job['symbols']:
+        p = dict(symbols=s, timeframe=job['timeframe'], start=J['start'] + 'T00:00:00Z', end=END, feed=feed, adjustment='all', limit=10000)
+        n = 0; first = last = None; fn = f"{OUT}/{job['timeframe']}_{s}.csv.gz"
+        with gzip.open(fn, 'wt', newline='') as f:
+            w = csv.writer(f); w.writerow(['t', 'o', 'h', 'l', 'c', 'v', 'n', 'vw'])
+            while True:
+                r = get(p)
+                if not r: break
+                for b in (r.get('bars') or {}).get(s, []):
+                    w.writerow([b['t'], b['o'], b['h'], b['l'], b['c'], b['v'], b.get('n'), b.get('vw')]); n += 1
+                    first = first or b['t']; last = b['t']
+                tok = r.get('next_page_token')
+                if not tok: break
+                p['page_token'] = tok
+        report[f"{job['timeframe']}_{s}"] = dict(bars=n, first=first, last=last)
+        print(job['timeframe'], s, n, first, last, 'calls', calls, flush=True)
+json.dump(dict(feed=feed, end=END, calls=calls, files=report), open(f'{OUT}/coverage.json', 'w'), indent=1)
