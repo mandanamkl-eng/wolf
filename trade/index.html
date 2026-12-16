@@ -247,7 +247,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797035000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797035600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -977,7 +977,6 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
    ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
-   ${wcBox(t)}
    ${rule}
    ${chance(t,it)}
    ${mlBar()}
@@ -985,6 +984,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
    <div data-sec="tf" class="${mlOff('tf')}">${boxes(it.tf||{})}</div>
    <div data-sec="lv" class="${mlOff('lv')}">${levelsCard(it)}</div>
+   ${wcBox(t)}
    <div data-sec="ph" class="${mlOff('ph')}">${phases(t,it)}${evts(t,it)}${fcast(t,it)}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${kind(t)!=='crypto'?`<button class="chip" id="gco" style="padding:12px">🏢 ${T('pg_company')}</button>`:''}<button class="chip" id="gnews" style="padding:12px">📰 ${T('pg_news')}</button></div><div id="snews"></div>
    <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;
@@ -1818,10 +1818,10 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   const tf=it.tf||{},vals=TF.map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
-   ${wcBox(t)}
    ${phases(t,it)}${evts(t,it)}${fcast(t,it)}
    ${prime(tf)}
    ${levelsCard(it)}
+   ${wcBox(t)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer"><span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${zl(x.z)}</span><span class="bars">${ST(x)==='flat'?T('flat'):(x.up?T('up'):T('dn'))+' · '+x.bars+' '+T('bars')}</span></div>`}).join('')}</div>
