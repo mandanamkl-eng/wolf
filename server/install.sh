@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WOLF server installer (Ubuntu 22.04 / 24.04). Run on the new server:
+# WOLF server installer (Ubuntu 24.04 / 26.04). Run on the new server:
 #   curl -fsSL https://raw.githubusercontent.com/mandanamkl-eng/wolf/main/server/install.sh | sudo bash
 # It asks for the keys itself (typing is hidden). Keys are stored only on the server in /etc/wolf/wolf.env (root only).
 # Safe to run again: it updates the code and keeps the saved keys (press Enter to keep each one).
@@ -13,7 +13,12 @@ export DEBIAN_FRONTEND=noninteractive
 
 say "1/6 system packages"
 apt-get update -qq
-apt-get install -y -qq curl ca-certificates ufw caddy xz-utils >/dev/null
+apt-get install -y -qq curl ca-certificates ufw xz-utils gnupg >/dev/null
+if ! apt-get install -y -qq caddy >/dev/null 2>&1; then   # not in this Ubuntu: use Caddy's official repo
+  curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt -o /etc/apt/sources.list.d/caddy-stable.list
+  apt-get update -qq && apt-get install -y -qq caddy >/dev/null
+fi
 
 say "2/6 Node.js 22"
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
