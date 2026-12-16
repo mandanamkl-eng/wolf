@@ -1,0 +1,9 @@
+{
+  "name": "wolf-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WOLF Trade always-on helper: live price relay + market-hours scheduler. Holds no model formulas.",
+  "type": "commonjs",
+  "engines": { "node": ">=22" },
+  "dependencies": { "ws": "^8.18.0" }
+}

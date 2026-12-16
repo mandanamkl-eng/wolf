@@ -2140,7 +2140,7 @@ liveTick();setInterval(()=>{if(!document.hidden)liveTick()},1000);
 (function(){const CS=Object.keys(CR);let ws=null,tries=0;
   const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket('wss://data-stream.binance.vision/stream?streams='+CS.map(t=>CR[t].toLowerCase()+'@miniTicker').join('/'))}catch(e){return}
     ws.onopen=()=>{tries=0};
-    ws.onmessage=ev=>{try{const d=JSON.parse(ev.data).data||{},t=CS.find(k=>CR[k]===d.s),v=+d.c;if(!t||!(v>0))return;window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;LV.cws=Date.now();
+    ws.onmessage=ev=>{try{if(LV.srv&&Date.now()-LV.srv<8000)return;const d=JSON.parse(ev.data).data||{},t=CS.find(k=>CR[k]===d.s),v=+d.c;if(!t||!(v>0))return;window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;LV.cws=Date.now();
       const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
       if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
       const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
@@ -2155,7 +2155,7 @@ function yPx(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.l
     if(w===0){const v=vi();if(f===3)o.time=(v%2?-(v+1)/2:v/2)}else if(w===5){const v=dv.getFloat32(i,true);i+=4;if(f===2)o.price=v;if(f===8)o.chp=v}
     else if(w===1)i+=8;else if(w===2){const n=vi();if(f===1)o.id=new TextDecoder().decode(u.subarray(i,i+n));i+=n}else break}return o}
 window.yPx=yPx;
-(function(){let ws=null,tries=0,last={};const YS={'BRK.B':'BRK-B'},YB={};
+(function(){let ws=null,tries=0,last={};window.YLT=last;const YS={'BRK.B':'BRK-B'},YB={};
   const syms=()=>{const a=[...new Set([...Object.keys((D&&D.items)||{}),...((window.MDL&&window.MDL.trades)||[]).filter(t=>t.status==='open'&&t.m!=='cbs').map(t=>t.sym)])].filter(t=>!CR[t]&&/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t)).slice(0,420);a.forEach(t=>{const y=YS[t]||t;YB[y]=t});return a.map(t=>YS[t]||t)};
   const open=()=>{if(ws&&ws.readyState<2)return;const sy=syms();if(!sy.length){setTimeout(open,3000);return}
     try{ws=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch(e){return}
@@ -2166,6 +2166,23 @@ window.yPx=yPx;
     ws.onclose=()=>{ws=null;if(!document.hidden&&tries<8)setTimeout(open,Math.min(60000,2000*2**tries++))}};
   window.ySub=a=>{try{a.forEach(t=>YB[YS[t]||t]=t);if(ws&&ws.readyState===1)ws.send(JSON.stringify({subscribe:a.map(t=>YS[t]||t)}))}catch(e){}};
   if(window.WebSocket){setTimeout(open,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}})}})();
+// WOLF price server (owner, 16 Dec 2026): one always-on connection gives stocks (Alpaca IEX) and coins (Binance) about every second.
+// WSRV empty = off. Coins: while the server sends, the direct Binance feed pauses (8 s fallback). Stocks: Yahoo's full-market price wins
+// when it ticked in the last 5 s (IEX alone sees fewer trades); the server fills every gap, premarket and when Yahoo is down.
+const WSRV='';
+(function(){if(!WSRV||!window.WebSocket)return;let ws=null,tries=0;const ok=t=>/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t);
+  const syms=()=>[...new Set([...Object.keys(CR),...Object.keys((D&&D.items)||{}),...((window.MDL&&window.MDL.trades)||[]).filter(t=>t.status==='open').map(t=>t.sym)])].filter(ok).slice(0,800);
+  const put=(t,v)=>{window.PXL=window.PXL||{};window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;
+    const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
+    if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
+    const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})};
+  const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket(WSRV.replace(/^http/,'ws').replace(/\/$/,'')+'/ws')}catch(e){return}
+    ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({sub:syms()}))}catch(e){}};
+    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||!(window.YLT&&now-(window.YLT[t]||0)<5000))){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
+    ws.onclose=()=>{ws=null;LV.srv=0;if(!document.hidden)setTimeout(open,Math.min(60000,1000*2**tries++))}};
+  const ys=window.ySub;window.ySub=a=>{try{ys&&ys(a)}catch(e){}try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:a.filter(ok)}))}catch(e){}};
+  setTimeout(open,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}});
+  setInterval(()=>{try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:syms()}))}catch(e){}},60000)})();
 const mvPoll=async()=>{if(await loadMv())mkDraw()};mvPoll();setInterval(mvPoll,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()});
 }
 </script><nav id="nav" class="bnav"></nav></body></html>

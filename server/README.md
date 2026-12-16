@@ -1,0 +1,25 @@
+# WOLF server (always-on helper, ~€5/month)
+
+Two small services. Neither holds model formulas: the private engine still runs in GitHub Actions.
+
+| Service | What it does |
+|---|---|
+| `wolf-relay` (`relay.js`) | Live prices for the app over `wss://<host>/ws`. Stocks from Alpaca's free IEX feed (websocket for 30 hot symbols, REST snapshots every ~3 s for the rest), coins from Binance. `/health` shows status, `/px` gives all prices as JSON. Only the app's origin may connect. |
+| `wolf-sched` (`sched.js`) | Starts `models.yml` (plan, 4h scans, reminder, 15:30/15:40/15:52 New York scans, 15-min watch, crypto, Friday review) at the exact New York time with `workflow_dispatch`, using the NYSE calendar (holidays, early closes). Restarts the `wolf-live` chain if it stopped during market hours. GitHub crons stay as a safety net; the engine de-duplicates. |
+
+## Install (Ubuntu 24.04)
+
+```
+curl -fsSL https://raw.githubusercontent.com/mandanamkl-eng/wolf/main/server/install.sh | sudo bash
+```
+(before this is merged, use the branch: replace `main` with the branch name and add `WOLF_BRANCH=<branch>` after `sudo`.)
+
+It asks for `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` and the optional `GH_DISPATCH_TOKEN` (fine-grained, repo `wolf` only,
+permission *Actions: Read and write*). Keys stay in `/etc/wolf/wolf.env` (root only). HTTPS is automatic (Caddy +
+Let's Encrypt) on `<ip>.sslip.io`, or set `WOLF_HOST=your.domain` first. Re-run the same command to update.
+
+## Turn it on in the app
+Set `const WSRV='https://<host>'` in `trade/index.html` (and bump BUILD). Empty = off; the direct Binance/Yahoo feeds stay as backup.
+
+## Useful commands
+`journalctl -u wolf-relay -f` · `journalctl -u wolf-sched -f` · `systemctl restart wolf-relay wolf-sched`
