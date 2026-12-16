@@ -239,6 +239,19 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .fdH{display:none!important}.fdb{font-size:12.5px;padding:5px 11px}.fdb::after{content:'▾ Close'}.fdo .fdb::after{content:'▸ Open'}
 details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cursor:pointer}details.fold2>summary::-webkit-details-marker{display:none}
 .f2a{margin-inline-start:auto;flex:0 0 auto;font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;border:1px solid var(--acc);color:var(--acc)}.f2a::after{content:'▸ Open'}details[open]>summary .f2a::after{content:'▾ Close'}
+
+/* owner, 16 Dec 2026: on a computer screen use the full width: wider page, cards in 2 columns (3 on very wide screens); phones unchanged */
+@media (min-width:1100px){
+ .wrap{max-width:1440px}
+ #view{column-count:2;column-gap:18px}
+ #view>*{break-inside:avoid;-webkit-column-break-inside:avoid;display:block}
+ #view>.det{column-count:2;column-gap:18px;display:block}
+ #view>.det>*{break-inside:avoid;-webkit-column-break-inside:avoid}
+ #view>.det>:first-child,#view>.det>h2,#view>.det>#symImp{column-span:all}
+ #view>.det,#view>.lvlbar{column-span:all}
+ .bnav{max-width:760px;margin:0 auto;left:0;right:0;border-radius:18px 18px 0 0}
+}
+@media (min-width:1700px){#view{column-count:3}}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
