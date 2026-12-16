@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>WOLF Trade</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#070b14">
@@ -262,7 +262,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797444355';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797444955';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -600,7 +600,7 @@ function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
   return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="white-space:nowrap">📊 WOLF chart</b>${big?"":`<button class="chip" data-wcfull="1" style="padding:6px 12px;font-size:12.5px;font-weight:800;margin-inline-start:auto;white-space:nowrap">⛶ Full screen</button>`}</div><div style="clear:both"></div>${chips}${body}
    <div style="margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="font-weight:700;font-size:13.5px">🔔 Price alert</div><div class="mut" style="font-size:12px;margin:2px 0 6px">Tap the chart at a price, or type it. You get a notification when ${E(t)} reaches it.</div>
-   <div style="display:flex;gap:6px"><input id="wcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="${px?N(px):'price'}" style="flex:1;min-width:0;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:15px"><button class="chip on" data-wcadd="${E(t)}" style="padding:9px 14px;font-weight:800">Alert me</button></div>
+   <div style="display:flex;gap:6px"><input id="wcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="${px?N(px):'price'}" style="flex:1;min-width:0;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"><button class="chip on" data-wcadd="${E(t)}" style="padding:9px 14px;font-weight:800">Alert me</button></div>
    <div id="wcMsg" class="mut" style="font-size:12px;margin-top:4px"></div>${rows}</div>`}
 const wcBtn=t=>`<button class="chip" onclick="wolfChart('${E(t)}')" style="display:block;width:100%;margin:8px 0;padding:12px;font-weight:800;font-size:15px;background:linear-gradient(90deg,#f59e0b,#f97316);color:#111;border:0">📊 WOLF chart full screen · EMA · RSI · MACD · Volume</button>`;
 const wcBox=t=>`<div class="sum" id="wcBox" data-wct="${E(t)}">${wcInner(t)}</div>`;
@@ -753,7 +753,7 @@ async function ensureItem(t){try{if(D.items[t])return true;if(typeof wideItem===
 function watchPage(){const wl=FAV.filter(t=>D.items[t]),miss=FAV.filter(t=>!D.items[t]);
   if(miss.length&&!watchPage.busy){watchPage.busy=true;Promise.all(miss.map(ensureItem)).then(()=>{watchPage.busy=false;if(PAGE==='watch'&&!cur&&!EDIT)watchPage()})}
   $('view').innerHTML=`<h3 class="sh hero">${T('fav').replace('★ ','')}</h3>
-   <form id="wlf" style="display:flex;gap:6px;margin:6px 0 10px"><input id="wlq" placeholder="Add a stock or coin: GOOG, EVRG, SOL…" autocomplete="off" list="sug" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:15px"><button class="chip on" style="padding:10px 14px;font-weight:800">＋ Add</button></form><div id="wlm" class="mut" style="font-size:12.5px;margin:-4px 0 8px"></div>
+   <form id="wlf" style="display:flex;gap:6px;margin:6px 0 10px"><input id="wlq" placeholder="Add a stock or coin: GOOG, EVRG, SOL…" autocomplete="off" list="sug" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"><button class="chip on" style="padding:10px 14px;font-weight:800">＋ Add</button></form><div id="wlm" class="mut" style="font-size:12.5px;margin:-4px 0 8px"></div>
    ${miss.length?`<div class="mut" style="font-size:12.5px;margin-bottom:6px">Loading ${miss.map(E).join(', ')}…</div>`:''}
    ${wl.length?`<div class="list">${wl.map(t=>{const x=act(D.items[t]);const a=x.a==='wait'&&soon(t,D.items[t])?'soon':x.a;return bigRow(t,a,a==='wait'?T('nosig'):a==='soon'?T('soon_l'):T(RN[x.f]||'swing'))}).join('')}</div>`:`<p class="mut">${T('wl_empty')}</p>`}
    <button class="chip on" id="wled" style="width:100%;padding:12px;margin:8px 0">✎ ${T('wl_btn')}</button>`;
@@ -819,7 +819,7 @@ function w90Card(){// 🏆 WOLF 90: the tested high-win ladder on QQQ / SPY (86%
    <div style="display:flex;align-items:center;gap:8px"><span style="font-size:22px">🏆</span><b style="font-size:17px">WOLF 90</b><span class="mut" style="font-size:12px">· ${T('w90_sub')}</span></div>
    <div class="mut" style="font-size:12px;margin:4px 0 8px">${T('w90_stats')}</div>
    <div class="list">${els.map(([t,g])=>row(t,g)).join('')}</div>
-   <div style="margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;flex:1">💰 ${T('w90_calc')}</span><input id="w90m" type="number" inputmode="decimal" min="0" placeholder="1000" value="${E(W90M)}" style="width:7.5em;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:15px;text-align:end"></div>
+   <div style="margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:13px;font-weight:700;flex:1">💰 ${T('w90_calc')}</span><input id="w90m" type="number" inputmode="decimal" min="0" placeholder="1000" value="${E(W90M)}" style="width:7.5em;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:16px;text-align:end"></div>
     <div id="w90s" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px">${w90Steps()}</div><div class="mut" style="font-size:11.5px;margin-top:6px">${T('w90_calcn')}</div></div>
    <details class="mut" style="font-size:12px;margin-top:6px"><summary>${T('howread')}</summary>${T('w90_note')}</details></div>`}
 let W90M='';try{W90M=localStorage.getItem('wt_w90m')||''}catch(e){}
