@@ -262,7 +262,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797038000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797038600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -637,13 +637,13 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   if(el.dataset.wcdel){LINES=LINES.filter(l=>l.id!==el.dataset.wcdel);linesSave();wcRedraw(t);return}
   if(el.hasAttribute('data-wcsvg')){if(Date.now()-WCDRAG<400)return;const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
     if(y<top||y>top+ph)return;const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);i.focus()}return}
-  if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(String(i&&i.value||'').replace(/\s/g,'').replace(/,(?=\d*$)/,'.').replace(/,/g,'')),px=(D.items[t]||{}).px;
+  if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(String(i&&i.value||'').replace(/\s/g,'').replace(/,(?=\d*$)/,'.').replace(/,/g,'')),px=(window.PXL||{})[t]||(D.items[t]||{}).px;
     if(!(v>0)){if(m)m.textContent='Type a price first, or tap the chart.';return}
     if(!(px>0)){if(m)m.textContent='No live price right now, try again later.';return}
     if(Math.abs(v/px-1)<0.0005){if(m)m.textContent='That is the price right now. Pick a level above or below it.';return}
     if(LINES.length>=30){if(m)m.textContent='You have 30 price alerts. Remove one first.';return}
     LINES.push({id:'L|'+t+'|'+Date.now().toString(36),t,lv:v,b:px,at:Date.now()});linesSave();wcRedraw(t);
-    const m2=$('wcMsg');if(m2)m2.innerHTML=(localStorage.getItem('wt_push')==='1'?'✅ Saved. You get a notification when it gets there (checked every few minutes).':'✅ Saved. <b>Turn on the 🔔 bell</b> to get the notification.')}});
+    const m2=$('wcMsg');if(m2)m2.innerHTML=(localStorage.getItem('wt_push')==='1'?'✅ Saved. You get a notification when the price crosses your line (checked about every 5 minutes, so the price may have moved a little by the time it arrives).':'✅ Saved. <b>Turn on the 🔔 bell</b> to get the notification.')}});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='tvFull'){e.preventDefault();tvPage()}});
 function go(p){PAGE=p;cur=null;EDIT=false;try{localStorage.setItem('wt_page',p)}catch(e){};history.replaceState(null,'',location.pathname);render();window.scrollTo(0,0)}
 const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>',news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="16" rx="2"/><path d="M17 8h3v10a2 2 0 0 1-2 2M7 8h6M7 12h6M7 16h4"/></svg>',company:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4"/></svg>',watch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.200 9.500l6.100-.9z"/></svg>'};
