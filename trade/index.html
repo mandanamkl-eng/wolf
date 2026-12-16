@@ -262,7 +262,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797444308';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797444355';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2110,7 +2110,7 @@ function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(D
   const pages=[['Markets',grid(PG1)]];if(LVL!=='beg'){pages.push(['Drivers',grid(PG2)]);if(LVL==='pro')pages.push(['More',grid(PG3)])}
   if(hasM)pages.push(['Top movers',`${(MKV.up||[]).length?`<div class="mvr" data-auto="1">${two(MKV.up.map(x=>chip(x,1)).join(''))}</div>`:''}${(MKV.dn||[]).length?`<div class="mvr" data-auto="1">${two(MKV.dn.map(x=>chip(x,0)).join(''))}</div>`:''}`]);
   const pg=pages.filter(p=>p[1]);if(MKP>=pg.length)MKP=0;
-  return `${hero}<div class="mtb">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E({pre:'pre-market',reg:'today',post:'after hours'}[MKV.ses]||'')}${ag!=null?' · '+lvAgo(ag):''}</span></div>
+  return `${hero}<div class="mtb">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E({pre:'pre-market',reg:'today',post:'after hours'}[MKV.ses]||'')}${Date.now()-Math.max(LV.srv||0,LV.sws||0,LV.cws||0)<15000?' · ● live':ag!=null?' · '+lvAgo(ag):''}</span></div>
    <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>${aiRow()}`}
 function aiRow(){const a=MKV&&MKV.ai;if(!a)return '';const L=(MKV.lab&&MKV.lab.sig)||[],c=a.sec>=0?'mku':'mkd';
   const lg=L.length?`<div style="margin-top:8px;font-weight:800">Live record since ${E((MKV.lab.start||'').slice(0,10))}</div><div class="lg">${L.slice().reverse().map(g=>`<span class="mut">${E(g.d)}</span><span>${g.k==='panic'?'🧲 panic':'⚠️ first drop'} · AI ${N(g.sec,1)}%</span><b class="${g.r1==null?'':g.r1>=0?'mku':'mkd'}">${g.r1==null?'waiting':'SMH '+(g.r1>=0?'+':'')+N(g.r1,1)+'% next day'}</b>`).join('')}</div>`:`<div class="mut" style="margin-top:8px">Live record: no panic day or first drop since ${E(((MKV.lab||{}).start||'').slice(0,10)||'the start')}. Every signal will be listed here with what happened the next day.</div>`;
@@ -2171,14 +2171,14 @@ window.yPx=yPx;
 // when it ticked in the last 5 s (IEX alone sees fewer trades); the server fills every gap, premarket and when Yahoo is down.
 const WSRV='https://vps-ac631ce1.vps.ovh.net';
 (function(){if(!WSRV||!window.WebSocket)return;let ws=null,tries=0;const ok=t=>/^[A-Z][A-Z0-9.\-]{0,9}$/.test(t);
-  const syms=()=>[...new Set([...Object.keys(CR),...Object.keys((D&&D.items)||{}),...((window.MDL&&window.MDL.trades)||[]).filter(t=>t.status==='open').map(t=>t.sym)])].filter(ok).slice(0,800);
+  const syms=()=>[...new Set([...Object.keys(CR),...Object.keys((D&&D.items)||{}),...((window.MDL&&window.MDL.trades)||[]).filter(t=>t.status==='open').map(t=>t.sym),...((MKV&&MKV.cards)||[]).map(c=>c.t)])].filter(ok).slice(0,800);
   const put=(t,v)=>{window.PXL=window.PXL||{};window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;
     const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
     if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
     const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})};
   const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket(WSRV.replace(/^http/,'ws').replace(/\/$/,'')+'/ws')}catch(e){return}
     ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({sub:syms()}))}catch(e){}};
-    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||!(window.YLT&&now-(window.YLT[t]||0)<5000))){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
+    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||(MKV&&MKV.cards&&MKV.cards.some(x=>x.t===t))||!(window.YLT&&now-(window.YLT[t]||0)<5000))){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
     ws.onclose=()=>{ws=null;LV.srv=0;if(!document.hidden)setTimeout(open,Math.min(60000,1000*2**tries++))}};
   const ys=window.ySub;window.ySub=a=>{try{ys&&ys(a)}catch(e){}try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:a.filter(ok)}))}catch(e){}};
   setTimeout(open,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}});
