@@ -248,7 +248,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797036800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797037400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -1875,7 +1875,7 @@ function symNewsFill(t){loadNews().then(n=>{const L=((n&&n.sym&&n.sym[t])||[]).s
   if(im&&imp.length){const x=imp[0];im.innerHTML=`<a href="${E(x.u)}" target="_blank" rel="noopener" style="display:block;margin:6px 0;padding:8px 10px;border-radius:12px;background:#f59e0b1a;border:1px solid #f59e0b66;color:inherit;text-decoration:none;font-size:13px"><b>⚡ Important news</b> · <span>${E((x.t||'').slice(0,110))}</span> <span class="mut">· ${ago(x.at)}${imp.length>1?` · +${imp.length-1} more below`:''}</span></a>`}}).catch(()=>{})}
 // owner, 16 Dec 2026: "if the price moved away from the signal price, do not buy" written on every BUY card, next to the price, live
 function buyLim(pid){try{const n=tradeNums(pid);if(!(n.buy>0))return null;return n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03}catch(e){return null}}
-function limHtml(t,pid,sig,lim){const px=(window.PXL||{})[t]||pxNow(t);if(!(lim>0)||!(sig>0))return '';const d=px>0?100*(px/sig-1):null,okp=px>0&&px<=lim;
+function limHtml(t,pid,sig,lim){const px=(window.PXL||{})[t]||pxNow(t);if(!(lim>0)||!(sig>0))return '';if(!(px>0))return `<div class="limL no">⚠️ <b>No live price yet</b> · buy only up to <b>${N(lim)}</b> once the price shows.</div>`;const d=px>0?100*(px/sig-1):null,okp=px>0&&px<=lim;
   return `<div class="limL ${okp?'ok':'no'}">${okp?'✅':'⛔'} <b>${okp?'OK to buy':"Don't buy"}</b> · now <b>${N(px)}</b>${d!=null?` (${d>=0?'+':''}${d.toFixed(1)}% vs signal ${N(sig)})`:''} · buy only up to <b>${N(lim)}</b>${okp?'':'. The price moved away from the signal.'}</div>`}
 setInterval(()=>{document.querySelectorAll('[data-lim]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.lim);const h=limHtml(t,pid,sig,lim);if(e.innerHTML!==h)e.innerHTML=h})},2000);
 function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('notfound')}</p>`;return}
