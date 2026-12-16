@@ -28,14 +28,16 @@ for(let i=0;i<5;i++){await p.click('#mtc [data-sold]');await p.waitForTimeout(80
 pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(Object.keys(pos).length===15,'5 removed');ok(bodies[bodies.length-1].own.length===15,'server told: 15 left');
 // BUY alert opened -> question -> I bought (pid sent in pos)
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('PDD|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(900);
+// review v1.2 (16 Dec 2026): an old BUY link is past its entry window -> no BUY, only 'I already bought it earlier: log it'
+ok(!!(await p.$('#abP')),'old BUY link: entry window closed, no BUY');if(await p.$('#abP')){await p.click('#abP');await p.waitForTimeout(500)}
 ok(!!(await p.$('#mtY')),'question shown');await p.click('#mtY');await p.waitForTimeout(300);
 ok(bodies[bodies.length-1].pos.includes('PDD|4hb|2026-12-07 09:30'),'bought trade id sent to server');ok(!p.url().includes('buy='),'link cleaned');
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('PDD|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(700);ok(!(await p.$('#mtY')),'no second question for the same trade');
 // "Not this time" saves nothing
-await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('SONY|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(700);await p.click('#mtN');
+await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('SONY|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(700);await p.click((await p.$('#abN'))?'#abN':'#mtN');
 pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(!pos['SONY|4hb|2026-12-07 09:30'],'not this time = not saved');
 // money flow: buy with $200 at the alert, sell sheet shows the profit, result is kept
-await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('DXCM|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(900);
+await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('DXCM|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(900);if(await p.$('#abP')){await p.click('#abP');await p.waitForTimeout(500)}
 if(await p.$('#mtA')){await p.fill('#mtA','200');await p.click('#mtY');await p.waitForTimeout(300);
  pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));const o=pos['DXCM|4hb|2026-12-07 09:30'];ok(o&&o.amt===200&&o.px>0,'amount $200 and price saved');
  await p.evaluate(()=>{const P=JSON.parse(localStorage.getItem('wt_pos'));const o=P['DXCM|4hb|2026-12-07 09:30'];o.px=o.px/1.05;localStorage.setItem('wt_pos',JSON.stringify(P))});await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(900);
