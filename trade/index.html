@@ -125,6 +125,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 .tape .ti b{font-weight:800;letter-spacing:.03em}.tape .ti span{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
 .tape .ti i{font-style:normal;font-size:9px}.tape .ti.u i{color:var(--up)}.tape .ti.d i{color:var(--dn)}.tape .ti.u span.fl,.mdPl{border-radius:12px;padding:9px 11px;margin:8px 0;background:rgba(245,179,1,.08);border:1px solid rgba(245,179,1,.3);font-size:13.5px;line-height:1.55}.mdTT{margin-top:2px}.mdPl .mdS{font-size:13.5px}
 .mdRvW summary{cursor:pointer;font-size:15px}.mdRv{display:grid;grid-template-columns:1.5fr .7fr 1.3fr;align-items:start;gap:6px 8px;font-size:13px;margin-top:8px}
+.limL{margin-top:6px;padding:6px 9px;border-radius:10px;font-size:13px}.limL.ok{background:#16a34a1a;border:1px solid #16a34a55}.limL.no{background:#dc26261f;border:1px solid #dc262677;color:#fecaca}
 .mdW{padding:12px}.mdT{display:flex;justify-content:space-between;align-items:center;font-size:17px}.mdM{margin:12px 0 4px;font-weight:800;font-size:14px}
 .mdC{border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:10px 12px;margin:6px 0;background:rgba(15,23,42,.35)}.mdC.mdHi{border-color:var(--acc,#f59e0b);box-shadow:0 0 0 2px var(--acc,#f59e0b)}
 .mdH{display:flex;align-items:baseline;gap:10px}.mdS{font-size:19px;cursor:pointer}.mdP{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.mdR{margin-left:auto;font-weight:800}
@@ -247,7 +248,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797036200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797036800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -641,6 +642,7 @@ function mdlCard(t,M){const px=mdlPx(t),r=mdlPct(px,t.entry),c=r==null?'#94a3b8'
   const cp=[`${t.sym} · WOLF ${M.name}`,`Buy ${t.entry}`,st?`Stop ${st}`:'',tp?`Target ${tp}`:'',`Sell by ${t.sell_by}`].filter(Boolean).join('\n');
   const rk=M.aw?`${M.win}% won · avg win +${M.aw}% / avg loss ${M.al}%`:`${M.win}% won · avg ${M.avg>0?'+':''}${M.avg}% per trade`;
   return `<div class="mdC" data-mid="${E(t.id)}"><div class="mdH"><b class="mdS" data-t="${E(t.sym)}">${E(t.sym)}</b><span class="mdP" data-mp="${E(t.id)}">${N(px)}</span><span class="mdR" data-mr="${E(t.id)}" style="color:${c}">${mdlSg(r)}</span></div>
+  ${(Date.now()-Date.parse(t.at||''))<30*36e5?`<div data-lim="${E(JSON.stringify([t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6)]))}">${limHtml(t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6))}</div>`:''}
   ${bar}<div class="mdG"><span class="mut">🟢 Buy</span><span><b class="cpy" data-cp="${t.entry}">${N(t.entry)}</b> <span class="mut">${E(t.day)}</span></span>
   <span class="mut">🛑 Stop-loss</span><span>${sl}</span><span class="mut">🎯 Sell</span><span>${tg}</span>
   <span class="mut">⏱ Hold</span><span>${E(M.hold)} · sell by <b>${E(t.sell_by)}</b></span>
@@ -991,7 +993,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   LVX=it.lv||null;LVR=LVM==='4h'?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it);const ch=sigChart((it.tf||{})[CTF],CTF===bf?s:null,CTF);
   const chips=`<div class="tabs" style="margin:0 0 8px">${TF.filter(k=>(it.tf||{})[k]).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}</div>`;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>
    ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
    ${rule}
    ${chance(t,it)}
@@ -1003,7 +1005,8 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    ${wcBox(t)}
    <div data-sec="ph" class="${mlOff('ph')}">${phases(t,it)}${evts(t,it)}${fcast(t,it)}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${kind(t)!=='crypto'?`<button class="chip" id="gco" style="padding:12px">🏢 ${T('pg_company')}</button>`:''}<button class="chip" id="gnews" style="padding:12px">📰 ${T('pg_news')}</button></div><div id="snews"></div>
-   <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;
+   <div class="sum" id="symNews"><b>📰 Latest news · ${E(t)}</b><p class="mut">…</p></div>
+   <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;symNewsFill(t);
   if($('gco'))$('gco').onclick=()=>{cur=null;PAGE='company';COSYM=t;render()};$('gnews').onclick=async()=>{const n=await loadNews();$('snews').innerHTML=`<div class="sum">${(n.sym[t]||[]).map(nrow).join('')||T('nonews')}</div>`};
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();sdetail(t,it)};
   $('more').onclick=()=>{PROD=true;detail(t,it)};$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});
@@ -1353,6 +1356,7 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
       <button class="chip" data-bought="${E(pid)}" style="flex:0 0 auto;padding:9px 12px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800;white-space:nowrap">${ICO.ok} ${E2.mt_ib}</button>
       <button data-watch="${E(pid)}" title="Just watching: add to my watchlist" style="flex:0 0 auto;background:none;border:0;color:var(--mut);font-size:16px;padding:4px 3px;cursor:pointer">👀</button>
       <button data-skip="${E(pid)}" title="${E2.mt_no}" style="flex:0 0 auto;background:none;border:0;color:var(--mut);font-size:17px;padding:4px 5px;cursor:pointer">✕</button></div>
+      ${(()=>{const n=tradeNums(pid),lim=buyLim(pid);return lim?`<div data-lim="${E(JSON.stringify([t,pid,n.buy,lim]))}">${limHtml(t,pid,n.buy,lim)}</div>`:''})()}
       ${m4Wait(t)?`<div style="font-size:12px;margin-top:6px;color:#93c5fd">🕤 Waiting for the next US open (15:30 Oslo). ${N((M4.open[t]||{}).px)} is the reference price from the signal day, not a fill price.</div>`:(tf==='M4'&&M4&&M4.open[t]&&M4.open[t].entry==null&&!CR[t]?`<div style="font-size:12.5px;margin-top:6px;color:#4ade80;font-weight:700">🟢 The US market is open: buy now at the live price <span data-lp="${E(t)}">${N(pxNow(t))}</span>. ${N((M4.open[t]||{}).px)} was the signal-day close.</div>`:'')}${lateNote([t,tf,s,pid])}${sinceRow(pid)}${numsRow(pid)}${cardInfo(tf,t,pid)}${sugAmt(pid)?`<div style="margin-top:6px">${sugChip(pid)}</div>`:''}${brkBtn(t)}</div>`;
   const isSell=k=>{const q=posState(k);return q&&!q.hold};hs.sort((a,b)=>isSell(b)-isSell(a));
   const dn=DONE.filter(d=>d.pnl!=null),tot=dn.reduce((a,d)=>a+d.pnl,0),won=DONE.filter(d=>d.r>0).length;
@@ -1861,11 +1865,24 @@ function focBanner(t){try{if(!FOC||FOC.t!==t||Date.now()-FOC.ts>30*60*1000||$('f
   const d=document.createElement('div');d.id='focb';d.style.cssText='margin:8px 0;padding:10px 12px;border-radius:12px;background:#16a34a1a;border:1px solid #16a34a55;font-size:12.5px;line-height:1.45';
   d.innerHTML=`🟢 Opened from the <b>${E(nm)}</b> BUY card${at?' (signal '+E(String(at).slice(0,16))+')':''}${n.buy?' · buy ≈ '+N(n.buy):''}${n.stop?' · stop '+N(n.stop):''}. Other WOLF rules on this page are separate rules and can say WAIT at the same time.`;
   const v=$('view');const h=v.querySelector('h2')||v.firstElementChild;if(h&&h.parentNode)h.parentNode.insertBefore(d,h.nextSibling);else v.prepend(d)}catch(e){}}
+// owner, 16 Dec 2026: every stock / coin page shows its latest news at the bottom; important news is flagged right under the price with a short topic (tap = jump to it)
+const NIMP=/\b(earnings|results|guidance|outlook|forecast|downgrade[sd]?|upgrade[sd]?|FDA|approv\w*|lawsuit|sues?|SEC|probe|investigation|acqui\w+|merger|buyout|takeover|deal to buy|recall|bankrupt\w*|chapter 11|CEO|resign\w*|steps down|offering|dilution|layoffs?|cuts? jobs|beats?|miss(es|ed)?|plunge\w*|soar\w*|surge\w*|tumble\w*|crash\w*|halt\w*|hack\w*|ETF approval|delist\w*|split|dividend cut|short seller|fraud|antitrust|tariff\w*|ban)\b/i;
+const nAge=a=>{const d=(Date.now()-Date.parse(String(a||'').replace(' ','T')+'Z'))/36e5;return isNaN(d)?1e9:d};
+function symNewsFill(t){loadNews().then(n=>{const L=((n&&n.sym&&n.sym[t])||[]).slice().sort((a,b)=>nAge(a.at)-nAge(b.at)).slice(0,8),bx=$('symNews'),im=$('symImp');if(!bx)return;
+  if(!L.length){bx.innerHTML=`<b>📰 Latest news · ${E(t)}</b><p class="mut" style="font-size:13px">${T('nonews')}</p>`;return}
+  const imp=L.filter(x=>nAge(x.at)<72&&NIMP.test(x.t||''));
+  bx.innerHTML=`<b>📰 Latest news · ${E(t)}</b>${L.map(x=>{const i=imp.includes(x);return `<a class="nrow" href="${E(x.u)}" target="_blank" rel="noopener"${i?' style="border-left:3px solid #f59e0b;padding-left:8px"':''}><b>${i?'⚡ ':''}${E(x.t)}</b><span class="mut">${E(x.s||'')} · ${ago(x.at)}</span></a>`}).join('')}<p class="mut" style="font-size:11.5px;margin-top:6px">⚡ = may move the price (earnings, analyst change, deal, lawsuit, big move…), from the last 3 days. News is information, not a signal.</p>`;
+  if(im&&imp.length){const x=imp[0];im.innerHTML=`<a href="${E(x.u)}" target="_blank" rel="noopener" style="display:block;margin:6px 0;padding:8px 10px;border-radius:12px;background:#f59e0b1a;border:1px solid #f59e0b66;color:inherit;text-decoration:none;font-size:13px"><b>⚡ Important news</b> · <span>${E((x.t||'').slice(0,110))}</span> <span class="mut">· ${ago(x.at)}${imp.length>1?` · +${imp.length-1} more below`:''}</span></a>`}}).catch(()=>{})}
+// owner, 16 Dec 2026: "if the price moved away from the signal price, do not buy" written on every BUY card, next to the price, live
+function buyLim(pid){try{const n=tradeNums(pid);if(!(n.buy>0))return null;return n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03}catch(e){return null}}
+function limHtml(t,pid,sig,lim){const px=(window.PXL||{})[t]||pxNow(t);if(!(lim>0)||!(sig>0))return '';const d=px>0?100*(px/sig-1):null,okp=px>0&&px<=lim;
+  return `<div class="limL ${okp?'ok':'no'}">${okp?'✅':'⛔'} <b>${okp?'OK to buy':"Don't buy"}</b> · now <b>${N(px)}</b>${d!=null?` (${d>=0?'+':''}${d.toFixed(1)}% vs signal ${N(sig)})`:''} · buy only up to <b>${N(lim)}</b>${okp?'':'. The price moved away from the signal.'}</div>`}
+setInterval(()=>{document.querySelectorAll('[data-lim]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.lim);const h=limHtml(t,pid,sig,lim);if(e.innerHTML!==h)e.innerHTML=h})},2000);
 function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('notfound')}</p>`;return}
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
   const tf=it.tf||{},vals=TF.map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>
    ${phases(t,it)}${evts(t,it)}${fcast(t,it)}
    ${prime(tf)}
    ${levelsCard(it)}
@@ -1880,7 +1897,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
      ${s.state==='hold'||s.state==='buy'?`<div>${T('entry')} ${N(s.entry||s.px)} · ${T('stop')} ${N(s.stop||(s.px*0.92))}</div>${s.pnl!=null?`<div>${s.pnl>0?'+':''}${N(s.pnl,2)}% · ${T('since')} ${E((s.since||'').slice(5,16))}</div>`:''}`:''}
      ${s.last?`<div class="mut">${E(s.last.ev==='buy'?T('buy'):T('sell'))} ${E((s.last.at||'').slice(5,16))} @ ${N(s.last.px)}${s.last.r!=null?` (${s.last.r>0?'+':''}${s.last.r}%)`:''}</div>`:''}
      ${s.n?`<div class="mut">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%</div>`:''}</div>`}).join('')}</div><p class="mut">${T('rule')}</p>`:''}
-</div>`;
+<div class="sum" id="symNews"><b>📰 Latest news</b><p class="mut">…</p></div></div>`;symNewsFill(t);
   $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;detail(t,it)});$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;detail(t,it);if(b.classList.contains('box'))document.getElementById('bc').scrollIntoView({behavior:'smooth',block:'center'})});
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
