@@ -1,7 +1,44 @@
 {
- "run": 2,
+ "run": 3,
  "start": "2016-01-01",
  "jobs": [
+  {
+   "name": "ai_1min",
+   "timeframe": "1Min",
+   "symbols": [
+    "SOXX",
+    "NVDA",
+    "AMD",
+    "AVGO",
+    "TSM",
+    "MU",
+    "LRCX",
+    "AMAT",
+    "KLAC",
+    "ASML",
+    "MRVL",
+    "ARM",
+    "SMCI",
+    "INTC",
+    "QCOM",
+    "TXN",
+    "ADI",
+    "NXPI",
+    "ON",
+    "MCHP",
+    "MPWR",
+    "ANET",
+    "VRT",
+    "DELL",
+    "ORCL",
+    "MSFT",
+    "GOOGL",
+    "META",
+    "AMZN",
+    "PLTR",
+    "CBRS"
+   ]
+  },
   {
    "name": "etf_1min",
    "symbols": [
@@ -291,16 +328,23 @@
     "WMB",
     "WMT",
     "XOM",
-    "CBRS"
+    "CBRS",
+    "SOXX",
+    "TSM",
+    "KLAC",
+    "ASML",
+    "MRVL",
+    "ARM",
+    "ADI",
+    "NXPI",
+    "ON",
+    "MCHP",
+    "MPWR",
+    "ANET",
+    "VRT",
+    "DELL"
    ],
    "timeframe": "1Day"
-  },
-  {
-   "name": "mom_1min",
-   "timeframe": "1Min",
-   "symbols": [
-    "CBRS"
-   ]
   }
  ]
 }
