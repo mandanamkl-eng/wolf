@@ -130,7 +130,7 @@ body{padding-bottom:86px}.nrow{display:block;padding:10px 0;border-bottom:1px so
 .mdH{display:flex;align-items:baseline;gap:10px}.mdS{font-size:19px;cursor:pointer}.mdP{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}.mdR{margin-left:auto;font-weight:800}
 .mdBar{position:relative;height:8px;border-radius:4px;margin:10px 0 2px;background:linear-gradient(90deg,#ff5d6c55,#94a3b833 45%,#22e58b55)}.mdBar b{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#fff;transition:left .6s}.mdBar i.mdE{position:absolute;top:-2px;width:2px;height:12px;background:#f5b301}
 .mdBL{display:flex;justify-content:space-between;font-size:11px;opacity:.8}.mdG{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0;font-size:14px}.mdG .cpy{cursor:pointer;border-bottom:1px dotted currentColor}
-.mdA{display:flex;gap:8px;flex-wrap:wrap}.mdN{font-size:12px;margin-top:6px}.mdL{margin-top:10px}.mdL summary{cursor:pointer}.mdLi{padding:6px 0;border-bottom:1px solid rgba(148,163,184,.15);font-size:13.5px}
+.mdBk{display:block;text-align:center;padding:11px;background:#2563eb;color:#fff;border-color:#2563eb;font-weight:800;text-decoration:none}.mdIb{width:100%;padding:11px;font-weight:800;margin-bottom:8px}.mdIb.on{border-color:#16a34a;color:#22e58b}.mdStp{font-size:12.5px;margin:6px 0 8px}.mdA{display:flex;gap:8px;flex-wrap:wrap}.mdN{font-size:12px;margin-top:6px}.mdL{margin-top:10px}.mdL summary{cursor:pointer}.mdLi{padding:6px 0;border-bottom:1px solid rgba(148,163,184,.15);font-size:13.5px}
 .fl.u{animation:flu 1.4s ease-out}.tape .ti.d span.fl,.fl.d{animation:fld 1.4s ease-out}
 @keyframes tape{to{transform:translate3d(-50%,0,0)}}
 @keyframes flu{0%{color:#22e58b;text-shadow:0 0 12px #22e58b}100%{}}
@@ -247,7 +247,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797035600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797036200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 (()=>{let t='gold';try{t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('wt_theme')||'neon'}catch(e){};if(t==='gold')t='neon';document.documentElement.dataset.theme=t})();
@@ -628,7 +628,8 @@ const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function nav(){$('nav').innerHTML=[['trade',IC.trade],['sig',IC.sig],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
 // ---- WOLF Models (owner, 15 Dec 2026): live trade cards from data/models.json. The rules run in the PRIVATE engine repo;
 // this file only shows outputs (symbol, buy, stop, target, sell-by, result) and the tested public numbers of each model.
-let MDL=null,MDLT=0;const MDLGO=new URLSearchParams(location.search).get('mt');
+let MDL=null,MDLT=0;const mdlMine=id=>{try{return (JSON.parse(localStorage.getItem('wt_mbuy')||'[]')).includes(id)}catch(e){return false}};
+const MDLGO=new URLSearchParams(location.search).get('mt');
 const mdlPx=t=>{const P=window.PXL||{};return P[t.sym]||P[t.sym+'-USD']||t.px||null};
 const mdlPct=(a,b)=>a&&b?(100*(a/b-1)):null;
 const mdlSg=v=>v==null?'—':(v>=0?'+':'')+v.toFixed(1)+'%';
@@ -644,13 +645,15 @@ function mdlCard(t,M){const px=mdlPx(t),r=mdlPct(px,t.entry),c=r==null?'#94a3b8'
   <span class="mut">🛑 Stop-loss</span><span>${sl}</span><span class="mut">🎯 Sell</span><span>${tg}</span>
   <span class="mut">⏱ Hold</span><span>${E(M.hold)} · sell by <b>${E(t.sell_by)}</b></span>
   <span class="mut">⚖️ Risk</span><span>${rk}${M.worst!=null?` · worst ${M.worst}%`:''}</span></div>
+  <div class="mdGo">${(typeof ETK==='function'&&ETK())?`<a data-out="buy" href="${E(brkUrl('etoro',t.sym))}" target="_blank" rel="noopener noreferrer" class="chip mdBk">↗ Open ${E(t.sym)} in eToro</a>`:brkBtn(t.sym)}${t.m==='etfr'?`<div class="mut mdStp">⏰ No time at 21:30? This model also worked when bought at the next morning's open.</div>`:''}<div class="mut mdStp">1 tap above · buy a small amount · ${st?`set stop-loss <b class="cpy" data-cp="${st}">${N(st)}</b> (tap to copy)`:'no fixed stop'} · done: WOLF tells you when to sell.</div></div>
+  <button class="chip mdIb${mdlMine(t.id)?' on':''}" data-mib="${E(t.id)}">${mdlMine(t.id)?'✓ I bought this (tap to undo)':'✅ I bought'}</button>
   <div class="mdA"><button class="chip cpy" data-cp="${E(cp)}">📋 Copy for TradingView</button><button class="chip" data-wc="${E(t.sym)}">📊 Chart</button></div>
   <div class="mut mdN">🔔 You get an alert near the stop, near the target and when it is time to sell.<br>Not financial advice. Every trade has risk; figures are estimates.</div></div>`}
 function mdlHtml(){const J=MDL;if(!J||!J.models)return '';const ord=J.order||Object.keys(J.models),tr=J.trades||[];
   const op=tr.filter(t=>t.status==='open'),cl=tr.filter(t=>t.status==='closed').slice(0,6);
   let h=`<div class="sum mdW" id="mdl"><div class="mdT"><b>🐺 WOLF Models</b><span class="mut">${op.length?op.length+' open':'watching'}</span></div>`;
   const P=J.plan,td=new Date().toISOString().slice(0,10);if(P&&P.day&&(Date.now()-new Date(P.at))<20*36e5)h+=`<div class="mdPl" data-mid="plan"><b>☀️ Today's game plan</b><div>📈 Market: ${P.bull?'strong (S&P above its long-term trend)':'weak (S&P below its long-term trend): fewer BUYs'} · S&P 5 days ${P.spy5>0?'+':''}${P.spy5}%</div><div>✅ Watching: ${E((P.armed||[]).join(', '))}</div><div>👀 On the radar: ${(P.near||[]).length?(P.near||[]).map(x=>`<b class="mdS" data-t="${E(x)}">${E(x)}</b>`).join(' · '):'nothing close yet'}</div><div class="mdTT">🕤 Trade time today: <b>${E(P.t0)}–${E(P.t1)}</b> Oslo time</div></div>`;
-  else h+=`<div class="mdPl"><div class="mdTT">🕤 Trade time: <b>21:30–22:00</b> Oslo time (last 30 min before the US close). BUY alerts come then.</div></div>`;
+  else h+=`<div class="mdPl"><div class="mdTT">🕤 Trade time: <b>21:30–21:55</b> Oslo time every US trading day (last 30 min before the close). BUY alerts come only then; ⏰ a reminder at 21:00.</div></div>`;
   if(op.length)ord.forEach(k=>{const M=J.models[k],a=op.filter(t=>t.m===k);if(!M||!a.length)return;h+=`<div class="mdM">${E(M.name)} <span class="mut">${E(M.tag||'')}</span></div>`+a.map(t=>mdlCard(t,M)).join('')});
   else h+=`<p class="mut" style="margin:6px 0">No model trade open now. Each model waits for its tested setup; you get a 🔔 BUY with price, stop and target the moment one appears.</p>`;
   h+=`<details class="mdL"><summary class="mut">The ${ord.length} models · tested numbers</summary>${ord.map(k=>{const M=J.models[k];return M?`<div class="mdLi"><b>${E(M.name)}</b> <span class="mut">${E(M.tag||'')}</span><br><span class="mut">${M.win}% won · ${M.aw?`avg win +${M.aw}% / loss ${M.al}%`:`avg ${M.avg>0?'+':''}${M.avg}%`} · hold ${E(M.hold)} · ${E(M.freq)}</span></div>`:''}).join('')}<p class="mut" style="font-size:12px">Past tests, not a promise. Keep each trade small. Not financial advice. Every trade has risk; figures are estimates.</p></details>`;
@@ -659,7 +662,7 @@ function mdlHtml(){const J=MDL;if(!J||!J.models)return '';const ord=J.order||Obj
   if(cl.length)h+=`<details class="mdL"><summary class="mut">Last closed model trades</summary>${cl.map(t=>`<div class="mdLi">${E(t.sym)} · ${E((J.models[t.m]||{}).name||'')} <b style="color:${t.r>=0?'#22e58b':'#ff5d6c'}">${mdlSg(t.r)}</b> <span class="mut">${E({target:'target',stop:'stop',time:'time',rule:'exit'}[t.why]||'')}</span></div>`).join('')}</details>`;
   return h+'</div>'}
 function mdlSlot(){return MDL?mdlHtml():'<span id="mdl" hidden></span>'}
-function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
+function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-mib]').forEach(x=>x.onclick=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]')}catch(e){}const id=x.dataset.mib;a=a.includes(id)?a.filter(y=>y!==id):[...a,id].slice(-200);try{localStorage.setItem('wt_mbuy',JSON.stringify(a))}catch(e){}mdlFill()});b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
 function mdlFill(){const o=$('mdl');if(!o)return;const w=document.createElement('div');w.innerHTML=mdlHtml();const n=w.firstElementChild;if(n){const ds=[...o.querySelectorAll('details')].map(d=>d.open);o.replaceWith(n);n.querySelectorAll('details').forEach((d,i)=>{if(ds[i])d.open=true});mdlBind()}}
 function mdlTick(){if(!MDL||!$('mdl'))return;if(!$('mdl').dataset.b){$('mdl').dataset.b=1;mdlBind()}(MDL.trades||[]).forEach(t=>{if(t.status!=='open')return;const px=mdlPx(t);if(!px)return;const r=mdlPct(px,t.entry),tx=N(px);
   document.querySelectorAll('[data-mp="'+t.id+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',px>=o?'u':'d')}});
@@ -1443,9 +1446,7 @@ const BRK={
  etoro:{n:'eToro',i:'📈',d:'br_et',deep:1,url:(t,c)=>'https://www.etoro.com/markets/'+t.toLowerCase()},
  robinhood:{n:'Robinhood',i:'🪶',d:'br_rh',deep:1,url:(t,c)=>'https://robinhood.com/'+(c?'crypto':'stocks')+'/'+t},
  coinbase:{n:'Coinbase',i:'🪙',d:'br_cb',deep:1,url:(t,c)=>c?'https://www.coinbase.com/advanced-trade/'+t+'-USD':'https://www.coinbase.com/stock/'+t},
- t212:{n:'Trading 212',i:'📊',d:'br_t2',deep:0,url:()=>'https://app.trading212.com/'},
- nordnet:{n:'Nordnet',i:'🏦',d:'br_nn',deep:0,url:()=>'https://www.nordnet.no/'},
- firi:{n:'Firi',i:'🇳🇴',d:'br_fi',deep:0,url:()=>'https://platform.firi.com/'}};
+ nordnet:{n:'Nordnet',i:'🏦',d:'br_nn',deep:0,url:()=>'https://www.nordnet.no/'}};
 function BRK_ME(){try{const k=localStorage.getItem('wt_broker');return BRK[k]?k:null}catch(e){return null}}
 function brkUrl(k,t){const b=BRK[k];if(!b)return null;const s=etSym(t);if(!/^[A-Z0-9.]{1,12}$/.test(s))return b.url('',false);return b.url(s,!!CR[String(t).toUpperCase()])}
 // eToro check (owner, 15 Dec 2026; audit W02 follow-up): READ ONLY. Compares the open positions at eToro with WOLF's "my trades".
