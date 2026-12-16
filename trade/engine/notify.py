@@ -69,10 +69,10 @@ for k, t, tf, s in new:
             title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
             msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
-                   f"🛑 Stop-loss: none yet (deepest dip in 28 years of tests about -12%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +1.1%, ≈ {round(l['px'] * 1.011, 2)})\n"
+                   f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
+                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +{s.get('avg', 1.1)}%, ≈ {round(l['px'] * (1 + s.get('avg', 1.1) / 100), 2)})\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"✅ Tested 1999-2026 with costs: 86% won, worst trade -7%\n"
+                   f"✅ Tested with costs ({(s.get('bt') or 'QQQ 1999-2026').replace('backtest ', '')}): {s.get('win', 86)}% won, worst trade {s.get('worst', -7)}%\n"
                    f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
             tags = 'trophy'
         else:
