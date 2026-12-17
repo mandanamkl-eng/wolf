@@ -8,7 +8,8 @@
 // This file holds NO model formulas: it only moves public prices.
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
-const gate = require('./gate');   // owner, 17 Dec 2026: only approved phones (see gate.js)
+const gate = require('./gate');     // owner, 17 Dec 2026: only approved phones (see gate.js)
+const vault = require('./vault');   // owner, 17 Dec 2026: app data lives here, only for approved phones (see vault.js)
 const GATE_PRICES = (process.env.GATE_PRICES || '1') !== '0';   // prices only for approved phones
 
 const ENV = process.env;
@@ -61,7 +62,7 @@ async function loadLists() {
     if (u.length) universe = u;
   } catch (e) { log('symbols', e.message); }
   try {
-    const m = JSON.parse(await getText(MODELS_URL));
+    const m = JSON.parse(vault.readLocal('trade/models.json') || await getText(MODELS_URL));
     openTrades = [...new Set((m.trades || []).filter(t => t.status === 'open').map(t => String(t.sym || '').replace('-', '.')).filter(isStock))];
   } catch (e) { log('models', e.message); }
 }
@@ -153,6 +154,8 @@ const server = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
+  if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
+  if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
   if (u.pathname === '/health') {
     res.setHeader('Content-Type', 'application/json');
     const age = t => t ? Math.round((Date.now() - t) / 1000) : null;
@@ -167,7 +170,7 @@ const server = http.createServer((req, res) => {
     const q = u.searchParams.get('s'); const syms = q ? q.toUpperCase().split(',').slice(0, 800) : [...px.keys()];
     return res.end(JSON.stringify({ t: Date.now(), d: pack(syms) }));
   }
-  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*\n' : 'not found\n');
+  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*  /data/*\n' : 'not found\n');
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, sock, head) => {
@@ -206,6 +209,7 @@ setInterval(loadLists, 10 * 60000);
 
 if (require.main === module) {
   (async () => {
+    try { vault.init(); log('vault files', vault.man.size); } catch (e) { log('vault', e.message); }
     await loadLists();
     log(`universe ${universe.length} stocks, open trades ${openTrades.length}, alpaca keys ${KEY ? 'yes' : 'NO'}`);
     binance(); alpaca(); restLoop();

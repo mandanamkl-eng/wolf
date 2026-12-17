@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
   actions: write
+  id-token: write   # proves to the WOLF server that this is our job (data vault)
 concurrency: { group: wolf-live, cancel-in-progress: false }
 jobs:
   watch:
@@ -17,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main }   # always the newest code, even when the run was queued hours ago
+      - name: data from the WOLF server (closed data, not the public repo)
+        run: python3 trade/engine/vault.py pull trade trade/data --skip c/
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy pywebpush
