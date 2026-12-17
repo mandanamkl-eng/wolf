@@ -33,3 +33,4 @@ jobs:
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
           GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          RADAR_PUSH: "ai"   # owner 17 Dec 2026: AI and chip jumps go to the phone, the rest stays in the inbox
