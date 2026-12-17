@@ -1,14 +1,53 @@
 {
 "since": "2026-12-17",
-"pos": {},
+"pos": {
+"etfr|XLV|2026-12-15": {
+"entry_model": 176.38,
+"day": "2026-12-15",
+"late": true,
+"name": "ETF RSI Pullback",
+"sym": "XLV",
+"m": "etfr",
+"st": "pending",
+"oid": "ebbdccf9-85ad-48ce-ac80-88c8a4f88530",
+"at": "2026-12-17T14:35:40Z",
+"stop": 162.27,
+"tp": null,
+"lv": {
+"p": 175.8,
+"r1": 178.05,
+"r2": 179.76
+},
+"ai": false
+},
+"etfr|XLP|2026-12-15": {
+"entry_model": 88.23,
+"day": "2026-12-15",
+"late": true,
+"name": "ETF RSI Pullback",
+"sym": "XLP",
+"m": "etfr",
+"st": "pending",
+"oid": "e90e69a9-c795-481c-a0c3-d339da1f43b9",
+"at": "2026-12-17T14:35:41Z",
+"stop": 81.1716,
+"tp": null,
+"lv": {
+"p": 87.6767,
+"r1": 88.4233,
+"r2": 89.1267
+},
+"ai": false
+}
+},
 "oil": {
 "sig": []
 },
-"at": "2026-12-17T13:40:35Z",
+"at": "2026-12-17T14:35:43Z",
 "status": "ok",
 "equity": 100000.0,
 "start_equity": 100000.0,
-"market_open": false,
+"market_open": true,
 "open": [],
 "rec": {},
 "ai_universe": [
