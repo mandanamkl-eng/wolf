@@ -1,0 +1,21 @@
+// Practice account + coach (owner 17 Dec 2026): a READY BUY is taken with virtual $1,000 (+0.1% cost) and closed at the stop;
+// the coach waits for 10 of your own closed trades and then compares late entries with on-time entries.
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});
+const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
+await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
+ok(await p.evaluate(()=>!!document.getElementById('prac')),'practice & coach card on the Trade page');
+const r=await p.evaluate(()=>{localStorage.removeItem('wt_prac');const m=document.getElementById('mtc')||document.body;const s=document.createElement('span');s.dataset.opill=JSON.stringify(['ZZR','ZZR|zz|2026-01-02',100,105]);m.appendChild(s);
+  pxTake('ZZR',100,Date.now(),'yh');window.PXL.ZZR=100;let q=pracTick();const o=q.open['ZZR|zz|2026-01-02'];const a=o?[o.px,o.amt]:null;
+  {const P=JSON.parse(localStorage.getItem('wt_prac'));P.open['ZZR|zz|2026-01-02'].stop=95;localStorage.setItem('wt_prac',JSON.stringify(P))}pxTake('ZZR',90,Date.now()+1,'yh');window.PXL.ZZR=90;q=pracTick();const c=q.closed[0];return {a,open:q.open['ZZR|zz|2026-01-02']?1:0,c,again:(pracTick().open['ZZR|zz|2026-01-02']?1:0)}});
+ok(r.a&&Math.abs(r.a[0]-100.1)<1e-6&&r.a[1]===1000,'READY idea taken at live price + 0.1% with $1,000: '+JSON.stringify(r.a));
+ok(r.open===0&&r.c&&r.c.why==='stop'&&r.c.r<-10,'closed at the stop with cost: '+JSON.stringify(r.c));
+ok(r.again===0,'the same idea is never taken twice');
+const c=await p.evaluate(()=>{localStorage.removeItem('wt_cj');let t0=coachTips();const a=[];for(let i=0;i<12;i++){const late=i<6,pid='Z'+i+'|m4|2026-01-0'+(i%9+1);a.push({k:'buy',pid,t:'Z'+i,ts:1,st:late?'OUT':'READY',late,nyh:12});a.push({k:'sell',pid,t:'Z'+i,ts:2,r:late?-2:1.5,days:3,onSig:true})}
+  localStorage.setItem('wt_cj',JSON.stringify(a));const t1=coachTips();return {n0:t0.n,need:t0.need,tips:t1.tips}});
+ok(c.n0===0&&c.need===10,'coach waits for 10 trades');
+ok(c.tips.some(x=>/after the entry window/.test(x)&&/−?-?2\.0%/.test(x.replace('−','-'))),'coach compares late vs on-time entries: '+JSON.stringify(c.tips));
+ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`practice: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

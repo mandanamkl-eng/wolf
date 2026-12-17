@@ -12,8 +12,14 @@ except Exception as e: print('own: subs fail', e); sys.exit(0)
 subs = [s for s in subs if s.get('own')]
 if not subs: sys.exit(0)
 # prices: stocks from px.json (pre / regular / after hours), coins live from Binance (24/7)
-px = {}
-try: px.update(json.load(open(os.path.join(DD, 'px.json'))).get('px', {}))
+px = {}; pxat = {}
+import time, datetime as _dt
+def _ts(a):
+    try: return _dt.datetime.fromisoformat(str(a).replace('Z', '+00:00')).timestamp()
+    except Exception: return 0
+try:
+    _P = json.load(open(os.path.join(DD, 'px.json'))); px.update(_P.get('px', {})); _a = _ts(_P.get('at'))
+    for k in _P.get('px', {}): pxat[k] = _a
 except Exception: pass
 try:   # stocks found by the Gap Radar (may be outside the app list)
     for k, v in json.load(open(os.path.join(DD, 'radar.json'))).get('px', {}).items(): px.setdefault(k, v)
@@ -22,7 +28,7 @@ try:
     bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
     for s in subs:
         for o in s['own']:
-            if o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']
+            if o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']; pxat[o['t']] = time.time()
 except Exception as e: print('own: binance fail', e)
 _ex = {}
 def wolf_exit(t):
@@ -44,9 +50,19 @@ for s in subs:
         if not b or not p: continue
         r = (p / b - 1) * 100; ev = []
         if str(o.get('id', '')).startswith('L|'):   # a price line drawn on the WOLF chart (owner, 15 Dec 2026): base price + % to the line
+            # fix 16 Dec 2026 (MU line 786.83 fired at ~790): the alert fired on a 5-minute price snapshot taken BEFORE the line was set.
+            # Now: (1) only prices newer than the line count, (2) it fires only on a real CROSS: the price must first be seen on the
+            # other side of the line, then reach it, (3) no rounding tolerance.
             up = bool(o.get('tp')); lv = b * (1 + o['tp'] / 100) if up else b * (1 - (o.get('sl') or 0) / 100)
-            if (up and p >= lv * 0.99995) or (not up and o.get('sl') and p <= lv * 1.00005):
-                ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} (your line {N(lv)}). Open WOLF to see the chart."))
+            try: made = int(str(o['id']).split('|')[2], 36) / 1000
+            except Exception: made = 0
+            if pxat.get(t, 0) > made:
+                arm = o['id'] + '|arm'
+                if (up and p < lv) or (not up and p > lv):
+                    if arm not in fired: new.append(arm); fired.add(arm)
+                elif arm in fired and ((up and p >= lv) or (not up and o.get('sl') and p <= lv)):
+                    when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).strftime('%H:%M UTC')
+                    ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} at {when} (your line {N(lv)}). Prices can move again within minutes. Open WOLF to see the chart."))
             o = dict(o, tp=None, sl=None, wx=False)
         if o.get('tp') and r >= o['tp']: ev.append(('tp', f'🎯 {t} reached your target +{o["tp"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%). Time to take profit?'))
         if o.get('sl') and r <= -o['sl']: ev.append(('sl', f'🛑 {t} hit your stop −{o["sl"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
@@ -57,7 +73,7 @@ for s in subs:
             kk = o['id'] + '|' + k
             if kk in fired: continue
             try:
-                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + ' Not advice.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + '\nNot financial advice. Every trade has risk; figures are estimates.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
                 new.append(kk); print('own alert', t, k)
             except Exception as e: print('own push fail', e)
     if new:

@@ -85,7 +85,11 @@ else:
             if ed is not None and len(ed):
                 ed = ed.reset_index(); ed.columns = ['d', 'est', 'rep', 'sur'][:len(ed.columns)]
                 fut = ed[ed['rep'].isna()]; past = ed[ed['rep'].notna()].head(6)
-                r['next'] = str(fut['d'].iloc[-1])[:10] if len(fut) else None
+                # 17 Dec 2026: only a FUTURE report (old rows without a result used to show 2021 dates) + its time (before open / after close)
+                du = pd.to_datetime(ed['d'], utc=True); fu = du[ed['rep'].isna() & (du >= pd.Timestamp.now(tz='UTC') - pd.Timedelta(hours=20))]
+                if len(fu):
+                    m = fu.min(); r['next'] = str(pd.Timestamp(m).tz_convert('America/New_York'))[:10]; r['nt'] = pd.Timestamp(m).strftime('%Y-%m-%dT%H:%M:%SZ')
+                else: r['next'] = None
                 r['eps'] = [[str(a)[:10], None if pd.isna(b) else round(float(b), 2), round(float(c), 2), None if pd.isna(d) else round(float(d), 1)] for a, b, c, d in past[['d', 'est', 'rep', 'sur']].values]
         except Exception as e: pass
         try:

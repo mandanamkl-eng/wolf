@@ -69,10 +69,10 @@ for k, t, tf, s in new:
             title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
             msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
-                   f"🛑 Stop-loss: none yet (deepest dip in 28 years of tests about -12%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +1.1%, ≈ {round(l['px'] * 1.011, 2)})\n"
+                   f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
+                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +{s.get('avg', 1.1)}%, ≈ {round(l['px'] * (1 + s.get('avg', 1.1) / 100), 2)})\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"✅ Tested 1999-2026 with costs: 86% won, worst trade -7%\n"
+                   f"✅ Tested with costs ({(s.get('bt') or 'QQQ 1999-2026').replace('backtest ', '')}): {s.get('win', 86)}% won, worst trade {s.get('worst', -7)}%\n"
                    f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
             tags = 'trophy'
         else:
@@ -85,7 +85,7 @@ for k, t, tf, s in new:
             try:
                 import urllib.parse as up
                 q = up.urlencode(dict(title=title, tags=tags, priority='5', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST'), timeout=15)
+                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST'), timeout=15)
             except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
@@ -123,7 +123,7 @@ for k, t, tf, s in new:
         try:
             import urllib.parse as up
             q = up.urlencode(dict(title=title, tags=tags, priority='4', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-            rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=msg.encode('utf-8'), method='POST')
+            rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST')
             urllib.request.urlopen(rq, timeout=15)
         except Exception as e: print('ntfy fail', t, e)
     kind = 'buy' if s['state'] == 'buy' else 'sell'

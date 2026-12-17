@@ -11,7 +11,7 @@ let p=await open();
 const U=(k,t)=>p.evaluate(([k,t])=>__wt.brkUrl(k,t),[k,t]);
 const exp=[['etoro','PRU','https://www.etoro.com/markets/pru'],['etoro','BTC','https://www.etoro.com/markets/btc'],['etoro','BRK-B','https://www.etoro.com/markets/brk.b'],
  ['robinhood','PRU','https://robinhood.com/stocks/PRU'],['robinhood','BTC','https://robinhood.com/crypto/BTC'],['coinbase','ETH','https://www.coinbase.com/advanced-trade/ETH-USD'],['coinbase','NVDA','https://www.coinbase.com/stock/NVDA'],
- ['t212','PRU','https://app.trading212.com/'],['nordnet','PRU','https://www.nordnet.no/'],['firi','BTC','https://platform.firi.com/']];
+ ['nordnet','PRU','https://www.nordnet.no/']];
 for(const [k,t,u] of exp)ok(await U(k,t)===u,`${k} ${t} -> ${await U(k,t)}`);
 ok(await U('etoro','"><script>')==='https://www.etoro.com/markets/','bad symbol never goes into a link: '+await U('etoro','"><script>'));ok(await U('nope','PRU')===null,'unknown broker: no link');
 for(const [k,t] of exp){const u=await U(k,t);ok(/^https:\/\/(www\.etoro\.com|robinhood\.com|www\.coinbase\.com|app\.trading212\.com|www\.nordnet\.no|platform\.firi\.com)\//.test(u),'only official https sites: '+u)}

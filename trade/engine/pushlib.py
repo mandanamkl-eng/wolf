@@ -1,6 +1,13 @@
 # -*- coding: utf-8 -*-
 """Shared Web Push sender (same routing as notify.py: BUY to every phone, SELL only to phones that marked the trade)."""
-import json, os, urllib.request
+import json, os, re, urllib.request
+DISC = 'Not financial advice. Every trade has risk; figures are estimates.'
+def disc(b):
+    """Owner policy (15 Dec 2026): every alert ends with this short disclaimer (replaces the older 'Not advice.' endings)."""
+    b = (b or '').rstrip()
+    if DISC in b: return b
+    b = re.sub(r'\s*(Not financial advice|Not advice|Tested rules, not financial advice)\.?\s*$', '', b)
+    return (b + '\n' + DISC).strip()
 def log_alerts(msgs, path=None):
     """In-app alert inbox (owner, 15 Dec 2026): every alert the engine sends is also kept in data/alerts.json (newest first, last 300),
     so anyone who missed a notification can read it in the app. Public data only: title, text, symbol, kind, level, link, time.
@@ -13,7 +20,7 @@ def log_alerts(msgs, path=None):
     try: old = json.load(open(path)).get('items', [])
     except Exception: old = []
     at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-    new = [dict(at=at, title=m.get('title', ''), body=m.get('body', ''), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url')) for m in msgs]
+    new = [dict(at=at, title=m.get('title', ''), body=disc(m.get('body', '')), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url')) for m in msgs]
     try:
         with open(path + '.tmp', 'w') as f: json.dump(dict(at=at, items=(new[::-1] + old)[:300]), f, ensure_ascii=False, separators=(',', ':'))
         os.replace(path + '.tmp', path)
@@ -27,7 +34,7 @@ def ntfy_all(msgs):
     for m in msgs:
         try:
             q = up.urlencode(dict(title=m.get('title', 'WOLF Trade'), priority='5' if m.get('kind') in ('buy', 'sell') else '4', click=m.get('url') or 'https://mandanamkl-eng.github.io/wolf/trade/'))
-            urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(m.get('body') or '').encode('utf-8'), method='POST'), timeout=15)
+            urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=disc(m.get('body')).encode('utf-8'), method='POST'), timeout=15)
         except Exception as e: print('ntfy fail', e)
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
@@ -48,7 +55,7 @@ def webpush_all(msgs):
             held = isinstance(pos, list) and m.get('pid') in pos
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
-            mm = dict(m); mm.pop('lv', None)
+            mm = dict(m); mm.pop('lv', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)

@@ -175,6 +175,13 @@ def rsi2j(c):
     dn = pd.Series(np.clip(-d, 0, None)).ewm(alpha=0.5, adjust=False).mean().values
     return 100 - 100 / (1 + u / np.maximum(dn, 1e-12))
 
+# WOLF 90 per ETF: independent re-test 16 Dec 2026 (Yahoo daily 2005-2026, entry next open, 0.2% costs, no stop), both halves positive, 0 losing years on SMH / XLK.
+# (trades, win %, avg % per trade, worst trade %, backtest line, why line). Report: project files wolf-rules/alpha-lab/app-tools/REPORT-TPS-FA.md
+TPS_ST = {'QQQ': (391, 86, 1.1, -7.4, 'backtest QQQ 1999–2026, 391 trades, costs in', 'the Nasdaq is in a long uptrend'),
+          'SPY': (330, 81, 0.66, -7.7, 'backtest SPY 2005–2026, 330 trades, costs in', 'the S&P 500 is in a long uptrend'),
+          'SMH': (313, 84, 1.4, -8.5, 'backtest SMH 2005–2026, 313 trades, costs in, no losing year', 'the chip / AI ETF is in a long uptrend'),
+          'XLK': (322, 85, 0.95, -11.6, 'backtest XLK 2005–2026, 322 trades, costs in, no losing year', 'the tech ETF is in a long uptrend')}
+
 def tps(d1, fin=True):
     """WOLF 90: TPS ladder on QQQ / SPY (re-tested 15 Dec 2026, QQQ 1999-2026, entry next open, 0.2% costs: 391 trades, 86% win, +1.1% per trade, PF 6.5, worst -7%; SPY 82% win, +0.75%. Same-day close entry would be ~92%).
     Arm when RSI(2) < 25 above the 200-day MA; add 1/2/3/4 units on every lower close; sell all when RSI(2) > 70. Finished daily bars only."""
@@ -356,10 +363,12 @@ def one_yf(sym):
             out['1w'] = E(d1.resample('W-FRI').agg(AGV if 'Volume' in d1 else AG).dropna(), '1w', CRX)
             out['2w'] = E(d1.resample('2W-FRI').agg(AG).dropna(), '2w', CRX)
             out['1M'] = E(d1.resample('ME').agg(AGV if 'Volume' in d1 else AG).dropna(), '1M', CRX)
-        if sym in ('QQQ', 'SPY') and len(d1):
+        if sym in TPS_ST and len(d1):
             try:
                 t9 = tps(d1)
-                if t9: SG['tps'] = t9
+                if t9:
+                    n_, w_, a_, wo_, bt_, why_ = TPS_ST[sym]; t9.update(n=n_, win=w_, avg=a_, worst=wo_, bt=bt_, why=why_)
+                    SG['tps'] = t9
             except Exception as e: print('tps', sym, e)
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         try: LV = levels(d1) if len(d1) else None

@@ -21,6 +21,8 @@ jobs:
           [ -s trade/data/elc.json ] || exit 0
           python trade/engine/journal.py trade/data/elc.json trade/data/journal.json || true
           python trade/engine/notify.py trade/data/elc.json trade/data/sent2.json || true
+      - name: check these first today (info only, no alerts)
+        run: python trade/engine/focus.py trade || true
       - name: commit
         run: |
           git config user.name "wolf-bot"
