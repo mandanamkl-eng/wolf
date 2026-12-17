@@ -262,7 +262,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797460600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797461200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -692,11 +692,18 @@ function rvRow(name,a,test){const n=a.length;if(!n)return '';const g=a.filter(x=
 function mdlReview(J,ord){const cl=(J.trades||[]).filter(t=>t.status==='closed'&&t.r!=null);let rows=ord.map(k=>{const M=J.models[k]||{};return rvRow(M.name||k,cl.filter(t=>t.m===k),M.win)}).join('');
   const jc=(MDLJ&&MDLJ.closed)||[];const old=Object.keys(JNAME).map(k=>rvRow(JNAME[k],jc.filter(x=>x.tf===k),null)).join('');
   const nOpen=(J.trades||[]).filter(t=>t.status==='open').length;
+  // owner 17 Dec 2026: also show the signals that are still running (they count only once closed) and WOLF Trend (M4) live results
+  const m4c=((typeof M4!=='undefined'&&M4&&M4.closed)||[]).filter(x=>!x.past).map(x=>({r:x.r,why:x.why==='target'?'target':x.why==='stop'?'stop':x.why==='time'?'time':'rule'}));const m4r=rvRow('📈 Trend · WOLF',m4c,null);
+  const jo=Object.values((MDLJ&&MDLJ.open)||{}),opn=[];Object.keys(JNAME).forEach(k=>{const a=jo.filter(x=>x.tf===k).map(x=>{const p=((D.items||{})[x.t]||{}).px;return p&&x.px?100*(p/x.px-1):(+x.pnl||0)});if(a.length)opn.push([JNAME[k],a])});
+  {const lp=t=>(window.PXL||{})[t]||(typeof pxNow==='function'&&pxNow(t))||((D.items||{})[t]||{}).px;const a=Object.entries((typeof M4!=='undefined'&&M4&&M4.open)||{}).filter(([t,p])=>p.entry&&lp(t)).map(([t,p])=>100*(lp(t)/p.entry-1));if(a.length)opn.unshift(['📈 Trend · WOLF',a])}
+  (J.trades||[]).filter(t=>t.status==='open').forEach(t=>{const q=mdlPx(t);if(!q)return;const nm='🐺 '+((J.models[t.m]||{}).name||t.m);let g=opn.find(x=>x[0]===nm);if(!g){g=[nm,[]];opn.unshift(g)}g[1].push(100*(q/t.entry-1))});
+  const opH=opn.length?`<div class="mdM">⏳ Still running now <span class="mut">(not finished, so not counted above)</span></div><div class="mdRv">${opn.map(([n,a])=>{const up=a.filter(v=>v>0).length,av=a.reduce((q,v)=>q+v,0)/a.length;return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0"><span>${E(n)}</span><span><b>${a.length}</b> open · <b style="color:#22c55e">${up}</b> in profit now · avg <b style="color:${av>=0?'#22c55e':'#ef4444'}">${av>=0?'+':''}${av.toFixed(1)}%</b></span></div>`}).join('')}</div>`:'';
   const all=[...cl,...jc],gAll=all.filter(x=>x.why==='target'||((x.why==='rule'||x.why==='sell'||x.why==='signal')&&x.r>0)).length;
   return `<details class="mdL mdRvW" data-mid="review" ${MDLGO==='review'?'open':''}><summary><b>📒 Review · did the signals reach their goal?</b>${all.length?`<div class="mut" style="font-size:12.5px;margin:2px 0 0 18px">🎯 ${Math.round(100*gAll/all.length)}% of ${all.length} closed signals · tap for each model</div>`:''}</summary>
   <p class="mut" style="font-size:12.5px;margin:6px 0">Live results only, counted automatically and never edited. 🎯 = target hit or the model's own exit in profit · 🛑 = stop-loss · ⏱ = sold at the end of the holding time · ↘ = model exit at a loss. ${nOpen} trade${nOpen===1?'':'s'} still open (not counted yet).</p>
   ${rows?`<div class="mdM">🐺 WOLF Models <span class="mut">since ${E(J.since||'')}</span></div><div class="mdRv">${rows}</div>`:`<p class="mut" style="font-size:13px">🐺 WOLF Models: no trade closed yet (first trades opened ${E(J.since||'')}). Each one is added here when it ends.</p>`}
-  ${old?`<div class="mdM">Older WOLF signals <span class="mut">since ${E(String((MDLJ&&MDLJ.start)||'').slice(0,10))}</span></div><div class="mdRv">${old}</div>`:''}</details>`}
+  ${opH}
+  ${old?`<div class="mdM">Older WOLF signals <span class="mut">since ${E(String((MDLJ&&MDLJ.start)||'').slice(0,10))}</span></div><div class="mdRv">${m4r}${old}</div>`:''}</details>`}
 function mdlSlot(){return MDL?mdlHtml():'<span id="mdl" hidden></span>'}
 function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-mib]').forEach(x=>x.onclick=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]')}catch(e){}const id=x.dataset.mib;a=a.includes(id)?a.filter(y=>y!==id):[...a,id].slice(-200);try{localStorage.setItem('wt_mbuy',JSON.stringify(a))}catch(e){}mdlFill()});b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
 function mdlFill(){const o=$('mdl');if(!o)return;const w=document.createElement('div');w.innerHTML=mdlHtml();const n=w.firstElementChild;if(n){const ds=[...o.querySelectorAll('details')].map(d=>d.open);o.replaceWith(n);n.querySelectorAll('details').forEach((d,i)=>{if(ds[i])d.open=true});mdlBind()}}
