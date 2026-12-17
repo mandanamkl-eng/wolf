@@ -1,0 +1,6 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();
+for(const w of [320,390]){const cx=await b.newContext({viewport:{width:w,height:300},serviceWorkers:'block'});await cx.clock.install({time:Date.parse('2026-12-17T15:00:00Z')});const p=await cx.newPage();
+await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+await p.addInitScript(()=>{localStorage.setItem('wt_inst','1');localStorage.setItem('wt_theme',localStorage.getItem('wt_theme')||'')});
+await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2000);
+await p.screenshot({path:process.argv[3]+'-'+w+'.png'});console.log(w,await p.evaluate(()=>{const h=document.querySelector('.hdr h1').getBoundingClientRect(),l=document.getElementById('lvb');const q=document.querySelector('.hdr').getBoundingClientRect();return [h.height,document.querySelector('.hdr h1').getBoundingClientRect().right,document.getElementById('bell').getBoundingClientRect().left,document.documentElement.getAttribute('data-theme'),l.innerText.replace(/\s+/g,' ')]}))}await b.close()})()

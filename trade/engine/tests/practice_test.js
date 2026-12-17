@@ -1,16 +1,18 @@
 // Practice account + coach (owner 17 Dec 2026): a READY BUY is taken with virtual $1,000 (+0.1% cost) and closed at the stop;
 // the coach waits for 10 of your own closed trades and then compares late entries with on-time entries.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');   // fixed clock: a Thursday, US market open
+const errs=[];
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});
-const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({open:{ZZR:{kind:'stocks',sig_d:'2026-12-16',px:100,stop:95,tg:105}},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{}})}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
 ok(await p.evaluate(()=>!!document.getElementById('prac')),'practice & coach card on the Trade page');
-const r=await p.evaluate(()=>{localStorage.removeItem('wt_prac');const m=document.getElementById('mtc')||document.body;const s=document.createElement('span');s.dataset.opill=JSON.stringify(['ZZR','ZZR|zz|2026-01-02',100,105]);m.appendChild(s);
-  pxTake('ZZR',100,Date.now(),'yh');window.PXL.ZZR=100;let q=pracTick();const o=q.open['ZZR|zz|2026-01-02'];const a=o?[o.px,o.amt]:null;
-  {const P=JSON.parse(localStorage.getItem('wt_prac'));P.open['ZZR|zz|2026-01-02'].stop=95;localStorage.setItem('wt_prac',JSON.stringify(P))}pxTake('ZZR',90,Date.now()+1,'yh');window.PXL.ZZR=90;q=pracTick();const c=q.closed[0];return {a,open:q.open['ZZR|zz|2026-01-02']?1:0,c,again:(pracTick().open['ZZR|zz|2026-01-02']?1:0)}});
+const r=await p.evaluate(()=>{localStorage.removeItem('wt_prac');pracStart();const m=document.getElementById('mtc')||document.body;const s=document.createElement('span');s.dataset.opill=JSON.stringify(['ZZR','ZZR|m4|2026-12-16',100,105]);m.appendChild(s);
+  pxTake('ZZR',100,Date.now(),'yh');window.PXL.ZZR=100;let q=pracTick();const o=q.open['ZZR|m4|2026-12-16'];const a=o?[o.px,o.amt]:null;
+  {const P=JSON.parse(localStorage.getItem('wt_prac'));P.open['ZZR|m4|2026-12-16'].stop=95;localStorage.setItem('wt_prac',JSON.stringify(P))}pxTake('ZZR',90,Date.now()+1,'yh');window.PXL.ZZR=90;q=pracTick();const c=q.closed[0];return {a,open:q.open['ZZR|m4|2026-12-16']?1:0,c,again:(pracTick().open['ZZR|m4|2026-12-16']?1:0)}});
 ok(r.a&&Math.abs(r.a[0]-100.1)<1e-6&&r.a[1]===1000,'READY idea taken at live price + 0.1% with $1,000: '+JSON.stringify(r.a));
 ok(r.open===0&&r.c&&r.c.why==='stop'&&r.c.r<-10,'closed at the stop with cost: '+JSON.stringify(r.c));
 ok(r.again===0,'the same idea is never taken twice');
