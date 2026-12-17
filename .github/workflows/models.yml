@@ -54,6 +54,10 @@ jobs:
         env:
           ALPACA_KEY_ID: "${{ secrets.ALPACA_KEY_ID }}"
           ALPACA_SECRET_KEY: "${{ secrets.ALPACA_SECRET_KEY }}"
+          NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
+          PUSH_URL: "${{ vars.PUSH_URL }}"
+          PUSH_KEY: "${{ secrets.PUSH_KEY }}"
+          VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
         run: |
           timeout 5m python engine-private/paper.py trade || true
           rm -rf engine-private
