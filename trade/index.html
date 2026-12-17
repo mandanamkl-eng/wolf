@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="gate.js"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WOLF Trade</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" href="icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#070b14">
@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797520155';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797539102';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -478,6 +478,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('backup','💾','Back up my trades','Save my trades, results and settings as a file')}
     ${r('restore','📥','Restore from a backup','New phone? Load the file you saved')}
     ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
+    ${window.WG&&WG.owner()?r('gate','👥','Phones & access','Who can use WOLF. Make a code for a phone, or take access back'):''}
     ${r('lock','🔒','Face ID lock',(()=>{try{return localStorage.getItem('wt_lock')?'On · tap to turn off':'Ask for Face ID / Touch ID when the app opens'}catch(e){return ''}})())}
     ${r('policy','📜','App policy','Not financial advice. Every trade has risk; figures are estimates')}
     <div class="mut" style="font-size:12.5px;margin:14px 0 6px">Appearance</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${[['dark','🌙 Dark'],['light','☀️ Light'],['auto','🖥 Auto']].map(([k,n])=>`<button class="chip${wtLook()===k?' on':''}" data-look="${k}" style="padding:11px;font-weight:700">${n}</button>`).join('')}</div>
@@ -493,6 +494,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='how')howSheet();
     else if(k==='tv')tvPage();
     else if(k==='lock')lockSheet();
+    else if(k==='gate'){if(window.WG)WG.panel()}
     else if(k==='policy')policySheet();else if(k==='backup')wtBackup();else if(k==='restore')wtRestore();else if(k==='bug')wtBug();
     else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}
 // owner, 15 Dec 2026: "How WOLF works" = the trade types and how to trade them. Short and simple, no formulas (the rules stay private).
@@ -2505,7 +2507,7 @@ const WSRV='https://vps-ac631ce1.vps.ovh.net';
     const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
     if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
     const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})};
-  const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket(WSRV.replace(/^http/,'ws').replace(/\/$/,'')+'/ws')}catch(e){return}
+  const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket(WSRV.replace(/^http/,'ws').replace(/\/$/,'')+'/ws'+(window.WG&&WG.key()?'?k='+encodeURIComponent(WG.key()):''))}catch(e){return}
     ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({sub:syms()}))}catch(e){}};
     ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||(MKV&&MKV.cards&&MKV.cards.some(x=>x.t===t))||!(window.YLT&&now-(window.YLT[t]||0)<5000))&&pxTake(t,v,+d[t][1]||now,'sv')){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
     ws.onclose=()=>{ws=null;LV.srv=0;if(!document.hidden)setTimeout(open,Math.min(60000,1000*2**tries++))}};

@@ -8,6 +8,8 @@
 // This file holds NO model formulas: it only moves public prices.
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
+const gate = require('./gate');   // owner, 17 Dec 2026: only approved phones (see gate.js)
+const GATE_PRICES = (process.env.GATE_PRICES || '1') !== '0';   // prices only for approved phones
 
 const ENV = process.env;
 const KEY = ENV.ALPACA_KEY_ID || '', SEC = ENV.ALPACA_SECRET_KEY || '';
@@ -141,12 +143,16 @@ async function restLoop() {
 
 // ---------- clients ----------
 const okOrigin = o => !o || ORIGINS.includes(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
-function cors(req, res) { const o = req.headers.origin; if (o && okOrigin(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin'); } }
+function cors(req, res) { const o = req.headers.origin; if (o && okOrigin(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); } }
+const keyOf = (req, u) => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : (u.searchParams.get('k') || ''); };
 const pack = syms => { const d = {}; for (const s of syms) { const o = px.get(s); if (o) d[s] = o.pc ? [o.p, o.ts, o.pc] : [o.p, o.ts]; } return d; };
 
 const server = http.createServer((req, res) => {
   cors(req, res);
   const u = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname === '/health') {
     res.setHeader('Content-Type', 'application/json');
     const age = t => t ? Math.round((Date.now() - t) / 1000) : null;
@@ -156,17 +162,18 @@ const server = http.createServer((req, res) => {
       binance: stat.binance, binance_last_s: age(stat.binanceAt) }, null, 1));
   }
   if (u.pathname === '/px') {
+    if (GATE_PRICES && !gate.allowed(keyOf(req, u))) { res.statusCode = 401; return res.end('{"ok":false,"why":"no access"}'); }
     res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
     const q = u.searchParams.get('s'); const syms = q ? q.toUpperCase().split(',').slice(0, 800) : [...px.keys()];
     return res.end(JSON.stringify({ t: Date.now(), d: pack(syms) }));
   }
-  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws\n' : 'not found\n');
+  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*\n' : 'not found\n');
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, sock, head) => {
-  const p = new URL(req.url, 'http://x').pathname;
-  if (p !== '/ws' || !okOrigin(req.headers.origin) || wss.clients.size >= 2000) { sock.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return sock.destroy(); }
-  wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req));
+  const uu = new URL(req.url, 'http://x'), p = uu.pathname;
+  if (p !== '/ws' || !okOrigin(req.headers.origin) || (GATE_PRICES && !gate.allowed(keyOf(req, uu))) || wss.clients.size >= 2000) { sock.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return sock.destroy(); }
+  wss.handleUpgrade(req, sock, head, ws => { ws.key = keyOf(req, uu); wss.emit('connection', ws, req); });
 });
 wss.on('connection', ws => {
   ws.subs = new Set(); ws.all = false; ws.alive = true;
@@ -193,7 +200,7 @@ setInterval(() => {   // push changed prices once a second
     const mine = ch.filter(s => ws.subs.has(s)); if (mine.length) ws.send(JSON.stringify({ t: 'px', d: pack(mine) }));
   }
 }, 1000);
-setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) { } } }, 30000);
+setInterval(() => { for (const ws of wss.clients) { if (GATE_PRICES && ws.key !== undefined && !gate.allowed(ws.key)) { ws.terminate(); continue; } if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) { } } }, 30000);
 setInterval(syncHot, 60000);
 setInterval(loadLists, 10 * 60000);
 

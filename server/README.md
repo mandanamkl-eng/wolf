@@ -7,6 +7,11 @@ Two small services. Neither holds model formulas: the private engine still runs 
 | `wolf-relay` (`relay.js`) | Live prices for the app over `wss://<host>/ws`. Stocks from Alpaca's free IEX feed (websocket for 30 hot symbols, REST snapshots every ~3 s for the rest), coins from Binance. `/health` shows status, `/px` gives all prices as JSON. Only the app's origin may connect. |
 | `wolf-sched` (`sched.js`) | Starts `models.yml` (plan, 4h scans, reminder, 15:30/15:40/15:52 New York scans, 15-min watch, crypto, Friday review) at the exact New York time with `workflow_dispatch`, using the NYSE calendar (holidays, early closes). Restarts the `wolf-live` chain if it stopped during market hours. GitHub crons stay as a safety net; the engine de-duplicates. |
 
+## Phone lock (gate.js, 17 Dec 2026)
+Only phones with their own access code can open WOLF and get live prices. A code works once, on one phone. The owner's phone
+joins with the code the installer prints (`sudo wolf-owner-code` prints a new one). In the app the owner sees
+Settings > 👥 Phones & access: make a code, take access back, give it back. Data: `/var/lib/wolf/gate.json` (hashes only).
+
 ## Install (Ubuntu 24.04)
 
 ```
