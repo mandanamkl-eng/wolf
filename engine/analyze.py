@@ -290,7 +290,8 @@ verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels c
 hit = [px <= s for s in steps]
 if rebased: hit[0] = True   # step 1 = today's price
 if IS_CRYPTO: hit = [crypto_ok and px <= s * 1.02 for s in steps]
-if not any(hit): verdict += f' — don\'t buy now; wait for step 1 ({steps[0]:,.2f})'
+# 17 Dec 2026: no 'wait for step 1' verdict any more. Tested on 989 stocks 2011-2025: waiting for the steps made +3.5% vs +16.6%
+# buying at once (step 1 reached only 37% of the time). Steps are shown as optional limit orders only.
 if rebased: verdict += ' — price is below all historical steps; steps rebased from today: now, -15% and -30%'
 # ---------- 5b) quality score (Buffett/Fisher lens) and warning list ----------
 Q = 0; qwhy = []
