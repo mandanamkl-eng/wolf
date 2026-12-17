@@ -263,7 +263,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797464200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797530000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -675,9 +675,27 @@ function mdlCard(t,M){const px=mdlPx(t),r=mdlPct(px,t.entry),c=r==null?'#94a3b8'
   ${mdlBuyOpen(t)||mdlMine(t.id)?`<button class="chip mdIb${mdlMine(t.id)?' on':''}" data-mib="${E(t.id)}">${mdlMine(t.id)?'✓ I bought this (tap to undo)':'✅ I bought'}</button>`:''}
   <div class="mdA"><button class="chip cpy" data-cp="${E(cp)}">📋 Copy for TradingView</button><button class="chip" data-wc="${E(t.sym)}">📊 Chart</button></div>
   <div class="mut mdN">🔔 You get an alert near the stop, near the target and when it is time to sell.<br>Not financial advice. Every trade has risk; figures are estimates.</div></div>`}
+// owner, 17 Dec 2026: WOLF Shield (approved card "Shield + Trend in shadow"). Outputs from the private engine (models.json -> shield, trend);
+// no rule here. Tested 2007-26: the 200-day band roughly halved the worst fall (SMH -64% -> -31%); it does not catch tops or bottoms.
+function shHtml(J){const S=J.shield;if(!S||!S.idx)return '';const ic=v=>v?'🟢':'🔴',P=window.PXL||{},fd=d=>d?new Date(d+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'';
+  const all={green:'🟢 Market trend up · normal size is fine',red:'🔴 Market trend down · tested rule: keep exposure low',mixed:'🟡 Mixed · some indexes below their trend'}[S.all]||'';
+  const rows=['SPY','QQQ','SMH'].map(k=>{const x=S.idx[k];if(!x)return '';const lp=P[k]||x.px;
+    return `<span><b>${ic(x.on)} ${k}</b><br><span class="mut">${N(lp)}</span></span><span>${x.on?`above trend since ${E(fd(x.since))}<br><span class="mut">turns 🔴 below ${N(x.off)}</span>`:`below trend since ${E(fd(x.since))}<br><span class="mut">back to 🟢 above <b class="cpy" data-cp="${x.back}">${N(x.back)}</b></span>`}</span><span><b>${x.size}%</b><br><span class="mut">size · vol ${x.vol}%</span></span>`}).join('');
+  const Z=S.zones||{},zk=Object.keys(Z).sort((a,b)=>(Z[b].ovh||0)-(Z[a].ovh||0));
+  const zr=zk.slice(0,12).map(k=>{const z=Z[k],f=a=>(a||[]).slice(0,2).map(r=>`${N(r.lo)}–${N(r.hi)}`).join(' · ')||'—';
+    return `<div class="mdLi"><b class="mdS" data-t="${E(k)}">${E(k)}</b> <span class="mut">${N(z.px)}</span>${z.heavy?' ⚠️':''}<br><span class="mut">🧱 sellers likely: ${f(z.above)} · 🛟 buyers: ${f(z.below)} · ${z.ovh}% of the year's volume sits just above</span></div>`}).join('');
+  const T=J.trend||[],R=J.trend_rec||{},to=T.filter(t=>t.status==='open'&&t.entry);
+  const tr=`<details class="mdL" data-mid="trend"><summary class="mut">🧪 WOLF Trend · shadow test, no alerts${R.open?` · ${R.open} open`:''}</summary>
+    <p class="mut" style="font-size:12.5px;margin:6px 0">Buys stocks that close at an all-time high, only while the S&P is above its 200-day average; hold until the trend breaks (often 5–8 weeks). Test 2007–26: ~${(R.test||{}).win||40}% of trades won, the winners were much bigger than the losers (PF ${(R.test||{}).pf||1.47}). It also had bad stretches (Aug–Oct 2026 lost). It runs here silently so we can see it live before it ever sends a BUY.</p>
+    ${R.n?`<div class="mut">Live since ${E(R.since)}: ${R.n} closed · ${R.win}% won · avg ${R.avg>0?'+':''}${R.avg}%</div>`:`<div class="mut">Live since ${E(R.since||'17 Dec')}: nothing closed yet${S.idx.SPY&&!S.idx.SPY.on?' · off now (S&P below its 200-day average)':''}.</div>`}
+    ${to.map(t=>`<div class="mdLi">${E(t.sym)} · bought ${N(t.entry)} (${E(t.day)}) · stop ${N(t.stop)} · now ${N(t.px)} <b style="color:${t.px>=t.entry?'#22e58b':'#ff5d6c'}">${mdlSg(mdlPct(t.px,t.entry))}</b></div>`).join('')}</details>`;
+  return `<div class="mdPl" data-mid="shield"><b>🛡️ WOLF Shield · market risk</b><div>${all}</div><div class="mdRv" style="grid-template-columns:.8fr 1.6fr .7fr">${rows}</div>
+  <div class="mut" style="font-size:12.5px">Tested 2007–2026: leaving when an index closes 2% below its 200-day average and coming back 2% above it cut the worst fall of SMH from −64% to −31% (about 2%/yr less gain). "Size" = how much of your normal position fits today's swings (100% = normal). It cannot tell the day of a top or a bottom.</div>
+  ${zr?`<details class="mdL" data-mid="zones"><summary class="mut">🧱 Crowded price zones · AI stocks (where many bought in the last year)</summary><p class="mut" style="font-size:12.5px;margin:6px 0">After a rally, stocks with a lot of buyers just above them did ~1% worse over the next 10 days (tested 2007–26). Use it to plan where to sell part, not as a buy or sell signal. ⚠️ = heavy zone just above.</p>${zr}<p class="mut" style="font-size:12px">The 12 AI stocks with the most buyers just above them (of ${zk.length} watched).</p></details>`:''}
+  ${tr}<div class="mut" style="font-size:12px">Not financial advice. Every trade has risk; figures are estimates.</div></div>`}
 function mdlHtml(){const J=MDL;if(!J||!J.models)return '';const ord=J.order||Object.keys(J.models),tr=J.trades||[];
   const op=tr.filter(t=>t.status==='open'),cl=tr.filter(t=>t.status==='closed').slice(0,6);
-  let h=`<div class="sum mdW" id="mdl"><div class="mdT"><b>🐺 WOLF Models</b><span class="mut">${op.length?op.length+' open':'watching'}</span></div>`;
+  let h=`<div class="sum mdW" id="mdl"><div class="mdT"><b>🐺 WOLF Models</b><span class="mut">${op.length?op.length+' open':'watching'}</span></div>`;h+=shHtml(J);
   const P=J.plan,td=new Date().toISOString().slice(0,10);if(P&&P.day&&(Date.now()-new Date(P.at))<20*36e5)h+=`<div class="mdPl" data-mid="plan"><b>☀️ Today's game plan</b><div>📈 Market: ${P.bull?'strong (S&P above its long-term trend)':'weak (S&P below its long-term trend): fewer BUYs'} · S&P 5 days ${P.spy5>0?'+':''}${P.spy5}%</div><div>✅ Watching: ${E((P.armed||[]).join(', '))}</div><div>👀 On the radar: ${(P.near||[]).length?(P.near||[]).map(x=>`<b class="mdS" data-t="${E(x)}">${E(x)}</b>`).join(' · '):'nothing close yet'}</div><div class="mdTT">🕤 Trade time today: <b>${E(P.t0)}–${E(P.t1)}</b> Oslo time</div></div>`;
   else h+=`<div class="mdPl"><div class="mdTT">🕤 Trade time: <b>21:30–21:55</b> Oslo time every US trading day (last 30 min before the close). BUY alerts come only then; ⏰ a reminder at 21:00.</div></div>`;
   if(op.length)ord.forEach(k=>{const M=J.models[k],a=op.filter(t=>t.m===k);if(!M||!a.length)return;h+=`<div class="mdM">${E(M.name)} <span class="mut">${E(M.tag||'')}</span></div>`+a.map(t=>mdlCard(t,M)).join('')});
