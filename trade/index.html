@@ -263,7 +263,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797463000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797463600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -456,6 +456,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('backup','💾','Back up my trades','Save my trades, results and settings as a file')}
     ${r('restore','📥','Restore from a backup','New phone? Load the file you saved')}
     ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
+    ${r('lock','🔒','Face ID lock',(()=>{try{return localStorage.getItem('wt_lock')?'On · tap to turn off':'Ask for Face ID / Touch ID when the app opens'}catch(e){return ''}})())}
     ${r('policy','📜','App policy','Not financial advice. Every trade has risk; figures are estimates')}
     <div class="mut" style="font-size:12.5px;margin:14px 0 6px">Appearance</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${[['dark','🌙 Dark'],['light','☀️ Light'],['auto','🖥 Auto']].map(([k,n])=>`<button class="chip${wtLook()===k?' on':''}" data-look="${k}" style="padding:11px;font-weight:700">${n}</button>`).join('')}</div>
     <div class="mut" style="font-size:12.5px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('adv','📈 Advanced')}${lv('pro','🎯 Pro')}</div>
@@ -469,6 +470,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='watch'){go('watch');EDIT=true;render()}
     else if(k==='how')howSheet();
     else if(k==='tv')tvPage();
+    else if(k==='lock')lockSheet();
     else if(k==='policy')policySheet();else if(k==='backup')wtBackup();else if(k==='restore')wtRestore();else if(k==='bug')wtBug();
     else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}
 // owner, 15 Dec 2026: "How WOLF works" = the trade types and how to trade them. Short and simple, no formulas (the rules stay private).
@@ -1942,6 +1944,31 @@ function whereHtml(t,px){const w=WH[t];if(!w||!(px>0))return '';const pc=(a,b)=>
    <div class="mut" style="font-size:11.5px;margin-top:6px">Information only, not a buy or sell signal.</div>`}
 function whereTick(){const b=$('symWhere');if(!b)return;const t=b.dataset.t,px=(window.PXL||{})[t]||pxNow(t);const h=whereHtml(t,px);if(h&&b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;b.hidden=false}}
 setInterval(whereTick,2000);
+// owner 17 Dec 2026: on a computer, Enter in a field presses its button (Save / Add / Set / OK...)
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.defaultPrevented)return;const i=e.target;if(!i||i.tagName!=='INPUT'||/^(checkbox|radio|button|submit)$/.test(i.type)||i.form||i.onkeydown)return;
+  const ok=b=>b.offsetParent!==null&&!b.disabled&&!/✕|close|cancel|undo|back|^\s*[-−＋+◀▶⟲]\s*$/i.test(b.textContent||'')&&(i.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING);
+  let c=i.parentElement;for(let k=0;k<4&&c;k++,c=c.parentElement){const b=[...c.querySelectorAll('button,[role=button]')].find(ok);if(b){e.preventDefault();b.click();return}}});
+// owner 17 Dec 2026: optional Face ID / Touch ID lock (passkey on this device, no server). PIN = fallback if Face ID is not available.
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function pinHash(p){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('wolf|'+p));return b64(h)}
+function lockCfg(){try{return JSON.parse(localStorage.getItem('wt_lock')||'null')}catch(e){return null}}
+async function lockFace(c){const r=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(c.id),transports:['internal']}],userVerification:'required',timeout:60000}});return !!r}
+function lockShow(){const c=lockCfg();if(!c||$('wtLock'))return;const o=document.createElement('div');o.id='wtLock';
+  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#0b0d1f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center';
+  o.innerHTML=`<div style="font-size:54px">🐺</div><b style="font-size:20px">WOLF Trade is locked</b>${c.id?`<button id="lkF" style="padding:14px 22px;border-radius:14px;border:0;background:#22c55e;color:#06210f;font-weight:800;font-size:16px">🔓 Unlock with Face ID / Touch ID</button>`:''}
+   <div style="display:flex;gap:6px;align-items:center"><input id="lkP" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="width:8em;padding:10px;border-radius:12px;border:1px solid #444;background:#151935;color:#fff;font-size:16px;text-align:center"><button id="lkG" style="padding:10px 14px;border-radius:12px;border:1px solid #444;background:#151935;color:#fff;font-weight:700">OK</button></div><div id="lkM" style="font-size:13px;color:#fca5a5;min-height:1em"></div>`;
+  document.body.appendChild(o);const done=()=>{o.remove();try{sessionStorage.setItem('wt_unl',String(Date.now()))}catch(e){}};
+  const f=o.querySelector('#lkF');if(f)f.onclick=async()=>{try{if(await lockFace(c))done()}catch(e){o.querySelector('#lkM').textContent='Face ID did not work. Use your PIN.'}};
+  const g=async()=>{const v=o.querySelector('#lkP').value;if(v&&await pinHash(v)===c.pin)done();else o.querySelector('#lkM').textContent='Wrong PIN.'};o.querySelector('#lkG').onclick=g;o.querySelector('#lkP').onkeydown=e=>{if(e.key==='Enter')g()}}
+function lockSheet(){const c=lockCfg();if(c){const m=sheet(`<div style="font-size:28px">🔒</div><b style="font-size:18px">Face ID lock is on</b><p class="mut" style="font-size:13px">Turn it off? You confirm with Face ID / Touch ID or your PIN.</p><button class="chip" id="lkOff" style="width:100%;padding:12px;font-weight:800">Turn the lock off</button><button class="chip" id="lkX" style="width:100%;margin-top:8px;padding:12px">Close</button>`);
+    m.querySelector('#lkX').onclick=()=>m.remove();m.querySelector('#lkOff').onclick=()=>{m.remove();lockShow();const w=$('wtLock');if(!w)return;new MutationObserver((_,ob)=>{if(!document.getElementById('wtLock')){ob.disconnect();try{localStorage.removeItem('wt_lock')}catch(e){}wtToast('🔓 Lock turned off')}}).observe(document.body,{childList:true})};return}
+  const m=sheet(`<div style="font-size:28px">🔒</div><b style="font-size:18px">Face ID lock</b><p class="mut" style="font-size:13px;line-height:1.5">When the app opens (or after 5 minutes away) it asks for Face ID on iPhone or Touch ID on a Mac. Choose a PIN too, for when Face ID is not available. The lock is on this device only; nothing is sent anywhere.</p>
+   <input id="lkN" type="password" inputmode="numeric" autocomplete="off" placeholder="Choose a PIN (4+ digits)" style="width:100%;padding:12px;border-radius:12px;font-size:16px;text-transform:none"><button class="chip on" id="lkOn" style="width:100%;margin-top:10px;padding:13px;font-weight:800">Turn on Face ID lock</button><div id="lkE" class="mut" style="font-size:12.5px;margin-top:6px"></div><button class="chip" id="lkX" style="width:100%;margin-top:8px;padding:12px">Close</button>`);
+  m.querySelector('#lkX').onclick=()=>m.remove();
+  m.querySelector('#lkOn').onclick=async()=>{const p=m.querySelector('#lkN').value.trim(),er=m.querySelector('#lkE');if(!/^\d{4,}$/.test(p)){er.textContent='Choose a PIN of at least 4 digits first.';return}
+    let id='';try{if(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()){const cr=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'WOLF Trade'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'WOLF Trade',displayName:'WOLF Trade'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});id=b64(cr.rawId)}}catch(e){}
+    try{localStorage.setItem('wt_lock',JSON.stringify({id,pin:await pinHash(p)}))}catch(e){}m.remove();wtToast(id?'🔒 Face ID lock on':'🔒 Lock on with PIN (Face ID not available on this device)')}}
+(function(){if(!lockCfg())return;let u=0;try{u=+sessionStorage.getItem('wt_unl')||0}catch(e){}if(Date.now()-u>5*60e3)(document.body?lockShow():document.addEventListener('DOMContentLoaded',lockShow));let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)hid=Date.now();else if(hid&&Date.now()-hid>5*60e3)lockShow()})})();
 function symNewsFill(t){loadNews().then(n=>{const L=((n&&n.sym&&n.sym[t])||[]).slice().sort((a,b)=>nAge(a.at)-nAge(b.at)).slice(0,8),bx=$('symNews'),im=$('symImp');if(!bx)return;
   if(!L.length){bx.innerHTML=`<b>📰 Latest news · ${E(t)}</b><p class="mut" style="font-size:13px">${T('nonews')}</p>`;return}
   const imp=L.filter(x=>nAge(x.at)<72&&NIMP.test(x.t||''));
