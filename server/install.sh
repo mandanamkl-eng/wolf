@@ -34,7 +34,7 @@ node -v
 say "3/6 WOLF server code"
 id wolf >/dev/null 2>&1 || useradd --system --home /var/lib/wolf --create-home --shell /usr/sbin/nologin wolf
 mkdir -p "$APP" /etc/wolf
-for f in relay.js sched.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
+for f in relay.js sched.js newsalert.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
 (cd "$APP" && npm ci --omit=dev --silent)
 chown -R root:root "$APP"
 
@@ -48,6 +48,8 @@ ask(){ local k="$1" q="$2" cur v; cur="$(get "$k")"
 ask ALPACA_KEY_ID      "Alpaca API Key ID"
 ask ALPACA_SECRET_KEY  "Alpaca Secret Key"
 ask GH_DISPATCH_TOKEN  "GitHub token for the scheduler (optional, Enter = skip)"
+ask NTFY_TOPIC         "ntfy topic name for instant news alerts (optional, Enter = skip)"
+ask MASSIVE_KEY        "Massive key for paid Benzinga news (optional, Enter = skip)"
 IP="$(curl -4 -fsS https://api.ipify.org || hostname -I | awk '{print $1}')"
 HOST="${WOLF_HOST:-$(get WOLF_HOST)}"; HOST="${HOST:-${IP//./-}.sslip.io}"
 sed -i '/^WOLF_HOST=/d;/^PORT=/d;/^ALLOW_ORIGINS=/d;/^SCHED_STATE=/d' "$ENVF"
@@ -77,6 +79,7 @@ EOF
 }
 unit wolf-relay "WOLF live price relay" relay.js
 unit wolf-sched "WOLF market-hours scheduler" sched.js
+unit wolf-news "WOLF instant news + big-move alerts" newsalert.js
 cat > /etc/caddy/Caddyfile <<EOF
 $HOST {
   encode gzip
@@ -84,8 +87,8 @@ $HOST {
 }
 EOF
 systemctl daemon-reload
-systemctl enable -q --now wolf-relay wolf-sched
-systemctl restart wolf-relay wolf-sched caddy
+systemctl enable -q --now wolf-relay wolf-sched wolf-news
+systemctl restart wolf-relay wolf-sched wolf-news caddy
 
 say "6/6 firewall"
 ufw allow 22/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
@@ -95,6 +98,6 @@ sleep 8
 say "Done"
 echo "Server address: https://$HOST"
 echo "Check:          https://$HOST/health"
-systemctl --no-pager --lines=0 status wolf-relay wolf-sched caddy | grep -E '●|Active:'
+systemctl --no-pager --lines=0 status wolf-relay wolf-sched wolf-news caddy | grep -E '●|Active:'
 echo
 echo "Send Claude ONLY this address: https://$HOST   (never the keys)"

@@ -23,3 +23,11 @@ Set `const WSRV='https://<host>'` in `trade/index.html` (and bump BUILD). Empty 
 
 ## Useful commands
 `journalctl -u wolf-relay -f` · `journalctl -u wolf-sched -f` · `systemctl restart wolf-relay wolf-sched`
+
+## wolf-news (instant news + big-move alerts, 17 Dec 2026)
+`newsalert.js` watches the AI funnel names + main coins and pushes INFO alerts (never a BUY):
+- 📰 headline younger than 90 s (`NEWS_MAX_AGE`) from Alpaca news websocket (free), PR Newswire / GlobeNewswire / Business Wire RSS (free),
+  Benzinga via Massive (`MASSIVE_KEY`, paid) and SEC 8-K (`SEC_UA`, off until the owner gives a contact for SEC's User-Agent rule).
+- ⚡ stock +5% (vol 2x) / +10% (vol 3x) / -7% vs last close, once per level per day; coin ±4% in 60 min. Includes newest headline + tested stats.
+- Push: `NTFY_TOPIC` = instant ntfy; `GH_DISPATCH_TOKEN` = app Web Push via workflow `newspush.yml` (~20-40 s). Max 25 alerts/hour.
+Logs: `journalctl -u wolf-news -f`. Update = run the installer again (Enter keeps saved keys).

@@ -1,0 +1,38 @@
+name: wolf-news-push
+# Started by the always-on server (server/newsalert.js) to send a news / big-move INFO alert to every phone (Web Push + ntfy).
+# Information only: no BUY. Text arrives from the server; it is sent as plain text.
+on:
+  workflow_dispatch:
+    inputs:
+      title: { required: true, type: string }
+      body:  { required: true, type: string }
+      sym:   { required: false, type: string, default: "" }
+      ntfy:  { required: false, type: string, default: "1" }
+concurrency: { group: newspush, cancel-in-progress: false }
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: trade/engine/pushlib.py, sparse-checkout-cone-mode: false }
+      - run: pip install -q pywebpush
+      - run: |
+          python3 - <<'PY'
+          import os, sys, json
+          sys.path.insert(0, 'trade/engine')
+          import pushlib
+          if os.environ.get('IN_NTFY') != '1': os.environ['NTFY_TOPIC'] = ''   # the server already sent ntfy itself
+          sym = os.environ.get('IN_SYM') or None
+          url = 'https://mandanamkl-eng.github.io/wolf/trade/' + (('?s=' + sym) if sym else '')
+          pushlib.webpush_all([dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)])
+          PY
+        env:
+          IN_TITLE: ${{ inputs.title }}
+          IN_BODY: ${{ inputs.body }}
+          IN_SYM: ${{ inputs.sym }}
+          IN_NTFY: ${{ inputs.ntfy }}
+          NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
+          PUSH_URL: "${{ vars.PUSH_URL }}"
+          PUSH_KEY: "${{ secrets.PUSH_KEY }}"
+          VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
