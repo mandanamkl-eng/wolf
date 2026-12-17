@@ -50,16 +50,24 @@ jobs:
           esac
           echo "mode $MODE"
           timeout 25m python engine-private/models.py "$MODE" trade
+      - name: paper trading (Alpaca PAPER account, no real money)
+        env:
+          ALPACA_KEY_ID: "${{ secrets.ALPACA_KEY_ID }}"
+          ALPACA_SECRET_KEY: "${{ secrets.ALPACA_SECRET_KEY }}"
+        run: |
+          timeout 5m python engine-private/paper.py trade || true
           rm -rf engine-private
       - name: commit
         run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
           cp trade/data/models.json /tmp/models.json
+          [ -f trade/data/paper.json ] && cp trade/data/paper.json /tmp/paper.json || true
           [ -f trade/data/.models_msgs.json ] && mv trade/data/.models_msgs.json /tmp/msgs.json || true
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
             cp /tmp/models.json trade/data/models.json
+            [ -f /tmp/paper.json ] && cp /tmp/paper.json trade/data/paper.json && git add trade/data/paper.json || true
             if [ -f /tmp/msgs.json ]; then
               python -c "import json,sys; sys.path.insert(0,'trade/engine'); from pushlib import log_alerts; log_alerts(json.load(open('/tmp/msgs.json')))"
             fi
