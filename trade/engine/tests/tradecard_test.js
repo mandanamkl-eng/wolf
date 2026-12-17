@@ -1,11 +1,12 @@
 // BUY card keeps buy / stop / target on screen (copyable) until "I bought" or "Not this time"; held trades keep them too; WOLF Swing first
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
-const today=new Date().toISOString().slice(0,10);
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');   // fixed clock: a Thursday, US market open
+const errs=[];
+const today=new Date(T0).toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:104.5},ZZQ:{kind:'stocks',sig_d:today,px:50,stop:42.5}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{ZZQ:{px:50,e20:53.2}}};
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block',permissions:['clipboard-read','clipboard-write']});
-const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
-await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{ZZT:100,ZZQ:50}})}));   // live price so the BUY is valid (audit W05)
+await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2026-12-17T14:58:00Z',ses:'reg',px:{ZZT:100,ZZQ:50}})}));   // live price so the BUY is valid (audit W05)
   await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);

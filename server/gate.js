@@ -1,0 +1,159 @@
+'use strict';
+// WOLF device gate (owner, 17 Dec 2026): "only phones I give access to may use WOLF; I can take access back any time;
+// nobody else (not even me by mistake) can pass it on without my OK".
+//
+// How it works
+// - Every phone needs its own access code once. A code works on ONE phone only and is used up at the first use.
+//   The phone then gets a long random device key (kept on that phone). The server stores only a SHA-256 hash of it.
+// - The owner's phone joins with an owner code printed by the installer (`sudo wolf-owner-code` prints a new one).
+// - Only the owner's phone can make new codes, see all phones and take access away (or give it back).
+// - A shared link alone does nothing: without a device key the app shows only the lock screen.
+// Storage: one JSON file (GATE_FILE, default /var/lib/wolf/gate.json), written atomically. Reloaded when it changes on disk.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const FILE = process.env.GATE_FILE || '/var/lib/wolf/gate.json';
+const CODE_DAYS = +(process.env.GATE_CODE_DAYS || 7);
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no 0/O, 1/I/L
+const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+const now = () => Date.now();
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+let db = null, dbM = 0;
+function load() {
+  try {
+    const m = fs.statSync(FILE).mtimeMs;
+    if (db && m === dbM) return db;
+    db = JSON.parse(fs.readFileSync(FILE, 'utf8')); dbM = m;
+  } catch (e) { if (!db) db = {}; }
+  db.devices = db.devices || []; db.invites = db.invites || [];
+  return db;
+}
+function save() {
+  fs.mkdirSync(path.dirname(FILE), { recursive: true });
+  const tmp = FILE + '.tmp' + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 1), { mode: 0o600 });
+  fs.renameSync(tmp, FILE);
+  try { dbM = fs.statSync(FILE).mtimeMs; } catch (e) { }
+}
+function newCode() {
+  let s = ''; const b = crypto.randomBytes(10);
+  for (let i = 0; i < 10; i++) s += ABC[b[i] % ABC.length];
+  return s.slice(0, 5) + '-' + s.slice(5);           // e.g. K7QMX-2RPWA (about 49 bits, single use, expires)
+}
+const id = () => crypto.randomBytes(6).toString('hex');
+
+// make an access code. role 'owner' only from the server's own command line (installer / wolf-owner-code).
+function makeInvite(name, role = 'user') {
+  load();
+  const code = newCode();
+  db.invites.push({ id: id(), h: sha(normCode(code)), name: String(name || 'Phone').slice(0, 40), role, made: now(), exp: now() + CODE_DAYS * 864e5, used: 0 });
+  db.invites = db.invites.filter(v => !v.used || now() - v.used < 30 * 864e5).slice(-200);
+  save();
+  return { code, exp: now() + CODE_DAYS * 864e5 };
+}
+function hasOwner() { load(); return db.devices.some(d => d.role === 'owner' && !d.off); }
+
+function deviceByToken(tok) {
+  if (!tok || String(tok).length < 20) return null;
+  load(); const h = sha(tok);
+  return db.devices.find(d => d.th === h) || null;
+}
+
+// small per-IP brake for code guessing
+const tries = new Map();
+function braked(ip) {
+  const t = now(), a = (tries.get(ip) || []).filter(x => t - x < 15 * 60000);
+  tries.set(ip, a);
+  if (tries.size > 5000) tries.clear();
+  return a.length >= 10;
+}
+function noteTry(ip) { (tries.get(ip) || tries.set(ip, []).get(ip)).push(now()); }
+
+function join(code, ua, ip) {
+  if (braked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }];
+  load();
+  const h = sha(normCode(code));
+  const inv = db.invites.find(v => v.h === h);
+  if (!inv || inv.used || inv.off || inv.exp < now()) { noteTry(ip); return [403, { ok: false, why: inv && inv.used ? 'code already used' : inv && (inv.off || inv.exp < now()) ? 'code expired' : 'wrong code' }]; }
+  const tok = crypto.randomBytes(32).toString('base64url');
+  const d = { id: id(), th: sha(tok), name: inv.name, role: inv.role === 'owner' ? 'owner' : 'user', made: now(), seen: now(), ua: String(ua || '').slice(0, 160), off: 0 };
+  inv.used = now(); inv.dev = d.id;
+  db.devices.push(d); save();
+  return [200, { ok: true, token: tok, role: d.role, name: d.name, id: d.id }];
+}
+
+function me(dev, ua) {
+  if (!dev) return [401, { ok: false, why: 'no access' }];
+  if (dev.off) return [401, { ok: false, why: 'access taken back' }];
+  if (now() - (dev.seen || 0) > 10 * 60000) { dev.seen = now(); if (ua) dev.ua = String(ua).slice(0, 160); save(); }
+  return [200, { ok: true, role: dev.role, name: dev.name, id: dev.id }];
+}
+
+function ownerApi(dev, op, b) {
+  if (!dev || dev.off || dev.role !== 'owner') return [403, { ok: false, why: 'owner only' }];
+  load();
+  if (op === 'list') return [200, { ok: true, me: dev.id,
+    devices: db.devices.map(d => ({ id: d.id, name: d.name, role: d.role, made: d.made, seen: d.seen, ua: d.ua, off: d.off || 0 })),
+    invites: db.invites.filter(v => !v.used && !v.off && v.exp > now()).map(v => ({ id: v.id, name: v.name, made: v.made, exp: v.exp })) }];
+  if (op === 'invite') { const r = makeInvite(b.name, 'user'); return [200, { ok: true, ...r }]; }
+  const d = db.devices.find(x => x.id === b.id);
+  if (op === 'revoke') {
+    if (!d) return [404, { ok: false, why: 'not found' }];
+    if (d.id === dev.id) return [400, { ok: false, why: 'you cannot lock your own phone' }];
+    d.off = now(); save(); return [200, { ok: true }];
+  }
+  if (op === 'allow') { if (!d) return [404, { ok: false, why: 'not found' }]; d.off = 0; save(); return [200, { ok: true }]; }
+  if (op === 'rename') { if (!d) return [404, { ok: false, why: 'not found' }]; d.name = String(b.name || d.name).slice(0, 40); save(); return [200, { ok: true }]; }
+  if (op === 'cancel') { const v = db.invites.find(x => x.id === b.id); if (!v) return [404, { ok: false, why: 'not found' }]; v.off = now(); save(); return [200, { ok: true }]; }
+  if (op === 'forget') {
+    if (!d || d.id === dev.id) return [400, { ok: false, why: 'not possible' }];
+    db.devices = db.devices.filter(x => x !== d); save(); return [200, { ok: true }];
+  }
+  return [404, { ok: false, why: 'unknown' }];
+}
+
+const bearer = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : ''; };
+const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+
+function readBody(req) {
+  return new Promise(res => {
+    let s = ''; req.on('data', c => { s += c; if (s.length > 4096) req.destroy(); });
+    req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch (e) { res({}); } });
+    req.on('error', () => res({}));
+  });
+}
+
+// handles /gate/* ; returns true if it answered
+function handle(req, res, u) {
+  if (!u.pathname.startsWith('/gate/')) return false;
+  res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
+  const send = ([c, j]) => { res.statusCode = c; res.end(JSON.stringify(j)); };
+  const op = u.pathname.slice(6);
+  const ua = req.headers['user-agent'];
+  if (op === 'me' && req.method === 'GET') { send(me(deviceByToken(bearer(req)), ua)); return true; }
+  if (req.method !== 'POST') { send([405, { ok: false }]); return true; }
+  readBody(req).then(b => {
+    try {
+      if (op === 'join') return send(join(b.code, ua, ipOf(req)));
+      return send(ownerApi(deviceByToken(bearer(req)), op, b));
+    } catch (e) { send([500, { ok: false, why: 'server error' }]); }
+  });
+  return true;
+}
+// is this device key allowed (for /px and /ws)?
+function allowed(tok) { const d = deviceByToken(tok); return !!(d && !d.off); }
+
+module.exports = { handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, _reset: () => { db = null; dbM = 0; tries.clear(); } };
+
+// command line (run on the server as the wolf user):  node gate.js owner-code   -> prints a one-time owner code
+if (require.main === module) {
+  const cmd = process.argv[2];
+  if (cmd === 'owner-code') {
+    const r = makeInvite('Owner phone', 'owner');
+    console.log('\n  WOLF OWNER CODE:  ' + r.code + '\n  (works once, on one phone, for ' + CODE_DAYS + ' days)\n');
+  } else if (cmd === 'status') {
+    load(); console.log(JSON.stringify({ owner: hasOwner(), devices: db.devices.map(d => ({ name: d.name, role: d.role, off: !!d.off, seen: new Date(d.seen).toISOString() })) }, null, 1));
+  } else console.log('usage: node gate.js owner-code | status');
+}

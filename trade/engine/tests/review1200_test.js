@@ -1,22 +1,23 @@
 // Review 1200 (17 Dec 2026) P1–P3 checks: Today card on top of Trade, zoom allowed, company search by name, news filters,
 // AI groups sheet, risk calculator, backtest vs live record in the models list.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
-const today=new Date().toISOString().slice(0,10);
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');   // fixed clock: a Thursday, US market open
+const errs=[];
+const today=new Date(T0).toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:102.9}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{}};
 const CO={co:{MU:{own:{longName:'Micron Technology, Inc.'},eps:[]},NVDA:{own:{longName:'NVIDIA Corporation'},eps:[]}}};
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});
-const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
-await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{ZZT:100.5}})}));
+await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2026-12-17T14:58:00Z',ses:'reg',px:{ZZT:100.5}})}));
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
-await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
+await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_budget',JSON.stringify({amt:10000,pct:0.1}))});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);
 const vp=await p.getAttribute('meta[name=viewport]','content');ok(!/maximum-scale/.test(vp),'zoom allowed: '+vp);
-const td=await p.evaluate(()=>{const e=document.getElementById('today');return e?{t:e.innerText,first:e===document.getElementById('view').firstElementChild}:null});
-ok(td&&/To do/.test(td.t)&&/At risk/.test(td.t)&&/Next check/.test(td.t),'Today card answers to do / at risk / next check | '+(td&&td.t.replace(/\s+/g,' ')));
-ok(td&&td.first,'Today card is first on the Trade page');
-ok(td&&/BUY idea/.test(td.t),'Today card counts the BUY idea | '+(td&&td.t.replace(/\s+/g,' '))+' cards:'+await p.evaluate(()=>document.querySelectorAll('#mtc [data-bought]').length));
+const td=await p.evaluate(()=>{const e=document.getElementById('asstX');return e?{t:e.innerText,first:!document.getElementById('today')}:null});
+ok(td&&/Next check/.test(td.t),'next check shown once, inside the answer of the day | '+(td&&td.t));
+ok(td&&td.first,'no separate Today card (owner 17 Dec: extra)');
+ok(await p.evaluate(()=>{const a=document.getElementById('asst');return !a||!/Stop \d/.test(a.innerText)}),'assistant does not repeat stop/target of the card');
 // risk calculator
 const rc=await p.evaluate(()=>{const i=document.querySelector('#mtc [data-rc]');if(!i)return '';i.closest('details').open=true;i.value='150';i.dispatchEvent(new Event('input',{bubbles:true}));return i.parentNode.querySelector('.rco').innerText});
 ok(/shares/.test(rc)&&/\$/.test(rc),'risk calculator gives shares and amount | '+rc.slice(0,90));

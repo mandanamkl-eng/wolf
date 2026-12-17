@@ -8,6 +8,7 @@ async function wire(ctx){
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/,async r=>{const u=new URL(r.request().url());
     if(u.hostname==='mandanamkl-eng.github.io'&&u.pathname.startsWith('/wolf/')){let p=decodeURIComponent(u.pathname.slice('/wolf/'.length));if(p===''||p.endsWith('/'))p+='index.html';
       const f=path.join(ROOT,p);if(f.startsWith(ROOT)&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''})}
+    if(u.hostname==='vps-ac631ce1.vps.ovh.net'&&u.pathname.startsWith('/gate/'))return r.fulfill({status:404,body:'not found',headers:{'access-control-allow-origin':'*'}});   // phone lock (gate.js) off in tests
     return r.abort()})}
 const L=pw.chromium.launch.bind(pw.chromium);
 pw.chromium.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);

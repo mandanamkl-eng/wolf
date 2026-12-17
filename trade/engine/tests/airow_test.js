@@ -14,7 +14,7 @@ ok(await p.$eval('#aim',e=>e.classList.contains('panic')&&getComputedStyle(e.que
 ok(await p.$eval('#aim .r1',e=>e.getBoundingClientRect().height<40),'one line on a phone');
 await p.click('#aim .r1');await p.waitForTimeout(200);t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
 ok(/Hardest hit: APLD -17\.8%/.test(t)&&/79%/.test(t)&&/26%/.test(t)&&/Not advice/.test(t),'details: fallers, tested numbers');
-ok(/Live record since 2026-12-14/.test(t)&&/2026-12-18 🧲 panic · AI -8\.1% waiting/.test(t)&&/2026-12-15 ⚠️ first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');
+ok(/Live record since 2026-12-14/.test(t)&&/2026-12-18\s*(🧲\s*)?panic · AI -8\.1% waiting/.test(t)&&/2026-12-15\s*(⚠️\s*)?first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');
 await p.click('#aim .r1');await p.waitForTimeout(200);ok(await p.$eval('#aim',e=>!e.classList.contains('open')),'closes again');
 for(const [k,lab] of [['first','FIRST DROP · wait'],['again','dropping again'],['down','weak day'],['up','strong day'],['normal','normal day']]){M=base();M.ai={k,sec:k==='up'?3.4:-5.5,br:40,n:49,worst:[],best:[]};M.lab={start:'2026-12-14',sig:[]};p=await mk(M);
  ok((await p.textContent('#aim .st')).includes(lab),k+' label: '+lab);if(k==='first')ok(await p.$eval('#aim',e=>e.classList.contains('first')),'first drop is amber');

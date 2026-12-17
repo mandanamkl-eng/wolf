@@ -34,7 +34,7 @@ node -v
 say "3/6 WOLF server code"
 id wolf >/dev/null 2>&1 || useradd --system --home /var/lib/wolf --create-home --shell /usr/sbin/nologin wolf
 mkdir -p "$APP" /etc/wolf
-for f in relay.js sched.js newsalert.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
+for f in relay.js sched.js gate.js newsalert.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
 (cd "$APP" && npm ci --omit=dev --silent)
 chown -R root:root "$APP"
 
@@ -94,8 +94,18 @@ say "6/6 firewall"
 ufw allow 22/tcp >/dev/null; ufw allow 80/tcp >/dev/null; ufw allow 443/tcp >/dev/null
 ufw --force enable >/dev/null
 
+# owner, 17 Dec 2026: device gate. Only phones with an access code may use WOLF; the owner's phone joins with this code.
+printf '#!/bin/sh\n# prints a new one-time WOLF owner code (for a new or lost owner phone)\nexec runuser -u wolf -- /usr/local/bin/node %s/gate.js owner-code\n' "$APP" > /usr/local/bin/wolf-owner-code
+chmod 755 /usr/local/bin/wolf-owner-code
+
 sleep 8
 say "Done"
+if runuser -u wolf -- /usr/local/bin/node -e "process.exit(require('$APP/gate.js').hasOwner()?0:1)"; then
+  echo "WOLF phone lock: ON (owner phone already set). New owner code if ever needed: sudo wolf-owner-code"
+else
+  echo "WOLF phone lock: ON. Open WOLF on YOUR phone and type this code:"
+  /usr/local/bin/wolf-owner-code
+fi
 echo "Server address: https://$HOST"
 echo "Check:          https://$HOST/health"
 systemctl --no-pager --lines=0 status wolf-relay wolf-sched wolf-news caddy | grep -E '●|Active:'
