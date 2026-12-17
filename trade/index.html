@@ -275,7 +275,7 @@ body{font-variant-numeric:tabular-nums}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797517878';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797518478';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -991,7 +991,7 @@ function slist(){cur=null;clearInterval(timer);
   document.body.classList.toggle('beg',beg);
   if(beg){$('view').innerHTML=`${lvlBar()}${sinceCard()}${asstCard()}${mornSlot()}${myTrades()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   $('view').innerHTML=`${mornSlot()}${focSlot()}${mdlSlot()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:30px">⏸</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${radarCard()}${resultCard()}${beg?'':mstrip()}${moodCard()}${w90Card()}
+   ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${radarCard()}${resultCard()}${moodCard()}${w90Card()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">📈 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
    :`<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
