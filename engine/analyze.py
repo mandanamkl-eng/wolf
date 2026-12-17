@@ -42,6 +42,12 @@ if not IS_CRYPTO:
         rq = urllib.request.Request(f'https://api.nasdaq.com/api/quote/{T}/short-interest?assetClass=stocks', headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'})
         return json.load(urllib.request.urlopen(rq, timeout=8))['data']['shortInterestTable']['rows']
     _fut['short'] = _pool.submit(lambda: _safe(_short))
+    def _subs():
+        import urllib.request
+        cik = json.load(open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'cik.json')))[T.upper().replace('.', '-')][0]
+        rq = urllib.request.Request(f'https://data.sec.gov/submissions/CIK{cik}.json', headers={'User-Agent': 'WOLF-app/1.0 (wolf-app@example.com)', 'Accept': 'application/json'})
+        return json.load(urllib.request.urlopen(rq, timeout=15))
+    _fut['subs'] = _pool.submit(lambda: _safe(_subs) if _HAS_SEC else None)
 h = _fut['h'].result()
 if h.empty: print(json.dumps({'t': T, 'error': 'No data found'}, ensure_ascii=False)); sys.exit(0)
 c = h['Close'].dropna(); c = c[c.index >= c.index[-1] - pd.Timedelta(days=3660)]
@@ -190,7 +196,36 @@ if not IS_CRYPTO and F.get('years'):
     else:
         how.append('No stable earnings -> no Graham value (speculative)')
 
-# if the company is in the system's 10-year SEC ledger, use that reference value (Yahoo has only 4 years)
+# ---------- 3b) is this value RELIABLE? (17 Dec 2026 fix) ----------
+# Graham's formula assumes steady earnings. It breaks on (a) cyclical companies at a cycle peak (MU 2026: EPS 74 vs a
+# 10-year median of ~5) and (b) very fast growers (growth capped at 15%). There we compute every method and, if they
+# disagree by more than 2.5x, show NO single value: mode 'unclear' with the honest range. Old ledger (data.json) no longer
+# overrides the live number (it was frozen and made MU 'worth' 276 at a price of 761).
+VRANGE = None; VMETH = {}
+if mode in ('investable', 'turnaround') and F.get('eps_hist'):
+    eh = list(F['eps_hist'].values()); last_e = eh[-1]; e10 = eh[-10:]
+    pos10 = [e for e in e10 if e > 0]; loss10 = sum(1 for e in e10 if e <= 0)
+    med10 = float(np.median(pos10)) if pos10 else None
+    avg10 = float(np.mean(e10)) if len(e10) >= 5 else None
+    try: VMETH['graham'] = round(float(vA), 2)
+    except NameError: pass
+    try: VMETH['own_pe'] = round(float(vB), 2)
+    except NameError: pass
+    feps = F.get('feps')
+    if feps and feps > 0: VMETH['analyst_fwd'] = round(feps * 15, 2)          # next-year analyst EPS x 15 (market-average P/E)
+    falls = sum(1 for a, b in zip(e10, e10[1:]) if a > 0 and b < a * 0.7)        # years where EPS fell 30%+
+    cyclical = loss10 >= 1 or falls >= 2
+    peak = bool(cyclical and med10 and last_e > 2.5 * med10)
+    if cyclical and avg10 and avg10 > 0: VMETH['normal_10y'] = round(avg10 * 15, 2)   # Graham ch.13: cyclical -> average earnings x 15
+    fast = bool(F.get('eps_growth_pct') and F['eps_growth_pct'] > 25 and loss10 == 0)
+    vals = [v for v in VMETH.values() if v and v > 0]
+    spread = max(vals) / min(vals) if len(vals) >= 2 else 1
+    F['value_methods'] = VMETH; F['value_spread'] = round(spread, 1)
+    if peak or spread > 2.5:
+        VRANGE = [round(min(vals), 2), round(max(vals), 2)] if vals else None
+        why_u = ('cyclical: earnings now %.1fx their 10-year median' % (last_e / med10)) if peak else ('very fast growth (%.0f%%/yr)' % F['eps_growth_pct']) if fast else 'the value methods disagree %.1fx' % spread
+        how = ['Value unclear: ' + why_u + ' -> no single real value', 'Range of methods: ' + ', '.join('%s %s' % (k, f'{v:,.0f}') for k, v in VMETH.items())]
+        V = None; mode = 'unclear'; F['unclear_why'] = 'peak' if peak else 'fast' if fast else 'spread'
 REF = None
 try:
     import os
@@ -198,9 +233,8 @@ try:
     if os.path.exists(_p):
         REF = next((o for o in json.load(open(_p)) if o['t'] == T and o.get('Vg')), None)
 except Exception: REF = None
-if REF:
-    V = float(REF['Vg']) * px / px; mode = 'investable'; how = [f"System 10-year ledger (SEC): Graham + historical P/E = {REF['Vg']}"]
-elif mode == 'investable' and not F.get('source', '').startswith('SEC'):
+if REF: F['ledger_value'] = REF.get('Vg')   # kept for reference only (frozen); never overrides the live value
+if mode == 'investable' and not F.get('source', '').startswith('SEC'):
     how.append('⚠️ Only 4 years of Yahoo data — less reliable than the 10-year ledger')
 elif mode in ('investable', 'turnaround') and F.get('source'):
     how.append(F['source'])
@@ -211,6 +245,12 @@ if mode in ('investable', 'turnaround'):
     cap = [V * .9, V * .78, V * .67] if mode == 'investable' else [V * .7, V * .55, V * .45]
     steps = [min(cap[k], (fibs[k] + hist[k]) / 2) for k in range(3)]
     sell = [round(V * 1.5, 2), round(V * 2, 2)] if mode == 'investable' else [round(V * 1.0, 2), round(V * 1.3, 2)]; sell_note = 'Sell 1/3 at 1.5x value, 1/3 at 2x; hold the rest while the company stays excellent' if mode == 'investable' else 'Turnaround: sell half at the 7-year-average value, the rest at 1.3x; do not fall in love'
+elif mode == 'unclear':
+    # no trustworthy value -> levels from the stock's own price history only (Fibonacci of the last cycle + its usual drawdowns)
+    dmed = abs(dd_med or 12) / 100; dw = abs(dd_worst or 35) / 100
+    fibs = [fib[0.382], fib[0.5], fib[0.618]]; hist = [hi1y * (1 - dmed), hi1y * (1 - (dmed + dw) / 2), hi1y * (1 - dw)]
+    steps = [(fibs[k] + hist[k]) / 2 for k in range(3)]
+    sell = [round(hi1y, 2)]; sell_note = 'Value unclear: the only sell reference is the 1-year high (not a tested target)'
 elif IS_CRYPTO:
     # Tested on 18 coins 2014-2026: Fibonacci steps alone LOST (26% win after 1y). What worked: price below the 200-week average AND >=50% under ATH
     # (2y later median +196%, 73% win), better still >=1 year after the ATH (2y +117%, 79% win). Steps: that line, then -60% and -70% from ATH.
@@ -223,7 +263,6 @@ else:
     steps = [(fib_cycle[0.618] + ath * .40) / 2, (fib_cycle[0.786] + ath * .30) / 2, (fib_cycle[0.886] + ath * (1 - bear)) / 2]
     sell = [round(px * 1.5, 2), round(fib_cycle[0.618], 2)]; sell_note = 'No Graham value: sell half at +50%, the rest near the 61.8% cycle Fibonacci'
 for k in (1, 2): steps[k] = min(steps[k], steps[k - 1] * .93)
-if REF and REF.get('steps'): steps = list(REF['steps'])   # same steps as the system ledger
 steps = [round(float(s), 2) for s in steps]
 rebased = False
 if all(px <= s for s in steps) and not IS_CRYPTO:
@@ -232,6 +271,7 @@ if all(px <= s for s in steps) and not IS_CRYPTO:
 # ---------- 5) risk ----------
 risk = 0; why = []; wcode = []
 if mode == 'turnaround': risk += 20; why.append('losing money now (turnaround)'); wcode.append('turn')
+elif mode == 'unclear': risk += 20; why.append('value unclear (cyclical / fast growth)'); wcode.append('unclear')
 elif mode != 'investable': risk += 35; why.append('no stable earnings'); wcode.append('noearn')
 if dd_worst is not None and dd_worst <= -50: risk += 15; why.append(f'worst year {dd_worst}%'); wcode.append('worst')
 if (F.get('de') or 0) > 150: risk += 10; why.append('heavy debt'); wcode.append('debt')
@@ -244,8 +284,8 @@ risk = min(100, risk)
 alloc_pct = 8 if risk < 30 else 5 if risk < 55 else 2.5
 step_split = [0.3, 0.3, 0.4]
 pv = px / V if V else None
-vcode = ('crypto' if mode == 'crypto' else 'turn' if mode == 'turnaround' else 'spec' if mode != 'investable' else 'bargain' if pv <= .75 else 'under' if pv <= .9 else 'fair' if pv <= 1.1 else 'exp' if pv <= 1.35 else 'bubble')
-verdict = ('Turnaround: profitable most years but losing money now; value on 7-year average earnings — only step-buy far below it' if mode == 'turnaround' else ('Crypto: BELOW the 200-week average and >=50% under ATH -> accumulation zone (tested: 2y median +117..196%, 73-79% win)' if crypto_ok and crypto_time_ok else 'Crypto: below 200-week average, but less than 1 year since the ATH -> first third only, patience' if crypto_ok else 'Crypto: ABOVE the 200-week average or less than 50% under ATH -> not an accumulation zone; wait') if mode == 'crypto' else 'Speculative: no stable earnings; only with fun-money, in steps' if mode != 'investable' else
+vcode = ('crypto' if mode == 'crypto' else 'unclear' if mode == 'unclear' else 'turn' if mode == 'turnaround' else 'spec' if mode != 'investable' else 'bargain' if pv <= .75 else 'under' if pv <= .9 else 'fair' if pv <= 1.1 else 'exp' if pv <= 1.35 else 'bubble')
+verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels come from price history only and are not a tested signal' % (f'{VRANGE[0]:,.0f}', f'{VRANGE[1]:,.0f}') if VRANGE else 'Value unclear') if mode == 'unclear' else 'Turnaround: profitable most years but losing money now; value on 7-year average earnings — only step-buy far below it' if mode == 'turnaround' else ('Crypto: BELOW the 200-week average and >=50% under ATH -> accumulation zone (tested: 2y median +117..196%, 73-79% win)' if crypto_ok and crypto_time_ok else 'Crypto: below 200-week average, but less than 1 year since the ATH -> first third only, patience' if crypto_ok else 'Crypto: ABOVE the 200-week average or less than 50% under ATH -> not an accumulation zone; wait') if mode == 'crypto' else 'Speculative: no stable earnings; only with fun-money, in steps' if mode != 'investable' else
            'Bargain: time to buy in steps' if pv <= .75 else 'Undervalued: good' if pv <= .9 else 'Fair price: wait' if pv <= 1.1 else 'Expensive: don\'t buy' if pv <= 1.35 else 'Bubble: don\'t buy')
 hit = [px <= s for s in steps]
 if rebased: hit[0] = True   # step 1 = today's price
@@ -328,6 +368,41 @@ if not IS_CRYPTO:
 if from_ath <= -60: warn.append('fallen')
 if dd_worst is not None and dd_worst <= -60: warn.append('volatile')
 if crashes and not crashes[-1].get('recovered'): warn.append('incrash')
+# ---------- 6e) RESEARCH CARD (replaces "Ask Claude"): computed by code, every line dated with its source ----------
+RS = dict(at=str(dt.date.today()), sources=[])
+try:
+    offs = PR.get('officers') or []
+    ceo = next((o for o in offs if o.get('title') and ('CEO' in o['title'] or 'Chief Executive' in o['title'])), offs[0] if offs else None)
+    if ceo: RS['ceo'] = dict(name=ceo.get('name'), title=ceo.get('title'), age=ceo.get('age'), pay_musd=ceo.get('pay')); RS['sources'].append('Yahoo Finance profile')
+    if PR.get('insider_6m'): RS['insiders'] = {k: PR['insider_6m'].get(k) for k in ('buys', 'sells', 'buy_value', 'sell_value')}
+    ITEMS = {'1.01': 'contract', '1.02': 'contract_end', '2.01': 'deal', '1.03': 'bankruptcy', '2.06': 'impairment', '4.01': 'auditor', '4.02': 'restatement',
+             '5.02': 'management', '3.01': 'delisting', '2.05': 'layoffs', '8.01': 'other'}
+    sub = _fut.get('subs').result() if _fut.get('subs') else None
+    ev_ = []
+    if sub:
+        r_ = sub['filings']['recent']; cik_i = int(sub.get('cik') or 0); cut = str(dt.date.today() - dt.timedelta(days=180))
+        for k in range(min(len(r_['form']), 400)):
+            if r_['filingDate'][k] < cut: break
+            if r_['form'][k] not in ('8-K', '6-K'): continue
+            its = [x for x in (r_['items'][k] or '').split(',') if x in ITEMS]
+            if not its: continue
+            ev_.append(dict(d=r_['filingDate'][k], k=[ITEMS[x] for x in its], url=f"https://www.sec.gov/Archives/edgar/data/{cik_i}/{r_['accessionNumber'][k].replace('-', '')}/{r_['primaryDocument'][k]}"))
+        RS['sources'].append('SEC EDGAR filings')
+    RS['sec'] = ev_[:12]
+    import re as _re
+    KW = dict(legal=r'lawsuit|\bsues?\b|\bsued\b|class action|probe|investigat|antitrust|subpoena|settle|fine[sd]?\b|\bDOJ\b|\bFTC\b|\bSEC\b charges|court|ban\b|sanction',
+              contract=r'contract|deal\b|agreement|partner|award|order[s]? from|supply|acqui|merger|buyout|invest[s]? \$',
+              mgmt=r'\bCEO\b|chief executive|resign|steps down|appoint|names .* (CEO|CFO)|CFO')
+    nw = []
+    for n_ in PR.get('news') or []:
+        tt = n_.get('title') or ''
+        tags = [k for k, rx in KW.items() if _re.search(rx, tt, _re.I)]
+        if tags: nw.append(dict(n_, tags=tags))
+    RS['news_flags'] = nw[:8]
+    if PR.get('news'): RS['sources'].append('Yahoo Finance news')
+    RS['legal_flag'] = any('legal' in x['tags'] for x in nw) or any(set(e['k']) & {'bankruptcy', 'restatement', 'delisting', 'auditor'} for e in ev_)
+except Exception as e: RS['note'] = e.__class__.__name__
+PR['research'] = RS
 # ---------- 6b) TRADE modes (rules tested 2005-2026 in the earlier trading system) ----------
 TR = {}
 try:
@@ -427,7 +502,7 @@ try:
               yearly_hi=[dict(y=r['y'], p=r['hi']) for r in yearly[-5:]], yearly_lo=[dict(y=r['y'], p=r['lo']) for r in yearly[-5:]])
 except Exception as e: CH = {'note': e.__class__.__name__}
 out = dict(t=T, name=F.get('name', T), verdict_code=vcode, risk_codes=wcode, quality=Q, quality_grade=qgrade, quality_why=qwhy, warnings=warn, crash_count=n_cr, crash_every_years=cr_every, crash_recover_days=cr_rec_med, profile=PR, chart=CH, trade=TR, future=FC, signals=SG, crypto=dict(ok=crypto_ok, time_ok=crypto_time_ok, days_since_ath=days_since_ath, ma200w=ma200w) if IS_CRYPTO else None, date=str(dt.date.today()), px=round(px, 2), mode=mode, verdict=verdict,
-           value=round(V, 2) if V else None, value_how=how, price_to_value=round(pv, 2) if pv else None,
+           value=round(V, 2) if V else None, value_range=VRANGE, value_how=how, tested=False, price_to_value=round(pv, 2) if pv else None,
            steps=steps, steps_hit=hit, rebased=rebased, money_per_step_usd=[round(CAP * alloc_pct / 100 * s) for s in step_split], position_pct_of_capital=alloc_pct,
            sell=sell, sell_note=sell_note, risk_score=risk, risk_why=why,
            price=dict(ath=round(ath, 2), ath_date=ath_d, from_ath_pct=from_ath, hi_1y=round(hi1y, 2), lo_2y=round(lo2y, 2), ma_200w=ma200w,
