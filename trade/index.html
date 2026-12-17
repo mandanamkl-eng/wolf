@@ -799,7 +799,7 @@ function todayFill(){if(PAGE!=='trade'||cur||EDIT)return;const v=$('view');if(!v
   const todo=nSell||nb?[nSell?`<b style="color:#f87171">${nSell} to sell</b>`:'',nb?`<b style="color:#4ade80">${nb} BUY idea${nb>1?'s':''}</b> <span class="mut">(${ready} ready now)</span>`:''].filter(Boolean).join(' · '):'<b>Nothing to do right now</b>';
   const nt=nOpen+nSell,rk=nt?(inv>0?`<b>$${Math.round(risk).toLocaleString()}</b> if every stop is hit <span class="mut">(${$$(inv)} in ${nt} trade${nt>1?'s':''}${unk?`, ${unk} without a stop`:''})</span>`:`${nt} open trade${nt>1?'s':''} <span class="mut">(add amounts to see $ at risk)</span>`):'<span class="mut">No open trades</span>';
   const near=((window.MDL&&MDL.plan&&MDL.plan.near)||[]).slice(0,4);
-  const h=`<h4>Today</h4><div class="q"><span>To do</span><span>${todo}</span><span>At risk</span><span>${rk}</span><span>Next check</span><span><b>${E(tdNext())}</b></span>${near.length?`<span>Forming</span><span>${near.map(x=>`<b data-t="${E(x)}" style="cursor:pointer">${E(x)}</b>`).join(' · ')} <span class="mut">close to a setup, not a BUY yet</span></span>`:''}</div>`;
+  const h=`<h4>Today</h4><div class="q"><span>At risk</span><span>${rk}</span><span>Next check</span><span><b>${E(tdNext())}</b></span>${near.length?`<span>Forming</span><span>${near.map(x=>`<b data-t="${E(x)}" style="cursor:pointer">${E(x)}</b>`).join(' · ')} <span class="mut">close to a setup, not a BUY yet</span></span>`:''}</div>`;
   if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t))}}
 setInterval(()=>{try{if(!document.hidden)todayFill()}catch(e){}},5000);
 // ===== Practice account + Coach (owner, 17 Dec 2026, review 1200 items 9 and 10) =====
@@ -1317,7 +1317,7 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
   // the answer of the day
   const sells=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&!q.hold}),buys=todayBuys();let say;
   if(sells.length)say=`<b class="big">${E2.as_sell.replace('{t}',sells.map(k=>E(k.split('|')[0])).join(', '))}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_sell2}</div>`;
-  else if(buys.length){const b=buys[0],t=b[0],n=tradeNums(b[3]);say=`<b class="big">${E2.as_buy.replace('{t}',E(t)).replace('{a}',$$(sugAmt(b[3])))}</b><div style="font-size:13px;margin-top:3px">🛑 ${E2.tn_stop} ${n.stop!=null?N(n.stop):'—'}${n.tg!=null?' · 🎯 '+E2.tn_tg+' '+N(n.tg):''}</div>${weakMkt()?`<div class="mut" style="font-size:12.5px;margin-top:3px">🌧 ${E2.as_half}</div>`:''}${buys.length>1?`<div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_more.replace('{n}',buys.length-1)}</div>`:''}`}
+  else if(buys.length){const b=buys[0],t=b[0],n=tradeNums(b[3]);say=`<b class="big">${E2.as_buy.replace('{t}',E(t)).replace('{a}',$$(sugAmt(b[3])))}</b><div class="mut" style="font-size:12.5px;margin-top:3px">Stop and target are on the ${E(t)} card below.</div>${weakMkt()?`<div class="mut" style="font-size:12.5px;margin-top:3px">🌧 ${E2.as_half}</div>`:''}${buys.length>1?`<div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_more.replace('{n}',buys.length-1)}</div>`:''}`}
   else say=`<b class="big">${E2.as_wait}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${gateWhy()}</div>`;
   const inT=Object.values(POS).reduce((a,o)=>a+(o&&o.amt||0),0),res=DONE.reduce((a,d)=>a+(d.pnl||0),0);
   return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub">${say}

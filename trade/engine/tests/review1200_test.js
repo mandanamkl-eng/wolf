@@ -14,9 +14,9 @@ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);
 const vp=await p.getAttribute('meta[name=viewport]','content');ok(!/maximum-scale/.test(vp),'zoom allowed: '+vp);
 const td=await p.evaluate(()=>{const e=document.getElementById('today');return e?{t:e.innerText,first:e===document.getElementById('view').firstElementChild}:null});
-ok(td&&/To do/.test(td.t)&&/At risk/.test(td.t)&&/Next check/.test(td.t),'Today card answers to do / at risk / next check | '+(td&&td.t.replace(/\s+/g,' ')));
+ok(td&&!/To do/.test(td.t)&&/At risk/.test(td.t)&&/Next check/.test(td.t),'Today card: at risk + next check, the BUY is not repeated | '+(td&&td.t.replace(/\s+/g,' ')));
 ok(td&&td.first,'Today card is first on the Trade page');
-ok(td&&/BUY idea/.test(td.t),'Today card counts the BUY idea | '+(td&&td.t.replace(/\s+/g,' '))+' cards:'+await p.evaluate(()=>document.querySelectorAll('#mtc [data-bought]').length));
+ok(await p.evaluate(()=>{const a=document.getElementById('asst');return !a||!/Stop \d/.test(a.innerText)}),'assistant does not repeat stop/target of the card');
 // risk calculator
 const rc=await p.evaluate(()=>{const i=document.querySelector('#mtc [data-rc]');if(!i)return '';i.closest('details').open=true;i.value='150';i.dispatchEvent(new Event('input',{bubbles:true}));return i.parentNode.querySelector('.rco').innerText});
 ok(/shares/.test(rc)&&/\$/.test(rc),'risk calculator gives shares and amount | '+rc.slice(0,90));

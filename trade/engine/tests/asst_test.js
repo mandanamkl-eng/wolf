@@ -15,7 +15,7 @@ await p.click('#asN');ok(await p.$eval('#asA',e=>e.style.borderColor!==''),'empt
 await p.click('[data-acur="kr"]');await p.fill('#asA','20000');await p.click('#asN');await p.waitForTimeout(200);
 t=await p.textContent('#asst');ok(/How careful should I be/.test(t)&&/About 1 000 kr in each trade/.test(t)&&/About 2 000 kr in each trade \(10%\)/.test(t),'second question with amounts in kr: '+t.replace(/\s+/g,' ').slice(0,160));
 await p.click('[data-apct="0.10"]');await p.waitForTimeout(300);
-t=await p.textContent('#asst');ok(/Today: buy EL with 2 000 kr\./.test(t)&&/Stop 93\.5/.test(t)&&/Target 114\.2/.test(t),'day answer: buy EL with 2 000 kr: '+t.replace(/\s+/g,' ').slice(0,120));
+t=await p.textContent('#asst');ok(/Today: buy EL with 2 000 kr\./.test(t)&&!/Stop 93\.5/.test(t)&&/on the EL card below/.test(t),'day answer: buy EL with 2 000 kr, stop/target only on the card (owner 17 Dec: say it once): '+t.replace(/\s+/g,' ').slice(0,120));
 ok(/My money\s*20 000 kr/.test(t)&&/In trades\s*0 kr/.test(t),'money boxes');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('wt_budget')).amt===20000&&localStorage.getItem('wt_cur')==='kr'),'saved on this phone');
 ok(/Put 2 000 kr/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card shows the money');
