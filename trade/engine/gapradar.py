@@ -37,11 +37,17 @@ def scan(bars, base, now, ses):
             day = np.array([str(x)[:10] for x in ix]); mins = ix.hour * 60 + ix.minute
             reg_today = c[(day == today) & (mins >= 570) & (mins < 960)]
             bs = base.get(s)
+            reg_prev = c[(day < today) & (mins >= 570) & (mins < 960)]
             if ses == 'post' and len(reg_today): ref, rd = float(reg_today.iloc[-1]), today   # after-hours: against today's close
             elif bs: ref, rd = float(bs['c']), bs['d']                                          # pre-market and market: against the last close
             else: continue
             if not bs or not ref or rd > today: continue
             if ses in ('pre', 'reg') and bs['d'] >= today: continue   # base not refreshed yet
+            # 16 Dec 2026: Yahoo's daily data still ended on 14 Dec, so every move was measured against a 2-day-old close and the
+            # CBRS +17% jump was taken for the 15 Dec jump already sent. If the 5-minute bars hold a newer finished day, use its close.
+            if ses in ('pre', 'reg') and len(reg_prev):
+                pd_ = str(reg_prev.index[-1].tz_convert(ET) if reg_prev.index.tz is not None else reg_prev.index[-1])[:10]
+                if rd < pd_ < today: ref, rd = float(reg_prev.iloc[-1]), pd_
             last2 = c.iloc[-2:].values; dv = float(bs.get('dv', 0))
             g = min(last2) / ref - 1
             if g >= GMIN and last2[-1] >= PMIN and dv >= DVMIN and str(ix[-1])[:10] == today:
@@ -292,6 +298,10 @@ def main():
                              url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", kind='info'))
         # owner, 15 Dec 2026: a jump is information, not a tested buy/sell signal, so it goes to the 📬 inbox only, no phone notification.
         log_alerts(msgs)
-        if os.environ.get('RADAR_PUSH') == '1': webpush_all(msgs)
+        rp = os.environ.get('RADAR_PUSH', '')
+        if rp == '1': webpush_all(msgs)
+        elif rp == 'ai':   # only the AI and chip jumps go to the phone (her AI focus); the rest stays in the inbox
+            am = [message(j, j.get('news')) for j in new if j.get('ai')][:MAXPUSH]
+            if am: webpush_all(am)
 
 if __name__ == '__main__': main()
