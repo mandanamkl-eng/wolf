@@ -25,6 +25,4 @@ jobs:
           [ -z "$M" ] && M=news
           timeout 35m python trade/engine/info.py $M trade/engine/symbols.txt trade/data || true
       - run: |
-          git config user.name "wolf-bot"
-          git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/vault.py push trade trade/data "info update $(date -u +%H:%M)"

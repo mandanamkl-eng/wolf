@@ -21,8 +21,6 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy
       - run: timeout 20m python trade/engine/shadow_short.py trade/engine/symbols.txt trade/data/shadow_short.json
-      - name: commit
+      - name: save (closed data, to the WOLF server only)
         run: |
-          git config user.name "wolf-bot"
-          git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/vault.py push trade trade/data "short shadow $(date -u +%H:%M)"

@@ -4,3 +4,7 @@ engine/report_*.json
 engine/mkt_*.pkl
 engine/all.txt
 __pycache__/
+
+# owner, 17 Dec 2026: app data is closed. It lives only on the WOLF server (trade/engine/vault.py), never in this public repo.
+/trade/data/
+/data/
