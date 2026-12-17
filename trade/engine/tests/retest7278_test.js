@@ -1,7 +1,7 @@
 // ChatGPT retest of build 7278 (17 Dec 2026): before/after checks for the price, session, calendar, risk and practice items.
 // Before = what the review measured on 7278; after = this build. Clock fixed on Thu 17 Dec 2026.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');const errs=[];
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');const errs=[];
 const op=(px)=>({kind:'stocks',sig_d:'2026-12-16',px,stop:px*0.9,tg:px*1.05});
 const M={open:{ZQA:op(100),ZQB:op(100),ZQC:op(100),ZQD:op(100)},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{}};
 const ctx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -36,4 +36,5 @@ const lf=await p.evaluate(()=>{const cl=[];for(let i=0;i<300;i++)cl.push({t:'Z',
   localStorage.setItem('wt_prac',JSON.stringify({start:new Date().toISOString(),open:{'ZQF|m4|2026-12-16':{t:'ZQF',px:100,amt:1000,qty:10,stop:95,tg:null,at:Date.now(),sb:null}},closed:cl,seen:{},life:{n:300,won:300,pnl:300}}));
   window.PXL.ZQF=95;pxTake('ZQF',95,Date.now(),'test');const q=pracTick();return [q.life.pnl,q.life.n,q.closed.length]});
 ok(lf[0]===249.05&&lf[1]===301&&lf[2]===300,'item 8: 301st trade -> all-time result 249.05 over 301 trades, list keeps 300: '+lf);
+ok(await p.evaluate(()=>entryDeadline(['ZQA','M4',{}]))===Date.parse('2026-12-17T15:00:00Z'),'owner 17 Dec: WOLF Swing BUY (tested at the open) leaves To do 30 min after the open (10:00 New York)');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`retest 7278: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

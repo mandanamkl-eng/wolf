@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797539102';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797541358';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1356,7 +1356,7 @@ const nextTd=d=>{const x=new Date(Date.parse(d+'T12:00:00Z'));let i=0;do{x.setUT
 const DATA_MAX=3*36e5;   // engine data older than 3 hours = not enough data for a BUY
 function dataFresh(){const a=Date.parse(D&&D.at||'');return a>0&&Date.now()-a<DATA_MAX}
 function entryDeadline(x){const [t,tf,s]=x;try{
-  if(tf==='M4'){const p=(M4&&M4.open||{})[t]||{};if(!p.sig_d)return NaN;const d=nextTd(p.sig_d);return CR[t]?Date.parse(p.sig_d+'T00:00:00Z')+48*36e5:nyMs(nyClose(d))}   // tested: buy at the next open; valid that day only
+  if(tf==='M4'){const p=(M4&&M4.open||{})[t]||{};if(!p.sig_d)return NaN;const d=nextTd(p.sig_d);return CR[t]?Date.parse(p.sig_d+'T00:00:00Z')+48*36e5:nyMs(d+' 10:00')}   // tested: buy AT the next open. Owner 17 Dec 2026 (BUYs stuck all day) + review 7278 item 1: valid only the first 30 minutes (until 10:00 New York), then it leaves To do
   if(tf==='🔥 INTENSE')return Infinity;   // own step ladder, checked by its own rule
   if(!s||s.state!=='buy'||!s.last||s.last.ev!=='buy')return NaN;   // engine says HOLD = the signal candle has passed = late entry (not tested)
   const at=String(s.last.at||'');
@@ -2203,7 +2203,7 @@ function limHtml(t,pid,sig,lim){if(!(lim>0)||!(sig>0))return '';const o=oppState
   const d=100*(px/sig-1),nw=`now <b>${N(px)}</b> (${d>=0?'+':''}${d.toFixed(1)}% vs signal ${N(sig)})`,w=pxWhen(t),wh=w?`<span class="pxw">Price ${E(w)}</span>`:'';
   if(o.k==='EXPIRED')return `<div class="limL dl">⌛ <b>Entry time over</b> · do not buy now.</div>`;
   if(o.k==='DELAYED')return `<div class="limL dl">⚫ <b>No fresh market-hours price yet</b> · last ${N(px)}. Entry paused until a new price after the open arrives.${wh}</div>`;
-  if(o.k==='WAIT')return `<div class="limL wt">🟡 <b>Wait for the US open</b> (${E(usOpenLocal())})${o.hours?' · this rule is tested on market-hours prices':''} · ${nw} is inside the buy limit <b>${N(lim)}</b>. ${N(sig)} is the signal-day reference, not a fill price.${wh}</div>`;
+  if(o.k==='WAIT')return `<div class="limL wt">🟡 <b>Wait for the US open</b> (${E(usOpenLocal())})${/\|m4x?\|/.test(pid)?' · valid only the first 30 min':''}${o.hours?' · this rule is tested on market-hours prices':''} · ${nw} is inside the buy limit <b>${N(lim)}</b>. ${N(sig)} is the signal-day reference, not a fill price.${wh}</div>`;
   if(o.k==='OUT')return `<div class="limL no">⛔ <b>Don't buy${o.wait?' at the open':''}</b> · ${nw} is above the buy limit <b>${N(lim)}</b>.${o.wait?' Buy after the open only if the price is back under it.':' The price moved away from the signal.'}${wh}</div>`;
   return `<div class="limL ok">🟢 <b>Buy now</b> · ${nw} · buy only up to <b>${N(lim)}</b>.${wh}</div>`}
 setInterval(()=>{document.querySelectorAll('[data-lim]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.lim);const h=limHtml(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});document.querySelectorAll('[data-opill]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.opill);const h=oppPill(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});
@@ -2213,10 +2213,9 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   const tf=it.tf||{},vals=TF.map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>${earnTag(t)}
-   ${phases(t,it)}${evts(t,it)}${fcast(t,it)}
+   ${phases(t,it)}${levelsCard(it)}${evts(t,it)}${fcast(t,it)}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${prime(tf)}
-   ${levelsCard(it)}
    ${wcBox(t)}
    ${kind(t)!=='crypto'||['BTC','ETH','SOL'].includes(t)?`<a class="chip" style="display:block;text-align:center;padding:10px;margin:6px 0;text-decoration:none" href="https://mandanamkl-eng.github.io/wolf/#a=${encodeURIComponent(t)}" target="_blank">📊 ${T('wolflink')}</a>`:''}
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
