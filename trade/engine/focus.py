@@ -28,6 +28,7 @@ gap = {}
 for x in radar.get('items', []):
     if age_h(x.get('at')) < 20: gap[x['t']] = x
 rows, sec5 = [], {}
+br = [0, 0]   # breadth: stocks above their 200-day average
 cd = os.path.join(D, 'c')
 for f in sorted(os.listdir(cd)):
     if not f.endswith('.json'): continue
@@ -39,6 +40,7 @@ for f in sorted(os.listdir(cd)):
     if not px: continue
     r5 = 100 * (px / C[-6] - 1) if C[-6] else 0
     s = SEC.get(t, 'other'); sec5.setdefault(s, []).append(r5)
+    if s != 'crypto' and len(E2) == len(C) and E2[-1]: br[1] += 1; br[0] += px >= E2[-1]
     why = []
     if len(E2) == len(C) and E2[-1]:
         up = [C[i] >= E2[i] for i in range(len(C) - 4, len(C))]
@@ -76,6 +78,26 @@ if nx: story.append(f"{nx} stock{'s' if nx > 1 else ''} just moved above the 200
 if gap:
     g = max(gap.values(), key=lambda x: abs(x['g'])); story.append(f"biggest move: {g['t']} {'+' if g['g'] > 0 else ''}{g['g']}%")
 for r in pick: r['more'] = r['more'][:2]
-json.dump({'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'story': ' · '.join(story), 'items': pick,
+# economic calendar: FOMC meetings from federalreserve.gov (cached a week). CPI / jobs: BLS blocks automated reads, so not yet.
+EP = os.path.join(D, 'econ.json'); ec = J(EP, {}) or {}
+if age_h(ec.get('at', '2000-01-01')) > 24 * 7:
+    try:
+        import urllib.request
+        h = urllib.request.urlopen(urllib.request.Request('https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm', headers={'User-Agent': 'Mozilla/5.0 (WOLF Trade calendar)'}), timeout=20).read().decode('utf-8', 'ignore')
+        MO = {m: i + 1 for i, m in enumerate(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'])}
+        ev = []
+        for y in (now.year, now.year + 1):
+            i = h.find(f'{y} FOMC Meetings')
+            if i < 0: continue
+            for mo, dd in re.findall(r'fomc-meeting__month[^>]*>\s*<strong>([^<]+)</strong>.*?fomc-meeting__date[^>]*>([^<]+)<', h[i:i + 12000], re.S):
+                mo = mo.split('/')[-1].strip(); d2 = re.findall(r'\d+', dd)
+                if mo in MO and d2: ev.append({'d': f'{y}-{MO[mo]:02d}-{int(d2[-1]):02d}', 'n': 'Fed rate decision (FOMC)', 'tm': '20:00 Oslo'})
+        if ev: ec = {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'ev': ev}; json.dump(ec, open(EP, 'w'), separators=(',', ':'))
+    except Exception as e: print('econ', e)
+today = now.strftime('%Y-%m-%d')
+cal = [e for e in ec.get('ev', []) if today <= e['d'] <= (now + dt.timedelta(days=7)).strftime('%Y-%m-%d')]
+co = (J(os.path.join(D, 'company.json'), {}) or {}).get('co', {})
+earn = sorted([[t, c.get('nt', '')] for t, c in co.items() if c.get('next') == today])
+json.dump({'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'story': ' · '.join(story), 'items': pick, 'br': br, 'cal': cal, 'earn': earn, 'fed': next((e['d'] for e in ec.get('ev', []) if e['d'] >= today), None),
            'sec': [[SN.get(k, k), round(v, 1)] for k, v in top]}, open(os.path.join(D, 'focus.json'), 'w'), separators=(',', ':'))
 print('focus', len(rows), 'candidates ->', [r['t'] for r in pick])
