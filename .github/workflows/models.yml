@@ -17,6 +17,7 @@ on:
       force: { description: "1 = run the scan outside its time window", default: "0" }
 permissions:
   contents: write
+  id-token: write   # proves to the WOLF server that this is our job (data vault)
 concurrency: { group: wolf-models, cancel-in-progress: false }
 jobs:
   run:
@@ -24,6 +25,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: data from the WOLF server (closed data, not the public repo)
+        run: python3 trade/engine/vault.py pull trade trade/data --skip c/
       - uses: actions/checkout@v4
         with:
           repository: mandanamkl-eng/Wolf-engine
@@ -65,6 +68,14 @@ jobs:
         run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
+          if python trade/engine/vault.py ready; then   # closed data: send to the WOLF server, never to the public repo
+            if [ -f trade/data/.models_msgs.json ]; then
+              python -c "import json,sys; sys.path.insert(0,'trade/engine'); from pushlib import log_alerts; log_alerts(json.load(open('trade/data/.models_msgs.json')))"
+              rm -f trade/data/.models_msgs.json
+            fi
+            python trade/engine/vault.py push trade trade/data "models $(date -u +%H:%M)"
+            exit $?
+          fi
           cp trade/data/models.json /tmp/models.json
           [ -f trade/data/paper.json ] && cp trade/data/paper.json /tmp/paper.json || true
           [ -f trade/data/.models_msgs.json ] && mv trade/data/.models_msgs.json /tmp/msgs.json || true

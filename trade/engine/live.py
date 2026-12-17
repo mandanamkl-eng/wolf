@@ -44,11 +44,9 @@ def prices(ses='reg'):
     if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, px=px, rc=rc), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
     return len(px)
 def git_push(msg):
-    subprocess.run(['git', 'add', DD])
-    if subprocess.run(['git', 'commit', '-qm', msg]).returncode: return
-    for _ in range(4):
-        if subprocess.run('git pull --rebase --autostash -q origin main && git push -q', shell=True).returncode == 0: return
-        subprocess.run('git rebase --abort', shell=True); time.sleep(5)
+    # owner, 17 Dec 2026: data is closed. It goes to the WOLF server (vault.py), not the public repo; git only while the server is old.
+    import vault
+    vault.save('trade', DD, msg)
 def check(do4h):
     m30 = dl('60d', '30m'); out = {}
     try: out = json.load(open(os.path.join(DD, 'live.json')))['sig']

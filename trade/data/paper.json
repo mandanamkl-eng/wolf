@@ -8,7 +8,7 @@
 "name": "ETF RSI Pullback",
 "sym": "XLV",
 "m": "etfr",
-"st": "closing",
+"st": "closed",
 "oid": "ebbdccf9-85ad-48ce-ac80-88c8a4f88530",
 "at": "2026-12-17T14:35:40Z",
 "stop": 162.27,
@@ -27,7 +27,12 @@
 "xid": "659b8e66-8b14-4eda-965a-4ea1af6095c7",
 "why": "rule",
 "x_at": "2026-12-17T20:36:46Z",
-"model_r": 0.67
+"model_r": 0.67,
+"exit": 177.834,
+"r": 1.03,
+"hit_r1": false,
+"hit_r2": false,
+"hi": 177.93
 },
 "etfr|XLP|2026-12-15": {
 "entry_model": 88.23,
@@ -50,16 +55,16 @@
 "entry": 87.53,
 "qty": "114",
 "fill_at": "2026-12-17T14:36:01.759236747Z",
-"px": 87.98,
-"upl": 0.51
+"px": 87.96,
+"upl": 0.49
 }
 },
 "oil": {
 "sig": []
 },
-"at": "2026-12-17T20:36:48Z",
+"at": "2026-12-17T20:41:43Z",
 "status": "ok",
-"equity": 100152.66,
+"equity": 100151.18,
 "start_equity": 100000.0,
 "market_open": true,
 "open": [
@@ -67,12 +72,25 @@
 "sym": "XLP",
 "m": "etfr",
 "entry": 87.53,
-"px": 87.98,
-"upl": 0.51,
+"px": 87.96,
+"upl": 0.49,
 "ai": false
 }
 ],
-"rec": {},
+"rec": {
+"etfr": {
+"n": 1,
+"w": 1,
+"sum": 1.03,
+"r1": 0,
+"lv": 1,
+"name": "ETF RSI Pullback",
+"win": 100,
+"avg": 1.03,
+"test_win": 73,
+"test_avg": 0.32
+}
+},
 "ai_universe": [
 "AMAT",
 "AMD",

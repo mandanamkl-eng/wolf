@@ -12,6 +12,11 @@ Only phones with their own access code can open WOLF and get live prices. A code
 joins with the code the installer prints (`sudo wolf-owner-code` prints a new one). In the app the owner sees
 Settings > 👥 Phones & access: make a code, take access back, give it back. Data: `/var/lib/wolf/gate.json` (hashes only).
 
+## Closed data (vault.js, 17 Dec 2026)
+The GitHub jobs no longer commit app data to the public repo. They pull the current files from this server, run, and push
+back only what changed (`trade/engine/vault.py`, proof = GitHub Actions OIDC token for this repo + branch main, no secret).
+The app reads `https://<host>/data/trade|root|wide/...` with its phone key (gate.js). Files: `/var/lib/wolf/data/`.
+
 ## Install (Ubuntu 24.04)
 
 ```

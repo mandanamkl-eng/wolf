@@ -5,11 +5,14 @@ self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.o
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  // the WOLF server's closed data (approved phones only) is kept too, so the app still opens offline with the last data
+  const vault = u.origin === 'https://vps-ac631ce1.vps.ovh.net' && u.pathname.startsWith('/data/');
+  if (e.request.method !== 'GET' || (u.origin !== location.origin && !vault)) return;
   e.respondWith((async () => {
     try {
       const r = await fetch(e.request);
       if (r && r.ok) { const c = await caches.open(C); c.put(e.request, r.clone()) }
+      if (vault && r && r.status === 401) { const c = await caches.open(C); for (const k of await c.keys()) if (k.url.startsWith(u.origin + '/data/')) await c.delete(k) }   // access taken back: forget the data
       return r;
     } catch (err) {
       const m = await caches.match(e.request, { ignoreSearch: u.pathname.endsWith('.json') });
