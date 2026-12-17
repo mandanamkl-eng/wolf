@@ -13,9 +13,9 @@ if not KEY or not SEC: print('MISSING KEY OR SECRET - stop'); sys.exit(1)
 J = json.load(open('research/alpaca/job.json')); OUT = 'out'; os.makedirs(OUT, exist_ok=True)
 END = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
 calls = 0; t_last = 0.0
-def get(params):
+def get(params, base='https://data.alpaca.markets/v2/stocks/bars?'):
     global calls, t_last
-    url = 'https://data.alpaca.markets/v2/stocks/bars?' + urllib.parse.urlencode(params)
+    url = base + urllib.parse.urlencode(params)
     for k in range(8):
         wait = 0.32 - (time.time() - t_last)
         if wait > 0: time.sleep(wait)
@@ -25,7 +25,7 @@ def get(params):
             return json.load(urllib.request.urlopen(req, timeout=60))
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504): time.sleep(5 * (k + 1)); continue
-            print('HTTP', e.code, params.get('symbols'), params.get('timeframe')); return None
+            print('HTTP', e.code, str(params.get('symbols'))[:40], params.get('timeframe')); return None
         except Exception as e:
             print('net error', type(e).__name__); time.sleep(5 * (k + 1))
     return None
@@ -52,4 +52,21 @@ for job in J['jobs']:
                 p['page_token'] = tok
         report[f"{job['timeframe']}_{s}"] = dict(bars=n, first=first, last=last)
         print(job['timeframe'], s, n, first, last, 'calls', calls, flush=True)
+# news headlines (Benzinga via Alpaca), metadata only: id, time, symbols, headline, source. No article bodies.
+NEWS = J.get('news') or []
+nn = 0
+if NEWS:
+    with gzip.open(f'{OUT}/news.jsonl.gz', 'wt') as f:
+        for i in range(0, len(NEWS), 20):
+            q = dict(symbols=','.join(NEWS[i:i + 20]), start=J['start'] + 'T00:00:00Z', end=END, limit=50, sort='asc', include_content='false', exclude_contentless='false')
+            while True:
+                r = get(q, base='https://data.alpaca.markets/v1beta1/news?')
+                if not r: break
+                for a in r.get('news') or []:
+                    f.write(json.dumps(dict(id=a.get('id'), t=a.get('created_at'), u=a.get('updated_at'), s=a.get('symbols'), h=a.get('headline'), src=a.get('source'))) + '\n'); nn += 1
+                tok = r.get('next_page_token')
+                if not tok: break
+                q['page_token'] = tok
+            print('news', i, nn, 'calls', calls, flush=True)
+    report['news'] = dict(items=nn)
 json.dump(dict(feed=feed, end=END, calls=calls, files=report), open(f'{OUT}/coverage.json', 'w'), indent=1)
