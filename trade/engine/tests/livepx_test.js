@@ -1,9 +1,9 @@
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:1200},serviceWorkers:'block'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');const cx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await cx.clock.install({time:T0});const p=await cx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
 const H=fs.readFileSync(process.argv[2]||'/home/claude/w2/index.html','utf8');
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/data\/m4\.json/,r=>r.fulfill({body:JSON.stringify({open:{PRU:{kind:'stocks',sig_d:'2026-12-08',px:117.51,entry:117,entry_d:'2026-12-09',days:0,stop:99.88}},view:{PRU:{px:117.51}},closed:[],intense:{}}),contentType:'application/json'}));
-await p.route(/data\/px\.json/,r=>r.fulfill({body:JSON.stringify({at:'2099-01-01T00:00:00Z',ses:'reg',px:{PRU:122.85,NVDA:130},rc:{}}),contentType:'application/json'}));
+await p.route(/data\/px\.json/,r=>r.fulfill({body:JSON.stringify({at:'2026-12-17T14:58:00Z',ses:'reg',px:{PRU:122.85,NVDA:130},rc:{}}),contentType:'application/json'}));
 await p.addInitScript(()=>{localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','beg');localStorage.setItem('wt_pos',JSON.stringify({'PRU|m4|2026-12-08':{px:117,amt:1000,ts:1}}))});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1500);
 const t=await p.evaluate(()=>document.getElementById('mtc').innerText);
