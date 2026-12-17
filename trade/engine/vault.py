@@ -5,10 +5,10 @@ WOLF server, run, and push back only the files they changed. Proof of identity =
 
   python vault.py ready                               exit 0 if the server has the vault (else the job uses git as before)
   python vault.py pull  <folder> <dir> [--skip c/] [--only a.json,b.json]
-  python vault.py push  <folder> <dir> [message]      vault, or (old server only) the old git commit + push
+  python vault.py push  <folder> <dir> [message]      vault only (never the public repo)
 folder = trade | root | wide. Stdlib only.
 """
-import hashlib, io, json, os, subprocess, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
+import hashlib, io, json, os, sys, tarfile, time, urllib.error, urllib.parse, urllib.request
 
 SRV = os.environ.get('WOLF_VAULT_URL', 'https://vps-ac631ce1.vps.ovh.net').rstrip('/')
 UA = {'User-Agent': 'wolf-vault/1'}
@@ -131,26 +131,10 @@ def push(folder, d):
     save_state(folder, d)
 
 
-def git_push(paths, msg):
-    """Old way, only while the server has no vault yet."""
-    subprocess.run(['git', 'add'] + paths)
-    if subprocess.run(['git', 'commit', '-qm', msg]).returncode: return
-    for _ in range(5):
-        if subprocess.run('git pull --rebase --autostash -q origin main && git push -q', shell=True).returncode == 0: return
-        subprocess.run('git rebase --abort', shell=True); time.sleep(5)
-
-
-_ready = None
-def save(folder, d, msg):
-    """push to the vault; while the server is old (no vault), commit to git like before."""
-    global _ready
-    if _ready is None or not _ready:
-        try: _ready = ready()
-        except Exception as e: print('vault check failed:', e, flush=True); return False
-    if _ready:
-        try: push(folder, d); return True
-        except Exception as e: print('vault push failed:', e, flush=True); return False
-    git_push([d], msg); return True
+def save(folder, d, msg=''):
+    """push to the vault. Data never goes to the public repo any more (owner, 17 Dec 2026)."""
+    try: push(folder, d); return True
+    except Exception as e: print('vault push failed:', e, flush=True); return False
 
 
 if __name__ == '__main__':
@@ -162,7 +146,7 @@ if __name__ == '__main__':
         except Exception as e: print('vault check failed:', e); sys.exit(3)
     if a[0] == 'pull':
         try:
-            if not ready(): print('vault: old server, using the repo copy'); sys.exit(0)
+            if not ready(): print('vault: server has no vault'); sys.exit(1)
             pull(a[1], a[2], skip=opt('--skip'), only=opt('--only')); print(f'vault: pulled {a[1]}/ into {a[2]}')
         except Exception as e: print('vault pull failed:', e); sys.exit(1)
     if a[0] == 'push':

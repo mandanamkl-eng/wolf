@@ -25,8 +25,6 @@ jobs:
           grep -v '^#' extra.txt | cat universe.txt - | awk 'NF' | awk '!seen[$0]++' > all.txt
           WOLF_BUDGET=4800 timeout 95m python run_all.py all.txt 2 || true
           python pack.py ../data
-      - name: commit
+      - name: save (closed data, to the WOLF server only)
         run: |
-          git config user.name "wolf-bot"
-          git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/vault.py push root data "daily refresh $(date -u +%F)"

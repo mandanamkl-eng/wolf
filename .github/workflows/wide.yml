@@ -1,7 +1,7 @@
 name: wolf-wide
 # Owner, 15 Dec 2026: search must find every stock, not only the ~350 in the live list.
 # Builds Mandana Line data for the other ~650 stocks of the WOLF universe and force-pushes it to the
-# WOLF server data vault (folder wide/, approved phones only). Before the server had the vault: orphan branch "wide".
+# WOLF server data vault (folder wide/, approved phones only).
 on:
   schedule:
     - cron: "15 14-21 * * 1-5"   # every hour while the US market is open (UTC)
@@ -29,9 +29,5 @@ jobs:
           open('/tmp/wide.txt', 'w').write('\n'.join(out) + '\n'); print(len(out), 'symbols')
           PY
       - run: mkdir -p /tmp/w && timeout 40m python trade/engine/elcaro.py /tmp/wide.txt /tmp/w/elc.json
-      - name: publish (closed data to the WOLF server, the old public branch only while the server has no vault)
-        run: |
-          if python trade/engine/vault.py ready; then python trade/engine/vault.py push wide /tmp/w; exit $?; fi
-          cd /tmp/w && git init -q -b wide && git config user.name "wolf-bot" && git config user.email "wolf-bot@users.noreply.github.com"
-          git add -A && git commit -qm "wide $(date -u +%Y-%m-%dT%H:%M)"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" wide
+      - name: save (closed data, to the WOLF server only)
+        run: python trade/engine/vault.py push wide /tmp/w

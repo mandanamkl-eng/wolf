@@ -21,8 +21,6 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy
       - run: timeout 15m python trade/engine/dip.py trade/engine/symbols.txt trade/engine/m4_symbols.txt trade/data/dip.json
-      - name: commit
+      - name: save (closed data, to the WOLF server only)
         run: |
-          git config user.name "wolf-bot"
-          git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/vault.py push trade trade/data "dip shadow $(date -u +%H:%M)"

@@ -1,0 +1,35 @@
+name: wolf-vault-seed
+# One-time move (owner, 17 Dec 2026: "close the data"). Runs once when this file lands on main:
+# 1) sends the Value Hunter data (data/, deleted from the repo in the same change) to the WOLF server, folder root/,
+#    so the page keeps working until the next daily refresh;
+# 2) deletes the public "wide" branch, but only after the WOLF server already holds the wide data.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/vault-seed.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+  id-token: write   # proves to the WOLF server that this is our job (data vault)
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Value Hunter data to the WOLF server
+        run: |
+          C=$(git log --format=%H -n1 -- data/index.json)   # last commit that still had the data
+          git checkout "$C^" -- data 2>/dev/null || git checkout "$C" -- data
+          python3 - <<'PY'
+          import sys; sys.path.insert(0, 'trade/engine'); import vault
+          srv = vault.manifest('root')
+          if srv: print('root/ already on the server:', len(srv), 'files')
+          else: vault.push('root', 'data')
+          PY
+      - name: delete the public wide branch (only if the server has the wide data)
+        run: |
+          N=$(python3 -c "import sys; sys.path.insert(0,'trade/engine'); import vault; print(len(vault.manifest('wide')))")
+          echo "wide files on the server: $N"
+          if [ "$N" -gt 100 ]; then git push origin --delete wide || true; else echo "keeping the wide branch for now"; fi

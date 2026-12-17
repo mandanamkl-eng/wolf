@@ -26,8 +26,6 @@ jobs:
           python trade/engine/notify.py trade/data/elc.json trade/data/sent2.json || true
       - name: check these first today (info only, no alerts)
         run: python trade/engine/focus.py trade || true
-      - name: commit
+      - name: save (closed data, to the WOLF server only)
         run: |
-          git config user.name "wolf-bot"
-          git config user.email "wolf-bot@users.noreply.github.com"
           python trade/engine/vault.py push trade trade/data "trade update $(date -u +%H:%M)"
