@@ -4,6 +4,7 @@ on:
   workflow_dispatch: {}
 permissions:
   contents: write
+  id-token: write   # proves to the WOLF server that this is our job (data vault)
 concurrency: { group: wolf-trade, cancel-in-progress: true }
 jobs:
   elcaro:
@@ -11,6 +12,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: data from the WOLF server (closed data, not the public repo)
+        run: python3 trade/engine/vault.py pull trade trade/data --skip c/
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q yfinance pandas numpy pywebpush
@@ -27,6 +30,4 @@ jobs:
         run: |
           git config user.name "wolf-bot"
           git config user.email "wolf-bot@users.noreply.github.com"
-          git add trade/data
-          git commit -m "trade update $(date -u +%H:%M)" || exit 0
-          for i in 1 2 3; do git pull --rebase -q origin main && git push -q && break; sleep 5; done
+          python trade/engine/vault.py push trade trade/data "trade update $(date -u +%H:%M)"

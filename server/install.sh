@@ -34,7 +34,7 @@ node -v
 say "3/6 WOLF server code"
 id wolf >/dev/null 2>&1 || useradd --system --home /var/lib/wolf --create-home --shell /usr/sbin/nologin wolf
 mkdir -p "$APP" /etc/wolf
-for f in relay.js sched.js gate.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
+for f in relay.js sched.js gate.js vault.js package.json package-lock.json; do curl -fsSL "$RAW/$f" -o "$APP/$f"; done
 (cd "$APP" && npm ci --omit=dev --silent)
 chown -R root:root "$APP"
 

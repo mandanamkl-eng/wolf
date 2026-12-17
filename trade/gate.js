@@ -146,5 +146,36 @@
     }
     draw()
   }
+  // ---------- closed data (owner, 17 Dec 2026): app data comes from the WOLF server, only with this phone's key ----------
+  // data/... of the Trade app -> SRV/data/trade/..., data/... of the Value Hunter page -> SRV/data/root/...,
+  // the "wide" search data -> SRV/data/wide/... . While the server does not have a file yet (404) or cannot be reached,
+  // the old public copy is used, so nothing breaks during the move.
+  var F0 = window.fetch && window.fetch.bind(window);
+  function vaultUrl(u) {
+    var m;
+    if (u.host === 'mandanamkl-eng.github.io' || u.origin === location.origin) {
+      if ((m = /^\/wolf\/trade\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/trade/' + m[1];
+      if ((m = /^\/wolf\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/root/' + m[1];
+    }
+    if (u.host === 'raw.githubusercontent.com' && (m = /^\/mandanamkl-eng\/wolf\/wide\/(.+)$/.exec(u.pathname))) return SRV + '/data/wide/' + m[1];
+    return null;
+  }
+  if (F0) window.fetch = function (input, init) {
+    try {
+      var d = dev(), url = typeof input === 'string' ? input : input && input.url;
+      if (d && d.t && url && (!init || !init.method || init.method === 'GET') && (typeof input === 'string' || input.method === 'GET')) {
+        var v = vaultUrl(new URL(url, location.href));
+        if (v) {
+          var h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + d.t);
+          return F0(v, { headers: h, cache: 'no-store' }).then(function (r) {
+            if (r.status === 401) { check(false); return r }
+            if (r.status === 404) return F0(input, init);
+            return r
+          }, function () { return F0(input, init) })
+        }
+      }
+    } catch (e) { }
+    return F0(input, init)
+  };
   window.WG = { key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV };
 })();
