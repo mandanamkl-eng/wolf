@@ -262,7 +262,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797460000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797460600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -391,8 +391,8 @@ function options(){const out=[];
   Object.entries(D.items).forEach(([t,it])=>{const S_=it.sig||{};let best=null;
     for(const k of RK){if(k.startsWith('30'))continue;   // Quick 30m paused since 2026-12-10 (live record 39% won): not offered as a trade option
       const s=S_[k];if(!s)continue;let o=null;
-      if(s.state==='buy')o={t,k,s,age:0,px:s.px};
-      else if(s.state==='hold'&&s.eo!=null&&s.eo<=(k.startsWith('30')?8:k==='8h'?3:4)&&(s.pnl||0)<=(k.startsWith('30')?1:1.5)&&(s.pnl||0)>-4)o={t,k,s,age:s.eo,px:s.px};
+      if(s.state==='buy'&&buyOpen(t,k,s))o={t,k,s,age:0,px:s.px};
+      else if(false&&s.state==='hold'&&s.eo!=null&&s.eo<=(k.startsWith('30')?8:k==='8h'?3:4)&&(s.pnl||0)<=(k.startsWith('30')?1:1.5)&&(s.pnl||0)>-4)o={t,k,s,age:s.eo,px:s.px};
       if(o){best=o;break}}
     if(best)out.push(best)});
   out.sort((a,b)=>TIER[b.k].st-TIER[a.k].st||a.age-b.age);
@@ -663,13 +663,13 @@ function mdlCard(t,M){const px=mdlPx(t),r=mdlPct(px,t.entry),c=r==null?'#94a3b8'
   const cp=[`${t.sym} · WOLF ${M.name}`,`Buy ${t.entry}`,st?`Stop ${st}`:'',tp?`Target ${tp}`:'',`Sell by ${t.sell_by}`].filter(Boolean).join('\n');
   const rk=M.aw?`${M.win}% won · avg win +${M.aw}% / avg loss ${M.al}%`:`${M.win}% won · avg ${M.avg>0?'+':''}${M.avg}% per trade`;
   return `<div class="mdC" data-mid="${E(t.id)}"><div class="mdH"><b class="mdS" data-t="${E(t.sym)}">${E(t.sym)}</b><span class="mdP" data-mp="${E(t.id)}">${N(px)}</span><span class="mdR" data-mr="${E(t.id)}" style="color:${c}">${mdlSg(r)}</span></div>
-  ${(Date.now()-Date.parse(t.at||''))<30*36e5?`<div data-lim="${E(JSON.stringify([t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6)]))}">${limHtml(t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6))}</div>`:''}
+  ${!mdlBuyOpen(t)&&!mdlMine(t.id)?`<div class="limL no">⌛ <b>Buy time over</b> · this BUY switched off, do not buy now. If you bought it: keep the stop-loss, WOLF tells you when to sell.</div>`:''}${mdlBuyOpen(t)?`<div data-lim="${E(JSON.stringify([t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6)]))}">${limHtml(t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6))}</div>`:''}
   ${bar}<div class="mdG"><span class="mut">🟢 Buy</span><span><b class="cpy" data-cp="${t.entry}">${N(t.entry)}</b> <span class="mut">${E(t.day)}</span></span>
   <span class="mut">🛑 Stop-loss</span><span>${sl}</span><span class="mut">🎯 Sell</span><span>${tg}</span>
   <span class="mut">⏱ Hold</span><span>${E(M.hold)} · sell by <b>${E(t.sell_by)}</b></span>
   <span class="mut">⚖️ Risk</span><span>${rk}${M.worst!=null?` · worst ${M.worst}%`:''}</span></div>
-  <div class="mdGo">${(typeof ETK==='function'&&ETK())?`<a data-out="buy" href="${E(brkUrl('etoro',t.sym))}" target="_blank" rel="noopener noreferrer" class="chip mdBk">↗ Open ${E(t.sym)} in eToro</a>`:brkBtn(t.sym)}${t.m==='etfr'?`<div class="mut mdStp">⏰ No time at 21:30? This model also worked when bought at the next morning's open.</div>`:''}<div class="mut mdStp">1 tap above · buy a small amount · ${st?`set stop-loss <b class="cpy" data-cp="${st}">${N(st)}</b> (tap to copy)`:'no fixed stop'} · done: WOLF tells you when to sell.</div></div>
-  <button class="chip mdIb${mdlMine(t.id)?' on':''}" data-mib="${E(t.id)}">${mdlMine(t.id)?'✓ I bought this (tap to undo)':'✅ I bought'}</button>
+  ${mdlBuyOpen(t)||mdlMine(t.id)?`<div class="mdGo">${(typeof ETK==='function'&&ETK())?`<a data-out="buy" href="${E(brkUrl('etoro',t.sym))}" target="_blank" rel="noopener noreferrer" class="chip mdBk">↗ Open ${E(t.sym)} in eToro</a>`:brkBtn(t.sym)}${t.m==='etfr'?`<div class="mut mdStp">⏰ No time at 21:30? This model also worked when bought at the next morning's open.</div>`:''}<div class="mut mdStp">1 tap above · buy a small amount · ${st?`set stop-loss <b class="cpy" data-cp="${st}">${N(st)}</b> (tap to copy)`:'no fixed stop'} · done: WOLF tells you when to sell.</div></div>`:''}
+  ${mdlBuyOpen(t)||mdlMine(t.id)?`<button class="chip mdIb${mdlMine(t.id)?' on':''}" data-mib="${E(t.id)}">${mdlMine(t.id)?'✓ I bought this (tap to undo)':'✅ I bought'}</button>`:''}
   <div class="mdA"><button class="chip cpy" data-cp="${E(cp)}">📋 Copy for TradingView</button><button class="chip" data-wc="${E(t.sym)}">📊 Chart</button></div>
   <div class="mut mdN">🔔 You get an alert near the stop, near the target and when it is time to sell.<br>Not financial advice. Every trade has risk; figures are estimates.</div></div>`}
 function mdlHtml(){const J=MDL;if(!J||!J.models)return '';const ord=J.order||Object.keys(J.models),tr=J.trades||[];
@@ -1036,8 +1036,8 @@ window.WT={items:()=>D.items,show:(s,l,m)=>{L=l;MODE=m;PROD=false;cur=s;s?detail
 function setMode(m){MODE=m;PROD=false;try{localStorage.setItem('wt_mode',m)}catch(e){};ui()}
 
 function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE==='simple')return slist();const ks=Object.keys(D.items).filter(t=>tab==='all'||(tab==='fav'?FAV.includes(t):kind(t)===tab)).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
-  const ev=[],ho=[];Object.entries(D.items).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(s.state==='buy'||s.state==='sell')ev.push([t,tf,s]);else if(s.state==='hold')ho.push([t,tf,s])}));
-  const sigRow=([t,tf,s])=>`<button class="row sg" data-t="${E(t)}"><span><b>${E(t)}</b><br><span class="px">${tf==='30m'?T('short'):tf==='8h'?T('cexp'):tf==='tps'?'🏆 WOLF 90':T('swing')}</span></span><span class="badge ${s.state}">${T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
+  const ev=[],ho=[];Object.entries(D.items).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if((s.state==='buy'&&buyOpen(t,tf,s))||s.state==='sell')ev.push([t,tf,s]);else if(s.state==='hold'||s.state==='buy')ho.push([t,tf,s])}));
+  const sigRow=([t,tf,s])=>`<button class="row sg" data-t="${E(t)}"><span><b>${E(t)}</b><br><span class="px">${tf==='30m'?T('short'):tf==='8h'?T('cexp'):tf==='tps'?'🏆 WOLF 90':T('swing')}</span></span><span class="badge ${s.state==='buy'&&!buyOpen(t,tf,s)?'hold':s.state}">${s.state==='buy'&&!buyOpen(t,tf,s)?'⌛ Entry closed':T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
   const top=lvlBar()+sinceCard()+asstCard()+myTrades()+radarCard()+resultCard()+`<details class="sum fold2" data-f2="sig" ${F2('sig')}><summary class="f2s"><b>${T('sig_h')}</b> <span class="mut">(${ev.length})</span><span class="f2a"></span></summary>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
    ${ho.length?`<details style="margin-top:6px"><summary><b>${T('hold_h')}</b> (${ho.length})</summary><div class="list" style="margin-top:6px">${ho.sort((a,b)=>(b[2].pnl||0)-(a[2].pnl||0)).map(sigRow).join('')}</div></details>`:''}
    <p class="mut" style="margin:6px 0 0">${T('rule')}</p></details>`;
@@ -1182,6 +1182,16 @@ function entryGate(x){const [t,tf,s,pid]=x;
   const dl=entryDeadline(x);if(!(dl>Date.now()))return {ok:false,why:'expired'};
   if(!buyValid(t,pid))return {ok:false,why:'price'};
   return {ok:true}}
+// owner 17 Dec 2026: "a BUY must switch itself off once its time has passed", everywhere (lists, symbol page, inbox, model cards).
+const buyOpen=(t,tf,s)=>entryDeadline([t,tf,s])>Date.now();
+function pidState(pid){try{if(pidGate(pid))return 'ok';const [t,k,at]=String(pid).split('|'),s=(((D.items||{})[t]||{}).sig||{})[k];
+  if(s&&s.last&&(k==='tps'||String(s.last.at)===at)&&buyOpen(t,k,s))return 'wait';
+  if(M4&&M4.open&&M4.open[t]&&m4pid(t,M4.open[t])===pid&&entryDeadline([t,'M4',{}])>Date.now())return 'wait';
+  return 'exp'}catch(e){return 'exp'}}
+const alPid=x=>{try{return new URL(x.url||'',location.href).searchParams.get('buy')}catch(e){return null}};
+const alState=x=>{if(x.kind!=='buy')return '';const p=alPid(x);return p?pidState(p):'exp'};
+// model trades: the BUY is for the trade time; next trading day's close is the last tested entry (etfr also worked next morning)
+function mdlBuyOpen(t){try{if(CR[t.sym])return Date.now()-Date.parse(t.at)<24*36e5;return Date.now()<nyMs(nextTd(t.day)+' 16:00')}catch(e){return false}}
 let GATE={nodata:0,expired:[],price:[]};
 const BUY_MAX=2;   // at most 2 BUYs shown at once (review v1.2: max 2 entry alerts a day across all models)
 function gateList(nb){GATE={nodata:0,expired:[],price:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
@@ -1352,7 +1362,7 @@ let LV0=null;try{LV0=+localStorage.getItem('wt_lv')||null}catch(e){}
 const lvSave=()=>{try{localStorage.setItem('wt_lv',String(Date.now()))}catch(e){}};document.addEventListener('visibilitychange',()=>{if(document.hidden)lvSave()});window.addEventListener('pagehide',lvSave);
 function sinceCard(){return `<div id="sinceW">${sinceInner()}</div>`}
 function sinceInner(){try{if(!LV0||Date.now()-LV0<30*60*1000)return '';const sells=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&!q.hold}).length,unk=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&q.unknown}).length;
-  const al=(window.WT_INBOX||[]).filter(x=>Date.parse(x.at)>LV0),nb=al.filter(x=>x.kind==='buy').length,ns=al.filter(x=>x.kind==='sell').length;
+  const al=(window.WT_INBOX||[]).filter(x=>Date.parse(x.at)>LV0),nb=al.filter(x=>x.kind==='buy'&&alState(x)==='ok').length,ns=al.filter(x=>x.kind==='sell').length;
   const parts=[];if(sells)parts.push(`<b style="color:#f87171">${sells} of my trades to sell</b>`);if(unk)parts.push(`<b style="color:#facc15">${unk} to check (data missing)</b>`);if(nb)parts.push(`${nb} new BUY alert${nb>1?'s':''}`);if(ns)parts.push(`${ns} SELL alert${ns>1?'s':''} (for people who held)`);if(!parts.length)return '';
   const tm=new Date(LV0).toLocaleString('en-GB',{timeZone:'Europe/Oslo',weekday:'short',hour:'2-digit',minute:'2-digit'});
   return `<div class="sum" id="since" style="padding:10px 12px;font-size:13px;line-height:1.5"><span class="mut">Since your last visit (${tm}):</span> ${parts.join(' · ')}. <span class="mut">Details below and in 📬.</span></div>`}catch(e){return ''}}
@@ -1914,7 +1924,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
    <div style="margin:8px 0 2px;font-size:13.5px"><b style="color:var(--up)">${nu} ▲</b> ${T('sum_up')} · <b style="color:#8a94a6">${nf} ◆</b> ${T('k_flat')} · <b style="color:var(--dn)">${vals.length-nu-nf} ▼</b> ${T('sum_dn')} <span class="mut" style="font-size:11.5px">· Mandana Line direction on the squares above. Information only, not a buy or sell signal.</span></div>
    ${scaleBar()}</details>
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
-   ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f];return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${s.state}">${T(s.state)}</span></b>
+   ${Object.keys(it.sig||{}).length?`<div class="grid" style="grid-template-columns:1fr 1fr">${['30m','4h','8h'].filter(f=>(it.sig||{})[f]).map(f=>{const s=it.sig[f],xp=s.state==='buy'&&!buyOpen(t,f,s);return `<div class="sum sigc" style="margin:0"><b>${f==='30m'?T('short'):f==='8h'?T('cexp'):T('swing')} · <span class="badge ${xp?'hold':s.state}">${xp?'⌛ Entry closed · not a buy now':T(s.state)}</span></b>
      ${s.state==='hold'||s.state==='buy'?`<div>${T('entry')} ${N(s.entry||s.px)} · ${T('stop')} ${N(s.stop||(s.px*0.92))}</div>${s.pnl!=null?`<div>${s.pnl>0?'+':''}${N(s.pnl,2)}% · ${T('since')} ${E((s.since||'').slice(5,16))}</div>`:''}`:''}
      ${s.last?`<div class="mut">${E(s.last.ev==='buy'?T('buy'):T('sell'))} ${E((s.last.at||'').slice(5,16))} @ ${N(s.last.px)}${s.last.r!=null?` (${s.last.r>0?'+':''}${s.last.r}%)`:''}</div>`:''}
      ${s.n?`<div class="mut">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%</div>`:''}</div>`}).join('')}</div><p class="mut">${T('rule')}</p>`:''}
@@ -2006,7 +2016,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   // decision 13 (15 Dec 2026): an old alert opens on its status TODAY first, then the original text. An expired BUY never leads to a new order.
   function ibStatus(x){let st='',ok=false,kind=x.kind,pid=null,t=x.sym||'';try{const q=new URL(x.url||'',location.href).searchParams;pid=q.get('buy')||q.get('sell');if(pid)t=pid.split('|')[0]}catch(e){}
     try{if(pid&&POS[pid]){const q=posState(pid)||{};st=q.unknown?'⚠️ <b>Data unavailable.</b> You hold this trade; WOLF cannot verify it right now.':q.hold?'⏳ <b>You hold this trade.</b> No sell signal yet.':'🔴 <b>Sell now.</b> The sell signal for your trade has come.'}
-      else if(kind==='buy'&&pid){ok=buyValid(t,pid);st=ok?'🟢 <b>Still valid.</b> The entry window is open at the live price.':'⌛ <b>Entry window closed.</b> This alert is no longer active. Do not buy now.'}
+      else if(kind==='buy'&&pid){const ps=pidState(pid);ok=ps==='ok';st=ok?'🟢 <b>Still valid.</b> The entry window is open at the live price.':ps==='wait'?'⏸ <b>Not a buy right now.</b> The price moved away or fresh data is missing. Do not buy now.':'⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.'}
+      else if(kind==='buy'){st='⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.'}
       else if(kind==='sell')st='ℹ️ This SELL was for people who held the trade. If you did not buy it, nothing to do.';
       else st='ℹ️ Information only.'}catch(e){st='⚠️ <b>Status unknown.</b> Data could not be checked.'}
     const tm=a=>{try{return new Date(a).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})+' Oslo'}catch(e){return a}};
@@ -2016,7 +2027,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     mm.querySelector('#ibX').onclick=()=>mm.remove();mm.querySelector('.ibTop').onclick=()=>mm.remove();const g=mm.querySelector('#ibGo');if(g)g.onclick=()=>{mm.remove();location.href=(kind==='buy'&&!ok&&!(pid&&POS[pid]))?('#'+t):x.url}}
   function inboxSheet(){const seen=inSeen();const ic=k=>k==='buy'?'🟢':k==='sell'?'🔴':'🔔';
     const tm=a=>{try{return new Date(a).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})}catch(e){return a}};
-    const rows=INBOX.map((x,i)=>`<button class="row" data-ib="${i}" style="display:block;width:100%;text-align:start;padding:12px;margin-top:8px;border-radius:14px;${x.at>seen?'border-color:#16a34a;':''}"><div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:14.5px;flex:1">${ic(x.kind)} ${ihE(x.title)}</b><span class="mut" style="font-size:11.5px;white-space:nowrap">${ihE(tm(x.at))}</span></div>${(()=>{const m=x.kind==='sell'&&/result ([+\-−]?[0-9.]+)%/.exec(x.body||'');if(!m)return '';const r=parseFloat(m[1].replace('−','-'));return `<div style="margin-top:6px">${resBadge(r,/stop-loss/i.test(x.body)?'stop':/sell-by|date/i.test(x.body)?'time':'sell')}</div>`})()}<div class="mut" style="font-size:12.5px;line-height:1.45;margin-top:4px;white-space:pre-line">${ihE(x.body)}</div></button>`).join('');
+    const rows=INBOX.map((x,i)=>{const as=alState(x),off=x.kind==='buy'&&as!=='ok';return `<button class="row" data-ib="${i}" style="display:block;width:100%;text-align:start;padding:12px;margin-top:8px;border-radius:14px;${x.at>seen&&!off?'border-color:#16a34a;':''}${off?'opacity:.55;':''}"><div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:14.5px;flex:1">${off?'⌛':ic(x.kind)} ${off?ihE(x.title).replace('🟢 BUY','BUY'):ihE(x.title)}</b><span class="mut" style="font-size:11.5px;white-space:nowrap">${ihE(tm(x.at))}</span></div>${(()=>{const m=x.kind==='sell'&&/result ([+\-−]?[0-9.]+)%/.exec(x.body||'');if(!m)return '';const r=parseFloat(m[1].replace('−','-'));return `<div style="margin-top:6px">${resBadge(r,/stop-loss/i.test(x.body)?'stop':/sell-by|date/i.test(x.body)?'time':'sell')}</div>`})()}${off?`<div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#f59e0b">${as==='wait'?'⏸ Not a buy right now':'⌛ Entry time over · switched off · do not buy'}</div>`:x.kind==='buy'?'<div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#16a34a">🟢 Still valid now</div>':''}<div class="mut" style="font-size:12.5px;line-height:1.45;margin-top:4px;white-space:pre-line">${ihE(x.body)}</div></button>`}).join('');
     const m=sheet(`<div style="position:sticky;top:-4px;z-index:2;display:flex;justify-content:flex-start;margin:-4px 0 6px"><button class="chip ibTop" style="padding:8px 14px;font-weight:800;background:var(--card)">✕ Close</button></div><div style="font-size:28px">📬</div><b style="font-size:19px">All alerts</b><div class="mut" style="font-size:12.5px;margin-top:6px">Every alert WOLF sent, newest first, also the ones your phone did not show.</div>${rows||'<div class="mut" style="margin-top:14px">No alerts yet. New BUY / SELL alerts will be listed here.</div>'}<button class="chip" id="ibOk" style="width:100%;margin-top:14px;padding:13px;font-weight:800">Close</button>`);
     m.querySelectorAll('[data-ib]').forEach(b=>b.onclick=()=>{const x=INBOX[+b.dataset.ib];if(!x)return;m.remove();ibStatus(x)});m.querySelector('#ibOk').onclick=()=>m.remove();m.querySelector('.ibTop').onclick=()=>m.remove();
     try{if(INBOX[0])localStorage.setItem('wt_inbox_seen',INBOX[0].at)}catch(e){}inBadge()}
