@@ -41,6 +41,7 @@ const NAMES = { NVDA: 'nvidia', AMD: 'advanced micro devices', AVGO: 'broadcom',
 const NOISE = /\b(to (present|participate|host|attend)|participation in|investor conferences?|fireside chat|inducement grants?|webcast|annual meeting|proxy|schedules? (its )?(earnings|conference call)|to report .* results on|declares (quarterly|regular) dividend|form 4|13g|13d\/a|s-8)\b/i;
 // test results shown inside the alerts (computed 17 Dec 2026 on our data; see research REPORT in project files)
 const ST_NEWS = 'Past test (2026, 50 AI names): buying 2 min after a free-feed headline averaged ~0 after cost. Info only - check the price first.';
+const ST_DROP = 'Past test (2026, 50 AI names): news + 2% drop in 5 min -> stock fell another 1.1% by close and 3.8% in 3 days (n=80); a 2% drop without news fell only 0.2% by close.';
 const ST_MOVE = { 5: 'AI names +5% & vol 2x (2010-26, n=1373): next 3 days avg +0.3%, up 51% = coin flip.',
   10: 'AI names +10% & vol 3x (2010-26, n=292): next 3 days avg +1.3%, up 56%, 12/17 years positive.',
   '-7': 'AI names -7% day: watch only, no tested rebound rule for the same day.' };
@@ -93,7 +94,7 @@ async function onNews({ id, h, t, syms, src, link }) {
   const k = (src + ':' + (id || h)).slice(0, 200);
   if (st.seen[k]) return; st.seen[k] = Date.now();
   const mine = [...new Set(syms.map(s => s.toUpperCase().replace(/USD$/, '').replace(/-USD$/, '')))].filter(s => WATCH.has(s));
-  if (!mine.length) return;
+  if (!mine.length) return onMacro({ h, t, src });
   for (const s of mine) lastNews.set(s, { h, t, src });
   const age = ageS(t);
   if (age > MAX_AGE || age < -300) return;        // stale (or clock nonsense): keep for move alerts only
@@ -105,6 +106,18 @@ async function onNews({ id, h, t, syms, src, link }) {
   const pl = p && p.pc ? `\nPrice ${p.p} (${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}% today)` : '';
   await push(`📰 ${mine.slice(0, 3).join(' ')} news (${Math.max(0, Math.round(age))}s old)`,
     `${h}\n${src} · ${hm(t)} Oslo${pl}\n${ST_NEWS}`, sym);
+}
+
+// big-picture news with no single company (owner 17 Dec: US-China, Iran/Hormuz, White House ... move the whole AI group)
+const MACRO = /\b(China|Chinese|Beijing|Xi|Taiwan|export (controls?|curbs|rules|licen[cs]es?)|chip (ban|exports?)|Lutnick|Commerce Department|White House|Trump|tariffs?|sanctions?|Iran|Hormuz|Israel|OPEC|oil (surges?|jumps?|spikes?)|Fed(eral Reserve)?|Powell|rate (hike|cut)|CPI|inflation|jobs report|payrolls|recession|war|ceasefire|missile|strike on)\b/i;
+async function onMacro({ h, t, src }) {
+  if (!MACRO.test(h) || NOISE.test(h)) return;
+  const age = ageS(t); if (age > MAX_AGE || age < -300) return;
+  if (st.fired.macro && Date.now() - st.fired.macro < 10 * 60e3) return;   // max one macro alert per 10 min
+  st.fired.macro = Date.now();
+  const q = s => { const x = quote.get(s); return x && x.pc ? `${s} ${x.p >= x.pc ? '+' : ''}${(100 * (x.p / x.pc - 1)).toFixed(1)}%` : ''; };
+  const m = ['SMH', 'QQQ', 'NVDA', 'MU'].map(q).filter(Boolean).join(' · ');
+  await push(`🌍 Big-picture news (${Math.max(0, Math.round(age))}s old)`, `${h}\n${src} · ${hm(t)} Oslo${m ? '\nNow: ' + m : ''}\nCan move the whole AI group. Check SMH before acting.`, 'SMH');
 }
 
 // (a) Alpaca news websocket
@@ -196,6 +209,7 @@ async function pollSec() {
 
 // ---------- big moves ----------
 const quote = new Map();   // sym -> {p, pc, v, pv}
+const phist = new Map();   // sym -> [[ms, price]] last 6 min
 const nyNow = () => { const f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: '2-digit', minute: '2-digit', year: 'numeric', month: '2-digit', day: '2-digit', hour12: false });
   const o = Object.fromEntries(f.formatToParts(new Date()).map(x => [x.type, x.value])); return { wd: o.weekday, hm: (+o.hour % 24) * 60 + +o.minute, day: `${o.year}-${o.month}-${o.day}` }; };
 function volPace(hmin) {   // share of a normal day's volume done by this minute (U-shape, rough)
@@ -217,6 +231,16 @@ async function pollStocks() {
         const pc = today ? pb.c : db.c, v = today ? db.v : 0, pv = today ? pb.v : db.v;
         if (!(lt.p > 0 && pc > 0)) continue;
         quote.set(s, { p: lt.p, pc, v, pv });
+        const hh = (phist.get(s) || []).filter(([t]) => t > Date.now() - 6 * 60e3); hh.push([Date.now(), lt.p]); phist.set(s, hh);
+        const ln0 = lastNews.get(s);
+        if (ln0 && Date.now() - ln0.t < 20 * 60e3 && hh.length > 3 && Date.now() - hh[0][0] > 4 * 60e3) {
+          const top = Math.max(...hh.map(x => x[1])), dd = lt.p / top - 1;
+          const key = `d:${s}:${n.day}:${ln0.t}`;
+          if (dd <= -0.02 && !st.fired[key]) {
+            st.fired[key] = Date.now();
+            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% in 5 min after news`, `${ln0.h} (${ln0.src}, ${hm(ln0.t)} Oslo)\n${s} ${lt.p}. If you hold it, think about selling or tightening the stop.\n${ST_DROP}`, s);
+          }
+        }
         const ch = lt.p / pc - 1, vr = pv ? v / (pv * volPace(n.hm)) : 0;
         const lvl = ch >= 0.10 && (vr >= 3 || n.hm < 570) ? 10 : ch >= 0.05 && (vr >= 2 || n.hm < 570) ? 5 : ch <= -0.07 ? -7 : 0;
         if (!lvl) continue;
@@ -262,4 +286,4 @@ if (require.main === module) {
   loop(pollCoins, 30000);
   setInterval(() => { prune(); save(); }, 60000);
 }
-module.exports = { symsIn, onNews, pollWire, NOISE, volPace, _st: () => st, _quote: quote };
+module.exports = { symsIn, onNews, pollWire, pollStocks, NOISE, volPace, _st: () => st, _quote: quote };
