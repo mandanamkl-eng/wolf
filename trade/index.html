@@ -275,7 +275,7 @@ body{font-variant-numeric:tabular-nums}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797519078';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797519678';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -991,7 +991,7 @@ function slist(){cur=null;clearInterval(timer);
   document.body.classList.toggle('beg',beg);
   if(beg){$('view').innerHTML=`${lvlBar()}${sinceCard()}${asstCard()}${myTrades()}${mornSlot()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${trustStrip()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   $('view').innerHTML=`${focSlot()}${mdlSlot()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:30px">⏸</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${mornSlot()}${radarCard()}${resultCard()}${moodCard()}${w90Card()}
+   ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${mornSlot()}${radarCard()}${resultCard()}${w90Card()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">📈 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
    :`<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
@@ -1110,11 +1110,11 @@ function lvPlain(t,it,R,px,h4,day){if(!R||!R.up||!R.dn||!R.up[0]||!R.dn[0])retur
   const x=act(it),a=x.a;const sig=a==='buy'?'🟢 There is a BUY signal now: see the card above for buy, stop and target.':a==='hold'?'🔵 A trade is open: keep the stop; WOLF sends the SELL alert.':a==='sell'?'🔴 The signal says SELL now.':'⚪ No buy signal now. Nothing to do: when a tested rule fires, WOLF sends a BUY alert with the stop and the target.';
   return `<div style="margin:2px 0 10px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--acc);font-size:13.5px;line-height:1.55">🧭 <b>In plain words</b><br>Price now <b>${N(px)}</b>. Next level up: ${one(u,'R1')}. Next level down: ${one(d,'S1')}.<br>${sig}<div class="mut" style="font-size:11.5px;margin-top:3px">Levels show how far price usually moves, not where it will go. They are not buy or sell signals.</div></div>`}
 function levelsCard(it){const lv=it.lv,px=it.px,t=cur,h4=LVM==='4h',day=LVM==='day'||h4,R=h4?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it),cr=kind(t)==='crypto';if(!lv||!px)return '';
+  if(R){(R.up||[]).forEach(x=>{if(px>=x[0])x[2]=true});(R.dn||[]).forEach(x=>{if(px<=x[0])x[2]=true})}   // owner 17 Dec: R1 below the live price was shown as 'next level up'
   const row=(x,up,i)=>{const d=100*(x[0]/px-1),c=up?'#f87171':'#4ade80';return `<div class="lvr" style="border-color:${c}55;background:${c}14"><span style="color:${c};font-weight:800">${up?'R':'S'}${i}</span><b style="font-size:18px;font-variant-numeric:tabular-nums">${N(x[0])}</b><span style="color:${c};font-weight:700">${d>0?'+':''}${d.toFixed(1)}%</span><span class="mut" style="text-align:end">${x[2]?`<b style="color:var(--acc)">✓ ${T('lv_done')}</b>`:`<b style="color:var(--ink)">${Math.round(x[1])} in 100</b> ${T('lv_reach')}`}</span></div>`};
   return `<div class="sum"><b>🎚 ${T('lv_h')}</b>
    <div class="tabs" style="margin:6px 0"><button class="chip ${h4?'on':''}" data-lvm="4h">${T('lv_4h')}</button><button class="chip ${LVM==='day'?'on':''}" data-lvm="day">${T('lv_day')}</button><button class="chip ${day?'':'on'}" data-lvm="10">${T(cr?'lv_10c':'lv_10')}</button></div>
    <div class="mut" style="margin:2px 0 8px">${T(h4?'lv_sub_4':day?'lv_sub_d':(cr?'lv_sub_c':'lv_sub'))}${h4?(lv.b4t?' '+T('lv_fixed4').replace('{d}',fmt(new Date(lv.b4t.replace(' ','T')+':00Z'),true)):''):((day?lv.dbd:lv.bd)?' '+T('lv_fixed').replace('{d}',E(day?lv.dbd:lv.bd)):'')}</div>
-   ${lvPlain(t,it,R,px,h4,day)}
    ${R?R.up.slice().reverse().map((x,i)=>row(x,true,3-i)).join(''):''}
    <div class="lvr" style="border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)"><span style="color:var(--acc);font-weight:800">●</span><b style="font-size:18px;font-variant-numeric:tabular-nums">${N(px)}</b><span style="color:var(--acc);font-weight:700">${T('fc_now')}</span><span></span></div>
    ${R?R.dn.map((x,i)=>row(x,false,i+1)).join(''):''}
