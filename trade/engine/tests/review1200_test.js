@@ -10,6 +10,7 @@ const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'b
 await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2026-12-17T14:58:00Z',ses:'reg',px:{ZZT:100.5}})}));
+await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:new Date(T0-600e3).toISOString(),n:0,items:{}})}));   // engine file older than the price file
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_budget',JSON.stringify({amt:10000,pct:0.1}))});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);
