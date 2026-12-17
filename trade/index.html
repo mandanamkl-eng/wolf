@@ -253,7 +253,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
  .bnav{max-width:760px;margin:0 auto;left:0;right:0;border-radius:18px 18px 0 0}
 }
 @media (min-width:1700px){#view{column-count:3}}
-.whS{margin:6px 0 4px;font-size:13.5px;font-weight:700}.whR{margin-top:9px}.whL{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.whB{position:relative;height:8px;border-radius:6px;margin-top:5px;background:linear-gradient(90deg,#ef444455,#94a3b833,#22c55e55)}.whB i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink,#fff);border:2px solid var(--acc,#6366f1)}.whN{display:flex;justify-content:space-between;font-size:10.5px;margin-top:2px}.whG{margin-top:10px;display:grid;gap:4px}.whA{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}
+.whK{font-size:13px;padding:5px 8px;margin-top:4px;border-radius:10px;background:color-mix(in srgb,var(--acc,#6366f1) 12%,transparent)}.whS{margin:6px 0 4px;font-size:13.5px;font-weight:700}.whR{margin-top:9px}.whL{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.whB{position:relative;height:8px;border-radius:6px;margin-top:5px;background:linear-gradient(90deg,#ef444455,#94a3b833,#22c55e55)}.whB i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--ink,#fff);border:2px solid var(--acc,#6366f1)}.whN{display:flex;justify-content:space-between;font-size:10.5px;margin-top:2px}.whG{margin-top:10px;display:grid;gap:4px}.whA{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;border-top:1px solid var(--line)}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt="" style="width:68px;height:68px;border-radius:16px;box-shadow:0 3px 10px #0008"><div><h1>WOLF <b>Trade</b></h1><small id="sub">Mandana line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:17px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -263,7 +263,7 @@ details.fold2>summary{list-style:none;display:flex;align-items:center;gap:6px;cu
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797461800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797462400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1024,6 +1024,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>
    ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
+   <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${rule}
    ${chance(t,it)}
    ${mlBar()}
@@ -1034,7 +1035,6 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    ${wcBox(t)}
    <div data-sec="ph" class="${mlOff('ph')}">${phases(t,it)}${evts(t,it)}${fcast(t,it)}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${kind(t)!=='crypto'?`<button class="chip" id="gco" style="padding:12px">🏢 ${T('pg_company')}</button>`:''}<button class="chip" id="gnews" style="padding:12px">📰 ${T('pg_news')}</button></div><div id="snews"></div>
-   <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    <div class="sum" id="symNews"><b>📰 Latest news · ${E(t)}</b><p class="mut">…</p></div>
    <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;whereFill(t);symNewsFill(t);
   if($('gco'))$('gco').onclick=()=>{cur=null;PAGE='company';COSYM=t;render()};$('gnews').onclick=async()=>{const n=await loadNews();$('snews').innerHTML=`<div class="sum">${(n.sym[t]||[]).map(nrow).join('')||T('nonews')}</div>`};
@@ -1912,7 +1912,7 @@ const nAge=a=>{const d=(Date.now()-Date.parse(String(a||'').replace(' ','T')+'Z'
 const WH={};
 function whereFill(t){const it=(D.items||{})[t]||{};const go=c=>{try{const d=(c['1d']||{}).ind,w=(c['1w']||{}).ind;if(!d||!d.c||!d.c.length)return;const L=a=>a[a.length-1],mx=a=>Math.max(...a.filter(x=>x>0)),mn=a=>Math.min(...a.filter(x=>x>0));
     const wh=w&&w.h&&w.h.length>=40?w.h.slice(-52):d.h.slice(-252),wl=w&&w.l&&w.l.length>=40?w.l.slice(-52):d.l.slice(-252),wc=w&&w.c&&w.c.length>=40?w.c.slice(-52):d.c.slice(-252);
-    WH[t]={y:[mn(wl),mx(wh)],m:[mn(d.l.slice(-63)),mx(d.h.slice(-63))],d:[mn(d.l.slice(-10)),mx(d.h.slice(-10))],e20:L(d.e20||[]),e50:L(d.e50||[]),e200:L(d.e200||[]),avg:wc.reduce((q,x)=>q+x,0)/wc.length};whereTick()}catch(e){}};
+    WH[t]={y:[mn(wl),mx(wh)],m:[mn(d.l.slice(-63)),mx(d.h.slice(-63))],d:[mn(d.l.slice(-10)),mx(d.h.slice(-10))],e20:L(d.e20||[]),e50:L(d.e50||[]),e200:L(d.e200||[]),avg:wc.reduce((q,x)=>q+x,0)/wc.length,c:d.c.slice(-30),e2:(d.e200||[]).slice(-30),v:(d.v||[]).slice(-21)};whereTick()}catch(e){}};
   if(it.tf&&it.tf['1d']&&it.tf['1d'].ind)return go(it.tf);
   fetch((it.wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json').then(r=>r.json()).then(go).catch(()=>{const b=$('symWhere');if(b)b.remove()})}
 function whereHtml(t,px){const w=WH[t];if(!w||!(px>0))return '';const pc=(a,b)=>100*(a/b-1),sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%';
@@ -1922,7 +1922,13 @@ function whereHtml(t,px){const w=WH[t];if(!w||!(px>0))return '';const pc=(a,b)=>
   const av=(lab,v)=>v>0?`<div class="whA"><span>${lab}</span><b style="color:${px>=v?'#22c55e':'#ef4444'}">${px>=v?'▲ above':'▼ below'} ${sg(pc(px,v))}</b></div>`:'';
   const ab=[w.e20,w.e50,w.e200].filter(v=>v>0),na=ab.filter(v=>px>=v).length;
   const sum=(px>=Math.max(w.y[1],px)*0.97?'Near its 1-year high':px<=Math.min(w.y[0],px)*1.03?'Near its 1-year low':px>w.avg?'Above its 1-year average price':'Below its 1-year average price')+' · '+(na===ab.length?'above all its averages':na===0?'below all its averages':`above ${na} of ${ab.length} averages`);
-  return `<b>📍 Where is ${E(t)} now?</b> <span class="mut" style="font-size:12px">· live ${N(px)}</span><div class="whS">🧭 ${sum}.</div>
+  const F=[];try{const c=w.c,e=w.e2,n=c.length;if(e.length===n&&n>6){const now=px>=e[n-1];let k=-1;for(let i=n-2;i>=n-6;i--){if((c[i]>=e[i])!==now){k=n-1-i;break}}if(k>0)F.push([9,now?`🚀 Just moved <b>above</b> its 200-day average (${k} day${k>1?'s':''} ago)`:`⚠️ Just fell <b>below</b> its 200-day average (${k} day${k>1?'s':''} ago)`])}
+    if(px>=w.y[1]*0.97)F.push([8,`🏔 Within ${Math.max(0,-pc(px,w.y[1])).toFixed(1)}% of its <b>1-year high</b>`]);if(px<=w.y[0]*1.03)F.push([8,`🕳 Within ${pc(px,w.y[0]).toFixed(1)}% of its <b>1-year low</b>`]);
+    if(n>10){const m=pc(px,c[n-11]);if(Math.abs(m)>=8)F.push([7,`${m>0?'📈':'📉'} ${sg(m)} in the last 10 days`])}
+    const v=w.v;if(v.length>=21){const a=v.slice(0,20).reduce((q,x)=>q+x,0)/20;if(a>0&&v[20]>=1.8*a)F.push([6,`🔊 Trading volume ${(v[20]/a).toFixed(1)}× its usual`])}
+    if(w.e200>0){const d2=pc(px,w.e200);if(Math.abs(d2)>=25)F.push([5,`${d2>0?'🔥':'🧊'} ${Math.abs(d2).toFixed(0)}% ${d2>0?'above':'below'} its 200-day average (${d2>0?'stretched':'deep discount'})`])}}catch(e){}
+  F.sort((a,b)=>b[0]-a[0]);const kf=F.slice(0,3).map(x=>`<div class="whK">${x[1]}</div>`).join('');
+  return `<b>📍 Where is ${E(t)} now?</b> <span class="mut" style="font-size:12px">· live ${N(px)}</span><div class="whS">🧭 ${sum}.</div>${kf}
    ${rng('1 year',w.y)}${rng('3 months',w.m)}${rng('10 days',w.d)}
    <div class="whG">${av('20-day average (EMA)',w.e20)}${av('50-day average (EMA)',w.e50)}${av('200-day average (EMA)',w.e200)}${av('1-year average price (its usual value)',w.avg)}</div>
    <div class="mut" style="font-size:11.5px;margin-top:6px">Information only, not a buy or sell signal.</div>`}
@@ -1944,6 +1950,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>
    ${phases(t,it)}${evts(t,it)}${fcast(t,it)}
+   <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${prime(tf)}
    ${levelsCard(it)}
    ${wcBox(t)}
@@ -1957,7 +1964,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
      ${s.state==='hold'||s.state==='buy'?`<div>${T('entry')} ${N(s.entry||s.px)} · ${T('stop')} ${N(s.stop||(s.px*0.92))}</div>${s.pnl!=null?`<div>${s.pnl>0?'+':''}${N(s.pnl,2)}% · ${T('since')} ${E((s.since||'').slice(5,16))}</div>`:''}`:''}
      ${s.last?`<div class="mut">${E(s.last.ev==='buy'?T('buy'):T('sell'))} ${E((s.last.at||'').slice(5,16))} @ ${N(s.last.px)}${s.last.r!=null?` (${s.last.r>0?'+':''}${s.last.r}%)`:''}</div>`:''}
      ${s.n?`<div class="mut">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%</div>`:''}</div>`}).join('')}</div><p class="mut">${T('rule')}</p>`:''}
-<div class="sum" id="symWhere" data-t="${E(t)}" hidden></div><div class="sum" id="symNews"><b>📰 Latest news</b><p class="mut">…</p></div></div>`;symNewsFill(t);whereFill(t);
+<div class="sum" id="symNews"><b>📰 Latest news</b><p class="mut">…</p></div></div>`;symNewsFill(t);whereFill(t);
   $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;detail(t,it)});$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;detail(t,it);if(b.classList.contains('box'))document.getElementById('bc').scrollIntoView({behavior:'smooth',block:'center'})});
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
