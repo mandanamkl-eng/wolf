@@ -10,6 +10,7 @@ const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
 const gate = require('./gate');     // owner, 17 Dec 2026: only approved phones (see gate.js)
 const vault = require('./vault');   // owner, 17 Dec 2026: app data lives here, only for approved phones (see vault.js)
+const tvhook = require('./tvhook'); // owner, 18 Dec 2026: TradingView alerts -> WOLF chart (see tvhook.js)
 const GATE_PRICES = (process.env.GATE_PRICES || '1') !== '0';   // prices only for approved phones
 
 const ENV = process.env;
@@ -155,6 +156,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
+  if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
   if (u.pathname === '/health') {
     res.setHeader('Content-Type', 'application/json');
@@ -170,7 +172,7 @@ const server = http.createServer((req, res) => {
     const q = u.searchParams.get('s'); const syms = q ? q.toUpperCase().split(',').slice(0, 800) : [...px.keys()];
     return res.end(JSON.stringify({ t: Date.now(), d: pack(syms) }));
   }
-  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*  /data/*\n' : 'not found\n');
+  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*  /data/*  /tv/*\n' : 'not found\n');
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, sock, head) => {
