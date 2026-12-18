@@ -300,7 +300,7 @@ button,.chip,summary{transition:transform .08s ease,opacity .15s ease}button:act
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797672400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797680000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -613,9 +613,16 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
   const mv=[...x.m,...x.ms].filter(v=>v!=null),mx=Math.max(...mv.map(Math.abs))||1,YM=v=>yM+MH/2-(MH/2)*v/mx;
   for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'#22c55e':'#ef4444'}" opacity=".6"/>`}
   g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="#334155"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`}
+  // owner 18 Dec 2026: a tap on the chart shows the TIME of that candle too, not only the price
+  const WCX=window.WCX;if(WCX&&WCX.s===t&&WCX.f===WCF){const i=x.t.indexOf(WCX.ts);if(i>=0&&i<n&&WCX.v>=lo&&WCX.v<=hi){const xx=X(i),yy=Y(WCX.v),intra=!['1d','1w','2w','1M'].includes(WCF),
+    tl=new Date(WCX.ts*1000).toLocaleString('en-GB',{timeZone:'Europe/Oslo',weekday:'short',day:'numeric',month:'short',...(intra?{hour:'2-digit',minute:'2-digit'}:{year:'numeric'})})+(intra?' Oslo':''),
+    pl=N(+WCX.v.toPrecision(WCX.v>=1?6:4)),tw=tl.length*5.6+12,tx=Math.max(2,Math.min(PX-tw-2,xx-tw/2)),pw=pl.length*6.4+10;
+    g+=`<g pointer-events="none"><line x1="${xx}" x2="${xx}" y1="${top}" y2="${top+PH}" stroke="#facc15" stroke-width="1" stroke-dasharray="3 3"/><line x1="4" x2="${PX}" y1="${yy}" y2="${yy}" stroke="#facc15" stroke-width="1" stroke-dasharray="3 3"/>`+
+      `<rect x="${tx}" y="${top+PH-17}" width="${tw}" height="16" rx="5" fill="#facc15"/><text x="${tx+tw/2}" y="${top+PH-5.5}" text-anchor="middle" font-size="10" font-weight="800" fill="#0b1220">${tl}</text>`+
+      `<rect x="${PX+1}" y="${yy-8}" width="${pw}" height="16" rx="5" fill="#facc15"/><text x="${PX+5}" y="${yy+4}" font-size="10" font-weight="800" fill="#0b1220">${pl}</text></g>`}}
   const d0=new Date(x.t[0]*1000),d1=new Date(x.t[Math.max(0,Math.min(n-1,nl))]*1000),   /* review 7278 item 6: the axis ends at the last REAL candle, not the empty space on the right */fd=d=>d.toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',...(['1d','1w','1M'].includes(WCF)?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})});
   g+=`<text x="6" y="${H-4}" fill="#64748b" font-size="9">${fd(d0)}</text><text x="${PX}" y="${H-4}" fill="#64748b" font-size="9" text-anchor="end">${fd(d1)} Oslo</text>`;
-  return `<svg data-wcsvg="${E(t)}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
+  return `<svg data-wcsvg="${E(t)}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
 // owner, 15 Dec 2026: every frame from 5 minutes to 1 month (10m is built from the 5m candles by the engine)
 const WTF=['5m','10m','15m','30m','1h','4h','1d','1w','1M'];
 const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(tf[f]||{}).ind;
@@ -689,7 +696,8 @@ function wcFull(t){const old=$('wcBox');if(old)old.id='wcBox0';const o=document.
   const close=()=>{o.remove();tvLock(false);const b=$('wcBox0');if(b){b.id='wcBox';b.innerHTML=wcInner(t)}};$('wcX').onclick=()=>{close();if(history.state&&history.state.wcfs)history.back()};window.addEventListener('popstate',function f(){if($('wcFS'))close();window.removeEventListener('popstate',f)})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wcfull]');if(!b)return;const box=$('wcBox');if(box&&box.dataset.wct&&!$('wcFS'))wcFull(box.dataset.wct)});
 const wcRedraw=t=>{const b=$('wcBox');if(b)b.innerHTML=wcInner(t)};
-let wcRAF=0;const wcSoon=inPlace=>{if(wcRAF)return;wcRAF=requestAnimationFrame(()=>{wcRAF=0;const b=$('wcBox');if(!b||!b.dataset.wct)return;
+let wcRAF=0;window.WCX=null;   // WCX = the point the owner tapped on the WOLF chart (candle time + price)
+const wcSoon=inPlace=>{if(wcRAF)return;wcRAF=requestAnimationFrame(()=>{wcRAF=0;const b=$('wcBox');if(!b||!b.dataset.wct)return;
   const old=b.querySelector('svg[data-wcsvg]');if(inPlace&&old){// keep the same svg element while a finger is on it (iOS stops events if it is replaced)
     const tmp=document.createElement('div');tmp.innerHTML=wcInner(b.dataset.wct);const nv=tmp.querySelector('svg[data-wcsvg]');if(nv){[...nv.attributes].forEach(a=>old.setAttribute(a.name,a.value));old.innerHTML=nv.innerHTML;return}}
   const sc=$('wcFS')?$('wcFS').scrollTop:null;b.innerHTML=wcInner(b.dataset.wct);if(sc!=null)$('wcFS').scrollTop=sc})};
@@ -711,7 +719,8 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
   if(el.dataset.wcf){WCF=el.dataset.wcf;try{localStorage.setItem('wt_wcf',WCF)}catch(x){};wcRedraw(t);return}
   if(el.dataset.wcdel){LINES=LINES.filter(l=>l.id!==el.dataset.wcdel);linesSave();wcRedraw(t);return}
   if(el.hasAttribute('data-wcsvg')){if(Date.now()-WCDRAG<400)return;const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
-    if(y<top||y>top+ph)return;const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);i.focus()}return}
+    if(y<top||y>top+ph)return;const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);i.focus()}
+    {const PXw=+sv.dataset.px,nn=+sv.dataset.n,ts=(sv.dataset.ts||'').split(',').map(Number),xv=(e.clientX-r.left)*360/r.width,k=Math.max(0,Math.min(nn-1,Math.floor((xv-4)/((PXw-4)/nn))));if(ts[k]>0){window.WCX={s:t,f:WCF,ts:ts[k],v};wcSoon(1)}}return}
   if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(String(i&&i.value||'').replace(/\s/g,'').replace(/,(?=\d*$)/,'.').replace(/,/g,'')),px=(window.PXL||{})[t]||(D.items[t]||{}).px;
     if(!(v>0)){if(m)m.textContent='Type a price first, or tap the chart.';return}
     if(!(px>0)){if(m)m.textContent='No live price right now, try again later.';return}
