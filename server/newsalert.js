@@ -152,10 +152,19 @@ function symsIn(text) {
   for (const [s, n] of Object.entries(NAMES)) if (low.includes(n)) out.add(s);
   return [...out];
 }
+const wireFail = {};   // src -> {n, until}: a feed that blocks us (403/401/429) is paused for 6 hours after 3 tries, logged once
 async function pollWire([src, url]) {
+  const wf = wireFail[src] || (wireFail[src] = { n: 0, until: 0 });
+  if (Date.now() < wf.until) return;
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 WOLF-news' }, signal: AbortSignal.timeout(12000) });
-    if (!r.ok) { log(src, r.status); return; }
+    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+      Accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) {
+      if (++wf.n >= 3 && [401, 403, 429].includes(r.status)) { wf.until = Date.now() + 6 * 36e5; wf.n = 0; log(src, r.status, '- blocked, paused 6 h'); }
+      else if (wf.n === 1) log(src, r.status);
+      return;
+    }
+    wf.n = 0;
     const x = await r.text();
     for (const it of x.split(/<item[\s>]/).slice(1)) {
       const g = tag => { const m = it.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)); return m ? unx(m[1]) : ''; };
