@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v125';
+const C = 'wt-v126';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'gate.js']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -31,7 +31,7 @@ const gateOff = async () => { try {
   let d = {}; try { const r = await (await caches.open('wt-pend')).match('dev'); if (r) d = await r.json() } catch (err) {}
   const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
   const r = await fetch((d.srv || 'https://vps-ac631ce1.vps.ovh.net') + '/gate/me', { headers: d.t ? { Authorization: 'Bearer ' + d.t } : {}, cache: 'no-store', signal: ctl.signal });
-  return r.status === 401 } catch (err) { return false } };
+  return !!d.t && r.status === 401 } catch (err) { return false } };   // 18 Dec 2026: only a phone that HAD an access code and lost it is switched off (a missing local code never kills alerts)
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() } catch (err) { d = { body: e.data && e.data.text() } }
   e.waitUntil((async () => {
