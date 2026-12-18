@@ -105,46 +105,59 @@
   function copy(txt, b) { try { navigator.clipboard.writeText(txt).then(function () { b.textContent = 'Copied ✓' }, function () { b.textContent = 'Copy blocked: select the text above' }) } catch (e) { b.textContent = 'Copy blocked: select the text above' } }
   function tm(t) { return t ? new Date(t).toLocaleString('en-GB', { timeZone: 'Europe/Oslo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' Oslo' : 'none yet' }
 
-  function drawA(m) {
+  // owner, 18 Dec 2026 ("too hard, make it one step"): ONE button makes the link and copies it. In TradingView the user only pastes it
+  // into Webhook URL. TradingView's own default message ("AAPL Crossing 190.00") is understood, so no message to copy.
+  // (No TradingView username/password: TradingView has no login for other apps, and keeping people's passwords is unsafe.)
+  function makeLink() {
+    return api('link', true).then(function (j) {
+      if (!j.ok || !j.secret) throw new Error(j.why || 'server ' + j._s);
+      var l = srv() + '/tv/hook/' + j.secret; ls.set('wt_tv_link', l); ls.set('wt_tv_on', '1'); linked = true;
+      if (!window.__wtTvPoll) window.__wtTvPoll = setInterval(function () { if (linked && !document.hidden) pull() }, 60000);
+      return l;
+    });
+  }
+  // copy inside the tap itself (iPhone allows clipboard only there): ClipboardItem with a promise, else copy after the answer
+  function connectAndCopy() {
+    var p = makeLink();
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(function (l) { return new Blob([l], { type: 'text/plain' }) }) })]).then(function () { return p.then(function () { return true }) }, function () { return p.then(function () { return false }) });
+      }
+    } catch (e) { }
+    return p.then(function (l) { return navigator.clipboard.writeText(l).then(function () { return true }, function () { return false }) }).catch(function (e) { throw e });
+  }
+  var GUIDE = '<div style="margin-top:10px;display:grid;gap:6px;font-size:14px;line-height:1.4">' +
+    '<div>1️⃣ In TradingView make an alert (⏰).</div><div>2️⃣ Tap <b>Notifications</b> › turn on <b>Webhook URL</b>.</div><div>3️⃣ <b>Paste</b>. Done ✅</div></div>' +
+    '<div class="mut" style="font-size:12px;margin-top:6px">Webhook needs a paid TradingView plan with 2-step login (TradingView\'s rule).</div>';
+  function drawA(m, note) {
     var el = m.querySelector('#tvA'); if (!el) return;
     if (!key() || !srv()) { el.innerHTML = box('🔔 My TradingView alerts', '<div class="mut" style="font-size:13px;margin-top:6px">This needs the WOLF server and an approved phone. Not available on this copy.</div>'); return }
-    var link = ls.get('wt_tv_link');
-    var steps = '<ol style="margin:8px 0 0;padding-inline-start:20px;font-size:13.5px;line-height:1.55">' +
-      '<li>In TradingView, make an alert (⏰) on any chart, line or indicator.</li>' +
-      '<li>Open <b>Notifications</b>, tick <b>Webhook URL</b> and paste your link.</li>' +
-      '<li>In <b>Message</b>, paste the message (📋 Copy message). Change "my alert" to your own note; write <b>buy</b> or <b>sell</b> in it to get ▲ or ▼ on the chart.</li></ol>' +
-      '<div class="mut" style="font-size:12px;margin-top:6px">TradingView sends alerts to a link (webhook) only on its paid plans, with 2-step login turned on (TradingView\'s rule, not WOLF\'s).</div>';
-    var body;
+    var link = ls.get('wt_tv_link'), body;
     if (linked && link) {
-      body = '<div style="margin-top:6px;font-size:13.5px">✅ Connected · last alert: <b>' + tm(lastAt) + '</b> · ' + A.length + ' saved</div>' +
-        '<div class="mut" style="font-size:12.5px;margin-top:10px">Your private link (keep it to yourself)</div>' +
-        '<div style="margin-top:4px;padding:9px;border-radius:10px;border:1px dashed var(--line);font-size:12px;word-break:break-all;user-select:all">' + E(link) + '</div>' + copyBtn('tvCL', '📋 Copy link') +
-        '<div class="mut" style="font-size:12.5px;margin-top:10px">Message for the alert</div>' +
-        '<div style="margin-top:4px;padding:9px;border-radius:10px;border:1px dashed var(--line);font-size:12px;word-break:break-all;user-select:all;font-family:ui-monospace,monospace">' + E(TPL) + '</div>' + copyBtn('tvCM', '📋 Copy message') + steps +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button class="chip" id="tvTest" style="padding:11px;font-weight:700">Check now</button><button class="chip" id="tvNew" style="padding:11px;font-weight:700">New link</button>' +
-        '<button class="chip" id="tvClr" style="padding:11px;font-weight:700">Delete received</button><button class="chip" id="tvOff" style="padding:11px;font-weight:700;color:#f87171">Disconnect</button></div><div id="tvMsg" class="mut" style="font-size:12.5px;margin-top:6px"></div>';
-    } else if (linked) {
-      body = '<div style="margin-top:6px;font-size:13.5px">✅ Connected from another phone or an older setup · last alert: <b>' + tm(lastAt) + '</b></div><div class="mut" style="font-size:12.5px;margin-top:4px">For safety the link is shown only once. Make a new link to see it here (the old one then stops: paste the new one into your TradingView alerts).</div>' +
-        '<button class="chip" id="tvNew" style="' + B + '">Make a new link</button><button class="chip" id="tvOff" style="' + B + ';font-weight:600;color:#f87171">Disconnect</button><div id="tvMsg" class="mut" style="font-size:12.5px;margin-top:6px"></div>';
+      body = (note ? '<div style="margin-top:8px;padding:10px;border-radius:10px;background:#16a34a22;border:1px solid #16a34a;font-size:14px;font-weight:700">' + note + '</div>' : '') +
+        '<div style="margin-top:8px;font-size:13.5px">✅ Connected · last alert: <b>' + tm(lastAt) + '</b> · ' + A.length + ' saved</div>' + GUIDE +
+        '<button class="chip" id="tvCL" style="' + B + ';background:#2962ff;color:#fff;border-color:#2962ff">📋 Copy my link again</button>' +
+        '<button class="chip" id="tvTest" style="' + B + ';font-weight:600">Check for new alerts</button><div id="tvMsg" class="mut" style="font-size:12.5px;margin-top:6px"></div>' +
+        '<details style="margin-top:10px"><summary style="cursor:pointer;font-size:13px" class="mut">More</summary>' +
+        '<div class="mut" style="font-size:12.5px;margin-top:8px">Want ▲/▼ on the chart? Write <b>buy</b> or <b>sell</b> in the alert\'s Message. For full detail you can use this message:</div>' +
+        '<div style="margin-top:4px;padding:8px;border-radius:10px;border:1px dashed var(--line);font-size:12px;word-break:break-all;user-select:all;font-family:ui-monospace,monospace">' + E(TPL) + '</div>' +
+        '<div class="mut" style="font-size:12px;margin-top:8px;word-break:break-all">Your private link (keep it to yourself): ' + E(link) + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px"><button class="chip" id="tvNew" style="padding:10px;font-weight:700">New link</button><button class="chip" id="tvClr" style="padding:10px;font-weight:700">Delete alerts</button><button class="chip" id="tvOff" style="padding:10px;font-weight:700;color:#f87171">Disconnect</button></div></details>';
     } else {
-      body = '<div class="mut" style="font-size:13px;margin-top:6px;line-height:1.45">Get a private link for this phone. Every TradingView alert you send to it appears here as a blue TV mark on the WOLF chart. WOLF never sends anything to TradingView.</div>' +
-        '<button class="chip" id="tvNew" style="' + B + ';background:#2962ff;color:#fff;border-color:#2962ff">🔗 Make my private link</button><div id="tvMsg" class="mut" style="font-size:12.5px;margin-top:6px"></div>' + steps;
+      body = '<div class="mut" style="font-size:13px;margin-top:6px;line-height:1.45">' + (linked ? 'Connected from another phone. Tap once to get the link on this phone too (the old link stops).' : 'One tap. Your TradingView alerts then show as blue TV marks on the WOLF chart. WOLF never sends anything to TradingView.') + '</div>' +
+        '<button class="chip" id="tvGo" style="' + B + ';padding:15px;font-size:16px;background:#2962ff;color:#fff;border-color:#2962ff">🔗 Connect TradingView</button><div id="tvMsg" class="mut" style="font-size:12.5px;margin-top:6px"></div>' + GUIDE;
     }
     el.innerHTML = box('🔔 My TradingView alerts', body);
     var q = function (s) { return el.querySelector(s) }, msg = function (t) { var x = q('#tvMsg'); if (x) x.textContent = t };
-    if (q('#tvCL')) q('#tvCL').onclick = function () { copy(link, this) };
-    if (q('#tvCM')) q('#tvCM').onclick = function () { copy(TPL, this) };
-    if (q('#tvTest')) q('#tvTest').onclick = function () { msg('Checking…'); pull().then(function () { drawA(m); var x = m.querySelector('#tvMsg'); if (x) x.textContent = A.length ? 'Newest: ' + tm(A[A.length - 1].at) + ' · ' + (A[A.length - 1].sym || '') : 'Nothing received yet. Make an alert in TradingView with the link, then check again.' }) };
-    if (q('#tvNew')) q('#tvNew').onclick = function () {
-      if (linked && !confirm('Make a new link? The old link stops working: paste the new one into your TradingView alerts.')) return;
-      msg('Making your link…');
-      api('link', true).then(function (j) {
-        if (!j.ok || !j.secret) { msg(j.why || 'That did not work (server ' + j._s + '). Try again later.'); return }
-        ls.set('wt_tv_link', srv() + '/tv/hook/' + j.secret); ls.set('wt_tv_on', '1'); linked = true;
-        if (!window.__wtTvPoll) { window.__wtTvPoll = setInterval(function () { if (linked && !document.hidden) pull() }, 60000) }
-        drawA(m);
-      }).catch(function () { msg('No connection to the WOLF server. Try again.') });
+    var go = function () {
+      msg('Connecting…');
+      connectAndCopy().then(function (copied) { drawA(m, copied ? '✅ Link copied. Now paste it in TradingView (steps below).' : '✅ Connected. Tap “Copy my link again”, then paste it in TradingView.') })
+        .catch(function (e) { msg('That did not work (' + (e && e.message || 'no connection') + '). Try again.') });
     };
+    if (q('#tvGo')) q('#tvGo').onclick = go;
+    if (q('#tvCL')) q('#tvCL').onclick = function () { copy(link, this) };
+    if (q('#tvTest')) q('#tvTest').onclick = function () { msg('Checking…'); pull().then(function () { drawA(m); var x = m.querySelector('#tvMsg'); if (x) x.textContent = A.length ? 'Newest: ' + tm(A[A.length - 1].at) + ' · ' + (A[A.length - 1].sym || '') : 'Nothing received yet. Make an alert in TradingView with the link, then check again.' }) };
+    if (q('#tvNew')) q('#tvNew').onclick = function () { if (confirm('Make a new link? The old link stops working: paste the new one into your TradingView alerts.')) go() };
     if (q('#tvOff')) q('#tvOff').onclick = function () {
       if (!confirm('Disconnect TradingView? Your link stops working. Saved alerts stay until you delete them.')) return;
       api('unlink', true).then(function () { linked = false; ls.del('wt_tv_link'); ls.set('wt_tv_on', ''); drawA(m) }).catch(function () { msg('No connection. Try again.') });
