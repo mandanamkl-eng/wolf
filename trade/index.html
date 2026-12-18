@@ -279,7 +279,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 [data-fd]:not(.fdo) .fdb::after{content:'▾ Close'}[data-fd].fdP:not(.fdo) .fdb::after{content:'▾ Less'}[data-fd]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .lvb .ms,.lvb .ag{flex:0 0 auto}.lvb .mc{flex:1 1 auto;min-width:0;white-space:nowrap}.lvb .sp{min-width:0}
 @media (max-width:360px){.hdr{gap:6px}[data-theme] .hdr{padding:8px}html .hdr img,html[data-theme] .hdr img{width:34px!important;height:34px!important}[data-theme] .hdr h1,.hdr h1{font-size:17px;letter-spacing:.01em}html .hdr .chip,html[data-theme] .hdr .chip{min-width:38px;min-height:38px;padding:5px 7px!important}.lvb{gap:6px;padding:8px 10px}.lvb svg.ecg{display:none}}
-[style*='font-size:10px'],[style*='font-size:10.5px'],[style*='font-size:11px'],[style*='font-size:11.5px']{font-size:12.5px!important}.nfo{margin:2px 0}.nfo>summary svg{width:1em;height:1em;vertical-align:-2px;margin-inline-end:4px}.nfo>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:12.5px;line-height:1.45}.nfo>summary::-webkit-details-marker{display:none}.nfo>summary::after{content:'ⓘ';display:inline-block;color:var(--mut);font-weight:700;font-size:13px;padding:0 6px;border:1px solid var(--line);border-radius:999px;line-height:1.5}.nfo{display:inline-block;vertical-align:middle}.nfo[open]{display:block}.nfo[open]>summary{display:none}.nfoI,.nfoF{margin:0 0 0 6px}.nfoF{margin-right:auto}.nfoF[open],.nfoI[open]{flex-basis:100%;margin:6px 0 0;font-weight:400}
+[style*='font-size:10px'],[style*='font-size:10.5px'],[style*='font-size:11px'],[style*='font-size:11.5px']{font-size:12.5px!important}.nfo{margin:2px 0}.nfo>summary svg{width:1em;height:1em;vertical-align:-2px;margin-inline-end:4px}.nfo>summary{list-style:none;cursor:pointer;color:var(--mut);font-size:12.5px;line-height:1.45}.nfo>summary::-webkit-details-marker{display:none}.nfo>summary::after{content:'ⓘ';display:inline-block;color:var(--mut);font-weight:700;font-size:13px;padding:0 6px;border:1px solid var(--line);border-radius:999px;line-height:1.5}.nfo{display:inline-block;vertical-align:middle}.nfo[open]{display:block}.nfo[open]>summary{display:none}.nfoI,.nfoF{margin:0 0 0 6px}.nfoF{margin-right:auto}.nfoT{pointer-events:auto;background:none;border:1px solid var(--line);color:var(--mut);border-radius:999px;font:700 13px/1.5 inherit;padding:0 6px;margin:0 0 0 6px;cursor:pointer;vertical-align:middle}.nfoOn .nfoT{color:var(--fg,#fff);border-color:var(--mut)}.nfoH{display:none!important}.nfoOn .nfoH{display:block!important}.nfoOn details.nfoH>summary{display:none}.nfoOn .nfoH{font-size:12.5px;margin:6px 0 2px}.nfoF[open],.nfoI[open]{flex-basis:100%;margin:6px 0 0;font-weight:400}
 /* owner 18 Dec 2026 (iPhone, light look): full-screen chart is always dark: readable dark buttons, no white band at the bottom */
 #wcFS .chip,#wcFS button{background:#161a33;color:#f4f6ff;border-color:#2b3052}#wcFS .chip.on{background:#f5b301;color:#111;border-color:transparent}
 #wcFS input{background:#161a33!important;color:#f4f6ff!important;border-color:#2b3052!important}#wcFS input::placeholder{color:#8a93b8}
@@ -296,11 +296,11 @@ button,.chip,summary{transition:transform .08s ease,opacity .15s ease}button:act
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
 <form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
 <div id="view"></div>
-<button id="tvw" onclick="wolfChart('QQQ')" style="display:none;width:100%;margin:14px 0 4px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit;text-align:start;font-weight:800;font-size:15px;cursor:pointer">📊 WOLF chart <span class="mut" style="font-weight:500;font-size:12.5px">· any stock or coin · 5 min – 1 month · live</span></button>
+<button id="tvw" onclick="wolfChart('QQQ')" style="display:none;width:100%;margin:14px 0 4px;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit;text-align:start;font-weight:800;font-size:15px;cursor:pointer">📊 WOLF chart</button>
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797667000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797672400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -405,7 +405,7 @@ const LVG={en:{beg:['🌱 <b>Simple</b> · only trades that are still valid righ
   adv:['📈 <b>پیشرفته</b> · ساده + دلیل هر معامله.','📊 هر سهم: چارت WOLF با EMA 20/50/200، RSI، MACD و حجم، به‌اضافهٔ خط چرخه.','✅ نتیجهٔ زندهٔ هر قانون، هشدارهای Trend (۴ ساعته)، 🔔 هشدار قیمتِ خودت.'],
   pro:['🎯 <b>حرفه‌ای</b> · همه‌چیز، برای تریدرهای باتجربه.','⏱ همهٔ تایم‌فریم‌ها از ۱۵ دقیقه تا ۱ ماه، عددهای کامل بک‌تست و دفترچه.','🧪 قانون‌های آزمایشی (با برچسب)، عدد دقیق اندیکاتورها روی چارت.']}};
 let LVGO=false;
-const lvlGuide=()=>{const g=(LVG[L]||LVG.en)[LVL]||LVG.en.beg;return `<div style="margin:-6px 2px 12px;font-size:13px;line-height:1.5"><div style="display:flex;gap:8px;align-items:flex-start"><span style="flex:1">${g[0]}</span><button class="chip" data-lvgo="1" style="padding:4px 10px;font-size:12px;white-space:nowrap">📖 ${L==='fa'?'راهنما':'Guide'}</button></div>${LVGO?`<div class="mut" style="margin-top:4px">${g.slice(1).map(x=>`<div style="margin:3px 0">${x}</div>`).join('')}</div>`:''}</div>`};
+const lvlGuide=()=>{const g=(LVG[L]||LVG.en)[LVL]||LVG.en.beg;return `<div style="margin:-6px 2px 12px;font-size:13px;line-height:1.5"><div style="display:flex;gap:8px;align-items:flex-start;justify-content:flex-end">${LVGO?`<span style="flex:1">${g[0]}</span>`:''}<button class="chip" data-lvgo="1" style="padding:4px 10px;font-size:12px;white-space:nowrap">📖 ${L==='fa'?'راهنما':'Guide'}</button></div>${LVGO?`<div class="mut" style="margin-top:4px">${g.slice(1).map(x=>`<div style="margin:3px 0">${x}</div>`).join('')}</div>`:''}</div>`};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvgo]');if(b){LVGO=!LVGO;render()}});
 const lvlBar=()=>lvlBar0()+lvlGuide();
 const lvlBar0=()=>`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px">${[['beg','🌱',T('lv_beg')],['adv','📈',T('lv_adv')],['pro','🎯',T('lv_pro')]].map(([k,i,n])=>`<button data-lvl="${k}" style="border:0;border-radius:11px;padding:9px 4px;font-weight:800;font-size:13.5px;cursor:pointer;color:${LVL===k?'#0b1220':'var(--mut)'};background:${LVL===k?'var(--acc)':'transparent'}">${i} ${n}</button>`).join('')}</div>`;
@@ -664,7 +664,7 @@ function wcSR(x,y){const L=x.c.length,h=x.h,l=x.l,p=x.c[L-1];if(L<20||!p)return 
   let tr=0;for(let i=1;i<L;i++)tr+=Math.max(h[i]-l[i],Math.abs(h[i]-x.c[i-1]),Math.abs(l[i]-x.c[i-1]));const atr=tr/(L-1)||p*0.01;
   const cl=[];pk.sort((a,b)=>a-b).forEach(v=>{const c=cl[cl.length-1];if(c&&v-c.v/c.n<atr*0.6){c.v+=v;c.n++}else cl.push({v,n:1})});
   const lv=cl.map(c=>({v:c.v/c.n,n:c.n}));return {r:lv.filter(c=>c.v>p*1.001).sort((a,b)=>a.v-b.v).slice(0,2).map(c=>c.v),s:lv.filter(c=>c.v<p*0.999).sort((a,b)=>b.v-a.v).slice(0,2).map(c=>c.v)}}
-const wcNav=()=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 2px;flex-wrap:wrap"><button class="chip" data-wcz="in" style="padding:5px 12px;font-weight:800">＋</button><button class="chip" data-wcz="out" style="padding:5px 12px;font-weight:800">－</button><button class="chip" data-wcz="back" style="padding:5px 10px">◀</button><button class="chip" data-wcz="fwd" style="padding:5px 10px">▶</button><button class="chip" data-wcz="now" style="padding:5px 10px;font-size:12px">⟲ Now</button><span class="mut" style="font-size:11.5px">drag ↔ · pinch to zoom</span></div>`;
+const wcNav=()=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 2px;flex-wrap:wrap"><button class="chip" data-wcz="in" style="padding:5px 12px;font-weight:800">＋</button><button class="chip" data-wcz="out" style="padding:5px 12px;font-weight:800">－</button><button class="chip" data-wcz="back" style="padding:5px 10px">◀</button><button class="chip" data-wcz="fwd" style="padding:5px 10px">▶</button><button class="chip" data-wcz="now" style="padding:5px 10px;font-size:12px">⟲ Now</button></div>`;
 function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf,f)),f=av.includes(WCF)?WCF:(av.includes('1h')?'1h':av[0]);
   const mine=LINES.filter(l=>l.t===t),px=it.px;
   const chips=`<div class="tabs" style="margin:6px 0">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:13px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
@@ -1148,7 +1148,8 @@ function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market op
   const sc=!(da>0)?'scan: not loaded':fresh?`WOLF scan ${ag(Date.now()-da)} ago`:`<b style="color:#facc15">Scan incomplete · entry paused</b> (last ${ag(Date.now()-da)} ago)`;
   const pxOk=!need.length||nf===need.length;let mo='';try{mo=mktState().st}catch(e){}   // review 7600 §3: dead prices are 'something wrong' too
   const calm=LVL!=='pro'&&da>0&&fresh&&(mo!=='open'||pxOk);   // owner 18 Dec ("make it very simple"): Simple/Advanced show this line only when something is wrong
-  return `<div id="stl" role="status" style="font-size:13px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}">${st} · ${pr} · ${sc}</div>`}catch(e){return ''}}
+  const prOk=pa!=null&&pxOk,txt=LVL==='pro'?`${pr} · ${sc}`:[prOk&&mo==='open'?'':pr,da>0&&fresh?'':sc].filter(Boolean).join(' · ');   // owner 18 Dec: market state is in the top bar; not said twice
+  return `<div id="stl" role="status" style="font-size:13px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}">${txt||pr}</div>`}catch(e){return ''}}
 setInterval(()=>{try{const e=$('stl');if(e&&!document.hidden){const w=document.createElement('div');w.innerHTML=statusLine();const n=w.firstElementChild;if(n){if(n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML;e.style.cssText=n.style.cssText}}}catch(e){}},15000);
 function slist(){cur=null;clearInterval(timer);
   const B=[],Sl=[],H=[],So=[],R=[];
@@ -1370,9 +1371,8 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
    <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
    <div data-sec="tf" class="${mlOff('tf')}">${boxes(it.tf||{})}</div>
-   ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}</div>
+   ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
-   ${rule}
    ${chance(t,it)}
    <div data-sec="lv" class="${mlOff('lv')}">${levelsCard(it)}</div>
    ${wcBox(t)}
@@ -1450,13 +1450,13 @@ function phases(t,it){// stocks: only daily / weekly (intraday stock candles dif
   if(done)rows=[done].concat(rows);
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔮 ${T('ph_h')}</b><span class="mut">Oslo</span></div><div style="font-size:11.5px;margin:4px 0;color:#facc15">⚠️ Rhythm of the cycle line, not a buy or sell signal. In our test the price direction in these windows was right only about half the time. Buy and sell come only from tested alerts.</div>${!cr&&wt?`<div class="mut" style="font-size:11px">${T('ph_sint')}</div>`:''}
    <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PT?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
-   ${rows.map(q=>{const c=q.grow?'#4ade80':'#f87171';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:${q.grow?'#16a34a':'#dc2626'}26;border-radius:12px;padding:11px 12px;margin-top:8px;opacity:${q.done?0.6:1}"><div><div style="color:${c};font-weight:800;font-size:13px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:800;font-size:17px">${q.d?phWhen(q.d,PT,wt,!cr):'—'}</div></div><div style="text-align:end">${q.done?`<b style="color:${c}">✓ ${S.en.ph_done}</b>`:q.px?`<div class="mut" style="font-size:11px">${T('ph_px')}</div><b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:''}</div></div>`}).join('')}
+   ${rows.map(q=>{const c=q.grow?'#4ade80':'#f87171';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:${q.grow?'#16a34a':'#dc2626'}26;border-radius:12px;padding:11px 12px;margin-top:8px;opacity:${q.done?0.6:1}"><div><div style="color:${c};font-weight:800;font-size:13px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:800;font-size:17px">${q.d?phWhen(q.d,PT,wt,!cr):'—'}</div></div><div style="text-align:end">${q.done?`<b style="color:${c}">✓ ${S.en.ph_done}</b>`:q.px?`<b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:''}</div></div>`}).join('')}
    <div class="mut" style="margin-top:8px">${T('ph_note2')}</div></div>`}
 // owner 18 Dec 2026 (1h said 17:30, 4h said 21:00 for the same turn): a 4h/8h turn is a whole candle, so show its window, not one exact time
 // review 7600 §4: a stock candle never runs past the real NYSE close (16:00 New York, 13:00 on early-close days such as 24 Dec)
 function phWhen(d,f,wt,stk){const H={'2h':2,'3h':3,'4h':4,'8h':8}[f];if(!wt||!H)return fmt(d,wt);let e=new Date(d.getTime()+H*36e5);
   if(stk){try{const p=nyParts(d),ds=p.year+'-'+p.month+'-'+p.day,c=nyMs(nyClose(ds));if(e.getTime()>c)e=new Date(c)}catch(x){}}const hm=x=>x.toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'});
-  return fmt(d,false)+' · '+hm(d)+'–'+hm(e)}
+  return fmt(d,false)+' · '+hm(d)+(e.getTime()-d.getTime()>6e4?'–'+hm(e):'')}
 const guideCard=()=>{const g=k=>(S.en[k]||[]).map(x=>`<div style="margin:7px 0;line-height:1.45">${x}</div>`).join('');let op=LVL==='beg';try{op=localStorage.getItem('wt_gd')!=='0'&&op}catch(e){}
   return `<details class="sum" data-free ${op?'open':''} ontoggle="try{localStorage.setItem('wt_gd',this.open?'1':'0')}catch(e){}"><summary style="font-weight:800;cursor:pointer">📖 ${S.en.gd_h} · ${LVL==='beg'?'🌱':LVL==='adv'?'📈':'🎯'}</summary><div style="margin-top:6px;font-size:14px">${g('gd_'+(LVL==='beg'?'beg':LVL==='adv'?'adv':'pro'))}</div></details>`};
 function fcast(t,it){// small rule-based summary of the same timeframe: cycle + momentum + trend, in plain words (no new signal, only reads what the cards above show)
@@ -1781,7 +1781,26 @@ function nfoJoin(d){const pv=d.previousElementSibling,b=d.previousSibling;if(!pv
   if(!/^(DIV|P|H2|H3|H4|B|STRONG)$/.test(pv.tagName)||pv.querySelector('details,input,button,select,textarea')||(pv.textContent||'').trim().length>120||pv.closest('[data-nofold]'))return;
   const cs=getComputedStyle(pv);if(/grid/.test(cs.display))return;
   if(/flex/.test(cs.display)){const f=pv.firstElementChild;if(!f)return;pv.style.flexWrap='wrap';d.classList.add('nfoF');f.after(d)}else{d.classList.add('nfoI');pv.appendChild(d)}}
-setTimeout(()=>{const v=$('view');if(!v||!window.MutationObserver)return;let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>tidyNotes(v),60)}).observe(v,{childList:true,subtree:true});tidyNotes(v)},0);
+// owner 18 Dec 2026 ("extra or repeated text: hidden, I tap to open"): a card had up to 4 separate ⓘ plus a "How to read this chart" line.
+// Now every card shows ONE ⓘ next to its title; one tap opens all its notes, a second tap closes them. Remembered per card title while the app is open.
+const NFOK=new Set();const nfoKey=c=>{const h=nfoHead(c);return h?(h.innerText||h.textContent||'').trim().slice(0,30):''};
+function nfoHead(c){if(c.tagName==='DETAILS')return c.querySelector(':scope>summary');const h=c.firstElementChild;if(!h||h.matches('details,.tabs,.grid,svg,canvas,input,form')||/grid/.test(getComputedStyle(h).display))return null;return (h.innerText||h.textContent||'').trim().length<=120?h:null}
+function nfoCard(root){if(!root)return;root.querySelectorAll('details.nfo:not(.nfoH),details.mut:not(.nfoH)').forEach(d=>{
+    if(d.classList.contains('mut')&&!/^(How to read this chart|راهنمای این نمودار)$/.test((d.querySelector(':scope>summary')||{}).textContent||''))return;
+    const c=d.parentElement&&d.parentElement.closest('.pcw,.sum,.actcard,details.tfg');if(!c||!c.closest('#view'))return;const h=nfoHead(c);if(!h)return;
+    if((d.classList.contains('nfoI')||d.classList.contains('nfoF'))&&!h.contains(d)&&!c.classList.contains('actcard'))return;   // an ⓘ joined to a line inside the card stays with that line
+    let b=h.querySelector(':scope>.nfoT,:scope>*>.nfoT');if(!b){b=document.createElement('button');b.type='button';b.className='nfoT';b.textContent='ⓘ';b.setAttribute('aria-label','Info');
+      const cs=getComputedStyle(h);if(h.tagName==='SUMMARY'||!/flex/.test(cs.display)){const w=h.querySelector(':scope>.emw');w&&!w.nextSibling?w.after(b):h.appendChild(b)}else{const f=h.firstElementChild;if(!f)return;
+        if(f.matches('button,.chip,.f2a,.fdb,a')){b.style.marginInlineEnd='auto';h.insertBefore(b,f)}else if(f.matches('.emw'))f.after(b);else{const w=f.querySelector(':scope>.emw');w?w.after(b):f.appendChild(b)}}}
+    d.classList.add('nfoH');const on=NFOK.has(nfoKey(c));c.classList.toggle('nfoOn',on);if(on)d.open=true});
+  root.querySelectorAll('.pcw,.sum,.actcard,details.tfg').forEach(c=>{if(c.querySelector(':scope .nfoT')&&!c.querySelector(':scope .nfoH')){c.querySelectorAll(':scope .nfoT').forEach(b=>{if(b.closest('.pcw,.sum,.actcard,details.tfg')===c)b.remove()})}})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nfoT');if(!b)return;e.preventDefault();e.stopPropagation();const c=b.closest('.pcw,.sum,.actcard,details.tfg');if(!c)return;
+  const on=!c.classList.contains('nfoOn'),k=nfoKey(c);on?NFOK.add(k):NFOK.delete(k);c.classList.toggle('nfoOn',on);c.querySelectorAll('.nfoH').forEach(d=>{if(d.closest('.pcw,.sum,.actcard,details.tfg')===c)d.open=on})},true);
+// loose ⓘ with no card (News page): joins the nearest title above it
+function nfoLoose(root){root.querySelectorAll(':scope>details.nfo:not(.nfoI):not(.nfoF)').forEach(d=>{let pv=d.previousElementSibling;while(pv&&!/^(H2|H3)$/.test(pv.tagName))pv=pv.previousElementSibling;if(!pv)return;
+  const cs=getComputedStyle(pv);if(/flex/.test(cs.display)){const f=pv.firstElementChild;if(!f)return;pv.style.flexWrap='wrap';d.classList.add('nfoF');f.after(d)}else{d.classList.add('nfoI');pv.appendChild(d)}})}
+const tidyAll=v=>{tidyNotes(v);nfoCard(v);nfoLoose(v)};
+setTimeout(()=>{const v=$('view');if(!v||!window.MutationObserver)return;let tm=0;new MutationObserver(()=>{clearTimeout(tm);tm=setTimeout(()=>tidyAll(v),60)}).observe(v,{childList:true,subtree:true});tidyAll(v)},0);
 // owner, 15 Dec 2026: long lists start folded, with a clear ▸ Open / ▾ Close button; the choice is remembered
 let F2S={};try{F2S=JSON.parse(localStorage.getItem('wt_f2')||'{}')||{}}catch(e){}
 const F2=k=>F2S[k]?'open':'';
@@ -2274,7 +2293,7 @@ function evts(t,it){// event timeline for the same timeframe as the phases card:
   const row=(e,k)=>{const c=e[1]==='u'?'#22c55e':'#ef4444',d=new Date((TFM[f]<1440?tm[o+e[0]]+TFM[f]:tm[o+e[0]])*60000);
     return `<div style="display:grid;grid-template-columns:84px 14px 1fr;gap:8px;opacity:${k?0.75:1}"><div class="mut" style="font-size:12px;text-align:right">${fmt(d,TFM[f]<1440)}</div>
      <div style="position:relative"><div style="position:absolute;left:6px;top:0;bottom:0;width:2px;background:${c}55"></div><div style="position:relative;width:12px;height:12px;border-radius:50%;background:${c};margin-top:3px"></div></div>
-     <div style="padding-bottom:12px"><b style="font-size:15px">🚀 ${t} ${f} ${T(e[2])} ${e[1]==='u'?'📈':'📉'}</b><div class="mut" style="font-size:12px">${T(e[2]+'_d').replace('{p}',pct)}</div></div></div>`};
+     <div style="padding-bottom:12px"><b style="font-size:15px">${T(e[2])} ${e[1]==='u'?'📈':'📉'}</b>${/^ev_(turn[ud]|hb|lb|z0[ud])$/.test(e[2])?'':`<div class="mut" style="font-size:12px">${T(e[2]+'_d').replace('{p}',pct)}</div>`}</div></div>`};
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>✈️ ${T('ev_h')}</b><span class="mut">${f} · Oslo</span></div>
    <div style="max-height:330px;overflow-y:auto;margin-top:10px">${L8.map(row).join('')}</div></div>`}
 const zw=z=>z<=-2?T('zw_vlow'):z<=-1?T('zw_low'):z<1?T('zw_mid'):z<2?T('zw_high'):T('zw_vhigh');
@@ -2445,10 +2464,14 @@ function whereHtml(t,px){const w=WH[t];if(!w||!(px>0))return '';const pc=(a,b)=>
     const v=w.v;if(v.length>=21){const a=v.slice(0,20).reduce((q,x)=>q+x,0)/20;if(a>0&&v[20]>=1.8*a)F.push([6,`🔊 Trading volume ${(v[20]/a).toFixed(1)}× its usual`])}
     if(w.e200>0){const d2=pc(px,w.e200);if(Math.abs(d2)>=25)F.push([5,`${d2>0?'🔥':'🧊'} ${Math.abs(d2).toFixed(0)}% ${d2>0?'above':'below'} its 200-day average (${d2>0?'stretched':'deep discount'})`])}}catch(e){}
   F.sort((a,b)=>b[0]-a[0]);const kf=F.slice(0,3).map(x=>`<div class="whK">${x[1]}</div>`).join('');
-  return `<b>📍 Where is ${E(t)} now?</b> <span class="mut" style="font-size:12px">· live ${N(px)}</span><div class="whS">🧭 ${sum}.</div>${kf}
-   ${rng('1 year',w.y)}${rng('3 months',w.m)}${rng('10 days',w.d)}
+  // owner 18 Dec 2026: the price is already at the top of the page, and the ranges/averages repeat the lines above, so they open on a tap
+  const same=(a,b)=>a&&b&&Math.abs(a[0]/b[0]-1)<0.005&&Math.abs(a[1]/b[1]-1)<0.005;
+  return `<b>📍 Where is ${E(t)} now?</b><div class="whS">🧭 ${sum}.</div>${kf}
+   <details class="whM"${WHO?' open':''}><summary class="mut" style="font-size:12.5px;cursor:pointer;margin-top:6px">Ranges &amp; averages</summary>
+   ${rng('1 year',w.y)}${same(w.m,w.y)?'':rng('3 months',w.m)}${rng('10 days',w.d)}
    <div class="whG">${av('20-day average (EMA)',w.e20)}${av('50-day average (EMA)',w.e50)}${av('200-day average (EMA)',w.e200)}${av('1-year average price (its usual value)',w.avg)}</div>
-   <div class="mut" style="font-size:11.5px;margin-top:6px">Information only, not a buy or sell signal.</div>`}
+   <div class="mut" style="font-size:11.5px;margin-top:6px">Information only, not a buy or sell signal.</div></details>`}
+let WHO=false;document.addEventListener('toggle',e=>{if(e.target&&e.target.classList&&e.target.classList.contains('whM'))WHO=e.target.open},true);
 function whereTick(){const b=$('symWhere');if(!b)return;const t=b.dataset.t,px=(window.PXL||{})[t]||pxNow(t);const h=whereHtml(t,px);if(h&&b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;b.hidden=false}}
 setInterval(whereTick,2000);
 // owner 17 Dec 2026: on a computer, Enter in a field presses its button (Save / Add / Set / OK...)
