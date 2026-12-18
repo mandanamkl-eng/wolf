@@ -300,7 +300,7 @@ button,.chip,summary{transition:transform .08s ease,opacity .15s ease}button:act
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797682000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797683000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -630,7 +630,7 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
       `<rect x="${PX+1}" y="${yy-8}" width="${pw}" height="16" rx="5" fill="#facc15"/><text x="${PX+5}" y="${yy+4}" font-size="10" font-weight="800" fill="#0b1220">${pl}</text></g>`}}
   const d0=new Date(x.t[0]*1000),d1=new Date(x.t[Math.max(0,Math.min(n-1,nl))]*1000),   /* review 7278 item 6: the axis ends at the last REAL candle, not the empty space on the right */fd=d=>d.toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',...(['1d','1w','1M'].includes(WCF)?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})});
   g+=`<text x="${PX}" y="${H-4}" fill="#64748b" font-size="9" text-anchor="end">times: Oslo</text>`;   // owner 18 Dec: dates now on the time axis under the candles (nothing shown twice)
-  return `<svg data-wcsvg="${E(t)}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
+  return `<svg data-wcsvg="${E(t)}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-cl="${x.c.slice(0,n).map(v=>v==null?'':v).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
 // owner, 15 Dec 2026: every frame from 5 minutes to 1 month (10m is built from the 5m candles by the engine)
 const WTF=['5m','10m','15m','30m','1h','4h','1d','1w','1M'];
 const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(tf[f]||{}).ind;
@@ -714,14 +714,18 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
 (()=>{const P=new Map();let st=null;
   const svgOf=e=>e.target.closest&&e.target.closest('svg[data-wcsvg]');
   document.addEventListener('pointerdown',e=>{const sv=svgOf(e);if(!sv)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=sv.getBoundingClientRect();
-    st={w:r.width,n:WCV.n,off:WCV.off,x0:e.clientX,y0:e.clientY,d0:P.size===2?Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...P.values()])):0,moved:false}},{passive:true});
+    st={w:r.width,n:WCV.n,off:WCV.off,x0:e.clientX,y0:e.clientY,d0:P.size===2?Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...P.values()])):0,moved:false,sv};
+    // owner 18 Dec 2026: the yellow vertical line can be moved with the finger: a press near it drags the line (time + price follow), not the chart
+    const C=window.WCX;if(C&&P.size===1&&C.s===sv.dataset.wcsvg){const ts=(sv.dataset.ts||'').split(',').map(Number),k=ts.indexOf(C.ts),PXw=+sv.dataset.px,nn=+sv.dataset.n;if(k>=0){const xl=(4+(k+0.5)*(PXw-4)/nn)*r.width/360;if(Math.abs(e.clientX-r.left-xl)<28)st.cross=true}}},{passive:true});
   document.addEventListener('pointermove',e=>{if(!st||!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(P.size===2){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(!st.d0){st.d0=d;st.n=WCV.n;return}if(d>10){WCV.n=st.n*st.d0/d;st.moved=true;WCDRAG=Date.now();wcSoon(1)}return}
+    if(st.cross){const sv=st.sv,r=sv.getBoundingClientRect(),PXw=+sv.dataset.px,nn=+sv.dataset.n,ts=(sv.dataset.ts||'').split(',').map(Number),cl=(sv.dataset.cl||'').split(','),xv=(e.clientX-r.left)*360/r.width;
+      let k=Math.max(0,Math.min(nn-1,Math.floor((xv-4)/((PXw-4)/nn))));while(k>0&&!(+cl[k]>0))k--;if(ts[k]>0&&+cl[k]>0&&(window.WCX.ts!==ts[k])){window.WCX=Object.assign({},window.WCX,{ts:ts[k],v:+cl[k]});const i=$('wcIn');if(i)i.value=+(+cl[k]).toPrecision(+cl[k]>=1?6:4);wcSoon(1)}st.moved=true;WCDRAG=Date.now();return}
     const dx=e.clientX-st.x0,dy=e.clientY-st.y0;if(!st.moved&&Math.abs(dx)<8)return;if(!st.moved&&Math.abs(dy)>Math.abs(dx))return;st.moved=true;WCDRAG=Date.now();
     const pw=st.w*(314/360);WCV.off=st.off+dx/(pw/st.n);wcSoon(1)},{passive:true});
   const up=e=>{P.delete(e.pointerId);if(P.size===0){if(st&&st.moved)setTimeout(()=>wcSoon(),30);st=null}else if(st){st.d0=0}};document.addEventListener('pointerup',up,{passive:true});document.addEventListener('pointercancel',up,{passive:true});
   // iOS: stop the page itself from zooming when two fingers are on the chart
-  document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&svgOf(e))e.preventDefault()},{passive:false});
+  document.addEventListener('touchmove',e=>{if(svgOf(e)&&((e.touches&&e.touches.length>1)||(st&&st.cross)))e.preventDefault()},{passive:false});
   document.addEventListener('gesturestart',e=>{if(svgOf(e))e.preventDefault()});})();
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcf],[data-wcadd],[data-wcdel],[data-wcsvg]');if(!el)return;const box=$('wcBox');const t=box&&box.dataset.wct;if(!t)return;
   if(el.dataset.wcf){WCF=el.dataset.wcf;try{localStorage.setItem('wt_wcf',WCF)}catch(x){};wcRedraw(t);return}
