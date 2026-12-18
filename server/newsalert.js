@@ -37,8 +37,10 @@ const NAMES = { NVDA: 'nvidia', AMD: 'advanced micro devices', AVGO: 'broadcom',
   SMCI: 'super micro computer', DELL: 'dell technologies', VRT: 'vertiv', GEV: 'ge vernova', CEG: 'constellation energy', VST: 'vistra',
   ETN: 'eaton', PWR: 'quanta services', TLN: 'talen energy', OKLO: 'oklo', SMR: 'nuscale', NBIS: 'nebius', CRWV: 'coreweave',
   IREN: 'iren limited', ORCL: 'oracle', PLTR: 'palantir', MPWR: 'monolithic power', QCOM: 'qualcomm', INTC: 'intel' };
+// headline words that can move a stock (company news is pushed only if one of these is in the headline)
+const STRONG = /\b(upgrade[sd]?|downgrade[sd]?|price target|initiat\w* (coverage|at)|acqui(re|res|red|sition)|merger|buyout|takeover|guidance|outlook|forecast|raises|cuts|earnings|results|revenue|beats?|miss(es|ed)?|offering|convertible|contract|orders?|deal|agreement|\$\d|billion|exports?|ban|sanctions?|tariffs?|China|probe|investigation|DOJ|FTC|antitrust|recall|halt\w*|CEO|resigns?|layoffs?|split|buyback|repurchase|FDA|approval|bankrupt\w*|default|hack\w*|outage|(partner\w*|deal|supply) with (Nvidia|NVIDIA|Microsoft|OpenAI|Google|Alphabet|Amazon|AWS|Meta|Apple|Oracle|Anthropic|Tesla|AMD|Broadcom|TSMC|xAI))\b/i;
 // routine items that never move a stock
-const NOISE = /\b(to (present|participate|host|attend)|participation in|investor conferences?|fireside chat|inducement grants?|webcast|annual meeting|proxy|schedules? (its )?(earnings|conference call)|to report .* results on|declares (quarterly|regular) dividend|form 4|13g|13d\/a|s-8)\b/i;
+const NOISE = /(shareholder notice|class action|investors (who|with) (lost|substantial)|law (firm|offices)|reminds investors|lead plaintiff|securities fraud lawsuit|investigation on behalf|holdings notification|voting rights|market growth|market (size|report|forecast)|showcases?)|\b(to (present|participate|host|attend)|participation in|investor conferences?|fireside chat|inducement grants?|webcast|annual meeting|proxy|schedules? (its )?(earnings|conference call)|to report .* results on|declares (quarterly|regular) dividend|form 4|13g|13d\/a|s-8)\b/i;
 // test results shown inside the alerts (computed 17 Dec 2026 on our data; see research REPORT in project files)
 const ST_NEWS = 'Past test (2026, 50 AI names): buying 2 min after a free-feed headline averaged ~0 after cost. Info only - check the price first.';
 const ST_DROP = 'Past test (2026, 50 AI names): news + 2% drop in 5 min -> stock fell another 1.1% by close and 3.8% in 3 days (n=80); a 2% drop without news fell only 0.2% by close.';
@@ -100,7 +102,7 @@ async function onNews({ id, h, t, syms, src, link }) {
   for (const s of mine) lastNews.set(s, { h, t, src });
   const age = ageS(t);
   if (age > MAX_AGE || age < -300) return;        // stale (or clock nonsense): keep for move alerts only
-  if (NOISE.test(h)) return;
+  if (NOISE.test(h) || !STRONG.test(h)) return;   // owner 18 Dec 2026: only news that can move a stock, not company PR
   const sym = mine[0];
   const key = 'n:' + sym; if (st.fired[key] && Date.now() - st.fired[key] < 5 * 60e3 && st.last[sym] === h) return;
   st.fired[key] = Date.now(); st.last[sym] = h;
@@ -110,7 +112,7 @@ async function onNews({ id, h, t, syms, src, link }) {
 }
 
 // big-picture news with no single company (owner 17 Dec: US-China, Iran/Hormuz, White House ... move the whole AI group)
-const MACRO = /\b(China|Chinese|Beijing|Xi|Taiwan|export (controls?|curbs|rules|licen[cs]es?)|chip (ban|exports?)|Lutnick|Commerce Department|White House|Trump|tariffs?|sanctions?|Iran|Hormuz|Israel|OPEC|oil (surges?|jumps?|spikes?)|Fed(eral Reserve)?|Powell|rate (hike|cut)|CPI|inflation|jobs report|payrolls|recession|war|ceasefire|missile|strike on)\b/i;
+const MACRO = /\b(China|Chinese|Beijing|Xi|Taiwan|export (controls?|curbs|rules|licen[cs]es?)|chip (ban|exports?)|Lutnick|Commerce Department|White House|Trump|tariffs?|sanctions?|Iran|Hormuz|Israel|OPEC|oil (surges?|jumps?|spikes?)|Fed(eral Reserve)?|Powell|rate (hike|cut)|CPI (report|data|rose|fell|jump\w*|cool\w*|hot)|consumer prices|inflation (report|data)|jobs report|payrolls|recession|war|ceasefire|missile|strike on)\b/i;
 async function onMacro({ h, t, src }) {
   if (!MACRO.test(h) || NOISE.test(h)) return;
   const age = ageS(t); if (age > MAX_AGE || age < -300) return;
