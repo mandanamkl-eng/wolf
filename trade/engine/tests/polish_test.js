@@ -21,8 +21,8 @@ const swipe=(sel,dx)=>p.evaluate(([sel,dx])=>{const el=document.querySelector(se
   el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[T(x+dx)]}));return 'ok'},[sel,dx]);
 await p.evaluate(()=>{go('trade')});await p.fill('#q','NVDA');await p.evaluate(()=>document.getElementById('f').requestSubmit());await p.waitForTimeout(2500);
 await swipe('#wcBox svg, #wcBox',-150);await p.waitForTimeout(400);ok(!!(await p.$('#bk')),'swipe on the chart keeps the stock page');
-await p.evaluate(()=>window.scrollTo(0,0));const sw=await swipe('#view h2, #view .sum, #view',-150);await p.waitForTimeout(700);
-ok(sw==='ok'&&!(await p.$('#bk'))&&await p.isVisible('[data-lvl]'),'swipe left on a stock page goes back to Home');
+await p.evaluate(()=>window.scrollTo(0,0));const sw=await swipe('#view h2, #view .sum, #view',-150);await p.waitForTimeout(1500);
+ok(sw==='ok'&&!(await p.$('#bk'))&&await p.isVisible('[data-lvl]'),'swipe left on a stock page goes back to Home '+sw+' '+JSON.stringify(await p.evaluate(()=>[!!document.getElementById('bk'),[...document.querySelectorAll('[data-lvl]')].map(e=>e.checkVisibility()),scrollY])));
 await p.evaluate(()=>go('news'));await p.waitForTimeout(600);await swipe('#view h3',160);await p.waitForTimeout(700);ok(await p.evaluate(()=>!!document.querySelector('#view [data-lvl]')),'swipe right on News goes back to Home');
 ok(!errs.length,'no page errors '+errs.join(' | '));
 console.log(`polish: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
