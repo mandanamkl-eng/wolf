@@ -299,7 +299,7 @@ button,.chip,summary{transition:transform .08s ease,opacity .15s ease}button:act
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797657600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797660000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1110,7 +1110,9 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='w90m'){W90M=e.
 function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market open':m.st==='pre'?'🟡 Pre-market':m.st==='post'?'🟡 After hours':'⚪ US market closed';
   let best=null;Object.values(window.PXT||{}).forEach(o=>{if(o&&o.ts&&(!best||o.ts>best.ts))best=o});const pa=best?Date.now()-best.ts:null;
   const ag=ms=>ms<60e3?Math.max(1,Math.round(ms/1e3))+'\u00a0s':ms<36e5?Math.round(ms/6e4)+'\u00a0min':Math.round(ms/36e5)+'\u00a0h';
-  const pr=pa==null?'live prices: connecting…':`prices ${ag(pa)} old`;const da=Date.parse(D&&D.at||''),fresh=dataFresh();
+  let need=new Set();try{Object.keys(POS||{}).forEach(p=>need.add(String(p).split('|')[0]));Object.keys((M4&&M4.open)||{}).forEach(t=>need.add(t));Object.entries(D.items||{}).forEach(([t,it])=>{if(Object.values(it.sig||{}).some(s=>s&&s.state==='buy'))need.add(t)})}catch(e){}
+  need=[...need].filter(t=>t&&t!=='undefined');const nf=need.filter(t=>{try{return !pxStale(t)}catch(e){return false}}).length;   // review 9200 item 4: the newest quote is not proof that every needed price is fresh
+  const pr=pa==null?'live prices: connecting…':`latest quote ${ag(pa)} ago${need.length?` · ${nf}/${need.length} needed prices fresh`:''}`;const da=Date.parse(D&&D.at||''),fresh=dataFresh();
   const sc=!(da>0)?'scan: not loaded':fresh?`WOLF scan ${ag(Date.now()-da)} ago`:`<b style="color:#facc15">Scan incomplete · entry paused</b> (last ${ag(Date.now()-da)} ago)`;
   const calm=LVL!=='pro'&&da>0&&fresh;   // owner 18 Dec ("make it very simple"): Simple/Advanced show this line only when something is wrong
   return `<div id="stl" role="status" style="font-size:13px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}">${st} · ${pr} · ${sc}</div>`}catch(e){return ''}}
@@ -1414,6 +1416,7 @@ function fcast(t,it){// small rule-based summary of the same timeframe: cycle + 
    ${tn?row('📐',tn>0?E.fc_ta:E.fc_tb,'',tn>0?G:R):''}
    <div class="mut" style="margin-top:8px;font-size:11px">${E.fc_note2}</div></div>`}
 // ---- My trades: the phone remembers what YOU bought after a BUY alert, and tells the push server, so the SELL alert goes only to the phones that bought
+const posTry=()=>{try{localStorage.setItem('wt_pos',JSON.stringify(POS))}catch(e){return false}try{window.pushSync&&window.pushSync()}catch(e){}return true};
 const posSave=()=>{try{localStorage.setItem('wt_pos',JSON.stringify(POS))}catch(e){alert('Could not save your trades on this phone (storage full or blocked). Your last change may be lost.')}   // audit W21: never fail silently
   try{window.pushSync&&window.pushSync()}catch(e){}};
 // audit W01 (15 Dec 2026): missing or unreadable data is "unknown" (keep holding, warn), never a SELL. Only an explicit exit for this same trade id is a SELL.
@@ -1483,7 +1486,7 @@ const nyMs=s=>{const b=Date.parse(String(s).replace(' ','T').slice(0,16)+'Z');if
 const nyHol=d=>{try{return NYH.includes(d)}catch(e){return false}},nyHalf=d=>{try{return NYE.includes(d)}catch(e){return false}},nyClose=d=>d+(nyHalf(d)?' 13:00':' 16:00');
 const nextTd=d=>{const x=new Date(Date.parse(d+'T12:00:00Z'));let i=0;do{x.setUTCDate(x.getUTCDate()+1)}while((x.getUTCDay()===0||x.getUTCDay()===6||nyHol(x.toISOString().slice(0,10)))&&++i<15);return x.toISOString().slice(0,10)};
 const DATA_MAX=3*36e5;   // engine data older than 3 hours = not enough data for a BUY
-function dataFresh(){const a=Date.parse(D&&D.at||'');return a>0&&Date.now()-a<DATA_MAX}
+function dataFresh(){const a=Date.parse(D&&D.at||''),n=Date.now();return a>0&&n-a<DATA_MAX&&a<n+5*60e3}   // review 9200 item 4: a scan time in the future (wrong clock) is not fresh
 function entryDeadline(x){const [t,tf,s]=x;try{
   if(tf==='M4'){const p=(M4&&M4.open||{})[t]||{};if(!p.sig_d)return NaN;const d=nextTd(p.sig_d);return CR[t]?Date.parse(p.sig_d+'T00:00:00Z')+48*36e5:nyMs(d+' 10:00')}   // tested: buy AT the next open. Owner 17 Dec 2026 (BUYs stuck all day) + review 7278 item 1: valid only the first 30 minutes (until 10:00 New York), then it leaves To do
   if(tf==='🔥 INTENSE')return Infinity;   // own step ladder, checked by its own rule
@@ -1541,9 +1544,10 @@ let GATE={nodata:0,expired:[],price:[],session:[],stale:[]};
 const BUY_MAX=2;   // at most 2 BUYs shown at once (review v1.2: max 2 entry alerts a day across all models)
 function gateList(nb){GATE={nodata:0,expired:[],price:[],session:[],stale:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
 function gateWhy(){if(GATE.nodata)return `⚠️ <b>Scan incomplete · entry paused.</b> Last WOLF scan ${dataAge()}. No BUY is shown until a fresh scan arrives.`;
-  const se=[...new Set(GATE.session)];if(se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')}. Checked again with the first market-hours price.`;
+  const se=[...new Set(GATE.session)],ex=[...new Set(GATE.expired)];if(ex.length&&se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')} · ⌛ deadline passed for ${ex.slice(0,4).map(E).join(', ')}.`;
+  if(se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')}. Checked again with the first market-hours price.`;
   const sl=[...new Set(GATE.stale)];if(sl.length)return `⚫ <b>Waiting for a fresh quote</b> for ${sl.slice(0,4).map(E).join(', ')}: entry paused until a new price arrives.`;
-  const ex=[...new Set(GATE.expired)];if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
+  if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
   const pr=[...new Set(GATE.price)];if(pr.length)return `↗ <b>Price moved away</b> from the signal for ${pr.slice(0,4).map(E).join(', ')}: not a buy now.`;
   return `🛡 <b>No qualifying setup · scan complete.</b> Keeping your money safe is also a good decision.`}
 // the BUY alerts of today, in the order of the To do list (same rules as "To do now")
@@ -1552,7 +1556,12 @@ function todayBuys(){const NT=['4h','4hb','8h','tps'],nb=[];
     if(!((Date.now()-Date.parse(String(s.last.at).replace(' ','T')+'Z'))/864e5<4))return;const pid=tf==='tps'?t+'|tps':t+'|'+tf+'|'+s.last.at;if(!POS[pid]&&!SKIP[pid])nb.push([t,tf,s,pid])}));
   if(M4){Object.entries(M4.open||{}).forEach(([t,p])=>{const pid=m4pid(t,p);if(POS[pid]||p.sell_d||SKIP[pid])return;if((Date.now()-Date.parse(p.sig_d+'T21:00:00Z'))/864e5<4)nb.push([t,'M4',{},pid])})}
   // owner, 15 Dec 2026: a BUY that is no longer a good entry disappears by itself (price ran away, or already under the stop). Trades she marked as bought are never touched (they live in POS).
-  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return gateList(nb).sort((a,b)=>pr(a)-pr(b)).slice(0,BUY_MAX)}
+  const pr=x=>x[1]==='M4'?0:x[1]==='tps'?1:2;return dayCap(gateList(nb).sort((a,b)=>pr(a)-pr(b)))}
+// review 9200 item 5: max 2 NEW BUYs per US market day (not just 2 at once). A BUY you skipped still counts, so skipping A does not
+// pull in a third one. Stored per phone by market date + signal id. Exits (SELL) are never capped.
+function dayCap(ok){let day='';try{const p=nyParts(new Date());day=p.year+'-'+p.month+'-'+p.day}catch(e){}let SH={d:day,p:[]};try{const o=JSON.parse(localStorage.getItem('wt_bday')||'null');if(o&&o.d===day&&Array.isArray(o.p))SH=o}catch(e){}
+  const out=[];for(const x of ok){if(out.length>=BUY_MAX)break;if(SH.p.includes(x[3])){out.push(x);continue}if(SH.p.length<BUY_MAX){SH.p.push(x[3]);out.push(x)}}
+  try{localStorage.setItem('wt_bday',JSON.stringify(SH))}catch(e){}return out}
 // audit W04: the engine says HOLD = the signal candle has passed. For someone without the trade that is a late entry: shown only while the price is not above the signal price, and labelled as late
 function lateOk(x){const s=x[2]||{};if(x[1]==='M4'||x[1]==='🔥 INTENSE'||s.state!=='hold')return true;const n=tradeNums(x[3]),px=(window.PXL||{})[x[0]]||((D.items||{})[x[0]]||{}).px;return px>0&&n.buy>0&&px<=n.buy*1.005}
 function lateNote(x){const s=x[2]||{};if(s.state!=='hold'||!s.last||!s.last.at)return '';const h=Math.round((Date.now()-Date.parse(String(s.last.at).replace(' ','T')+(CR[x[0]]?'Z':'-05:00')))/36e5);return `<div style="font-size:12px;margin-top:6px;color:#facc15">⌛ Late entry: the signal came ${h<48?h+' h':Math.round(h/24)+' days'} ago at ${N(s.last.px)}. The price is still at or below it, so the plan still holds; late entries are not tested separately.</div>`}
@@ -1816,7 +1825,11 @@ function doneAdd(list){const L=Object.assign({},dlifeGet()),add=list.map(x=>Obje
   add.forEach(x=>{L.n++;if(x.r>0)L.won++;if(x.pnl!=null&&isFinite(x.pnl))L.pnl=+(L.pnl+x.pnl).toFixed(2);else L.unk=(L.unk||0)+1});
   const all=DONE.concat(add),keep=all.slice(-500);if(keep.length<all.length)L.cut=true;let o1=null,o2=null;try{o1=localStorage.getItem('wt_done');o2=localStorage.getItem('wt_dlife')}catch(e){}
   try{localStorage.setItem('wt_done',JSON.stringify(keep));localStorage.setItem('wt_dlife',JSON.stringify(L))}catch(e){try{o1==null?localStorage.removeItem('wt_done'):localStorage.setItem('wt_done',o1);o2==null?localStorage.removeItem('wt_dlife'):localStorage.setItem('wt_dlife',o2)}catch(x){}return false}
-  DONE=keep;DLIFE=L;return true}
+  DONE=keep;DLIFE=L;DUNDO={o1,o2};return true}
+let DUNDO=null;
+// review 9200 item 6: puts wt_done + wt_dlife back to what they were before the last doneAdd (used when wt_pos could not be written)
+function doneUndo(){const u=DUNDO;if(!u)return;try{u.o1==null?localStorage.removeItem('wt_done'):localStorage.setItem('wt_done',u.o1);u.o2==null?localStorage.removeItem('wt_dlife'):localStorage.setItem('wt_dlife',u.o2)}catch(e){}
+  try{DONE=JSON.parse(u.o1||'[]')||[]}catch(e){DONE=[]}try{DLIFE=JSON.parse(u.o2||'null')}catch(e){DLIFE=null}DUNDO=null}
 // a sale price must be a real positive number; an empty, zero or negative field is never turned into a profit or a loss
 const okPx=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:null};
 // local trash for 'remove from my log' so a wrong tap can be undone (this is only WOLF's own record, never a broker order)
@@ -1835,8 +1848,11 @@ function pxAge(t){const o=window.PXT[t];return o&&o.ts?Math.max(0,Date.now()-o.t
 const PXSRC={bn:'Binance',yh:'Yahoo',sv:'WOLF server',f5:'5-min file',mv:'market file'};
 // review 7278 items 1-2: no time = not fresh. Coins: max 3 min. Stocks in market hours: max 10 min AND traded after today's open
 // (a pre-market price is not the price you can buy at after 15:30 Oslo).
+// review 9200 item 4, documented limits: coins max 3 min (Binance ~1 s); stocks max 6 min in market hours (live server ~15 s, the
+// 5-min file + 1 min slack) and traded after today's open. Older = DELAYED, never READY. Tested in retest9200_test.js.
+const PX_MAX_STK=6*60e3;
 function pxStale(t){const a=pxAge(t);if(a==null)return true;if(CR[t])return a>3*60e3;let st='';try{st=mktState().st}catch(e){}
-  if(st!=='open')return false;if(a>10*60e3)return true;try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day;return window.PXT[t].ts<nyMs(ds+' 09:30')}catch(e){return true}}
+  if(st!=='open')return false;if(a>PX_MAX_STK)return true;try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day;return window.PXT[t].ts<nyMs(ds+' 09:30')}catch(e){return true}}
 function pxWhen(t){const o=window.PXT[t];if(!o||!o.ts)return o?'time unknown':'';const a=Date.now()-o.ts,ag=a<60e3?Math.max(1,Math.round(a/1e3))+' s ago':a<36e5?Math.round(a/6e4)+' min ago':Math.round(a/36e5)+' h ago';
   let hm='';try{hm=new Date(o.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){}return `${hm} · ${ag} · ${PXSRC[o.src]||o.src}`}
 window.PXL=window.PXL||{};const pxNow=t=>window.PXL[t]||((D.items||{})[t]||{}).px||((M4&&M4.view&&M4.view[t])||{}).px||null;   // live 5-min price, also for WOLF Swing picks outside the app list
@@ -1872,7 +1888,10 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
    <button class="chip" id="mtY" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">✅ ${S.en.mt_ib}</button><button class="chip" id="mtN" style="padding:13px">${S.en.mt_no}</button></div>`);
   m.querySelector('#mtN').onclick=()=>{skipBuy(pid);m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
-  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value),bp=parseFloat(m.querySelector('#mtPx').value);POS[pid]={px:bp>0?bp:(px||null),amt:a>0?a:null,cur:CUR,ts:Date.now()};dlog(tries==='past'?'bought-earlier':'bought',pid);cjBuy(pid,tries==='past');if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  m.querySelector('#mtY').onclick=()=>{const a=parseFloat(m.querySelector('#mtA').value),bp=okPx(m.querySelector('#mtPx').value);
+    if(!bp){const f=m.querySelector('#mtPx');f.style.borderColor='#facc15';f.placeholder='Enter the price you really paid';f.focus();return}   // review 9200 item 6: same rule as a sale, an empty price is never filled with an estimate
+    if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){m.remove();askBought(pid);return}   // review 9200 item 2: checked again on the tap, not only when the form opened
+    POS[pid]={px:bp,amt:a>0?a:null,cur:CUR,ts:Date.now()};dlog(tries==='past'?'bought-earlier':'bought',pid);cjBuy(pid,tries==='past');if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   try{const k=pid.split('|'),mp=k[1]==='m4'&&M4&&(M4.open||{})[t],tn=tradeNums(pid),pcF=()=>{const bp=parseFloat(m.querySelector('#mtPx').value)||tn.buy;return tn.stop&&bp?1-tn.stop/bp:null},nOpen=Object.keys(POS).filter(x=>POS[x]&&!POS[x].own).length;
     const d=document.createElement('div');d.id='szL';d.className='mut';d.style.cssText='font-size:12.5px;margin-top:8px;line-height:1.45';m.querySelector('label').after(d);
     const up=()=>{const a=parseFloat(m.querySelector('#mtA').value),pc=pcF();d.innerHTML=(pc>0&&a>0?`🛑 Distance to the stop from my price: about <b style="color:#f87171">${$$(a*pc)}</b> (−${(100*pc).toFixed(0)}%). Not a maximum loss: a gap can open below the stop.<br>`:tn.stop?'':'⚠️ This trade has <b>no fixed stop-loss</b>.<br>')+(nOpen>=5?`<b style="color:#facc15">⚠️ ${S.en.sz_many.replace('{n}',nOpen)}</b><br>`:'')+S.en.sz_plan};up();m.querySelector('#mtA').addEventListener('input',up);m.querySelector('#mtPx').addEventListener('input',up)}catch(e){}
@@ -1893,7 +1912,8 @@ function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[
   m.querySelector('#mtS').onclick=e2=>{const bt=e2.currentTarget;if(bt.disabled)return;const f=m.querySelector('#mtP'),sp=okPx(f.value);   // review 1358 P0-2: never guess the sale price
     if(!sp){f.style.borderColor='#ef4444';alert('Enter the real sale price (a number above 0). Nothing was saved.');return}const rr=o.px>0?(sp/o.px-1):null;bt.disabled=true;
     if(!doneAdd([{t,pid,sys:o.own?'own':pid.split('|')[1],amt:o.amt||null,cur:o.cur||CUR,in:o.px||null,px:sp,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,kind:o.et?'broker':'logged sale',src:o.et?'eToro':'typed',ts:Date.now()}])){bt.disabled=false;alert('Could not save on this phone (storage full or blocked). The trade stays open.');return}
-    cjSell(pid,o,rr);delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+    {const keep=POS[pid];delete POS[pid];if(!posTry()){POS[pid]=keep;doneUndo();bt.disabled=false;alert('Could not save on this phone (storage full or blocked). Nothing was changed: the trade stays open.');return}}   // review 9200 item 6: both or neither
+    cjSell(pid,o,rr);m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   try{etSellUI(m,pid,px=>{if(okPx(px)){m.querySelector('#mtP').value=px;m.querySelector('#mtS').click()}else{const f=m.querySelector('#mtP');f.value='';f.style.borderColor='#facc15';f.placeholder='eToro sent no fill price: enter the price from eToro'}})}catch(e){}   // review 1358 P0-2: no fill price = no booked sale
   try{if(!(POS[pid]&&POS[pid].et)){const bx=document.createElement('div');const me=BRK_ME();if(me&&!ETK()){const tt=(POS[pid]&&POS[pid].t)||pid.split('|')[0];bx.innerHTML=`<a id="brGo" data-out="sell" data-pid="${E(pid)}" href="${E(brkUrl(me,tt))}" target="_blank" rel="noopener noreferrer" class="chip" style="display:block;text-align:center;margin:10px 0;padding:14px;background:#2563eb;color:#fff;border-color:#2563eb;font-weight:800;font-size:15.5px;text-decoration:none">↗ ${(BRK[me].deep?S.en.br_open:S.en.br_openapp).replace('{t}',E(tt)).replace('{b}',BRK[me].n)}</a>`;const lb=m.querySelector('label');lb.parentNode.insertBefore(bx,lb)}}}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bought],[data-sold]');if(!b)return;e.preventDefault();e.stopPropagation();
@@ -1920,8 +1940,13 @@ function etStop(pid){const [t,k,sd]=pid.split('|');
   const s=(((D.items||{})[t]||{}).sig||{})[k];return s&&s.stop?+s.stop:null}
 const etErr=j=>{const d=(j&&j.data)||{};return d.status&&d.status.errorMessage||d.errorMessage||d.detail||d.title||d.text||('HTTP '+(j&&j.status))};
 // BUY: find the symbol, send a market order (no leverage) with the stop, wait until eToro fills it
-async function etBuy(pid,usd,say){const t=pid.split('|')[0],k=ETK();say(S.en.et_send);
+// review 9200 item 2: the BUY decision is checked again right before the order leaves the phone (after the symbol lookup, which can take
+// seconds). Not READY = nothing is sent; the reason is shown. Selling / exits are never blocked by this.
+const decPlain=d=>{const w=document.createElement('div');w.innerHTML=decText(d);return w.textContent.trim()};
+function etGate(pid){if(String(pid).startsWith('own|'))return null;let d;try{d=decide(pid)}catch(e){d={k:'EXPIRED',why:'expired'}}return d.k==='READY'?null:'Not sent. '+decPlain(d)}
+async function etBuy(pid,usd,say){const t=pid.split('|')[0],k=ETK();let g=etGate(pid);if(g)return {ok:false,msg:g,gate:true};say(S.en.et_send);
   let id;try{id=await etFind(t)}catch(e){return {ok:false,msg:e.status===429?S.en.et_limit:(e.status===401||e.status===403)?S.en.et_bad:S.en.et_err}}if(!id)return {ok:false,msg:S.en.et_nosym};
+  g=etGate(pid);if(g)return {ok:false,msg:g,gate:true};
   const stop=etStop(pid),rid=(crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-'+String(Date.now()).padStart(12,'0').slice(-12));
   const j=await etCall('buy',{instrumentId:id,amount:usd,stopLossRate:stop,rid});
   if(j.status===429)return {ok:false,msg:S.en.et_limit};
@@ -1930,10 +1955,10 @@ async function etBuy(pid,usd,say){const t=pid.split('|')[0],k=ETK();say(S.en.et_
   for(let i=0;i<14;i++){await etSleep(i<3?800:1500);let q;try{q=await etCall('order',{orderId:oid})}catch(e){continue}
     const st=q.data&&q.data.status||{};
     if(st.id===3||st.id===5){const ex=(q.data.positionExecutions||[])[0]||{},od=ex.openingData||{};
-      return {ok:true,fill:true,et:{env:k.env,orderId:oid,positionId:ex.positionId,instrumentId:id,units:od.units||ex.remainingUnits||null},px:od.avgPrice||null,stop}}
+      return {ok:true,fill:true,et:{env:k.env,acct:etAcct(k),orderId:oid,positionId:ex.positionId,instrumentId:id,units:od.units||ex.remainingUnits||null},px:od.avgPrice||null,stop}}
     if([4,7,8,9,10].includes(st.id))return {ok:false,msg:S.en.et_rej+': '+(st.errorMessage||st.name||st.id)}
-    if(st.id===11||st.id===12)return {ok:true,fill:false,et:{env:k.env,orderId:oid,instrumentId:id},stop}}
-  return {ok:true,fill:false,et:{env:k.env,orderId:oid,instrumentId:id},stop}}
+    if(st.id===11||st.id===12)return {ok:true,fill:false,et:{env:k.env,acct:etAcct(k),orderId:oid,instrumentId:id},stop}}
+  return {ok:true,fill:false,et:{env:k.env,acct:etAcct(k),orderId:oid,instrumentId:id},stop}}
 // a waiting order (market was closed): ask eToro again later and fill in the real price and the position
 async function etRefresh(){if(!ETK())return;let ch=false;
   for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||o.et.positionId||!o.et.orderId)continue;
@@ -1969,19 +1994,22 @@ let ETR=null;try{ETR=JSON.parse(localStorage.getItem('wt_etr')||'null')}catch(e)
 // review 1358 P0-1 (18 Dec 2026): a missing position is NOT proof of a sale. Any error or an answer without a complete position list
 // = status UNKNOWN with the time of the last good check. Close requested + not in the open list = "not seen in the open list, check the
 // execution at eToro". WOLF never books a profit, a sale or a retry from this check. Account (demo/real) is kept with every result.
-async function etRecon(force){const K=ETK();if(!K)return null;if(!force&&ETR&&!ETR.err&&Date.now()-ETR.at<5*60*1000)return ETR;
-  const lastOk=ETR&&(ETR.err?ETR.lastOk:ETR.at)||null,fail=w=>{ETR={at:Date.now(),err:w,lastOk,env:K.env};try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR};
+// review 9200 item 3: results and the 5-min cache belong to ONE account (demo/real + key fingerprint). Another account = fresh check,
+// and only trades opened in that same account are compared.
+const etAcct=K=>{const s=(K&&K.env==='real'?'real':'demo')+'|'+String(K&&K.usr||'');let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return (K&&K.env==='real'?'real':'demo')+':'+h.toString(36)};
+async function etRecon(force){const K=ETK();if(!K)return null;const ac=etAcct(K);if(ETR&&ETR.acct!==ac)ETR=null;if(!force&&ETR&&!ETR.err&&Date.now()-ETR.at<5*60*1000)return ETR;
+  const lastOk=ETR&&(ETR.err?ETR.lastOk:ETR.at)||null,fail=w=>{ETR={at:Date.now(),err:w,lastOk,env:K.env,acct:ac};try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR};
   let p;try{p=await etCall('portfolio',{})}catch(e){return fail('net')}
   if(!p||!p.ok)return fail(p&&p.status===401?'key':'net');
   const cp=(p.data||{}).clientPortfolio;if(!cp||!Array.isArray(cp.positions))return fail('shape');   // ok:true with data:{} is not a position list
   const ps=cp.positions,ids=new Set(ps.map(x=>String(x.positionID)));
-  const linked=new Set(),r={at:Date.now(),env:K.env,n:ps.length,ok:[],gone:[],closed:[],still:[],extra:[]};
-  for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||!o.et.positionId)continue;const id=String(o.et.positionId);linked.add(id);const t=o.t||pid.split('|')[0];
+  const linked=new Set(),r={at:Date.now(),env:K.env,acct:ac,n:ps.length,ok:[],gone:[],closed:[],still:[],extra:[]};
+  for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||!o.et.positionId)continue;if((o.et.env==='real'?'real':'demo')!==(K.env==='real'?'real':'demo')||(o.et.acct&&o.et.acct!==ac))continue;/* other account: never matched here */const id=String(o.et.positionId);linked.add(id);const t=o.t||pid.split('|')[0];
     if(ids.has(id)){(o.et.closeReq?r.still:r.ok).push(t)}else{(o.et.closeReq?r.closed:r.gone).push(t)}}
   const nm={};for(const [s_,i] of Object.entries(ETI))nm[String(i)]=s_;
   ps.filter(x=>!linked.has(String(x.positionID))).forEach(x=>r.extra.push(nm[String(x.instrumentID)]||('#'+x.instrumentID)));
   ETR=r;try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR}
-function etReconHTML(){const r=ETR;if(!r)return `<div class="mut" style="font-size:12px;margin-top:6px">🔄 eToro check: not run yet.</div>`;
+function etReconHTML(){let r=ETR;try{const K=ETK();if(r&&K&&r.acct!==etAcct(K))r=null}catch(e){}if(!r)return `<div class="mut" style="font-size:12px;margin-top:6px">🔄 eToro check: not run yet.</div>`;
   const tm=new Date(r.at).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   if(r.err){const lo=r.lastOk?new Date(r.lastOk).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Oslo':'never';
     return `<div style="font-size:12.5px;margin-top:6px;color:#facc15">🔄 eToro check ${tm}: <b>status UNKNOWN</b> · ${r.err==='key'?'the key was refused. Check it in ⚙️.':r.err==='shape'?'eToro sent no complete position list.':'eToro did not answer.'} Last good check: ${lo}. Nothing was marked as sold.</div>`}
@@ -1989,7 +2017,7 @@ function etReconHTML(){const r=ETR;if(!r)return `<div class="mut" style="font-si
   const all=!r.gone.length&&!r.closed.length&&!r.still.length&&!r.extra.length;
   return `<div style="font-size:12.5px;margin-top:6px;line-height:1.5">🔄 <b>eToro check</b> · ${tm} Oslo · ${r.env==='real'?'Real':'Demo'} account · ${r.n} open at eToro${all?` · <span style="color:#4ade80">✅ everything matches</span>`:''}
    ${L_(r.ok,'✅','Matches',"var(--mut)")}${L_(r.closed,'❔','Close requested, not seen in the open list: check the execution at eToro before you log a sale','#facc15')}${L_(r.still,'⏳','Close requested but still open at eToro','#facc15')}
-   ${L_(r.gone,'⚠️','In WOLF but no longer open at eToro: record the sale','#facc15')}${L_(r.extra,'ℹ️','Open at eToro but not in WOLF','var(--mut)')}
+   ${L_(r.gone,'⚠️','In WOLF but not in the open list at eToro: verify the execution at eToro before you log anything','#facc15')}${L_(r.extra,'ℹ️','Open at eToro but not in WOLF','var(--mut)')}
    <div class="mut" style="font-size:11.5px">Read only: WOLF never changes or sends anything here.</div></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-etrc]');if(!b)return;b.disabled=true;b.textContent='…';await etRecon(true);const y=window.scrollY;render();window.scrollTo(0,y)});
 setTimeout(()=>{if(ETK())etRecon(false).then(()=>{const c=$('etrc');if(c)c.innerHTML=etReconHTML()})},4000);
@@ -2079,7 +2107,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null}};   // handle for the automatic tests
+window.__wt={nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
@@ -2410,7 +2438,12 @@ function usOpenLocal(){try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'
   const d=(wd>0&&wd<6&&mn<570&&!nyHol(ds))?ds:nextTd(ds),ms=nyMs(d+' 09:30'),lt=new Date(ms),td=new Date();
   const hm=lt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return lt.toDateString()===td.toDateString()?hm+' today':lt.toLocaleDateString([],{weekday:'short'})+' '+hm}catch(e){return 'the next US open'}}
 function oppState(t,pid,sig,lim){const x=oppX(pid);if(x&&x[0]===t)return decideX(x,lim);   // review 1358 item 1: the same decision as everywhere else
-  const px=pxNow(t)||(((window.MDL&&MDL.trades)||[]).find(y=>y.id===pid)||{}).px;
+  // review 9200 item 1: a signal that left or changed in the scan is EXPIRED, never revived from the price on the card. Only an explicit
+  // model trade (WOLF Models list) uses its own window below.
+  const mt=(((typeof MDL!=='undefined'&&MDL)||{}).trades||[]).find(y=>y.id===pid);if(!mt){let p0=null;try{p0=pxNow(t)}catch(e){}return {k:'EXPIRED',why:'expired',px:p0>0?p0:null}}
+  try{if(!mdlBuyOpen(mt))return {k:'EXPIRED',why:'expired',px:pxNow(t)||mt.px||null}}catch(e){return {k:'EXPIRED',why:'expired',px:null}}
+  if(!dataFresh())return {k:'DELAYED',why:'nodata',px:pxNow(t)||null};
+  const px=pxNow(t)||mt.px;
   if(!(px>0))return {k:'DELAYED',px:null};
   const inr=px<=lim;if(!CR[t]){let st='';try{st=mktState().st}catch(e){}if(st!=='open')return {k:inr?'WAIT':'OUT',px,wait:true,hours:true}}
   if(pxStale(t))return {k:'DELAYED',px};return {k:inr?'READY':'OUT',px}}
@@ -2476,12 +2509,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 (async()=>{try{D=await (await fetch('data/elc.json',{cache:'no-cache'})).json()}catch(e){}
   loadM4().then(()=>{try{if(!cur)render()}catch(e){}});
   try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
-  const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';{const pt=Date.parse(P.at)||Date.now();window.PXL=window.PXL||{};Object.entries(P.px||{}).forEach(([t,v])=>{if(pxTake(t,v,pt,'f5'))window.PXL[t]=v})}let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;v=window.PXL[t]||v;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
+  const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';{const pt=Date.parse(P.at)||null;window.PXL=window.PXL||{};Object.entries(P.px||{}).forEach(([t,v])=>{if(pxTake(t,v,pt,'f5'))window.PXL[t]=v})}let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;v=window.PXL[t]||v;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
     if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
   // owner, 15 Dec 2026: new or expired signals show up without a manual refresh: reload the signal files every 2 minutes and when the app comes back to the front
   const sigPoll=async()=>{try{const j=await (await fetch('data/elc.json?x='+Date.now(),{cache:'no-store'})).json();let ch=false;
-      if(j&&j.items&&j.at&&j.at!==D.at){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t]});D=Object.assign(j,keep);ch=true}
+      const ja=Date.parse(j&&j.at||''),da=Date.parse(D&&D.at||'')||0;   // review 9200 item 4: an older (cached) scan never replaces a newer one; a future time is refused
+      if(j&&j.items&&ja>da&&ja<Date.now()+5*60e3){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t]});D=Object.assign(j,keep);ch=true}
       const m0=M4&&M4.at;await loadM4();if(M4&&M4.at!==m0)ch=true;
       if(ch&&!cur&&!$('sheet')&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   try{loadJ().then(()=>{if(!cur&&!$('sheet')){const y=window.scrollY;render();window.scrollTo(0,y)}})}catch(e){}
@@ -2695,7 +2729,7 @@ liveTick();setInterval(()=>{if(!document.hidden)liveTick()},1000);
 (function(){const CS=Object.keys(CR);let ws=null,tries=0;
   const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket('wss://data-stream.binance.vision/stream?streams='+CS.map(t=>CR[t].toLowerCase()+'@miniTicker').join('/'))}catch(e){return}
     ws.onopen=()=>{tries=0};
-    ws.onmessage=ev=>{try{if(LV.srv&&Date.now()-LV.srv<8000)return;const d=JSON.parse(ev.data).data||{},t=CS.find(k=>CR[k]===d.s),v=+d.c;if(!t||!(v>0)||!pxTake(t,v,+d.E||Date.now(),'bn'))return;window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;LV.cws=Date.now();
+    ws.onmessage=ev=>{try{if(LV.srv&&Date.now()-LV.srv<8000)return;const d=JSON.parse(ev.data).data||{},t=CS.find(k=>CR[k]===d.s),v=+d.c;if(!t||!(v>0)||!pxTake(t,v,+d.E||null,'bn'))return;window.PXL[t]=v;const it=D.items&&D.items[t];if(it)it.px=v;LV.cws=Date.now();
       const mc=MKV&&MKV.cards&&MKV.cards.find(c=>c.t===t),me=document.querySelector('#mk [data-mk="'+t+'"]');if(mc){mc.px=v;if(mc.ref)mc.ch=Math.round((v/mc.ref-1)*1e4)/100}
       if(mc&&me){const bb=me.querySelector('b'),em=me.querySelector('em'),bt='$'+N(v,v>=1000?0:2);if(bb&&bb.textContent!==bt){bb.textContent=bt;bb.classList.remove('fl');void bb.offsetWidth;bb.classList.add('fl')}if(em&&mc.ref)em.textContent=mkPct(mc.ch)}
       const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
@@ -2716,7 +2750,7 @@ window.yPx=yPx;
     try{ws=new WebSocket('wss://streamer.finance.yahoo.com/?version=2')}catch(e){return}
     ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({subscribe:sy}))}catch(e){}};
     ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),q=yPx(m.message||''),t=YB[q.id]||q.id,v=q.price;if(!t||!(v>0)||CR[t])return;
-      const now=Date.now();if(last[t]&&now-last[t]<900)return;if(!pxTake(t,v,q.time>1e12?q.time:now,'yh'))return;last[t]=now;window.PXL=window.PXL||{};window.PXL[t]=v;LV.sws=now;const it=D.items&&D.items[t];if(it)it.px=v;
+      const now=Date.now();if(last[t]&&now-last[t]<900)return;if(!pxTake(t,v,q.time>1e12?q.time:q.time>1e9?q.time*1e3:null,'yh'))return;last[t]=now;window.PXL=window.PXL||{};window.PXL[t]=v;LV.sws=now;const it=D.items&&D.items[t];if(it)it.px=v;
       const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})}catch(e){}};
     ws.onclose=()=>{ws=null;if(!document.hidden&&tries<8)setTimeout(open,Math.min(60000,2000*2**tries++))}};
   window.ySub=a=>{try{a.forEach(t=>YB[YS[t]||t]=t);if(ws&&ws.readyState===1)ws.send(JSON.stringify({subscribe:a.map(t=>YS[t]||t)}))}catch(e){}};
@@ -2733,7 +2767,7 @@ const WSRV='https://vps-ac631ce1.vps.ovh.net';
     const tx=N(v);document.querySelectorAll('[data-lp="'+t+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')}})};
   const open=()=>{if(ws&&ws.readyState<2)return;try{ws=new WebSocket(WSRV.replace(/^http/,'ws').replace(/\/$/,'')+'/ws'+(window.WG&&WG.key()?'?k='+encodeURIComponent(WG.key()):''))}catch(e){return}
     ws.onopen=()=>{tries=0;try{ws.send(JSON.stringify({sub:syms()}))}catch(e){}};
-    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||(MKV&&MKV.cards&&MKV.cards.some(x=>x.t===t))||!(window.YLT&&now-(window.YLT[t]||0)<5000))&&pxTake(t,v,+d[t][1]||now,'sv')){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
+    ws.onmessage=ev=>{try{const m=JSON.parse(ev.data),d=m.d||{},now=Date.now();let n=0;for(const t in d){const v=+d[t][0];if(v>0&&(CR[t]||(MKV&&MKV.cards&&MKV.cards.some(x=>x.t===t))||!(window.YLT&&now-(window.YLT[t]||0)<5000))&&pxTake(t,v,+d[t][1]||null,'sv')){put(t,v);n++}}if(n){LV.srv=now;if(Object.keys(d).some(t=>CR[t]))LV.cws=now;if(Object.keys(d).some(t=>!CR[t]))LV.sws=now}}catch(e){}};
     ws.onclose=()=>{ws=null;LV.srv=0;if(!document.hidden)setTimeout(open,Math.min(60000,1000*2**tries++))}};
   const ys=window.ySub;window.ySub=a=>{try{ys&&ys(a)}catch(e){}try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:a.filter(ok)}))}catch(e){}};
   setTimeout(open,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden){tries=0;open()}});
