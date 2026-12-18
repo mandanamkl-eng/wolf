@@ -58,6 +58,21 @@ def scan(bars, base, now, ses):
 
 CARDS = [('SPY', 'S&P 500'), ('QQQ', 'Nasdaq 100'), ('DIA', 'Dow 30'), ('IWM', 'Russell 2000'), ('^VIX', 'Fear index'), ('^TNX', '10-year yield'),
          ('DX-Y.NYB', 'US dollar'), ('CL=F', 'Oil'), ('GLD', 'Gold'), ('BTC-USD', 'Bitcoin'), ('ETH-USD', 'Ethereum')]
+# review 1358 item 2: exchange rates for the optional local-currency estimate in the app (units of local money per 1 US dollar, with time)
+FX = {'NOK=X': ('NOK', False), 'EURUSD=X': ('EUR', True)}   # True = quote is USD per EUR, so the rate is 1 / price
+
+def fx_rates(bars):
+    out = {}
+    for s, (code, inv) in FX.items():
+        try:
+            c = bars[s]['Close'].dropna()
+            px = float(c.iloc[-1])
+            if not px > 0: continue
+            ts = c.index[-1]
+            ts = ts.tz_convert('UTC') if ts.tzinfo is not None else ts.tz_localize('UTC')
+            out[code] = dict(r=round(1 / px if inv else px, 4), at=ts.strftime('%Y-%m-%dT%H:%M:%SZ'))
+        except Exception: pass
+    return out
 SHORT = {'^VIX': 'VIX', '^TNX': 'US10Y', 'DX-Y.NYB': 'DXY', 'CL=F': 'OIL'}
 # Fed decision days (statement 14:00 New York), federalreserve.gov; 2027 dates are tentative
 FOMC = set('''2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09
@@ -243,6 +258,7 @@ def main():
     syms = list(dict.fromkeys(syms))
     syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
     syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
+    syms += [s for s in FX if s not in syms]
     AIS = ai_list(); syms += [s for s in AIS + ['SMH'] if s not in syms]
     fast = '--ai' in sys.argv   # quick pass between the full scans: only the AI stocks and the market cards (a few seconds), so AI jumps are seen sooner
     if fast:
@@ -251,7 +267,7 @@ def main():
             if B.get('day') != now.strftime('%Y-%m-%d'): print('radar --ai: waiting for the full scan of today'); return
             base = B['b']
         except Exception: print('radar --ai: no base yet'); return
-        syms = [s for s in dict.fromkeys(AIS + ['SMH'] + [c for c, _ in CARDS]) if s in base or s.endswith('-USD') or s == 'CL=F']
+        syms = [s for s in dict.fromkeys(AIS + ['SMH'] + [c for c, _ in CARDS]) if s in base or s.endswith('-USD') or s == 'CL=F'] + list(FX)
     else: base = load_base(syms, DD)
     import yfinance as yf
     bars = {}
@@ -261,12 +277,13 @@ def main():
         for s in ch:
             try: bars[s] = d[s].dropna(how='all')
             except Exception: pass
-    J = scan({k: v for k, v in bars.items() if k not in dict(CARDS)}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
+    J = scan({k: v for k, v in bars.items() if k not in dict(CARDS) and k not in FX}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
     try:
         M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
         if fast:   # keep the top movers of the last full scan (they need all 1,000 stocks)
             try: old = json.load(open(os.path.join(DD, 'movers.json'))); M['up'] = old.get('up', []); M['dn'] = old.get('dn', [])
             except Exception: pass
+        M['fx'] = fx_rates(bars)
         M['ai'] = ai_meter(bars, base, now, AIS); M['lab'] = lab_step(DD, M['ai'], bars, base, now, ses, dry)
         if len(M['cards']) >= 3: json.dump(M, open(os.path.join(DD, 'movers.json'), 'w'), separators=(',', ':'))
     except Exception as e: print('movers', e)
