@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797619201';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797619202';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2383,7 +2383,8 @@ const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathnam
 function deepOpen(u,ts){try{let last=0;try{last=+sessionStorage.getItem('wt_dts')||0}catch(e){}if(ts&&ts<=last)return;try{sessionStorage.setItem('wt_dts',ts||Date.now())}catch(e){}
   const q=new URL(u,location.href).searchParams,b=q.get('buy'),sl=q.get('sell');if($('sheet'))return;
   if(b)askBought(b);else if(sl){const w=n=>{if(POS[sl]&&(D.at||n>10))askSold(sl);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}
-  else if(q.get('week')){const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})}}catch(e){}}
+  else if(q.get('week')){const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})}
+  else{const sy=q.get('s')||new URL(u,location.href).hash.slice(1);if(sy)open(decodeURIComponent(sy))}}catch(e){}}   // owner 18 Dec 2026: a news / big-move alert opens that symbol
 async function deepPend(){try{if(!('caches' in window))return;const c=await caches.open('wt-pend'),r=await c.match('pend');if(!r)return;const j=await r.json();await c.delete('pend');
   if(!j||!j.u||Date.now()-j.ts>15*60*1000)return;if(DEEP&&!window.__dp1){window.__dp1=1;try{sessionStorage.setItem('wt_dts',j.ts)}catch(e){}return}deepOpen(j.u,j.ts)}catch(e){}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.wolfOpen){deepOpen(d.wolfOpen,d.ts);deepPend()}})}catch(e){}
@@ -2508,7 +2509,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     document.body.appendChild(b);b.querySelector('#instX').onclick=()=>{b.remove();try{localStorage.setItem('wt_inst','1')}catch(e){}};
     if(!ios)b.querySelector('div').onclick=async()=>{if(ip){ip.prompt();b.remove();try{localStorage.setItem('wt_inst','1')}catch(e){}}}}}catch(e){}
   Object.entries(D.items).forEach(([t,it])=>{if(it.sym&&it.sym.endsWith('-USD')&&!CR[t])CR[t]=t+'USDT'});
-  $('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');ui();const h=location.hash.slice(1);if(h)open(h)})();
+  $('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');ui();let h=location.hash.slice(1);try{const sq=new URLSearchParams(location.search).get('s');if(!h&&sq){h=sq;history.replaceState(null,'',location.pathname)}}catch(e){}if(h)open(decodeURIComponent(h))})();
 
 /* ===================== live layer: market clock, data age, price tape, price flashes ===================== */
 const NYH=['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'],NYE=['2026-11-27','2026-12-24','2027-11-26'];
