@@ -194,16 +194,16 @@ html[data-theme=neon] body::after{content:"";position:fixed;left:-30vw;top:-30vh
 .wxh .vd{margin-top:0;font-size:10.5px;padding:5px 8px;white-space:nowrap}.wxh .chev{margin-inline-start:auto;color:var(--mut);font-size:15px;transition:transform .2s;flex:0 0 auto}
 .wxh .sm{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}.wxh .sm i{font-style:normal;font-size:11px;font-weight:700;color:var(--acc,#ffb020)}
 .wxh .more{display:none}.wxh.open .more{display:block}.wxh.open .chev{transform:rotate(180deg)}
-.mtb{display:flex;gap:6px;margin:8px 0 6px;align-items:center}.mtb button{font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
-.mtb button.on{color:#0b0d1f;background:linear-gradient(90deg,#c4b5fd,#67e8f9);border-color:transparent}.mtb span{margin-inline-start:auto;font-size:10.5px;color:var(--mut)}
+.mtb{display:flex;gap:6px;margin:8px 0 6px;align-items:center;min-width:0}.mtb button{white-space:nowrap;flex:none}.mtb button{font:inherit;font-size:12px;font-weight:700;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mut);cursor:pointer}
+.mtb button.on{color:#0b0d1f;background:linear-gradient(90deg,#c4b5fd,#67e8f9);border-color:transparent}.mtb span{margin-inline-start:auto;font-size:10.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pgr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;gap:12px}.pgr::-webkit-scrollbar{display:none}
 .pgp{flex:0 0 100%;scroll-snap-align:start;min-width:0}
 .pt{position:relative;overflow:hidden;border-radius:14px;padding:7px 8px 22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:start;cursor:pointer;min-height:82px}
 .pt.u{background:linear-gradient(180deg,color-mix(in srgb,var(--up) calc(var(--a,10)*1%),var(--card)),var(--card));border-color:color-mix(in srgb,var(--up) 30%,var(--line))}
 .pt.d{background:linear-gradient(180deg,color-mix(in srgb,var(--dn) calc(var(--a,10)*1%),var(--card)),var(--card));border-color:color-mix(in srgb,var(--dn) 30%,var(--line))}
-.pt small{display:block;font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptk{opacity:.6}@media (max-width:700px){.ptk{display:none}} .pt small{display:block;font-size:10.5px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pt b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:1px;white-space:nowrap}
-.pt em{font-style:normal;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;position:relative}
+.pt em{white-space:nowrap;font-style:normal;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;position:relative}
 .pt svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:22px;opacity:.55;pointer-events:none}
 .mku{color:var(--up)!important}.mkd{color:var(--dn)!important}
 .mkh{display:flex;align-items:baseline;justify-content:space-between;margin:10px 4px 6px}.mkh b{font-size:17px}.mkh span{font-size:11px;color:var(--mut)}
@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797626400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797628800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -978,12 +978,13 @@ async function ensureItem(t){try{if(D.items[t])return true;if(typeof wideItem===
 function watchPage(){const wl=FAV.filter(t=>D.items[t]),miss=FAV.filter(t=>!D.items[t]);
   if(miss.length&&!watchPage.busy){watchPage.busy=true;Promise.all(miss.map(ensureItem)).then(()=>{watchPage.busy=false;if(PAGE==='watch'&&!cur&&!EDIT)watchPage()})}
   $('view').innerHTML=`<h3 class="sh hero">${T('fav').replace('★ ','')}</h3>
-   <form id="wlf" style="display:flex;gap:6px;margin:6px 0 10px"><input id="wlq" placeholder="Add a stock or coin: GOOG, EVRG, SOL…" autocomplete="off" list="sug" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"><button class="chip on" style="padding:10px 14px;font-weight:800">＋ Add</button></form><div id="wlm" class="mut" style="font-size:12.5px;margin:-4px 0 8px"></div>
+   <form id="wlf" style="display:flex;gap:6px;margin:6px 0 10px"><input id="wlq" placeholder="Symbol: GOOG, MU, BTC…" autocomplete="off" list="sug" style="flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"><button class="chip on" style="padding:10px 14px;font-weight:800">＋ Add</button></form><div id="wlm" class="mut" style="font-size:12.5px;margin:-4px 0 8px"></div>
    ${miss.length?`<div class="mut" style="font-size:12.5px;margin-bottom:6px">Loading ${miss.map(E).join(', ')}…</div>`:''}
-   ${wl.length?`<div class="list">${wl.map(t=>{const x=act(D.items[t]);const a=x.a==='wait'&&soon(t,D.items[t])?'soon':x.a;return bigRow(t,a,a==='wait'?T('nosig'):a==='soon'?T('soon_l'):T(RN[x.f]||'swing'))}).join('')}</div>`:`<p class="mut">${T('wl_empty')}</p>`}
+   ${wl.length?`<div class="list">${wl.map(t=>{const x=act(D.items[t]);const a=x.a==='wait'&&soon(t,D.items[t])?'soon':x.a;return bigRow(t,a,a==='wait'?T('nosig'):a==='soon'?T('soon_l'):T(RN[x.f]||'swing'))}).join('')}</div>`:`<p class="mut">${T('wl_empty')}</p><div class="wlq" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px"><span class="mut" style="font-size:12.5px;align-self:center">Quick add:</span>${['NVDA','MU','AAPL','MSFT','SPY','BTC'].map(t=>`<button type="button" class="chip" data-wqa="${t}">＋ ${t}</button>`).join('')}</div>`}
    <button class="chip on" id="wled" style="width:100%;padding:12px;margin:8px 0">✎ ${T('wl_btn')}</button>`;
   $('view').querySelectorAll('.row[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t));
   $('view').querySelectorAll('.star').forEach(s=>s.onclick=e=>{e.stopPropagation();const t=s.dataset.s;FAV=FAV.filter(x=>x!==t);saveFav();watchPage()});$('wled').onclick=()=>{EDIT=true;render()};
+  $('view').querySelectorAll('[data-wqa]').forEach(b=>b.onclick=()=>{$('wlq').value=b.dataset.wqa;$('wlf').requestSubmit()});
   $('wlf').onsubmit=async e=>{e.preventDefault();const t=$('wlq').value.trim().toUpperCase().replace(/[^A-Z0-9.\-^]/g,'');if(!t)return;const msg=$('wlm');if(FAV.includes(t)){msg.textContent=t+' is already on your watchlist.';return}msg.textContent='Looking up '+t+'…';const ok=await ensureItem(t);if(!ok){msg.textContent=t+' was not found. Try the ticker, e.g. GOOG or BTC.';return}FAV.push(t);saveFav();try{window.pushSync&&window.pushSync()}catch(x){}watchPage();const m2=$('wlm');if(m2)m2.textContent='✓ '+t+' added.'}}
 
 function mstrip(){const m=[['SPY','S&P 500'],['QQQ','Nasdaq'],['VIX','VIX'],['BTC','Bitcoin']].filter(([k])=>D.items[k]);if(!m.length)return '';
@@ -1054,8 +1055,8 @@ document.addEventListener('input',e=>{if(e.target&&e.target.id==='w90m'){W90M=e.
 // Three different words for three different days: scan complete + nothing qualifies / scan incomplete = entry paused / waiting for a fresh quote.
 function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market open':m.st==='pre'?'🟡 Pre-market':m.st==='post'?'🟡 After hours':'⚪ US market closed';
   let best=null;Object.values(window.PXT||{}).forEach(o=>{if(o&&o.ts&&(!best||o.ts>best.ts))best=o});const pa=best?Date.now()-best.ts:null;
-  const ag=ms=>ms<60e3?Math.max(1,Math.round(ms/1e3))+' s':ms<36e5?Math.round(ms/6e4)+' min':Math.round(ms/36e5)+' h';
-  const pr=pa==null?'prices: no live price yet':`prices ${ag(pa)} old`;const da=Date.parse(D&&D.at||''),fresh=dataFresh();
+  const ag=ms=>ms<60e3?Math.max(1,Math.round(ms/1e3))+'\u00a0s':ms<36e5?Math.round(ms/6e4)+'\u00a0min':Math.round(ms/36e5)+'\u00a0h';
+  const pr=pa==null?'live prices: connecting…':`prices ${ag(pa)} old`;const da=Date.parse(D&&D.at||''),fresh=dataFresh();
   const sc=!(da>0)?'scan: not loaded':fresh?`WOLF scan ${ag(Date.now()-da)} ago`:`<b style="color:#facc15">Scan incomplete · entry paused</b> (last ${ag(Date.now()-da)} ago)`;
   return `<div id="stl" role="status" style="font-size:13px;line-height:1.45;margin:0 2px 10px">${st} · ${pr} · ${sc}</div>`}catch(e){return ''}}
 setInterval(()=>{try{const e=$('stl');if(e&&!document.hidden){const w=document.createElement('div');w.innerHTML=statusLine();const n=w.firstElementChild;if(n&&n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML}}catch(e){}},15000);
@@ -1626,7 +1627,8 @@ setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-snc]
 let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('wt_fold2')||'{}')||{}}catch(e){}
 const FDOPEN=/To do|holding|Open trades/i;const fdShut=k=>FOLD[k]?FOLD[k]==='c':(!FDOPEN.test(k)&&!document.querySelector('#view .det'));// symbol pages keep their charts open
 const fdKey=h=>(h.textContent||'').replace(/[▾▸]/g,'').replace(/\(?\d[\d,]*\)?/g,'').trim().slice(0,40);
-function foldApply(){const v=$('view');if(!v)return;v.querySelectorAll('h3.sh,.sum>b:first-child').forEach(h=>{if(h.closest('#wcFS'))return;const k=fdKey(h);if(!k)return;
+function foldApply(){const v=$('view');if(!v)return;v.querySelectorAll('h3.sh,.sum>b:first-child').forEach(h=>{if(h.closest('#wcFS')||(PAGE==='watch'&&h.classList.contains('hero')))return;   // the Watchlist page is the list itself: never fold it shut
+const k=fdKey(h);if(!k)return;
   if(!h.dataset.fd){h.dataset.fd=k;h.insertAdjacentHTML('beforeend','<span class="f2a fdb"></span>');h.setAttribute('role','button');h.tabIndex=0}const f=fdShut(k);h.classList.toggle('fdo',f);h.setAttribute('aria-expanded',f?'false':'true');
   h.classList.toggle('fdP',PAGE==='company'||PAGE==='news');   // 7278 review item 15: main facts stay visible there, so the button only adds more
   if(h.tagName==='H3'){let n=h.nextElementSibling;while(n&&!(n.tagName==='H3'&&n.classList.contains('sh'))&&!n.classList.contains('sum')){if(n.hasAttribute('data-nofold'))h.classList.add('fdP');n.classList.toggle('fdH',f&&!n.hasAttribute('data-nofold'));n=n.nextElementSibling}}
@@ -2557,7 +2559,7 @@ const AIK={panic:['🧲 PANIC DAY'],first:['⚠️ FIRST DROP · wait'],again:['
 function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(Date.now()-a)/1000:null,w=MKV.wx,by={};MKV.cards.forEach(c=>by[c.t]=c);
   const val=c=>c.t==='US10Y'?N(c.px,2)+'%':(c.t==='BTC'||c.t==='ETH'?'$':'')+N(c.px,c.px>=1000?0:2);
   const good=c=>c.t==='VIX'?c.ch<=0:c.ch>=0;   // a falling fear index is good news, so it is green
-  const tile=c=>`<button type="button" class="pt ${good(c)?'u':'d'}" data-mk="${E(c.t)}" style="--a:${Math.min(34,6+Math.abs(c.ch)*7).toFixed(0)}">${mkSpark(c.sp,good(c))}<small>${E(c.n||c.t)}${c.n&&c.n!==c.t&&!['BTC','ETH','VIX','US10Y','DXY'].includes(c.t)?` <span style="opacity:.6">· ${E(c.t)}</span>`:''}</small><b>${val(c)}</b><em class="${good(c)?'mku':'mkd'}">${mkPct(c.ch)}</em></button>`;
+  const tile=c=>`<button type="button" class="pt ${good(c)?'u':'d'}" data-mk="${E(c.t)}" style="--a:${Math.min(34,6+Math.abs(c.ch)*7).toFixed(0)}">${mkSpark(c.sp,good(c))}<small>${E(c.n||c.t)}${c.n&&c.n!==c.t&&!['BTC','ETH','VIX','US10Y','DXY'].includes(c.t)?`<span class="ptk"> · ${E(c.t)}</span>`:''}</small><b>${val(c)}</b><em class="${good(c)?'mku':'mkd'}">${mkPct(c.ch)}</em></button>`;
   const chip=(x,u)=>`<button type="button" class="mv ${u?'u':'d'}" data-mk="${E(x.t)}"><b>${E(x.t)}</b><em class="${u?'mku':'mkd'}">${mkPct(x.ch)}</em></button>`;
   const two=h=>h+h;   // the row is drawn twice so it can slide forever
   const nn=w?(w.notes||[]).length:0;
@@ -2574,7 +2576,7 @@ function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(D
    <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>${aiRow()}`}
 function aiRow(){const a=MKV&&MKV.ai;if(!a)return '';const L=(MKV.lab&&MKV.lab.sig)||[],c=a.sec>=0?'mku':'mkd';
   const lg=L.length?`<div style="margin-top:8px;font-weight:800">Live record since ${E((MKV.lab.start||'').slice(0,10))}</div><div class="lg">${L.slice().reverse().map(g=>`<span class="mut">${E(g.d)}</span><span>${g.k==='panic'?'🧲 panic':'⚠️ first drop'} · AI ${N(g.sec,1)}%</span><b class="${g.r1==null?'':g.r1>=0?'mku':'mkd'}">${g.r1==null?'waiting':'SMH '+(g.r1>=0?'+':'')+N(g.r1,1)+'% next day'}</b>`).join('')}</div>`:`<div class="mut" style="margin-top:8px">Live record: no panic day or first drop since ${E(((MKV.lab||{}).start||'').slice(0,10)||'the start')}. Every signal will be listed here with what happened the next day.</div>`;
-  return `<div class="aim ${E(a.k)}${AIO?' open':''}" id="aim" role="button"><div class="r1"><span>🤖 AI stocks</span><b class="${c}">${a.sec>=0?'+':''}${N(a.sec,1)}%</b><span class="mut">${a.br}% fell 5%+</span><span class="st">${E((AIK[a.k]||[''])[0])}</span></div>
+  return `<div class="aim ${E(a.k)}${AIO?' open':''}" id="aim" role="button"><div class="r1"><span>🤖 AI stocks</span><b class="${c}">${a.sec>=0?'+':''}${N(a.sec,1)}%</b><span class="mut">${a.br>0?a.br+'% down 5%+':'none down 5%+'}</span><span class="st">${E((AIK[a.k]||[''])[0])}</span></div>
    <div class="more">${(a.worst||[]).length?`<div><span class="mut">Hardest hit:</span> ${a.worst.map(w=>`<b>${E(w[0])}</b> <span class="mkd">${N(w[1],1)}%</span>`).join(' · ')}</div>`:''}
     <div style="margin-top:6px">Tested on ${a.n} AI and chip stocks, 2005–2026: after a <b>panic day</b> (they fall 7% or more on average; 24 days in 21 years) the chip fund SMH was up the next day <b>79%</b> of the time, <b>+2.9%</b> on average, and the stocks that fell most bounced most. After the <b>first</b> 5–7% drop of a week it was up only <b>26%</b> of the time (−1.3%): too early. You get one notification in the last half hour of the market on such a day. One-day idea only, small money. Not advice.</div>${lg}<button class="chip" data-aig="1" style="margin-top:10px;width:100%;padding:10px;font-weight:800">AI groups: chips, memory, network, power… →</button></div></div>`}
 // review 1200 (P2): AI page by group. Each group shows today's average move, its leader and each stock; tap a stock to open it.
