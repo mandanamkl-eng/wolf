@@ -20,10 +20,11 @@ await p.evaluate(()=>{const f=document.getElementById('wcFS');if(f)f.remove();do
 await p.evaluate(()=>setSheet());await p.waitForTimeout(200);
 ok(await p.evaluate(()=>!!document.querySelector('[data-st="tvc"]')),'Settings has My TradingView');
 await p.click('[data-st="tvc"]');await p.waitForTimeout(300);
-ok(await p.evaluate(()=>/Make my private link/.test(document.getElementById('sheet').textContent)),'sheet offers a private link');
-await p.click('#tvNew');await p.waitForTimeout(500);
+ok(await p.evaluate(()=>/Connect TradingView/.test(document.getElementById('sheet').textContent)),'sheet offers a private link');
+await p.click('#tvGo');await p.waitForTimeout(500);
 const tx=await p.evaluate(()=>document.getElementById('sheet').textContent);
 ok(tx.includes('https://vps-ac631ce1.vps.ovh.net/tv/hook/'+'s'.repeat(43)),'link shown');ok(tx.includes('{{ticker}}')&&tx.includes('{{close}}'),'message template shown');
+ok(await p.evaluate(()=>/Webhook URL/.test(document.getElementById('sheet').textContent)&&!!document.getElementById('tvCL')),'3-step guide + copy again');
 ok(S.calls.some(c=>c==='link Bearer devkey-1234567890-abcdefghij'),'link made with this phone key');
 await p.screenshot({path:process.env.SHOT_DIR?process.env.SHOT_DIR+'/tv-link.png':'/tmp/tv-link.png'});
 // 3. watchlist import (paste)
