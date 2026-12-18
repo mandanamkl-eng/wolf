@@ -287,7 +287,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797619800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797622700';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -488,6 +488,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('watch','⭐','My watchlist','Pick the stocks and coins I follow')}
     ${r('how','📖','How WOLF works','The tested rules and their results')}
     ${r('tv','📊','WOLF chart','Any stock or coin, 5 min to 1 month, EMA 9/20/50/200, RSI, MACD, volume')}
+    ${r('tvc','📈','My TradingView','Only if you use TradingView: your own TradingView alerts on the WOLF chart, and your watchlist')}
     ${r('backup','💾','Back up my trades','Save my trades, results and settings as a file')}
     ${r('restore','📥','Restore from a backup','New phone? Load the file you saved')}
     ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
@@ -506,6 +507,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='watch'){go('watch');EDIT=true;render()}
     else if(k==='how')howSheet();
     else if(k==='tv')tvPage();
+    else if(k==='tvc'){if(window.tvLinkSheet)tvLinkSheet()}
     else if(k==='lock')lockSheet();
     else if(k==='gate'){if(window.WG)WG.panel()}
     else if(k==='policy')policySheet();else if(k==='backup')wtBackup();else if(k==='restore')wtRestore();else if(k==='bug')wtBug();
@@ -534,6 +536,8 @@ const tvKey=x=>{x=String(x||'').trim().toUpperCase();if(x.includes(':'))x=x.spli
 const tvIsCoin=k=>TVCOIN.includes(k)||((D.items||{})[k]||{}).src==='binance';
 const tvSym=x=>{const r=String(x||'').trim().toUpperCase();if(r.includes(':'))return r;const k=tvKey(r);return tvIsCoin(k)?'BINANCE:'+k+'USDT':k};
 window.tvSym=tvSym;
+// owner, 18 Dec 2026: what tvlink.js (My TradingView) may use from the app: symbols, escaping, and adding to ⭐ My watchlist
+window.WT_TV={items:()=>(D&&D.items)||{},fav:()=>FAV.slice(),addFav:a=>{FAV=FAV.concat(a.filter(k=>!FAV.includes(k)));saveFav();try{if(window.pushSync)pushSync()}catch(e){}try{render()}catch(e){}},E,tvKey};
 const tvDoc=(sym,set)=>{const cfg={autosize:true,symbol:sym,interval:'60',timezone:'Europe/Oslo',theme:'dark',style:'1',locale:'en',allow_symbol_change:true,hide_volume:false,withdateranges:true,hide_side_toolbar:false,save_image:false,studies:TVSET[set]||TVSET.a,
   studies_overrides:{'volume.volume.color.0':'#ef444480','volume.volume.color.1':'#22c55e80'},support_host:'https://www.tradingview.com'};
   return `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#0b0d1f}.tradingview-widget-container{height:100%}</style></head><body><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget" style="height:100%"></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>${JSON.stringify(cfg)}<\/script></div></body></html>`};
@@ -584,6 +588,7 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
   ln.forEach(v=>{if(v<lo||v>hi)return;const y=Y(v);g+=`<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="#facc15" stroke-dasharray="5 4" stroke-width="1.4"/><text x="${PX+3}" y="${y-3}" fill="#facc15" font-size="9" font-weight="700">🔔${N(v)}</text>`});
   if(x.sr){const q=(v,col,lab)=>{if(v<lo||v>hi)return '';const y=Y(v);return `<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="2 4" stroke-width="1" opacity=".75"/><rect x="${PX+1}" y="${y-6.5}" width="45" height="13" rx="3" fill="#0b1220" stroke="${col}" stroke-width=".8"/><text x="${PX+3}" y="${y+3}" fill="${col}" font-size="${String(N(v)).length>8?7.4:8.6}" font-weight="700">${N(v)}</text>`};
     x.sr.r.forEach(v=>g+=q(v,'#fb7185','R'));x.sr.s.forEach(v=>g+=q(v,'#34d399','S'))}
+  try{if(window.wtTvMarks)g+=wtTvMarks(t,x,X,Y,nl,lo,hi)}catch(e){}   // owner, 18 Dec 2026: the user's own TradingView alerts (tvlink.js), only if connected
   const lc=x.c[nl];g+=`<line x1="4" x2="${PX}" y1="${Y(lc)}" y2="${Y(lc)}" stroke="#94a3b8" stroke-dasharray="1 3"/><rect x="${PX+1}" y="${Y(lc)-7}" width="45" height="13" rx="3" fill="#334155"/><text x="${PX+3}" y="${Y(lc)+3}" fill="#fff" font-size="${String(N(lc)).length>8?7.6:9}" font-weight="700">${N(lc)}</text>`;
   if(x.v){const vm=Math.max(...x.v.filter(v=>v!=null))||1;for(let i=0;i<n;i++){if(x.v[i]==null)continue;const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'#22c55e':'#ef4444'}" opacity=".55"/>`}
     g+=`<text x="6" y="${yV+9}" fill="#94a3b8" font-size="9">Volume</text>`}else g+=`<text x="6" y="${yV+20}" fill="#475569" font-size="9">Volume: not available for this timeframe</text>`;
@@ -2410,7 +2415,8 @@ const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathnam
 function deepOpen(u,ts){try{let last=0;try{last=+sessionStorage.getItem('wt_dts')||0}catch(e){}if(ts&&ts<=last)return;try{sessionStorage.setItem('wt_dts',ts||Date.now())}catch(e){}
   const q=new URL(u,location.href).searchParams,b=q.get('buy'),sl=q.get('sell');if($('sheet'))return;
   if(b)askBought(b);else if(sl){const w=n=>{if(POS[sl]&&(D.at||n>10))askSold(sl);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}
-  else if(q.get('week')){const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})}}catch(e){}}
+  else if(q.get('week')){const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})}
+  else{const sy=q.get('s')||new URL(u,location.href).hash.slice(1);if(sy)open(decodeURIComponent(sy))}}catch(e){}}   // owner 18 Dec 2026: a news / big-move alert opens that symbol
 async function deepPend(){try{if(!('caches' in window))return;const c=await caches.open('wt-pend'),r=await c.match('pend');if(!r)return;const j=await r.json();await c.delete('pend');
   if(!j||!j.u||Date.now()-j.ts>15*60*1000)return;if(DEEP&&!window.__dp1){window.__dp1=1;try{sessionStorage.setItem('wt_dts',j.ts)}catch(e){}return}deepOpen(j.u,j.ts)}catch(e){}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.wolfOpen){deepOpen(d.wolfOpen,d.ts);deepPend()}})}catch(e){}
@@ -2444,7 +2450,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     // owner, 15 Dec 2026: the BUY alert shows her own amount. Only the money per trade is kept on this phone for the service worker; it never goes to a server.
     await c.put('cfg',new Response(JSON.stringify({priv:n.priv,qh:n.qh?[22,7]:null,per,cur}),{headers:{'Content-Type':'application/json'}}))}catch(e){}};swCfg();
   const swNote=async k=>{try{const r=await (await caches.open('wt-pend')).match(k);return r?await r.json():null}catch(e){return null}};
-  async function pushOff(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});await s.unsubscribe()}}catch(e){}try{localStorage.removeItem('wt_push')}catch(e){}bellUI()}
+  async function pushOff(){try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();if(s){await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});await s.unsubscribe()}}catch(e){}try{localStorage.removeItem('wt_push');localStorage.setItem('wt_push_off','1')}catch(e){}bellUI()}
   function bellSheet(){const E2=S.en;let np=NP();
     const tg=(id,on,t,d)=>`<button class="row" data-np="${id}" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:start;padding:12px;margin-top:6px;border-radius:14px"><span><b style="font-size:15px">${t}</b><div class="mut" style="font-size:12px;line-height:1.35">${d}</div></span><span style="font-size:13px;font-weight:800;color:${on?'#16a34a':'#64748b'}">${on?'ON':'OFF'}</span></button>`;
     const draw=()=>{const m=sheet(`<div style="font-size:28px">🔔</div><b style="font-size:19px">${E2.np_h}</b>
@@ -2479,12 +2485,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const ibGroup=x=>{try{const pid=ibPid(x);if(pid&&typeof POS!=='undefined'&&POS[pid]){const q=posState(pid)||{};return q.hold&&!q.unknown?'mine':'act'}
       if(x.kind==='buy'&&alState(x)==='ok')return 'act'}catch(e){}return 'info'};
   const inBadge=()=>{const e=$('inboxN');if(!e)return;const n=INBOX.filter(x=>x.at>inSeen()&&ibGroup(x)==='act').length;e.style.display=n?'':'none';e.textContent=n>99?'99+':n};
-  async function loadInbox(){try{const j=await (await fetch('data/alerts.json?x='+Date.now(),{cache:'no-store'})).json();INBOX=Array.isArray(j.items)?j.items:[];window.WT_INBOX=INBOX;const sw=document.getElementById('sinceW');if(sw&&window.sinceInner)sw.innerHTML=window.sinceInner()}catch(e){}inBadge()}
+  async function loadInbox(){try{const j=await (await fetch('data/alerts.json?x='+Date.now(),{cache:'no-store'})).json();INBOX=Array.isArray(j.items)?j.items:[];try{if(window.wtTvInbox){const tv=wtTvInbox();if(tv.length)INBOX=INBOX.concat(tv).sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:0)}}catch(e){}window.WT_INBOX=INBOX;const sw=document.getElementById('sinceW');if(sw&&window.sinceInner)sw.innerHTML=window.sinceInner()}catch(e){}inBadge()}
   // decision 13 (15 Dec 2026): an old alert opens on its status TODAY first, then the original text. An expired BUY never leads to a new order.
   function ibStatus(x){let st='',ok=false,kind=x.kind,pid=null,t=x.sym||'';try{const q=new URL(x.url||'',location.href).searchParams;pid=q.get('buy')||q.get('sell');if(pid)t=pid.split('|')[0]}catch(e){}
     try{if(pid&&POS[pid]){const q=posState(pid)||{};st=q.unknown?'⚠️ <b>Data unavailable.</b> You hold this trade; WOLF cannot verify it right now.':q.hold?'⏳ <b>You hold this trade.</b> No sell signal yet.':'🔴 <b>Sell now.</b> The sell signal for your trade has come.'}
       else if(kind==='buy'&&pid){const d=decide(pid);ok=d.k==='READY';st=decText(d)}
       else if(kind==='buy'){st='⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.'}
+      else if(kind==='tv')st='📈 <b>Your own TradingView alert.</b> WOLF did not make or test it. Information only.';
       else if(kind==='sell')st='ℹ️ This SELL was for people who held the trade. If you did not buy it, nothing to do.';
       else st='ℹ️ Information only.'}catch(e){st='⚠️ <b>Status unknown.</b> Data could not be checked.'}
     const tm=a=>{try{return new Date(a).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})+' Oslo'}catch(e){return a}};
@@ -2492,7 +2499,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       <div class="mut" style="font-size:12px;margin-top:12px">Original alert · ${ihE(tm(x.at))}</div><div style="margin-top:4px;padding:10px;border-radius:12px;border:1px dashed var(--line);font-size:12.5px;line-height:1.45;white-space:pre-line"><b>${ihE(x.title)}</b>\n${ihE(x.body)}</div>
       ${x.url?`<button class="chip" id="ibGo" style="width:100%;margin-top:12px;padding:12px;font-weight:800">Open ${ihE(t)}</button>`:''}<button class="chip" id="ibX" style="width:100%;margin-top:8px;padding:12px">Close</button>`);
     mm.querySelector('#ibX').onclick=()=>mm.remove();mm.querySelector('.ibTop').onclick=()=>mm.remove();const g=mm.querySelector('#ibGo');if(g)g.onclick=()=>{mm.remove();location.href=(kind==='buy'&&!ok&&!(pid&&POS[pid]))?('#'+t):x.url}}
-  function inboxSheet(){const seen=inSeen();const ic=k=>k==='buy'?'🟢':k==='sell'?'🔴':'🔔';
+  function inboxSheet(){const seen=inSeen();const ic=k=>k==='buy'?'🟢':k==='sell'?'🔴':k==='tv'?'📈':'🔔';
     const tm=a=>{try{return new Date(a).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})}catch(e){return a}};
     const row=(x,i)=>{const as=alState(x),off=x.kind==='buy'&&as!=='ok';return `<button class="row" data-ib="${i}" style="display:block;width:100%;text-align:start;padding:12px;margin-top:8px;border-radius:14px;${x.at>seen&&!off?'border-color:#16a34a;':''}${off?'opacity:.55;':''}"><div style="display:flex;gap:8px;align-items:baseline"><b style="font-size:14.5px;flex:1">${off?'⌛':ic(x.kind)} ${off?ihE(x.title).replace('🟢 BUY','BUY'):ihE(x.title)}</b><span class="mut" style="font-size:11.5px;white-space:nowrap">${ihE(tm(x.at))}</span></div>${(()=>{const m=x.kind==='sell'&&/result ([+\-−]?[0-9.]+)%/.exec(x.body||'');if(!m)return '';const r=parseFloat(m[1].replace('−','-'));return `<div style="margin-top:6px">${resBadge(r,/stop-loss/i.test(x.body)?'stop':/sell-by|date/i.test(x.body)?'time':'sell')}</div>`})()}${off?`<div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#f59e0b">${as==='wait'?'⏸ Not a buy right now':'⌛ Entry time over · switched off · do not buy'}</div>`:x.kind==='buy'?'<div style="margin-top:6px;font-size:12.5px;font-weight:800;color:#16a34a">🟢 Still valid now</div>':''}<div class="mut" style="font-size:12.5px;line-height:1.45;margin-top:4px;white-space:pre-line">${ihE(x.body)}</div></button>`};
     const G={act:[],mine:[],info:[]};INBOX.forEach((x,i)=>G[ibGroup(x)].push([x,i]));const hd=(tx,n)=>`<div style="margin-top:16px;font-weight:800;font-size:14px">${tx} <span class="mut" style="font-weight:600">(${n})</span></div>`;
@@ -2509,11 +2516,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
     const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})});if(!q.ok)throw new Error(q.status);
-    try{localStorage.setItem('wt_push','1')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
+    try{localStorage.setItem('wt_push','1');localStorage.removeItem('wt_push_off')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
   async function pushState(){try{if(!('Notification' in window))return{ok:false,why:'not supported here'};if(Notification.permission!=='granted')return{ok:false,why:'notifications not allowed in iPhone Settings'};
     const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?{ok:true}:{ok:false,why:'no subscription on this phone'}}catch(e){return{ok:false,why:e.message}}}
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'#16a34a':'';b.style.borderColor=pushOn()?'#16a34a':''};bellUI();
-  async function pushSync(){if(!pushOn()||!PUSH_URL)return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
+  // owner 18 Dec 2026: a phone that allowed alerts and did not switch them off itself gets its subscription back by itself on every open
+  const pushAuto=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('wt_push_off')!=='1'}catch(e){return false}};
+  async function pushSync(){if(!PUSH_URL||!(pushOn()||pushAuto()))return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
+    if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself
     if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
     if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP()})})}catch(e){}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -2532,7 +2542,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     document.body.appendChild(b);b.querySelector('#instX').onclick=()=>{b.remove();try{localStorage.setItem('wt_inst','1')}catch(e){}};
     if(!ios)b.querySelector('div').onclick=async()=>{if(ip){ip.prompt();b.remove();try{localStorage.setItem('wt_inst','1')}catch(e){}}}}}catch(e){}
   Object.entries(D.items).forEach(([t,it])=>{if(it.sym&&it.sym.endsWith('-USD')&&!CR[t])CR[t]=t+'USDT'});
-  $('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');ui();const h=location.hash.slice(1);if(h)open(h)})();
+  $('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');ui();let h=location.hash.slice(1);try{const sq=new URLSearchParams(location.search).get('s');if(!h&&sq){h=sq;history.replaceState(null,'',location.pathname)}}catch(e){}if(h)open(decodeURIComponent(h))})();
 
 /* ===================== live layer: market clock, data age, price tape, price flashes ===================== */
 const NYH=['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'],NYE=['2026-11-27','2026-12-24','2027-11-26'];
@@ -2691,4 +2701,4 @@ function emSwap(root){if(!root||localStorage.getItem('wt_emoji')==='1')return;co
   while(n=w.nextNode()){EMR.lastIndex=0;if(EMR.test(n.nodeValue)){let p=n.parentNode,ok=true;while(p&&p!==document.body){if(EMSKIP.test(p.nodeName)||p.isContentEditable){ok=false;break}p=p.parentNode}if(ok)L.push(n)}}
   L.forEach(t=>{const sp=document.createElement('span');sp.className='emw';EMR.lastIndex=0;sp.innerHTML=emEsc(t.nodeValue).replace(EMR,(m,k)=>emSvg(k));if(t.parentNode)t.parentNode.replaceChild(sp,t)})}
 try{emSwap(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')emSwap(m.target);else m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)emSwap(x)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
-</script><nav id="nav" class="bnav"></nav></body></html>
+</script><nav id="nav" class="bnav"></nav><script src="tvlink.js"></script></body></html>
