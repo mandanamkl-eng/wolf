@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797541358';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797619200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -448,16 +448,27 @@ document.addEventListener('toggle',e=>{const w=e.target;if(!w||w.id!=='tvw'||!w.
   f.srcdoc=tvDoc('NASDAQ:QQQ','a');b.appendChild(f)},true);
 // owner, 15 Dec 2026: one ⚙️ Settings place that gathers everything (money & plan, alerts, inbox, level, watchlist, how WOLF works)
 // decision 19 / audit W21 (15 Dec 2026): trades live only on this phone, so the owner can save them as a file and load them on a new phone
-const BK=['wt_pos','wt_done','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog'];
+const BK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog'];
 function wtBackup(){const o={app:'WOLF Trade',v:BUILD,at:new Date().toISOString(),data:{}};BK.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o.data[k]=v}catch(e){}});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='wolf-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
   sheet(`<div style="font-size:28px">💾</div><b style="font-size:18px">Backup saved</b><p class="mut" style="font-size:13px;line-height:1.5">The file is in your Downloads / Files. It holds your trades, results and settings, nothing else. Keep it somewhere safe; on a new phone use ⚙️ › Restore.</p><button class="chip" onclick="this.closest('#sheet').remove()" style="width:100%;padding:12px;font-weight:800">OK</button>`)}
-function wtRestore(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(!o||o.app!=='WOLF Trade'||!o.data)throw new Error('not a WOLF backup');
-    if(!confirm('Replace the trades and settings on this phone with the backup from '+String(o.at||'').slice(0,10)+'?'))return;Object.entries(o.data).forEach(([k,v])=>{if(BK.includes(k))localStorage.setItem(k,v)});location.reload()}catch(e){alert('Could not restore: '+e.message)}};i.click()}
-// decision 20: report a problem with a tracking number; opens a public GitHub issue, so it carries no account, amounts or personal data
-function wtBug(){const id='WT-'+Date.now().toString(36).toUpperCase();const m=sheet(`<div style="font-size:28px">🐞</div><b style="font-size:18px">Report a problem</b><div class="mut" style="font-size:12.5px;margin:6px 0">Tracking number <b>${id}</b>. What happened? Do not write amounts, account names or passwords: the report is public.</div><textarea id="bgT" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit"></textarea><button class="chip" id="bgS" style="width:100%;margin-top:10px;padding:12px;font-weight:800">Send report</button><button class="chip" id="bgN" style="width:100%;margin-top:8px;padding:12px">Cancel</button>`);
-  m.querySelector('#bgN').onclick=()=>m.remove();m.querySelector('#bgS').onclick=()=>{const txt=m.querySelector('#bgT').value.slice(0,1500);const body=`Tracking: ${id}\nBuild: ${BUILD}\nPage: ${PAGE}${cur?' / '+cur:''}\nScreen: ${innerWidth}x${innerHeight}\nPhone app: ${(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'yes':'no'}\n\n${txt}`;
-    try{localStorage.setItem('wt_lastbug',id)}catch(e){}window.open('https://github.com/mandanamkl-eng/wolf/issues/new?title='+encodeURIComponent('['+id+'] '+txt.slice(0,60))+'&body='+encodeURIComponent(body),'_blank');m.remove()}}
+// review 1358 P0-7: restore = preview first, check every key, save the current state as a backup copy, then replace ALL WOLF keys at once
+// (a key missing in the file is cleared, so an old and a new portfolio are never silently mixed). If anything fails, nothing changes.
+function wtRestore(){const i=document.createElement('input');i.type='file';i.accept='application/json,.json';i.onchange=async()=>{try{const o=JSON.parse(await i.files[0].text());if(!o||o.app!=='WOLF Trade'||!o.data||typeof o.data!=='object')throw new Error('not a WOLF backup');
+    const bad=Object.entries(o.data).filter(([k,v])=>BK.includes(k)&&k!=='wt_cur'&&k!=='wt_lvl'&&(()=>{try{JSON.parse(v);return false}catch(e){return true}})()).map(([k])=>k);if(bad.length)throw new Error('damaged parts: '+bad.join(', '));
+    const cnt=k=>{try{const v=JSON.parse(o.data[k]||'null');return Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:0}catch(e){return 0}};
+    const msg=`Backup from ${String(o.at||'').slice(0,16).replace('T',' ')} (version ${String(o.v||'?').slice(-4)}):\n• ${cnt('wt_pos')} open trades\n• ${cnt('wt_done')} closed trades\n• budget: ${o.data.wt_budget&&o.data.wt_budget!=='null'?'yes':'no'}\n\nThis REPLACES everything on this phone. Your current data is kept as an extra copy (wt_prev).`;
+    if(!confirm(msg))return;const prev={};BK.concat(['wt_dlife']).forEach(k=>{try{prev[k]=localStorage.getItem(k)}catch(e){}});
+    try{localStorage.setItem('wt_prev',JSON.stringify({at:new Date().toISOString(),data:prev}));BK.concat(['wt_dlife']).forEach(k=>{const v=o.data[k];if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,v)})}
+    catch(e){Object.entries(prev).forEach(([k,v])=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}});throw new Error('this phone refused the save; nothing was changed')}
+    location.reload()}catch(e){alert('Could not restore: '+e.message)}};i.click()}
+// review 1358 P0-7: a problem report is PRIVATE. No public GitHub issue. The report is copied for the owner (or shared with the phone's
+// share sheet); the tracking number is shown as 'sent' only after the copy or share really worked.
+function wtBug(){const id='WT-'+Date.now().toString(36).toUpperCase();const m=sheet(`<div style="font-size:28px">🐞</div><b style="font-size:18px">Report a problem</b><div class="mut" style="font-size:12.5px;margin:6px 0">What happened? The report goes privately to the owner of WOLF, not to a public page. Do not write passwords or keys.</div><textarea id="bgT" rows="4" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></textarea><div id="bgR" class="mut" style="font-size:12.5px;margin-top:6px"></div><button class="chip" id="bgS" style="width:100%;margin-top:10px;padding:12px;font-weight:800">Share report privately</button><button class="chip" id="bgN" style="width:100%;margin-top:8px;padding:12px">Cancel</button>`);
+  m.querySelector('#bgN').onclick=()=>m.remove();m.querySelector('#bgS').onclick=async()=>{const txt=m.querySelector('#bgT').value.slice(0,1500);const body=`WOLF problem report ${id}\nBuild: ${BUILD}\nPage: ${PAGE}${cur?' / '+cur:''}\nScreen: ${innerWidth}x${innerHeight}\nPhone app: ${(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone)?'yes':'no'}\n\n${txt}`;
+    let ok=false;try{if(navigator.share){await navigator.share({title:'WOLF problem '+id,text:body});ok=true}}catch(e){}if(!ok){try{await navigator.clipboard.writeText(body);ok=true}catch(e){}}
+    const r=m.querySelector('#bgR');if(ok){try{localStorage.setItem('wt_lastbug',id)}catch(e){}r.innerHTML=`✅ Report <b>${id}</b> is ready: send it to the owner in your private chat or e-mail (it is copied).`;m.querySelector('#bgS').textContent='Done';m.querySelector('#bgS').onclick=()=>m.remove()}
+    else{r.innerHTML=`⚠️ Could not share or copy. Select the text below and send it privately.<textarea readonly rows="5" style="width:100%;margin-top:6px;font-size:12px">${E(body)}</textarea>`}}}
 // decision 18: one-tap decision log (I bought / just watching / not for me), kept on this phone, shown in My result
 function dlog(act,pid){try{const a=JSON.parse(localStorage.getItem('wt_dlog')||'[]');a.push({act,pid,ts:Date.now()});localStorage.setItem('wt_dlog',JSON.stringify(a.slice(-500)))}catch(e){}}
 function policySheet(){const m=sheet(`<div style="font-size:28px">📜</div><b style="font-size:19px">WOLF Trade policy</b>
@@ -575,7 +586,7 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
   if(x.v){const vm=Math.max(...x.v.filter(v=>v!=null))||1;for(let i=0;i<n;i++){if(x.v[i]==null)continue;const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'#22c55e':'#ef4444'}" opacity=".55"/>`}
     g+=`<text x="6" y="${yV+9}" fill="#94a3b8" font-size="9">Volume</text>`}else g+=`<text x="6" y="${yV+20}" fill="#475569" font-size="9">Volume: not available for this timeframe</text>`;
   if(!sim){const YR=v=>yR+RH*(100-v)/100;g+=`<rect x="4" y="${YR(70)}" width="${PX-4}" height="${YR(30)-YR(70)}" fill="#eab308" opacity=".06"/>`+[30,50,70].map(v=>`<line x1="4" x2="${PX}" y1="${YR(v)}" y2="${YR(v)}" stroke="${v===50?'#1e293b':'#475569'}" stroke-dasharray="3 3"/><text x="${PX+3}" y="${YR(v)+3}" fill="#64748b" font-size="9">${v}</text>`).join('')+pl(x.rsi,WCC.rsi,YR,1.4);
-  const lr=x.rsi[nl];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">RSI ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}</text>`;
+  const lr=x.rsi[nl];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">RSI ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}${x.lc?' · last closed candle':''}</text>`;
   const mv=[...x.m,...x.ms].filter(v=>v!=null),mx=Math.max(...mv.map(Math.abs))||1,YM=v=>yM+MH/2-(MH/2)*v/mx;
   for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'#22c55e':'#ef4444'}" opacity=".6"/>`}
   g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="#334155"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`}
@@ -586,11 +597,22 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
 const WTF=['5m','10m','15m','30m','1h','4h','1d','1w','1M'];
 const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(tf[f]||{}).ind;
 const wcEma=(c,n)=>{const k=2/(n+1);let e=null;return c.map(v=>v==null?e:(e=e==null?v:v*k+e*(1-k)))};
-function wcLive(x,it){// EMA 9 if the engine file is older, and the last candle follows WOLF's live price
+// review 1358 item 5 (18 Dec 2026): when does the last candle END? From the chart frame and the real US session, never from the gap
+// to the candle before (15:55 yesterday -> 09:30 today is a night, not a candle length). A closed candle never moves. Unknown frame = no move;
+// the live price is shown on its own above the chart.
+const WFS={'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400,'1w':7*86400};
+function wcEnd(t0,f,sym){const d=WFS[f];if(f==='1M'){const x=new Date(t0*1000);return Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,1)/1000+86400}   // month bars: open until the next month starts (+1 day for time zones)
+  if(!d)return null;let e=t0+d;if(CR[sym]||f==='1w')return e;
+  try{const p=nyParts(new Date(t0*1000)),ds=p.year+'-'+p.month+'-'+p.day,o=nyMs(ds+' 09:30')/1000,c=nyMs(nyClose(ds))/1000;
+    if(f==='1d')return c;if(t0>=o&&t0<c)e=Math.min(e,c)}catch(x){return null}   // an intraday candle that starts in the session ends at the latest at that day's close (13:00 on half days)
+  return e}
+function wcLive(x,it,f,sym){// EMA 9 if the engine file is older, and the last candle follows WOLF's live price only while it is open
   if(!x.e9)x.e9=wcEma(x.c,9);const p=+it.px,k=x.c.length-1;if(!(p>0)||!x.c[k])return x;if(Math.abs(p/x.c[k]-1)>0.15)return x;
-  // review 7278 item 6: the live price only moves a candle that is still open (its period has not ended); a closed candle stays as history
-  try{const dur=(x.t[k]-x.t[k-1])||3600;if(Date.now()/1000>x.t[k]+dur)return x}catch(e){return x}
-  const y={...x,c:[...x.c],h:[...x.h],l:[...x.l]};y.c[k]=p;y.h[k]=Math.max(y.h[k],p);y.l[k]=Math.min(y.l[k],p);y.e9=wcEma(y.c,9);return y}
+  const end=wcEnd(x.t[k],f,sym||it.t);if(!(end>0)||Date.now()/1000>=end)return x;
+  const y={...x,c:[...x.c],h:[...x.h],l:[...x.l]};y.c[k]=p;y.h[k]=Math.max(y.h[k],p);y.l[k]=Math.min(y.l[k],p);y.e9=wcEma(y.c,9);
+  // the moving averages of the open candle use the same live close (one step from the closed value before it); RSI/MACD keep the last closed candle and say so
+  [['e20',20],['e50',50],['e200',200]].forEach(([q,n])=>{if(Array.isArray(x[q])&&x[q][k-1]!=null){y[q]=[...x[q]];const a=2/(n+1);y[q][k]=p*a+x[q][k-1]*(1-a)}});
+  y.lc=true;return y}
 // owner, 15 Dec 2026 ("only what tested right"): info line only, never an alert. Backtest: US stocks, daily RSI 14, 2017–2025 (checked on 2007–2016 too),
 // share of cases higher 10 trading days later. Normal = 54%. Coins are not covered by this test, so no line for coins.
 const RSIODDS=[[20,53],[30,57],[40,56],[60,55],[70,54],[80,52],[101,49]];
@@ -624,8 +646,8 @@ function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf
   const mine=LINES.filter(l=>l.t===t),px=it.px;
   const chips=`<div class="tabs" style="margin:6px 0">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:13px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
   const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin:2px 0 6px">${[['e9','EMA 9'],['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].filter(([k])=>k!=='e9'||true).map(([k,n])=>`<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed #facc15;vertical-align:middle"></i> my price alert</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #fb7185;vertical-align:middle"></i> resistance</span><span><i style="display:inline-block;width:14px;border-top:2px dotted #34d399;vertical-align:middle"></i> support</span></div>`;
-  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it),x=wcSlice(xf);WCF=f;body=leg+wcNav()+wcSvg(x,t,big);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
-    if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
+  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it,f,t),x=wcSlice(xf);WCF=f;body=leg+wcNav()+wcSvg(x,t,big);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
+    if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}${x.lc?' <span class="mut">(closed candle)</span>':''}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
   body+=rsiOdds(t,it);
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
   return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="white-space:nowrap">📊 WOLF chart</b>${big?"":`<button class="chip" data-wcfull="1" style="padding:6px 12px;font-size:12.5px;font-weight:800;margin-inline-start:auto;white-space:nowrap">⛶ Full screen</button>`}</div><div style="clear:both"></div>${chips}${body}
@@ -803,16 +825,23 @@ setTimeout(mdlLoad,800);setInterval(mdlLoad,60000);setInterval(mdlTick,1000);
 function render(){render0();try{mdlBind()}catch(e){}try{focBind()}catch(e){}try{mornBind()}catch(e){}try{todayFill()}catch(e){}try{pracFill()}catch(e){}}
 // owner, 17 Dec 2026 (review 1200, "WOLF Today"): the first thing on the Trade page answers 3 questions in a few seconds:
 // do I have something to do today? how much money is at risk? when should I look again? Built only from data already on the phone.
-function tdNext(){try{const st=mktState().st;if(st==='open'){const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day;return 'US close '+new Date(nyMs(nyClose(ds))).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}return 'US open '+usOpenLocal()}catch(e){return ''}}
+// review 1358 §3: "Next check" = the next moment something can change for ME: the end of a ready idea's entry window, the US open for
+// waiting ideas, a fresh price; otherwise the next US open or close (real calendar, half days at 13:00). Each named, never mixed.
+function tdNext(){try{const b=todayBuys(),now=Date.now(),hm=hmL;
+  const u=b.map(x=>({t:x[0],d:decideX(x)})).filter(o=>o.d.until>now).sort((a,c)=>a.d.until-c.d.until)[0];
+  if(u)return `${hm(u.d.until)} · entry window for ${E(u.t)} ends`;
+  if(GATE.session&&GATE.session.length)return `${usOpenLocal()} · US open, ${[...new Set(GATE.session)].slice(0,2).map(E).join(', ')} checked again`;
+  if(GATE.stale&&GATE.stale.length)return `in about 1 min · waiting for a fresh price`;
+  const st=mktState().st;if(st==='open'){const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day;return hm(nyMs(nyClose(ds)))+' · US close'}return usOpenLocal()+' · US open'}catch(e){return ''}}
 function todayFill(){if(PAGE!=='trade'||cur||EDIT)return;const v=$('view');if(!v)return;const old=$('today');if(old)old.remove();const el=$('asstX');if(!el)return;
-  let nOpen=0,nSell=0,risk=0,inv=0,unk=0,noAmt=0;Object.keys(POS||{}).forEach(pid=>{try{const o=POS[pid];if(!o)return;const q=posState(pid)||{hold:true};if(q.hold)nOpen++;else nSell++;if(!(o.amt>0)){noAmt++;return}inv+=o.amt;const t=pid.split('|')[0],now=pxNow(t)||o.px,n=pid.startsWith('own|')?{stop:o.sl}:tradeNums(pid);
+  let nOpen=0,nSell=0,risk=0,inv=0,unk=0,noAmt=0;Object.keys(POS||{}).forEach(pid=>{try{const o=POS[pid];if(!o)return;const q=posState(pid)||{hold:true};if(q.hold)nOpen++;else nSell++;if(!(o.amt>0)){noAmt++;return}inv+=o.amt;const t=pid.split('|')[0],now=pxNow(t)||o.px,n=pid.startsWith('own|')?{stop:o.sl>0&&o.px>0?o.px*(1-o.sl/100):null}:tradeNums(pid);   // own trades keep the stop as −% from the buy price
       if(n.stop>0&&now>0&&o.px>0)risk+=Math.max(0,o.amt*(now/o.px)*(1-n.stop/now));else unk++}catch(e){}});
   const nb=document.querySelectorAll('#mtc [data-bought]').length,ready=document.querySelectorAll('#mtc [data-opill] .pill.buy').length;
   const todo=nSell||nb?[nSell?`<b style="color:#f87171">${nSell} to sell</b>`:'',nb?`<b style="color:#4ade80">${nb} BUY idea${nb>1?'s':''}</b> <span class="mut">(${ready} ready now)</span>`:''].filter(Boolean).join(' · '):'<b>Nothing to do right now</b>';
   // review 7278 item 9: risk = from today's price down to each stop, only for my own trades with an amount and a stop; the rest is named, not guessed
-  const nt=nOpen+nSell,cov=nt-noAmt-unk,rk=nt?(cov>0?`<b>$${Math.round(risk).toLocaleString()}</b> from today's prices to the stops <span class="mut">(${cov} of ${nt} trade${nt>1?'s':''}${noAmt?` · ${noAmt} without an amount: risk unknown`:''}${unk?` · ${unk} without a stop: risk unknown`:''})</span>`:`<span class="mut">${nt} trade${nt>1?'s':''}: risk unknown (add the amount and stop)</span>`):'<span class="mut">No trades of my own</span>';
+  const nt=nOpen+nSell,cov=nt-noAmt-unk,rk=nt?(cov>0?`<b>${$$(Math.round(risk))}</b> from today's prices to the stops <span class="mut">(${cov} of ${nt} trade${nt>1?'s':''}${noAmt?` · ${noAmt} without an amount: risk unknown`:''}${unk?` · ${unk} without a stop: risk unknown`:''})</span>`:`<span class="mut">${nt} trade${nt>1?'s':''}: risk unknown (add the amount and stop)</span>`):'<span class="mut">No trades of my own</span>';
   const near=((window.MDL&&MDL.plan&&MDL.plan.near)||[]).filter(x=>!((MDL.trades||[]).some(t=>t.sym===x&&t.status==='open'))).slice(0,4);   // review 7278 item 11: a symbol with an open model trade is not 'forming'
-  const h=`Next check <b>${E(tdNext())}</b>${nt?` · My risk ${rk}`:''}`;
+  const h=`Next check <b>${tdNext()}</b>${nt?` · My risk ${rk}`:''}`;
   if(el.innerHTML!==h){el.innerHTML=h;el.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>open(b.dataset.t))}}
 setInterval(()=>{try{if(!document.hidden)todayFill()}catch(e){}},5000);
 // ===== Practice account + Coach (owner, 17 Dec 2026, review 1200 items 9 and 10) =====
@@ -827,7 +856,9 @@ function pracGet(){let p=null;try{p=JSON.parse(localStorage.getItem('wt_prac')||
 function pracPut(p){try{localStorage.setItem('wt_prac',JSON.stringify(p))}catch(e){}}
 function pracStart(){const p={start:new Date().toISOString(),open:{},closed:[],seen:{},life:{n:0,won:0,pnl:0},spy0:mkPx('SPY'),qqq0:mkPx('QQQ')};pracPut(p);return p}
 function pracTick(){try{const p=pracGet();if(!p.start)return p;let ch=false;const now=Date.now();
-  document.querySelectorAll('#mtc [data-opill]').forEach(e=>{try{const [t,pid,sig,lim]=JSON.parse(e.dataset.opill);if(p.seen[pid])return;const o=oppState(t,pid,sig,lim);if(o.k!=='READY'||!(o.px>0))return;
+  // review 1358 §3: practice reads the same decision list as the assistant (todayBuys), not the cards drawn on screen, so a folded card,
+  // the News tab or a second tab do not change what it takes. Limit (honest): it still runs only while WOLF is open on this phone.
+  todayBuys().forEach(x=>{try{const t=x[0],pid=x[3];if(p.seen[pid])return;const o=decideX(x);if(o.k!=='READY'||!(o.px>0))return;
     const n=tradeNums(pid),cash=PRAC0+p.life.pnl-Object.values(p.open).reduce((a,x)=>a+x.amt,0);if(cash<PRACSZ)return;
     const ep=o.px*(1+PRACC);p.open[pid]={t,px:ep,amt:PRACSZ,qty:PRACSZ/ep,stop:n.stop||null,tg:n.tg||null,at:now,sys:(()=>{try{return sysName(pid.split('|')[1],t).replace(/<[^>]+>/g,'')}catch(e){return pid.split('|')[1]}})(),sb:(sellBy(pid)||{}).getTime?sellBy(pid).getTime():null};p.seen[pid]=1;ch=true}catch(x){}});
   Object.entries(p.open).forEach(([pid,x])=>{const px=pxNow(x.t);if(!(px>0))return;let why=null,out=px;
@@ -861,7 +892,7 @@ function pracFill(){const p=pracTick();if(PAGE!=='trade'||cur||EDIT)return;const
   const sd=new Date(p.start).toLocaleDateString([],{day:'numeric',month:'short'});
   const h=`<summary style="cursor:pointer;font-weight:800">📒 Practice account & coach <span class="mut" style="font-weight:600">· ${pc(r)} since ${E(sd)}</span></summary>
    <div class="mut" style="font-size:12.5px;margin-top:6px">Virtual money, no broker. Every BUY idea that is ready is taken with $1,000 (0.1% cost each way) and closed at the stop, target, WOLF's sell or the sell-by date, while the app is open.</div>
-   <div class="ogrid" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px;gap:6px;font-size:13px"><div><span class="mut">Value</span><br><b>${$$(eq)}</b></div><div><span class="mut">SPY · QQQ same period</span><br>${pc(sp)} · ${pc(qq)}</div><div><span class="mut">Closed (all time)</span><br><b>${p.life.n}</b> <span class="mut">(${won} won)</span></div></div>
+   <div class="ogrid" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px;gap:6px;font-size:13px"><div><span class="mut">Value</span><br><b>${$U(eq)}</b></div><div><span class="mut">SPY · QQQ same period</span><br>${pc(sp)} · ${pc(qq)}</div><div><span class="mut">Closed (all time)</span><br><b>${p.life.n}</b> <span class="mut">(${won} won)</span></div></div>
    ${Object.keys(p.open).length?`<div style="font-size:12.5px;margin-top:8px"><b>Practice positions (virtual):</b> ${Object.values(p.open).map(x=>`${E(x.t)} <span class="mut">${E(x.sys||'')} · in ${N(x.px)}</span>`).join(' · ')}</div>`:''}
    <div style="font-size:13px;margin-top:8px"><b>This week (since Monday):</b> ${wk.length?`${wk.length} closed · <b class="${wkp>=0?'mku':'mkd'}">${wkp>=0?'+':'−'}$${Math.abs(wkp).toFixed(0)}</b>`:'<span class="mut">no closed trade yet</span>'} · ${Object.keys(p.open).length} open</div>
    ${cl.length?`<div class="mut" style="font-size:12.5px;margin-top:6px">${cl.slice(-5).reverse().map(c=>`${E(c.t)} <b class="${c.r>=0?'mku':'mkd'}">${c.r>=0?'+':''}${c.r}%</b> ${E(c.why)}`).join(' · ')}</div>`:''}
@@ -880,22 +911,32 @@ const ago=s=>{const d=(Date.now()-new Date(s.replace(' ','T')+'Z'))/36e5;return 
 const nrow=x=>{const a=`<a class="nrow" href="${E(x.u)}" target="_blank" rel="noopener"><b>${E(x.t)}</b><span class="mut">${E(x.s||'')} · ${ago(x.at)}${x.g?' · '+E(x.g):''}</span></a>`;
   return x.sy?`<div class="nrw">${a}<button type="button" class="chip" data-nsym="${E(x.sy)}" aria-label="Open ${E(x.sy)}">${E(x.sy)} →</button></div>`:a};   // 7278 review item 15: from a news line straight to the stock
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-nsym]');if(b){e.preventDefault();open(b.dataset.nsym)}});
-async function loadNews(){if(!NEWS){try{NEWS=await (await fetch('data/news.json',{cache:'no-cache'})).json()}catch(e){NEWS={market:[],sym:{}}}}return NEWS}
-async function loadCo(){if(!CO){try{CO=await (await fetch('data/company.json',{cache:'no-cache'})).json()}catch(e){CO={co:{}}}}return CO}
+// review 1358 §3: a network error is NOT "no news". NEWS_ERR keeps the error and the time of the last good load; news is re-read after 10 min
+let NEWS_OK=0,NEWS_ERR=null,CO_ERR=null;
+async function loadNews(force){if(!NEWS||force||Date.now()-NEWS_OK>10*60e3){try{const r=await fetch('data/news.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(!j||!Array.isArray(j.market))throw new Error('bad file');NEWS=j;NEWS_OK=Date.now();NEWS_ERR=null}catch(e){NEWS_ERR={at:Date.now(),m:String(e.message||e)};if(!NEWS)return {market:[],sym:{},err:true}}}return NEWS}
+async function loadCo(force){if(!CO||force){try{const r=await fetch('data/company.json',{cache:'no-cache'});if(!r.ok)throw new Error('HTTP '+r.status);CO=await r.json();CO_ERR=null}catch(e){CO_ERR={at:Date.now()};return CO||{co:{},err:true}}}return CO}
+const newsErrHtml=()=>NEWS_ERR?`<div class="sum" role="status" style="border-color:#facc15;font-size:13px">⚠️ <b>News could not be loaded</b> (no connection or server error). ${NEWS_OK?'Showing the last list from '+E(hmL(NEWS_OK))+'.':'Nothing loaded yet.'} This is not the same as "no news". <button class="chip" id="nwRetry" style="padding:5px 10px">↻ Try again</button></div>`:'';
+document.addEventListener('click',e=>{if(e.target&&e.target.id==='nwRetry'){e.preventDefault();loadNews(true).then(()=>{if(PAGE==='news')newsPage()})}});
+window.addEventListener('online',()=>{if(NEWS_ERR&&PAGE==='news')loadNews(true).then(()=>newsPage())});
+const prevTd=d=>{const x=new Date(Date.parse(d+'T12:00:00Z'));let i=0;do{x.setUTCDate(x.getUTCDate()-1)}while((x.getUTCDay()===0||x.getUTCDay()===6||nyHol(x.toISOString().slice(0,10)))&&++i<15);return x.toISOString().slice(0,10)};
 async function newsPage(){$('view').innerHTML=`<p class="mut">…</p>`;const n=await loadNews();if(PAGE!=='news'||cur)return;
   // review 1200 (P2): news about MY trades first, then my watchlist, then the market. Market group chips stay as before.
-  const myS=[...new Set(Object.keys(POS||{}).map(p=>{const a=p.split('|');return a[0]==='own'?a[1]:a[0]}).filter(Boolean))],mine2=a=>a.filter(t=>n.sym[t]).flatMap(t=>n.sym[t].slice(0,4).map(x=>({...x,g:t,sy:t}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,30);
+  const myS=[...new Set(Object.keys(POS||{}).map(p=>{const a=p.split('|');return a[0]==='own'?a[1]:a[0]}).filter(Boolean))],mine2=a=>{const seen=new Set();return a.filter(t=>n.sym[t]).flatMap(t=>n.sym[t].slice(0,4).map(x=>({...x,g:t,sy:t}))).sort((a,b)=>b.at.localeCompare(a.at)).filter(x=>{const k=x.u||x.t;if(seen.has(k))return false;seen.add(k);return true}).slice(0,30)};   // review 1358 §3: one row per story (same link for several symbols = one row)
   if(!newsPage.seen){newsPage.seen=1;if(NG==='all'&&mine2(myS).length)NG='trades';else if(NG==='all'&&mine2(FAV).length)NG='watch'}
-  const pre=x=>{try{const p=nyParts(new Date(x.at.replace(' ','T')+(x.at.endsWith('Z')?'':'Z'))),hm=(+p.hour)*60+(+p.minute);return hm<570&&hm>=0}catch(e){return false}};
+  // review 1358 §3: "Before the open" = from the close of the previous US session to the next open, by the real calendar (Friday evening,
+  // the weekend and Monday 08:00 belong to Monday's open; Monday 09:31 does not). Older days never enter the list.
+  const opD=(()=>{try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay(),mn=(+p.hour)*60+(+p.minute);return wd>0&&wd<6&&!nyHol(ds)&&mn<570?ds:mktState().st==='open'?ds:nextTd(ds)}catch(e){return ''}})();
+  const preA=opD?nyMs(nyClose(prevTd(opD))):0,preB=opD?nyMs(opD+' 09:30'):0;
+  const pre=x=>{try{const ts=Date.parse(x.at.replace(' ','T')+(x.at.endsWith('Z')?'':'Z'));return ts>=preA&&ts<preB}catch(e){return false}};
   const gs=['trades','watch','all','pre',...new Set(n.market.map(x=>x.g))];
   const mk=NG==='trades'?mine2(myS):NG==='watch'?mine2(FAV):NG==='pre'?n.market.filter(pre):n.market.filter(x=>NG==='all'||x.g===NG);
-  const gl=g=>g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open':g==='all'?'Market':E(g);
-  const mine=FAV.filter(t=>n.sym[t]).flatMap(t=>n.sym[t].slice(0,3).map(x=>({...x,g:t,sy:t}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,30);
+  const gl=g=>g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open (since last close)':g==='all'?'Market':E(g);
+  const mine=mine2(FAV);
   $('view').innerHTML=`<h3 class="sh hero">${T('pg_news')}</h3>
    <div class="tabs">${gs.map(g=>`<button class="chip ${g===NG?'on':''}" data-g="${E(g)}">${gl(g)}</button>`).join('')}</div>
-   <div class="sum">${mk.map(nrow).join('')||`<p class="mut">${NG==='trades'?'No news for your open trades.':NG==='watch'?'No news for your watchlist yet.':T('nonews')}</p>`}</div>
+   ${newsErrHtml()}<div class="sum">${mk.map(nrow).join('')||`<p class="mut">${NEWS_ERR?'No news loaded (connection problem, see above).':NG==='trades'?'No news for your open trades.':NG==='watch'?'No news for your watchlist yet.':T('nonews')}</p>`}</div>
    <p class="mut" style="font-size:12px">News is information only. It is not a buy or sell signal.</p>
-   ${mine.length?`<h3 class="sh">★ ${T('n_mine')}</h3><div class="sum">${mine.map(nrow).join('')}</div>`:`<p class="mut">${T('n_addwl')}</p>`}
+   ${NG==='watch'?'':mine.length?`<h3 class="sh">★ ${T('n_mine')}</h3><div class="sum">${mine.map(nrow).join('')}</div>`:`<p class="mut">${T('n_addwl')}</p>`}
    <p class="mut">${T('n_note')} · ${E((n.at||'').replace('T',' ').slice(0,16))} UTC</p>`;
   $('view').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{NG=b.dataset.g;newsPage()})}
 const M=v=>v==null?'—':Math.abs(v)>=1e9?(v/1e9).toFixed(1)+'B':Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?(v/1e3).toFixed(0)+'K':String(v);
@@ -1009,6 +1050,15 @@ function w90Card(){// 🏆 WOLF 90: the tested high-win ladder on QQQ / SPY (86%
 let W90M='';try{W90M=localStorage.getItem('wt_w90m')||''}catch(e){}
 function w90Steps(){const m=parseFloat(W90M)||0;return [10,20,30,40].map((p,i)=>`<div style="background:var(--card);border-radius:10px;padding:7px 4px;text-align:center"><div class="mut" style="font-size:10.5px">${T('w90_step')} ${i+1} · ${p}%</div><b style="font-size:14px;font-variant-numeric:tabular-nums">${m?N(m*p/100,m*p/100>=100?0:2):'—'}</b></div>`).join('')}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='w90m'){W90M=e.target.value;try{localStorage.setItem('wt_w90m',W90M)}catch(x){};const d=$('w90s');if(d)d.innerHTML=w90Steps()}});
+// review 1358 §2: one status line, with market session, price age and WOLF's scan kept apart ("market open" does not mean "fresh price").
+// Three different words for three different days: scan complete + nothing qualifies / scan incomplete = entry paused / waiting for a fresh quote.
+function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market open':m.st==='pre'?'🟡 Pre-market':m.st==='post'?'🟡 After hours':'⚪ US market closed';
+  let best=null;Object.values(window.PXT||{}).forEach(o=>{if(o&&o.ts&&(!best||o.ts>best.ts))best=o});const pa=best?Date.now()-best.ts:null;
+  const ag=ms=>ms<60e3?Math.max(1,Math.round(ms/1e3))+' s':ms<36e5?Math.round(ms/6e4)+' min':Math.round(ms/36e5)+' h';
+  const pr=pa==null?'prices: no live price yet':`prices ${ag(pa)} old`;const da=Date.parse(D&&D.at||''),fresh=dataFresh();
+  const sc=!(da>0)?'scan: not loaded':fresh?`WOLF scan ${ag(Date.now()-da)} ago`:`<b style="color:#facc15">Scan incomplete · entry paused</b> (last ${ag(Date.now()-da)} ago)`;
+  return `<div id="stl" role="status" style="font-size:13px;line-height:1.45;margin:0 2px 10px">${st} · ${pr} · ${sc}</div>`}catch(e){return ''}}
+setInterval(()=>{try{const e=$('stl');if(e&&!document.hidden){const w=document.createElement('div');w.innerHTML=statusLine();const n=w.firstElementChild;if(n&&n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML}}catch(e){}},15000);
 function slist(){cur=null;clearInterval(timer);
   const B=[],Sl=[],H=[],So=[],R=[];
   Object.entries(D.items).forEach(([t,it])=>{const x=act(it);
@@ -1022,7 +1072,11 @@ function slist(){cur=null;clearInterval(timer);
   const OP=options();const none=false,beg=LVL==='beg';
   const wl=FAV.filter(t=>D.items[t]);
   document.body.classList.toggle('beg',beg);
-  if(beg){$('view').innerHTML=`${lvlBar()}${sinceCard()}${asstCard()}${myTrades()}${mornSlot()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${guideCard()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
+  // review 1358 §2 (18 Dec 2026), Simple home = 4 answers in 5 seconds: is the data trustworthy (status line), do I have to act / is my money
+  // at risk (assistant: exits first, then at most 2 ideas, plus My trades), what is the market doing (one line), when to look again (Next check).
+  // Nothing is deleted: focus list, WOLF Models, radar, results, guide and "since your last visit" move into one folded "More" block.
+  if(beg){let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
+    $('view').innerHTML=`${statusLine()}${asstCard()}${myTrades()}${mornSlot()}<details class="sum" id="homeMore" data-free${mo?' open':''} ontoggle="try{localStorage.setItem('wt_hmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:800">More: markets, models, results & guide</summary>${sinceCard()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${guideCard()}</details>${lvlBar()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   $('view').innerHTML=`${focSlot()}${mdlSlot()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:30px">⏸</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
    ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${mornSlot()}${radarCard()}${resultCard()}${w90Card()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">📈 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
@@ -1314,10 +1368,15 @@ let BUD=null,ASTEP=0;try{BUD=JSON.parse(localStorage.getItem('wt_budget')||'null
 const budSave=()=>{try{localStorage.setItem('wt_budget',JSON.stringify(BUD))}catch(e){};try{swCfg()}catch(e){}};
 const weakMkt=()=>!!(M4&&M4.mkt&&M4.mkt.ok===false);
 // money for one trade: the share of the budget the person chose (tested plan: 10%), half while the market is weak; rounded to a simple number
-function sugAmt(pid){if(!BUD||!(BUD.amt>0))return null;const t=(pid||'').split('|'),half=(t[1]==='m4'&&M4&&(M4.open[t[0]]||{}).half)||weakMkt();
-  // audit W10: never more than the plan, never more than the money not already in open trades
-  const used=Object.values(POS).reduce((x,o)=>x+(o&&!o.own&&o.amt||0),0),left=Math.max(0,BUD.amt-used);
-  let a=Math.min(BUD.amt*BUD.pct*(half?0.5:1),left);if(!(a>0))return null;const st=a>=5000?500:a>=1000?100:a>=200?50:a>=50?10:a>=10?5:1;a=Math.floor(a/st)*st;return a>0?a:null}
+// review 1358 item 3 (18 Dec 2026): ONE shared budget. "My money" covers WOLF trades AND my own trades (manual form). Everything with an
+// amount is subtracted; a trade without an amount makes free money UNKNOWN, so no amount is suggested as if it were certain.
+// Ideas shown at the same time share what is left, in list order (two ideas never both get the last $500).
+function budLeft(){if(!BUD||!(BUD.amt>0))return null;let used=0;const unk=[];Object.entries(POS).forEach(([k,o])=>{if(!o)return;if(o.amt>0)used+=o.amt;else unk.push(o.own?o.t:k.split('|')[0])});return {left:Math.max(0,BUD.amt-used),used,unk}}
+function sugOne(pid,left){const t=(pid||'').split('|'),half=(t[1]==='m4'&&M4&&(M4.open[t[0]]||{}).half)||weakMkt();
+  let a=Math.min(BUD.amt*BUD.pct*(half?0.5:1),left);if(!(a>0))return 0;const st=a>=5000?500:a>=1000?100:a>=200?50:a>=50?10:a>=10?5:1;a=Math.floor(a/st)*st;return a>0?a:0}
+function sugAmt(pid){const L=budLeft();if(!L||L.unk.length)return null;let left=L.left;
+  try{const ids=todayBuys().map(x=>x[3]);for(const q of ids){if(q===pid)break;left-=sugOne(q,left)}}catch(e){}
+  const a=sugOne(pid,left);return a>0?a:null}
 const sugChip=pid=>{const a=sugAmt(pid);return a?`<span class="sug" data-sug="${E(pid)}">💰 ${E(S.en.as_put)} ${$$(a)}${weakMkt()?' · ½':''}</span>`:''};
 // decision 2 (15 Dec 2026): before any money question, one real past trade from the WOLF Swing test, a win and a loss, with dates. The newest of each, not hand-picked.
 function exSheet(){const c=((M4&&M4.closed)||[]).filter(x=>x.entry&&x.exit&&x.kind!=='coins');const w=c.filter(x=>x.r>0).slice(-1)[0],l=c.filter(x=>x.r<=0).slice(-1)[0];
@@ -1339,11 +1398,13 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
   // the answer of the day
   const sells=Object.keys(POS).filter(k=>{const q=POS[k]&&!POS[k].own&&posState(k);return q&&!q.hold}),buys=todayBuys();let say;
   if(sells.length)say=`<b class="big">${E2.as_sell.replace('{t}',sells.map(k=>E(k.split('|')[0])).join(', '))}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_sell2}</div>`;
-  else if(buys.length){const b=buys[0],t=b[0],n=tradeNums(b[3]);say=`<b class="big">${E2.as_buy.replace('{t}',E(t)).replace('{a}',$$(sugAmt(b[3])))}</b><div class="mut" style="font-size:12.5px;margin-top:3px">Stop and target are on the ${E(t)} card below.</div>${weakMkt()?`<div class="mut" style="font-size:12.5px;margin-top:3px">🌧 ${E2.as_half}</div>`:''}${buys.length>1?`<div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_more.replace('{n}',buys.length-1)}</div>`:''}`}
+  else if(buys.length){const b=buys[0],t=b[0],n=tradeNums(b[3]);const sa=sugAmt(b[3]);say=`<b class="big">${sa?E2.as_buy.replace('{t}',E(t)).replace('{a}',$$(sa)):'🟢 '+E(t)+': ready to review'}</b><div class="mut" style="font-size:12.5px;margin-top:3px">Stop and target are on the ${E(t)} card below.</div>${weakMkt()?`<div class="mut" style="font-size:12.5px;margin-top:3px">🌧 ${E2.as_half}</div>`:''}${buys.length>1?`<div class="mut" style="font-size:12.5px;margin-top:3px">${E2.as_more.replace('{n}',buys.length-1)}</div>`:''}`}
+  else if(GATE.session.length||GATE.stale.length){const w=[...new Set([...GATE.session,...GATE.stale])];say=`<b class="big">⏳ ${w.slice(0,2).map(E).join(', ')}: wait, not a buy yet</b><div class="mut" style="font-size:12.5px;margin-top:3px">${gateWhy()}</div>`}   // review 1358 item 1: same answer as the card and the inbox
   else say=`<b class="big">${E2.as_wait}</b><div class="mut" style="font-size:12.5px;margin-top:3px">${gateWhy()}</div>`;
-  const inT=Object.values(POS).reduce((a,o)=>a+(o&&o.amt||0),0),res=DONE.reduce((a,d)=>a+(d.pnl||0),0);
+  const inT=Object.values(POS).reduce((a,o)=>a+(o&&o.amt||0),0),res=dlifeGet().pnl,BL=budLeft();
+  const freeL=BL?(BL.unk.length?`<div class="mut" style="font-size:11.5px;margin-top:4px">Free money unknown: no amount for ${BL.unk.slice(0,3).map(E).join(', ')}. Add it to get a suggested amount.</div>`:`<div class="mut" style="font-size:11.5px;margin-top:4px">Free: <b>${$$(BL.left)}</b> (one budget for WOLF and my own trades)</div>`):'';
   return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub">${say}
-    <div class="mny"><div>${E2.as_m1}<b>${$$(BUD.amt)}</b></div><div>${E2.as_m2}<b style="${inT>BUD.amt?'color:#ef4444':''}">${$$(inT)}</b>${inT>BUD.amt?'<span style="display:block;font-size:10.5px;color:#ef4444">more than my money</span>':''}</div><div>${E2.as_m3}<b class="${res>=0?'mku':'mkd'}">${res>=0?'+':'−'}${$$(Math.abs(res))}</b></div></div>
+    <div class="mny"><div>${E2.as_m1}<b>${$$(BUD.amt)}</b></div><div>${E2.as_m2}<b style="${inT>BUD.amt?'color:#ef4444':''}">${$$(inT)}</b>${inT>BUD.amt?'<span style="display:block;font-size:10.5px;color:#ef4444">more than my money</span>':''}</div><div>${E2.as_m3}<b class="${res>=0?'mku':'mkd'}">${res>=0?'+':'−'}${$$(Math.abs(res))}</b></div></div>${freeL}
     <div id="asstX" class="mut" style="font-size:12px;margin-top:6px"></div><button type="button" class="chg" id="asC">${E2.as_chg.replace('{p}',Math.round(BUD.pct*100))}</button></div></div></div>`}
 // ---- review v1.2 §1 (owner, 16 Dec 2026): ONE decision for every place a BUY can appear (page, To do, assistant, alert link, cached page).
 // A BUY is shown only inside its own tested entry window, on fresh data, at a price that still fits. Late entries are not tested, so they are never a BUY.
@@ -1364,28 +1425,59 @@ function entryDeadline(x){const [t,tf,s]=x;try{
   if(tf==='tps'){const d=at.slice(0,10);return nyMs(nyClose(nextTd(d)))}
   // stock 4h bars are 09:30-13:30 and 13:30-16:00 New York: valid until the end of the bar after the signal bar
   const d=at.slice(0,10),hm=at.slice(11,16);return hm<'13:30'?nyMs(nyClose(d)):nyMs(nyHalf(nextTd(d))?nyClose(nextTd(d)):nextTd(d)+' 13:30')}catch(e){return NaN}}
-function entryGate(x){const [t,tf,s,pid]=x;
-  if(!dataFresh())return {ok:false,why:'nodata'};
-  const dl=entryDeadline(x);if(!(dl>Date.now()))return {ok:false,why:'expired'};
-  if(!buyValid(t,pid))return {ok:false,why:'price'};
-  return {ok:true}}
+// review 1358 item 1 (18 Dec 2026): ONE decision per opportunity (symbol + model + signal time = pid). The assistant, To do, the closed
+// and open list, the card, details, inbox, alert links and practice all read decideX(): same price, price time, session, analysis age,
+// stop, buy limit and end of the entry window. Only READY allows an entry. Re-checked every 2 s, on every price, on return to the app and on every tap.
+// k: READY · WAIT (US market not open yet) · DELAYED (price or WOLF analysis too old or missing) · STOP (price at or under the stop)
+//    OUT (price above the buy limit) · EXPIRED (entry window over). why: ok|session|stale|noprice|nodata|stop|price|expired
+function nextOpenMs(){try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay(),mn=(+p.hour)*60+(+p.minute);
+  return nyMs(((wd>0&&wd<6&&mn<570&&!nyHol(ds))?ds:nextTd(ds))+' 09:30')}catch(e){return null}}
+function oppX(pid){const [t,k,at]=String(pid||'').split('|'),s=(((D.items||{})[t]||{}).sig||{})[k];
+  if(s&&s.last&&(k==='tps'||String(s.last.at)===at))return [t,k,s,pid];
+  if(M4&&M4.open&&M4.open[t]&&m4pid(t,M4.open[t])===pid)return [t,'M4',{},pid];
+  if(k==='m4x')return [t,'🔥 INTENSE',{},pid];
+  return null}
+function decideX(x,lim){const now=Date.now(),t=x[0],pid=x[3];let px=null;try{px=pxNow(t)}catch(e){}let dl=NaN;try{dl=entryDeadline(x)}catch(e){}
+  const r=(k,why,o)=>Object.assign({k,why,px:px>0?px:null,until:dl>0&&dl<Infinity?dl:null,at:now,pid},o||{});
+  if(!(dl>now))return r('EXPIRED','expired');
+  if(!dataFresh())return r('DELAYED','nodata',{next:now+5*60e3});
+  const n=tradeNums(pid);if(!(lim>0))lim=n.buy>0?(n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03):null;
+  if(!(px>0)||!(n.buy>0)||!(lim>0))return r('DELAYED','noprice',{lim,next:now+60e3});
+  if(n.stop&&px<=n.stop)return r('STOP','stop',{lim,stop:n.stop});
+  const inr=px<=lim;
+  if(!CR[t]){let st='';try{st=mktState().st}catch(e){}if(st!=='open')return r(inr?'WAIT':'OUT','session',{lim,wait:true,hours:true,next:nextOpenMs()})}   // stock rules are tested on market-hours prices
+  if(typeof m4Wait==='function'&&m4Wait(t))return r(inr?'WAIT':'OUT','session',{lim,wait:true,next:nextOpenMs()});
+  if(pxStale(t))return r('DELAYED','stale',{lim,next:now+60e3});
+  return r(inr?'READY':'OUT',inr?'ok':'price',{lim,next:inr?dl:null})}
+function decide(pid,lim){const x=oppX(pid);if(!x)return {k:'EXPIRED',why:'expired',px:null,until:null,at:Date.now(),pid};return decideX(x,lim)}
+const GWHY={EXPIRED:'expired',STOP:'price',OUT:'price',WAIT:'session'};
+function entryGate(x){const d=decideX(x);if(d.k==='READY')return {ok:true,d};return {ok:false,d,why:d.why==='nodata'?'nodata':GWHY[d.k]||'stale'}}
 // owner 17 Dec 2026: "a BUY must switch itself off once its time has passed", everywhere (lists, symbol page, inbox, model cards).
 const buyOpen=(t,tf,s)=>entryDeadline([t,tf,s])>Date.now();
-function pidState(pid){try{if(pidGate(pid))return 'ok';const [t,k,at]=String(pid).split('|'),s=(((D.items||{})[t]||{}).sig||{})[k];
-  if(s&&s.last&&(k==='tps'||String(s.last.at)===at)&&buyOpen(t,k,s))return 'wait';
-  if(M4&&M4.open&&M4.open[t]&&m4pid(t,M4.open[t])===pid&&entryDeadline([t,'M4',{}])>Date.now())return 'wait';
-  return 'exp'}catch(e){return 'exp'}}
+function pidState(pid){try{const k=decide(pid).k;return k==='READY'?'ok':k==='EXPIRED'?'exp':'wait'}catch(e){return 'exp'}}
+// the words for a decision, used by the card, the inbox, the assistant and the 'entry closed' sheet (one text per state)
+const hmL=ms=>{try{return new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+function decText(d){const u=d.until?` · entry window ends ${E(hmL(d.until))}`:'';
+  return d.k==='READY'?`🟢 <b>Still valid.</b> Fresh price inside the buy limit${u}.`
+   :d.why==='session'?`🟡 <b>Wait for the US open</b> (${E(usOpenLocal())}). Checked again with the first market-hours price${u}.`
+   :d.why==='nodata'?`⚫ <b>Entry paused:</b> WOLF's analysis is older than 3 hours (last ${dataAge()}). No entry until a fresh scan.`
+   :d.why==='stale'||d.why==='noprice'?`⚫ <b>Entry paused:</b> waiting for a fresh price${u}.`
+   :d.k==='STOP'?`⛔ <b>Do not buy.</b> The price is at or under the stop.`
+   :d.k==='OUT'?`⛔ <b>Do not buy${d.wait?' at the open':''}.</b> The price is above the buy limit${d.lim?' '+N(d.lim):''}.`
+   :`⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.`}
 const alPid=x=>{try{return new URL(x.url||'',location.href).searchParams.get('buy')}catch(e){return null}};
 const alState=x=>{if(x.kind!=='buy')return '';const p=alPid(x);return p?pidState(p):'exp'};
 // model trades: the BUY is for the trade time; next trading day's close is the last tested entry (etfr also worked next morning)
-function mdlBuyOpen(t){try{if(CR[t.sym])return Date.now()-Date.parse(t.at)<24*36e5;return Date.now()<nyMs(nextTd(t.day)+' 16:00')}catch(e){return false}}
-let GATE={nodata:0,expired:[],price:[]};
+function mdlBuyOpen(t){try{if(CR[t.sym])return Date.now()-Date.parse(t.at)<24*36e5;const d=nextTd(t.day);return Date.now()<nyMs(nyClose(d))}catch(e){return false}}   // review 1358 item 4: the real close of that session (13:00 on half days), not a fixed 16:00
+let GATE={nodata:0,expired:[],price:[],session:[],stale:[]};
 const BUY_MAX=2;   // at most 2 BUYs shown at once (review v1.2: max 2 entry alerts a day across all models)
-function gateList(nb){GATE={nodata:0,expired:[],price:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
-function gateWhy(){if(GATE.nodata)return `⚠️ <b>Not enough data.</b> Last data ${dataAge()}. No BUY is shown until fresh prices arrive.`;
+function gateList(nb){GATE={nodata:0,expired:[],price:[],session:[],stale:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
+function gateWhy(){if(GATE.nodata)return `⚠️ <b>Scan incomplete · entry paused.</b> Last WOLF scan ${dataAge()}. No BUY is shown until a fresh scan arrives.`;
   const ex=[...new Set(GATE.expired)];if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
+  const se=[...new Set(GATE.session)];if(se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')}. Checked again with the first market-hours price.`;
+  const sl=[...new Set(GATE.stale)];if(sl.length)return `⚫ <b>Waiting for a fresh quote</b> for ${sl.slice(0,4).map(E).join(', ')}: entry paused until a new price arrives.`;
   const pr=[...new Set(GATE.price)];if(pr.length)return `↗ <b>Price moved away</b> from the signal for ${pr.slice(0,4).map(E).join(', ')}: not a buy now.`;
-  return `🛡 <b>No confirmed opportunity right now.</b> Keeping your money safe is also a good decision.`}
+  return `🛡 <b>No qualifying setup · scan complete.</b> Keeping your money safe is also a good decision.`}
 // the BUY alerts of today, in the order of the To do list (same rules as "To do now")
 function todayBuys(){const NT=['4h','4hb','8h','tps'],nb=[];
   Object.entries(D.items||{}).forEach(([t,it])=>Object.entries(it.sig||{}).forEach(([tf,s])=>{if(!NT.includes(tf)||!(s.state==='buy'||s.state==='hold')||!s.last||s.last.ev!=='buy')return;if(tf==='4hb'&&['buy','hold'].includes(((it.sig||{})['4h']||{}).state))return;
@@ -1421,7 +1513,7 @@ function brkBtn(t){try{if(typeof ETK==='function'&&ETK())return '';const me=BRK_
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-brkpick]');if(b){e.preventDefault();brokerSheet()}});
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest.bind(e.target);if(!c)return;
   const cu=c('[data-acur]');if(cu){   // audit W11: amounts already saved are in the old currency; never relabel them (no exchange rate here)
-    if(cu.dataset.acur!==CUR&&(Object.values(POS).some(o=>o&&o.amt)||DONE.some(d=>d.amt))){alert('Your saved trades are in '+CUR+'. Changing the currency would show the same numbers with a new sign, without converting them. Close or remove those trades first, then change the currency.');return}
+    if(cu.dataset.acur!==CUR&&(Object.values(POS).some(o=>o&&o.amt)||DONE.some(d=>d.amt))){alert('Your saved trades are in '+(FXC[CUR]||'USD')+'. WOLF never shows the same number with a new sign. Close or remove those trades first, then change the currency.');return}
     CUR=cu.dataset.acur;try{localStorage.setItem('wt_cur',CUR)}catch(x){}const v=($('asA')||{}).value;rerAsst();if(v&&$('asA'))$('asA').value=v;return}
   if(c('#asN')){const a=parseFloat(($('asA')||{}).value);if(!(a>0)){const i=$('asA');if(i){i.focus();i.style.borderColor='#f87171'}return}BUD=Object.assign({},BUD||{},{amt:a,pct:(BUD&&BUD.pct)||0.10});ASTEP=2;budSave();rerAsst();return}
   const pc=c('[data-apct]');if(pc){BUD.pct=+pc.dataset.apct;ASTEP=0;budSave();const y=window.scrollY;render();window.scrollTo(0,y);return}
@@ -1438,10 +1530,13 @@ let MOREB=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==
     <button class="chip" id="saN" style="width:100%;padding:12px;margin-top:8px">Not now</button>`);
   const done=()=>{posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
   m.querySelector('#saN').onclick=()=>m.remove();
-  m.querySelector('#saD').onclick=()=>{ks.forEach(k=>delete POS[k]);done()};
-  m.querySelector('#saY').onclick=()=>{ks.forEach((k,i)=>{const o=POS[k],t=o.t||k.split('|')[0],v=parseFloat((m.querySelector('#saP'+i)||{}).value),sp=v>0?v:null,rr=o.px&&sp?(sp/o.px-1):null;
-      DONE.push({t,sys:k.split('|')[1],amt:o.amt||null,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,px:sp,manual:true,ts:Date.now()});cjSell(k,o,rr);delete POS[k]});
-    DONE=DONE.slice(-500);try{localStorage.setItem('wt_done',JSON.stringify(DONE))}catch(x){}done()}},true);
+  m.querySelector('#saD').onclick=()=>{if(!confirm('Remove from WOLF\'s log: '+ks.map(k=>(POS[k]&&POS[k].t)||k.split('|')[0]).join(', ')+'?\nThis is not a broker order. You can undo it.'))return;const bk={};ks.forEach(k=>bk[k]=POS[k]);if(!trashPut(bk)){alert('Could not save an undo copy on this phone. Nothing was removed.');return}ks.forEach(k=>delete POS[k]);done();undoSheet(ks.length)};
+  m.querySelector('#saY').onclick=e2=>{const bt=e2.currentTarget;if(bt.disabled)return;const add=[],okK=[],bad=[];ks.forEach((k,i)=>{const o=POS[k],t=o.t||k.split('|')[0],sp=okPx((m.querySelector('#saP'+i)||{}).value);
+      if(!sp){bad.push(t);const f=m.querySelector('#saP'+i);if(f)f.style.borderColor='#ef4444';return}const rr=o.px>0?(sp/o.px-1):null;
+      add.push({t,pid:k,sys:k.split('|')[1],amt:o.amt||null,cur:o.cur||CUR,in:o.px||null,px:sp,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,manual:true,kind:'logged sale',ts:Date.now()});okK.push([k,o,rr])});
+    if(!add.length){alert('Enter the real sale price (above 0) for '+bad.join(', ')+'. Nothing was saved.');return}bt.disabled=true;
+    if(!doneAdd(add)){bt.disabled=false;alert('Could not save on this phone (storage full or blocked). Your open trades were kept.');return}
+    okK.forEach(([k,o,rr])=>{cjSell(k,o,rr);delete POS[k]});done();if(bad.length)alert('Saved '+add.length+'. Still open (no valid price): '+bad.join(', '))}},true);
 let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mth');if(!b)return;const was=b.classList.contains('open');TDO=!was;if(was)OWNF=false;try{localStorage.setItem('wt_todo',TDO?'1':'0')}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 
@@ -1481,6 +1576,7 @@ const ownForm=()=>{const E2=S.en;return OWNF?`<div style="margin-top:10px;paddin
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
     <label class="mut" style="font-size:12px">${E2.mt_sym}<input id="ofT" list="ofL" autocapitalize="characters" placeholder="BTC, NVDA…" style="width:100%;margin-top:3px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></label>
     <label class="mut" style="font-size:12px">${E2.mt_bp}<input id="ofP" type="number" inputmode="decimal" step="any" style="width:100%;margin-top:3px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></label>
+    <label class="mut" style="font-size:12px;grid-column:1/-1">💵 Amount I put in (${FXC[CUR]||'$'}, counts in My money)<input id="ofA" type="number" inputmode="decimal" step="any" placeholder="optional, needed for free money and risk" style="width:100%;margin-top:3px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></label>
     <label class="mut" style="font-size:12px">🎯 ${E2.mt_tp}<input id="ofTP" type="number" inputmode="decimal" step="any" value="5" style="width:100%;margin-top:3px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></label>
     <label class="mut" style="font-size:12px">🛑 ${E2.mt_sl}<input id="ofSL" type="number" inputmode="decimal" step="any" placeholder="—" style="width:100%;margin-top:3px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"></label></div>
    <datalist id="ofL">${Object.keys(D.items||{}).map(k=>`<option value="${E(k)}">`).join('')}</datalist>
@@ -1544,21 +1640,26 @@ function m4Wait(t){const o=M4&&M4.open&&M4.open[t];if(!o||o.entry!=null||CR[t])r
 function numsRow(pid){const n=tradeNums(pid),E2=S.en;if(n.buy==null&&n.stop==null)return '';const t=pid.split('|')[0],lp=pxNow(t),pc=(a,b)=>{const v=(a/b-1)*100;return (v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%'};
   const wt=typeof m4Wait==='function'&&m4Wait(t),old=pxStale(t),live=lp>0&&n.buy>0?`<div style="font-size:12.5px;margin-top:8px;line-height:1.45">${old||wt?'':'<span class="live"></span>'}${old?'Last price':wt?'Price now':'Live price'} <b data-lp="${E(t)}">${N(lp)}</b> <span class="mut">(${pc(lp,n.buy)} vs the signal ${N(n.buy)}). ${wt?'At the open you buy at the opening price':'You buy at the live price'}; stop and target stay.</span></div>`:'';
   const sl=lp>0&&n.stop?` (${pc(n.stop,lp)})`:'',tl=lp>0&&n.tg?` (${pc(n.tg,lp)})`:'';
-  return `<div data-nums="${E(pid)}">${live}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy(ICO.stop+' '+E2.tn_stop+sl,n.stop,'#dc262699')}${cpy(ICO.tg+' '+E2.tn_tg+tl,n.tg,'#16a34a99')}</div>${riskRow(n,lp)}</div>${rcalcHtml(lp>0?lp:n.buy,n.stop)}`}
+  return `<div data-nums="${E(pid)}">${live}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cpy(E2.tn_buy,n.buy)}${cpy(ICO.stop+' '+E2.tn_stop+sl,n.stop,'#dc262699')}${cpy(ICO.tg+' '+E2.tn_tg+tl,n.tg,'#16a34a99')}</div>${riskRow(n,lp)}</div>${rcalcHtml(lp>0?lp:n.buy,n.stop,pid.split('|')[0])}`}
 // review 1200 (P3): position size from a loss budget. Shares = budget / (entry − stop). Before costs and gaps.
-function rcalcHtml(b,st){if(!(b>0)||!(st>0)||st>=b)return '';let v=50;try{v=+localStorage.getItem('wt_rcb')||50}catch(e){}
-  return `<details class="rcalc"><summary>🧮 How much can I buy?</summary><div style="margin-top:6px">Money I plan to risk $ <input type="number" inputmode="decimal" min="1" value="${v}" data-rc="${E(JSON.stringify([b,st]))}"> <div class="rco" style="margin-top:6px">${rcalcOut(b,st,v)}</div></div></details>`}
+function rcalcHtml(b,st,t){if(!(b>0)||!(st>0)||st>=b)return '';let v=50;try{v=+localStorage.getItem('wt_rcb')||50}catch(e){}
+  return `<details class="rcalc"><summary>🧮 How much can I buy?</summary><div style="margin-top:6px">Money I plan to risk $ <input type="number" inputmode="decimal" min="1" value="${v}" data-rc="${E(JSON.stringify([b,st,t||'']))}"> <div class="rco" style="margin-top:6px">${rcalcOut(b,st,v)}</div></div></details>`}
 // review 7278 item 5: round the share count DOWN first (whole shares, or 0.01 steps below 1 share), then amount and loss from that count
 function rcalcOut(b,st,v){if(!(v>0))return '<span class="mkd">Enter an amount above 0.</span>';if(!(b>st))return '<span class="mkd">The price is at or below the stop: no buy.</span>';
   const per=b-st,raw=v/per,sh=raw>=1?Math.floor(raw):Math.floor(raw*100)/100;if(!(sh>0))return '<span class="mkd">This amount is too small for one 0.01 share.</span>';
-  const amt=sh*b,loss=sh*per;return `→ <b>${raw>=1?sh:sh.toFixed(2)} shares</b> = <b>${$$(amt)}</b> at ${N(b)}. If the stop at ${N(st)} fills exactly you lose about <b>${$$(loss)}</b>.<span class="mut"> Before costs and spread. A gap past the stop can lose more.</span>`}
-document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||!i.dataset.rc)return;const [b,st]=JSON.parse(i.dataset.rc),v=+i.value;try{localStorage.setItem('wt_rcb',String(v))}catch(x){}const o=i.parentNode.querySelector('.rco');if(o)o.innerHTML=rcalcOut(b,st,v)});
+  const amt=sh*b,loss=sh*per;return `→ <b>${raw>=1?sh:sh.toFixed(2)} shares</b> = <b>${$U(amt)}</b>${$Leq(amt)} at ${N(b)}. If the stop at ${N(st)} fills exactly you lose about <b>${$U(loss)}</b>${$Leq(loss)}.<span class="mut"> Before costs and spread. A gap past the stop can lose more.</span>`}
+// review 1358 item 2: the calculator follows the live price (100 -> 101 re-prices at once, no need to close and reopen the card)
+const rcUpd=i=>{try{const [b0,st,t]=JSON.parse(i.dataset.rc),lp=t?pxNow(t):null,b=lp>0?lp:b0,v=+i.value,o=i.parentNode.querySelector('.rco'),h=rcalcOut(b,st,v);if(o&&o.dataset.h!==h){o.dataset.h=h;o.innerHTML=h}}catch(x){}};
+document.addEventListener('input',e=>{const i=e.target;if(!i||!i.dataset||!i.dataset.rc)return;try{localStorage.setItem('wt_rcb',String(+i.value))}catch(x){}rcUpd(i)});
+setInterval(()=>{document.querySelectorAll('input[data-rc]').forEach(rcUpd)},2000);
 // owner, 17 Dec 2026 (review 1200, P0-3): show the money next to the win rate. On $1,000 the stop and the target can be very
 // different sizes (SO: stop −15% = −$150, target +2.9% = +$29). Before costs; a gap can make the loss bigger than the stop.
 function riskRow(n,lp){try{const b=lp>0?lp:n.buy;if(!(b>0)||!(n.stop>0))return '';const L=1000*Math.max(0,1-n.stop/b),G=n.tg>0?1000*(n.tg/b-1):null;
   const bad=G!=null&&G>0&&L>2*G;return `<div class="rsk${bad?' bad':''}">💵 <b>On $1,000:</b> at the stop <b style="color:#f87171">−$${Math.round(L)}</b>${G!=null?` · at the target <b style="color:#4ade80">${G>=0?'+':'−'}$${Math.round(Math.abs(G))}</b>`:' · no fixed target, WOLF sells by its exit rule'}.
    <span class="mut">${bad?`The loss at the stop is ${(L/G).toFixed(1)}× the gain at the target, so a high win rate is needed just to break even. `:''}Before costs. A stop is not a guaranteed maximum loss: a price gap can jump past it.</span></div>`}catch(e){return ''}}
-document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.cpy');if(!b)return;e.preventDefault();e.stopPropagation();try{await navigator.clipboard.writeText(b.dataset.cp)}catch(x){}const o=b.innerHTML;b.innerHTML='✓ '+S.en.tn_copied;b.style.borderColor='#16a34a';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},1200)},true);
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('.cpy');if(!b)return;e.preventDefault();e.stopPropagation();let okc=false;try{await navigator.clipboard.writeText(b.dataset.cp);okc=true}catch(x){}const o=b.innerHTML;   // review 1358: "Copied" only when the browser confirms
+  if(okc){b.innerHTML='✓ '+S.en.tn_copied;b.style.borderColor='#16a34a';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},1200)}
+  else{b.innerHTML=`<span style="user-select:all;-webkit-user-select:all">${E(b.dataset.cp)}</span> · copy by hand`;b.style.borderColor='#facc15';setTimeout(()=>{b.innerHTML=o;b.style.borderColor=''},4000)}},true);
 // decision 6: three clear answers on a BUY card: I bought it / just watching (goes to my watchlist) / not for me (✕)
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-watch]');if(!b)return;e.preventDefault();e.stopPropagation();const t=b.dataset.watch.split('|')[0];if(!FAV.includes(t)){FAV.push(t);saveFav()}dlog('watch',b.dataset.watch);skipBuy(b.dataset.watch);const y=window.scrollY;render();window.scrollTo(0,y)},true);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-skip]');if(!b)return;e.preventDefault();e.stopPropagation();dlog('skip',b.dataset.skip);skipBuy(b.dataset.skip);const y=window.scrollY;render();window.scrollTo(0,y)},true);
@@ -1595,30 +1696,49 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
       ${(()=>{const n=tradeNums(pid),lim=buyLim(pid);return lim?`<div data-lim="${E(JSON.stringify([t,pid,n.buy,lim]))}">${limHtml(t,pid,n.buy,lim)}</div>`:''})()}
       ${buyLim(pid)&&tradeNums(pid).buy>0?'':m4Wait(t)?`<div style="font-size:12px;margin-top:6px;color:#93c5fd">🕤 Waiting for the next US open (${E(usOpenLocal())}). ${N((M4.open[t]||{}).px)} is the reference price from the signal day, not a fill price.</div>`:(tf==='M4'&&M4&&M4.open[t]&&M4.open[t].entry==null&&!CR[t]?`<div style="font-size:12.5px;margin-top:6px;color:#4ade80;font-weight:700">🟢 The US market is open: buy now at the live price <span data-lp="${E(t)}">${N(pxNow(t))}</span>. ${N((M4.open[t]||{}).px)} was the signal-day close.</div>`:'')}${lateNote([t,tf,s,pid])}${sinceRow(pid)}${numsRow(pid)}${cardInfo(tf,t,pid)}${sugAmt(pid)?`<div style="margin-top:6px">${sugChip(pid)}</div>`:''}${brkBtn(t)}</div>`;
   const isSell=k=>{const q=posState(k);return q&&!q.hold};hs.sort((a,b)=>isSell(b)-isSell(a));
-  const dn=DONE.filter(d=>d.pnl!=null),tot=dn.reduce((a,d)=>a+d.pnl,0),won=DONE.filter(d=>d.r>0).length;
-  const res=DONE.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)"><span class="mut" style="font-size:13px">${E2.mt_res} · ${DONE.length} ${E2.mt_trades} · ${won} ${E2.m4_won}</span><b style="font-size:17px;color:${tot>=0?'#4ade80':'#f87171'}">${tot>=0?'+':''}${$$(tot)}</b></div>`:'';
-  {const ok=gateList(nb);nb.length=0;nb.push(...ok)}const pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'?0:x[1]==='tps'?1:2;nb.sort((a,b)=>pr(a)-pr(b));nb.splice(BUY_MAX);
-  const todo=hs.some(isSell)||nb.length;
-  const nT=hs.filter(isSell).length+Math.min(6,nb.length);
+  const LF=dlifeGet(),tot=LF.pnl,won=LF.won;
+  const res=LF.n?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)"><span class="mut" style="font-size:13px">${E2.mt_res} · ${LF.n} ${E2.mt_trades} · ${won} ${E2.m4_won}${LF.unk?` · ${LF.unk} result unknown`:''}</span><b style="font-size:17px;color:${tot>=0?'#4ade80':'#f87171'}">${tot>=0?'+':''}${$$(tot)}</b></div>`:'';
+  // review 1358 item 1 + §3: READY ideas and ideas still waiting (US open / fresh price) both stay in the list with their own state;
+  // price under the stop, above the limit, or window over leave it. Counts are "to sell · ready · waiting", the same in closed and open view.
+  {const ok=gateList(nb),wt=nb.filter(x=>!ok.includes(x)&&!SKIP[x[3]]&&['WAIT','DELAYED'].includes(decideX(x).k));nb.length=0;const pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'?0:x[1]==='tps'?1:2;ok.sort((a,b)=>pr(a)-pr(b));wt.sort((a,b)=>pr(a)-pr(b));nb.push(...ok,...wt);nb.splice(BUY_MAX);nb.nReady=Math.min(ok.length,BUY_MAX)}
+  const nReady=nb.nReady||0,nWait=nb.length-nReady,nSellN=hs.filter(isSell).length;
+  const todo=nSellN||nReady;
+  const nT=nSellN+nReady;
   const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
-  const sub=[todo?nT+' '+(nT===1?E2.mt_thing:E2.mt_things):'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
-  const nSell=hs.filter(isSell).length;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nb.slice(0,4).map(x=>`<span>BUY ${E(x[0])}</span>`).join('')}${nSell?`<span style="color:#f87171">${nSell} to sell</span>`:''}${nb.length>4?`<span class="m">+${Math.min(6,nb.length)-4>0?Math.min(6,nb.length)-4:''} more</span>`:''}</div>`:'';
+  const sub=[(nSellN||nb.length)?`${nSellN} to sell · ${nReady} ready · ${nWait} waiting`:'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
+  const nSell=nSellN;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nSell?`<span style="color:#f87171">${nSell} to sell</span>`:''}${nb.map((x,i)=>`<span${i<nReady?'':' class="m"'}>${i<nReady?'BUY':'WAIT'} ${E(x[0])}</span>`).join('')}</div>`:'';
   return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:26px;line-height:1">✅</span>`}<div style="min-width:0"><b style="font-size:19px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12.5px">${sub||(todo?'':gateWhy())}</div>${pv}</div><span class="chev">▾</span></button>
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:13.5px">${E2.mt_wait}</div>${countdown()}`}
+   ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
    ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:13px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:11.5px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
-   ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
    ${hs.some(k=>!isSell(k))||os.length?`<div style="margin-top:14px;font-weight:800;font-size:14px">💼 ${E2.mt_h}</div>`:''}${hs.filter(k=>!isSell(k)).map(row).join('')}${os.map(ownRow).join('')}<details data-free id="mtx"${OWNF||(()=>{try{return localStorage.getItem('wt_mtx')==='1'}catch(e){return false}})()?' open':''} ontoggle="try{localStorage.setItem('wt_mtx',this.open?'1':'0')}catch(e){}" style="margin-top:12px"><summary class="mut" style="cursor:pointer;font-size:12.5px">➕ My own trades & broker</summary>${ownForm()}
    ${M4&&M4.mkt&&M4.mkt.ok===false?`<div id="mkp" style="margin-top:12px;padding:12px;border-radius:12px;background:#eab30822;border:1px solid #eab30877;font-size:13.5px">${M4.mkt.half?'🌧':'⏸'} <b>${M4.mkt.half?E2.mk_half:E2.mk_pause}</b><div class="mut" style="font-size:12.5px;margin-top:2px">${M4.mkt.half?E2.mk_half2:E2.mk_pause2}</div></div>`:''}
    ${etCard()}<div class="mut" style="margin-top:8px;font-size:11.5px">${E2.mt_note}</div></details></div></div>`}
 document.addEventListener('click',e=>{const id=e.target&&e.target.id;
   if(id==='ofO'){OWNF=true;const y=window.scrollY;render();window.scrollTo(0,y);setTimeout(()=>{const i=$('ofT');if(i)i.focus()},50);return}
   if(id==='ofS'){const t=($('ofT').value||'').trim().toUpperCase().replace(/-USD$/,''),px=parseFloat($('ofP').value),tp=parseFloat($('ofTP').value),sl=parseFloat($('ofSL').value);
-    if(!t||!(px>0)){alert(S.en.mt_err);return}POS['own|'+t+'|'+Date.now()]={own:1,t,px,tp:tp>0?tp:null,sl:sl>0?sl:null,wx:$('ofW').checked,ts:Date.now()};OWNF=false;posSave();
+    if(!t||!(px>0)){alert(S.en.mt_err);return}const oa=parseFloat(($('ofA')||{}).value);POS['own|'+t+'|'+Date.now()]={own:1,t,px,amt:oa>0?oa:null,cur:CUR,tp:tp>0?tp:null,sl:sl>0?sl:null,wx:$('ofW').checked,ts:Date.now()};OWNF=false;posSave();
     let on=false;try{on=localStorage.getItem('wt_push')==='1'}catch(e){}if(!on)alert(S.en.mt_bell);const y=window.scrollY;render();window.scrollTo(0,y);return}
 },true);
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='ofT'){const it=(D.items||{})[(e.target.value||'').trim().toUpperCase().replace(/-USD$/,'')],p=$('ofP');if(it&&it.px&&p&&!p.dataset.typed)p.value=it.px}if(e.target&&e.target.id==='ofP')e.target.dataset.typed=1});
 // ---- money: every marked trade keeps the amount you put in; finished trades are kept in "My result"
 let DONE=[];try{DONE=JSON.parse(localStorage.getItem('wt_done')||'[]')||[]}catch(e){}
+// review 1358 P0-3 (18 Dec 2026): every closed trade gets a unique id; all-time totals live in wt_dlife (n, won, pnl, unknown results),
+// so the list can keep the newest 500 without changing the all-time result. An unknown result is counted as unknown, never as 0.
+// doneAdd() writes list + totals together; if the phone storage refuses, both are put back and the open trade is NOT removed.
+let DLIFE=null;try{DLIFE=JSON.parse(localStorage.getItem('wt_dlife')||'null')}catch(e){}
+function dlifeGet(){if(!DLIFE||!(DLIFE.n>=DONE.length))DLIFE={n:DONE.length,won:DONE.filter(d=>d.r>0).length,pnl:+DONE.reduce((a,d)=>a+(d.pnl||0),0).toFixed(2),unk:DONE.filter(d=>d.pnl==null).length,cut:false};return DLIFE}
+function doneAdd(list){const L=Object.assign({},dlifeGet()),add=list.map(x=>Object.assign({id:'D'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)},x));
+  add.forEach(x=>{L.n++;if(x.r>0)L.won++;if(x.pnl!=null&&isFinite(x.pnl))L.pnl=+(L.pnl+x.pnl).toFixed(2);else L.unk=(L.unk||0)+1});
+  const all=DONE.concat(add),keep=all.slice(-500);if(keep.length<all.length)L.cut=true;let o1=null,o2=null;try{o1=localStorage.getItem('wt_done');o2=localStorage.getItem('wt_dlife')}catch(e){}
+  try{localStorage.setItem('wt_done',JSON.stringify(keep));localStorage.setItem('wt_dlife',JSON.stringify(L))}catch(e){try{o1==null?localStorage.removeItem('wt_done'):localStorage.setItem('wt_done',o1);o2==null?localStorage.removeItem('wt_dlife'):localStorage.setItem('wt_dlife',o2)}catch(x){}return false}
+  DONE=keep;DLIFE=L;return true}
+// a sale price must be a real positive number; an empty, zero or negative field is never turned into a profit or a loss
+const okPx=v=>{const x=parseFloat(v);return isFinite(x)&&x>0?x:null};
+// local trash for 'remove from my log' so a wrong tap can be undone (this is only WOLF's own record, never a broker order)
+function trashPut(items){try{const a=JSON.parse(localStorage.getItem('wt_trash')||'[]');a.push({at:Date.now(),items});localStorage.setItem('wt_trash',JSON.stringify(a.slice(-20)));return true}catch(e){return false}}
+function undoSheet(n){const m=sheet(`<div style="font-size:26px">🗑</div><b style="font-size:17px">Removed ${n} trade${n>1?'s':''} from WOLF's log</b><p class="mut" style="font-size:13px">Only WOLF's record on this phone changed. Nothing was sent to a broker.</p><button class="chip" id="unY" style="width:100%;padding:12px;font-weight:800">↩ Undo</button><button class="chip" id="unN" style="width:100%;padding:12px;margin-top:8px">OK</button>`);
+  m.querySelector('#unN').onclick=()=>m.remove();m.querySelector('#unY').onclick=()=>{try{const a=JSON.parse(localStorage.getItem('wt_trash')||'[]'),l=a.pop();if(l){Object.assign(POS,l.items);localStorage.setItem('wt_trash',JSON.stringify(a));posSave()}}catch(e){}m.remove();const y=window.scrollY;render();window.scrollTo(0,y)}}
 const lastAmt=()=>{try{return +localStorage.getItem('wt_amt')||100}catch(e){return 100}};
 // owner, 17 Dec 2026 (review 1200, P0-2): every live price keeps WHEN it was traded and WHERE it came from. An older price that arrives
 // later (5-min file, stale IEX last trade from yesterday) never overwrites a newer one, so SPY no longer jumps between 705 and 696.
@@ -1638,16 +1758,22 @@ function pxWhen(t){const o=window.PXT[t];if(!o||!o.ts)return o?'time unknown':''
 window.PXL=window.PXL||{};const pxNow=t=>window.PXL[t]||((D.items||{})[t]||{}).px||((M4&&M4.view&&M4.view[t])||{}).px||null;   // live 5-min price, also for WOLF Swing picks outside the app list
 const sigPx=pid=>{const [t,k,sd]=pid.split('|');if(/^m4x?$/.test(k)&&M4){const p=k==='m4x'?((M4.intense||{}).open):(M4.open||{})[t];if(p&&p.sig_d===sd)return p.entry||p.px}const s=(((D.items||{})[t]||{}).sig||{})[k];return (s&&s.last&&s.last.px)||null};
 let CUR='$';try{CUR=localStorage.getItem('wt_cur')||'$'}catch(e){}
-const $$=a=>{const n=Math.abs(a).toLocaleString('en-US',{minimumFractionDigits:Math.abs(a)<100&&Math.abs(a)%1?2:0,maximumFractionDigits:Math.abs(a)<100?2:0});return (a<0?'−':'')+(CUR==='kr'?n.replace(/,/g,' ')+' kr':CUR+n)};
+// review 1358 item 2 (18 Dec 2026): money has ONE currency per number, never a new sign on the same number.
+// $$ = money the person typed (budget, own trade amounts) in the currency chosen when it was typed: $, NOK (was 'kr') or €.
+// $U = money computed from US prices (shares × price, practice account, model trades): always US dollars.
+// $Leq = an optional local estimate next to a dollar amount, only with a real USD/NOK or USD/EUR rate (engine, movers.json fx) and its time.
+const nfmt=a=>Math.abs(a).toLocaleString('en-US',{minimumFractionDigits:Math.abs(a)<100&&Math.abs(a)%1?2:0,maximumFractionDigits:Math.abs(a)<100?2:0});
+const $$=a=>{const n=nfmt(a);return (a<0?'−':'')+(CUR==='kr'?n.replace(/,/g,' ')+' NOK':CUR+n)};
+const $U=a=>(a<0?'−':'')+'$'+nfmt(a);
+const FXC={kr:'NOK','€':'EUR'};
+function fxRate(code){try{const f=(typeof MKV!=='undefined'&&MKV&&MKV.fx||{})[code];if(!f||!(f.r>0))return null;const at=Date.parse(f.at);if(!(at>0)||Date.now()-at>3*864e5)return null;return {r:+f.r,at}}catch(e){return null}}
+function $Leq(usd){const c=FXC[CUR];if(!c||!(usd!=null&&isFinite(usd)))return '';const f=fxRate(c);if(!f)return '';const v=usd*f.r,n=Math.round(Math.abs(v)).toLocaleString('en-US').replace(/,/g,c==='NOK'?' ':',');
+  return ` <span class="mut" style="font-size:.92em">(≈ ${v<0?'−':''}${n} ${c} at 1 USD = ${f.r.toFixed(2)} ${c}, ${E(new Date(f.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))})</span>`}
 // owner, 15 Dec 2026: cards name the trade type (Scalp / Swing / Trend / Invest), not the rule
 const sysName=(k,t)=>k==='tps'?'Swing · WOLF 90':k==='m4'?(t&&CR[t]?'Swing · crypto':'Trend · WOLF'):k==='m4x'?'Invest · INTENSE':k==='4h'?'Trend ⭐⭐⭐':k==='4hb'?'Trend ⭐⭐':k==='30m'?'Scalp':k==='8h'?'Trend · crypto':k;
 function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:flex-end;justify-content:center;padding:16px';
   m.innerHTML=`<div class="sum" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();document.body.appendChild(m);return m}
-function pidGate(pid){try{const [t,k,at]=pid.split('|'),it=(D.items||{})[t]||{},s=(it.sig||{})[k];
-  if(s&&s.last&&(k==='tps'||String(s.last.at)===at))return entryGate([t,k,s,pid]).ok;
-  if(M4&&M4.open&&M4.open[t]&&m4pid(t,M4.open[t])===pid)return entryGate([t,'M4',{},pid]).ok;
-  if(k==='m4x')return buyValid(t,pid)&&dataFresh();
-  return false}catch(e){return false}}
+function pidGate(pid){return pidState(pid)==='ok'}
 function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
   // audit W05/W20: re-check the signal at the moment the form opens (also from an old alert). Not valid any more = no new BUY; logging an earlier real buy stays possible.
@@ -1658,7 +1784,7 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
    
    ${numsRow(pid)}<div style="height:8px"></div>
    <label class="mut" style="font-size:13px;display:block;margin-bottom:8px">My buy price <span style="font-size:11.5px">(the price I really paid; prefilled with the live price${pxNow(t)?'':', estimate'})</span><input id="mtPx" type="number" inputmode="decimal" step="any" value="${px||''}" style="width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:17px"></label>
-   <label class="mut" style="font-size:13px">${S.en.mt_amt}<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><b style="font-size:20px">${CUR}</b><input id="mtA" type="number" inputmode="decimal" step="any" value="${sugAmt(pid)||lastAmt()}" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px;font-weight:800"></div></label>
+   <label class="mut" style="font-size:13px">${S.en.mt_amt}<div style="display:flex;align-items:center;gap:6px;margin-top:4px"><b style="font-size:20px">${CUR}</b><input id="mtA" type="number" inputmode="decimal" step="any"  value="${sugAmt(pid)||(budLeft()?'':lastAmt())}" style="flex:1;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:20px;font-weight:800"></div></label>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
    <button class="chip" id="mtY" style="padding:13px;background:#16a34a;color:#fff;border-color:#16a34a;font-weight:800">✅ ${S.en.mt_ib}</button><button class="chip" id="mtN" style="padding:13px">${S.en.mt_no}</button></div>`);
   m.querySelector('#mtN').onclick=()=>{skipBuy(pid);m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
@@ -1666,6 +1792,7 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   try{const k=pid.split('|'),mp=k[1]==='m4'&&M4&&(M4.open||{})[t],tn=tradeNums(pid),pcF=()=>{const bp=parseFloat(m.querySelector('#mtPx').value)||tn.buy;return tn.stop&&bp?1-tn.stop/bp:null},nOpen=Object.keys(POS).filter(x=>POS[x]&&!POS[x].own).length;
     const d=document.createElement('div');d.id='szL';d.className='mut';d.style.cssText='font-size:12.5px;margin-top:8px;line-height:1.45';m.querySelector('label').after(d);
     const up=()=>{const a=parseFloat(m.querySelector('#mtA').value),pc=pcF();d.innerHTML=(pc>0&&a>0?`🛑 Distance to the stop from my price: about <b style="color:#f87171">${$$(a*pc)}</b> (−${(100*pc).toFixed(0)}%). Not a maximum loss: a gap can open below the stop.<br>`:tn.stop?'':'⚠️ This trade has <b>no fixed stop-loss</b>.<br>')+(nOpen>=5?`<b style="color:#facc15">⚠️ ${S.en.sz_many.replace('{n}',nOpen)}</b><br>`:'')+S.en.sz_plan};up();m.querySelector('#mtA').addEventListener('input',up);m.querySelector('#mtPx').addEventListener('input',up)}catch(e){}
+  if(tries==='past')return;   // review 1358 P0-5: "Log a past trade" only writes history, even for an expired idea; ordering lives on the live card
   try{etBuyUI(m,pid,px)}catch(e){}
   try{const k2=pid.split('|'),mp2=k2[1]==='m4'&&M4&&(M4.open||{})[t];brkUI(m,pid,mp2&&mp2.sig_d===k2[2]?mp2.stop:etStop(pid))}catch(e){}}
 function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[0],q=o.own?{now:pxNow(t)}:posState(pid),now=(q&&(q.px||q.now))||pxNow(t),r=o.px&&now?(now/o.px-1):null,pnl=o.amt&&r!=null?o.amt*r:null;
@@ -1678,11 +1805,12 @@ function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[
    <button class="chip" id="mtS" style="padding:13px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800">✓ ${S.en.mt_isold}</button><button class="chip" id="mtN" style="padding:13px">${S.en.mt_notyet}</button></div>
    <button id="mtD" style="background:none;border:0;color:var(--mut);font-size:12px;margin-top:12px;width:100%;text-decoration:underline">${S.en.mt_del}</button>`);
   m.querySelector('#mtN').onclick=()=>m.remove();
-  m.querySelector('#mtD').onclick=()=>{delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
-  m.querySelector('#mtS').onclick=()=>{const sp=parseFloat(m.querySelector('#mtP').value)||now,rr=o.px&&sp?(sp/o.px-1):null;
-    DONE.push({t,sys:o.own?'own':pid.split('|')[1],amt:o.amt||null,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,ts:Date.now()});DONE=DONE.slice(-500);cjSell(pid,o,rr);
-    try{localStorage.setItem('wt_done',JSON.stringify(DONE))}catch(e){}delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
-  try{etSellUI(m,pid,px=>{if(px)m.querySelector('#mtP').value=px;m.querySelector('#mtS').click()})}catch(e){}
+  m.querySelector('#mtD').onclick=()=>{if(!confirm('Remove '+t+' from WOLF\'s log? This is not a broker order. You can undo it.'))return;if(!trashPut({[pid]:o})){alert('Could not save an undo copy on this phone. Nothing was removed.');return}delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y);undoSheet(1)};
+  m.querySelector('#mtS').onclick=e2=>{const bt=e2.currentTarget;if(bt.disabled)return;const f=m.querySelector('#mtP'),sp=okPx(f.value);   // review 1358 P0-2: never guess the sale price
+    if(!sp){f.style.borderColor='#ef4444';alert('Enter the real sale price (a number above 0). Nothing was saved.');return}const rr=o.px>0?(sp/o.px-1):null;bt.disabled=true;
+    if(!doneAdd([{t,pid,sys:o.own?'own':pid.split('|')[1],amt:o.amt||null,cur:o.cur||CUR,in:o.px||null,px:sp,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,kind:o.et?'broker':'logged sale',src:o.et?'eToro':'typed',ts:Date.now()}])){bt.disabled=false;alert('Could not save on this phone (storage full or blocked). The trade stays open.');return}
+    cjSell(pid,o,rr);delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+  try{etSellUI(m,pid,px=>{if(okPx(px)){m.querySelector('#mtP').value=px;m.querySelector('#mtS').click()}else{const f=m.querySelector('#mtP');f.value='';f.style.borderColor='#facc15';f.placeholder='eToro sent no fill price: enter the price from eToro'}})}catch(e){}   // review 1358 P0-2: no fill price = no booked sale
   try{if(!(POS[pid]&&POS[pid].et)){const bx=document.createElement('div');const me=BRK_ME();if(me&&!ETK()){const tt=(POS[pid]&&POS[pid].t)||pid.split('|')[0];bx.innerHTML=`<a id="brGo" data-out="sell" data-pid="${E(pid)}" href="${E(brkUrl(me,tt))}" target="_blank" rel="noopener noreferrer" class="chip" style="display:block;text-align:center;margin:10px 0;padding:14px;background:#2563eb;color:#fff;border-color:#2563eb;font-weight:800;font-size:15.5px;text-decoration:none">↗ ${(BRK[me].deep?S.en.br_open:S.en.br_openapp).replace('{t}',E(tt)).replace('{b}',BRK[me].n)}</a>`;const lb=m.querySelector('label');lb.parentNode.insertBefore(bx,lb)}}}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bought],[data-sold]');if(!b)return;e.preventDefault();e.stopPropagation();
   if(b.dataset.bought)askBought(b.dataset.bought);else askSold(b.dataset.sold)},true);
@@ -1754,11 +1882,16 @@ function brkUrl(k,t){const b=BRK[k];if(!b)return null;const s=etSym(t);if(!/^[A-
 // eToro check (owner, 15 Dec 2026; audit W02 follow-up): READ ONLY. Compares the open positions at eToro with WOLF's "my trades".
 // It never sends, changes or closes an order; it only reports what differs, so a "Close requested" is confirmed or shown as not done.
 let ETR=null;try{ETR=JSON.parse(localStorage.getItem('wt_etr')||'null')}catch(e){}
-async function etRecon(force){if(!ETK())return null;if(!force&&ETR&&Date.now()-ETR.at<5*60*1000)return ETR;
-  let p;try{p=await etCall('portfolio',{})}catch(e){return ETR}
-  if(!p||!p.ok){ETR={at:Date.now(),err:p&&p.status===401?'key':'net'};try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR}
-  const cp=(p.data||{}).clientPortfolio||{},ps=Array.isArray(cp.positions)?cp.positions:[],ids=new Set(ps.map(x=>String(x.positionID)));
-  const linked=new Set(),r={at:Date.now(),n:ps.length,ok:[],gone:[],closed:[],still:[],extra:[]};
+// review 1358 P0-1 (18 Dec 2026): a missing position is NOT proof of a sale. Any error or an answer without a complete position list
+// = status UNKNOWN with the time of the last good check. Close requested + not in the open list = "not seen in the open list, check the
+// execution at eToro". WOLF never books a profit, a sale or a retry from this check. Account (demo/real) is kept with every result.
+async function etRecon(force){const K=ETK();if(!K)return null;if(!force&&ETR&&!ETR.err&&Date.now()-ETR.at<5*60*1000)return ETR;
+  const lastOk=ETR&&(ETR.err?ETR.lastOk:ETR.at)||null,fail=w=>{ETR={at:Date.now(),err:w,lastOk,env:K.env};try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR};
+  let p;try{p=await etCall('portfolio',{})}catch(e){return fail('net')}
+  if(!p||!p.ok)return fail(p&&p.status===401?'key':'net');
+  const cp=(p.data||{}).clientPortfolio;if(!cp||!Array.isArray(cp.positions))return fail('shape');   // ok:true with data:{} is not a position list
+  const ps=cp.positions,ids=new Set(ps.map(x=>String(x.positionID)));
+  const linked=new Set(),r={at:Date.now(),env:K.env,n:ps.length,ok:[],gone:[],closed:[],still:[],extra:[]};
   for(const [pid,o] of Object.entries(POS)){if(!o||!o.et||!o.et.positionId)continue;const id=String(o.et.positionId);linked.add(id);const t=o.t||pid.split('|')[0];
     if(ids.has(id)){(o.et.closeReq?r.still:r.ok).push(t)}else{(o.et.closeReq?r.closed:r.gone).push(t)}}
   const nm={};for(const [s_,i] of Object.entries(ETI))nm[String(i)]=s_;
@@ -1766,11 +1899,12 @@ async function etRecon(force){if(!ETK())return null;if(!force&&ETR&&Date.now()-E
   ETR=r;try{localStorage.setItem('wt_etr',JSON.stringify(ETR))}catch(e){};return ETR}
 function etReconHTML(){const r=ETR;if(!r)return `<div class="mut" style="font-size:12px;margin-top:6px">🔄 eToro check: not run yet.</div>`;
   const tm=new Date(r.at).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  if(r.err)return `<div style="font-size:12.5px;margin-top:6px;color:#facc15">🔄 eToro check ${tm}: ${r.err==='key'?'the key was refused. Check it in ⚙️.':'eToro did not answer. Try again later.'}</div>`;
+  if(r.err){const lo=r.lastOk?new Date(r.lastOk).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' Oslo':'never';
+    return `<div style="font-size:12.5px;margin-top:6px;color:#facc15">🔄 eToro check ${tm}: <b>status UNKNOWN</b> · ${r.err==='key'?'the key was refused. Check it in ⚙️.':r.err==='shape'?'eToro sent no complete position list.':'eToro did not answer.'} Last good check: ${lo}. Nothing was marked as sold.</div>`}
   const L_=(a,ic,tx,col)=>a.length?`<div style="color:${col}">${ic} ${tx}: <b>${a.map(E).join(', ')}</b></div>`:'';
   const all=!r.gone.length&&!r.closed.length&&!r.still.length&&!r.extra.length;
-  return `<div style="font-size:12.5px;margin-top:6px;line-height:1.5">🔄 <b>eToro check</b> · ${tm} Oslo · ${r.n} open at eToro${all?` · <span style="color:#4ade80">✅ everything matches</span>`:''}
-   ${L_(r.ok,'✅','Matches',"var(--mut)")}${L_(r.closed,'✅','Close confirmed (sold at eToro)','#4ade80')}${L_(r.still,'⏳','Close requested but still open at eToro','#facc15')}
+  return `<div style="font-size:12.5px;margin-top:6px;line-height:1.5">🔄 <b>eToro check</b> · ${tm} Oslo · ${r.env==='real'?'Real':'Demo'} account · ${r.n} open at eToro${all?` · <span style="color:#4ade80">✅ everything matches</span>`:''}
+   ${L_(r.ok,'✅','Matches',"var(--mut)")}${L_(r.closed,'❔','Close requested, not seen in the open list: check the execution at eToro before you log a sale','#facc15')}${L_(r.still,'⏳','Close requested but still open at eToro','#facc15')}
    ${L_(r.gone,'⚠️','In WOLF but no longer open at eToro: record the sale','#facc15')}${L_(r.extra,'ℹ️','Open at eToro but not in WOLF','var(--mut)')}
    <div class="mut" style="font-size:11.5px">Read only: WOLF never changes or sends anything here.</div></div>`}
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-etrc]');if(!b)return;b.disabled=true;b.textContent='…';await etRecon(true);const y=window.scrollY;render();window.scrollTo(0,y)});
@@ -1802,7 +1936,7 @@ function brkUI(m,pid,stop){if(ETK())return;const me=BRK_ME(),E2=S.en,t=(POS[pid]
    ${b.deep?'':`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${cp(E2.br_find,etSym(t))}</div>`}
    <div class="mut" style="font-size:12px;margin-top:6px">${stop?E2.br_then:E2.br_then2}</div><div id="brHint" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eab30822;font-size:12.5px">${E2.br_hint.replace('{b}',b.n).replace('{t}',E(etSym(t)))}</div>`;
   m.querySelector('label').after(box);
-  box.querySelectorAll('[data-cp]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.cp);x.style.borderColor='#16a34a'}catch(e){}})}
+  box.querySelectorAll('[data-cp]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.cp);x.style.borderColor='#16a34a'}catch(e){x.style.borderColor='#facc15';x.title='Copy failed: select the number and copy it by hand'}})}
 function etSetup(){const k=ETK()||{env:'demo'},E2=S.en,inp='width:100%;margin-top:4px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:14px;text-transform:none';
   const m=sheet(`<div style="font-size:28px">🔗</div><b style="font-size:19px">${E2.et_conn}</b><div class="mut" style="font-size:13px;margin:6px 0">${E2.et_how}</div><a data-out="set" href="https://www.etoro.com/settings/trade" target="_blank" rel="noopener" class="chip" style="display:block;text-align:center;padding:10px;margin:8px 0;text-decoration:none;color:inherit">↗ ${E2.et_open}</a>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0"><button class="chip" id="etD" style="padding:10px">${E2.et_demo}</button><button class="chip" id="etR" style="padding:10px">${E2.et_real}</button></div>
@@ -1843,9 +1977,9 @@ function etBuyUI(m,pid,px){const k=ETK();if(!k)return;const E2=S.en,t=pid.split(
       if(!r.ok){msg.innerHTML='<b style="color:#f87171">'+E(r.msg)+'</b>';b.disabled=false;b.style.opacity=1;return}
       const ua=CUR==='$'?a:parseFloat(m.querySelector('#mtA').value)||null;
       POS[pid]={px:r.px||px||null,amt:ua,ts:Date.now(),et:r.et};cjBuy(pid,false);try{localStorage.setItem('wt_amt',ua);if(CUR!=='$')localStorage.setItem('wt_etamt',a)}catch(e){}posSave();
-      msg.innerHTML=r.fill?`<b style="color:#4ade80">✅ ${E2.et_done}</b><div class="mut">${r.et.units?N(r.et.units,4)+' '+E2.et_units+' ':''}${r.px?E2.et_at+' '+N(r.px):''}${r.stop?'<br>🛑 '+E2.et_slset+' '+N(r.stop):''}</div>`:`<b style="color:#facc15">⏳ ${E2.et_queued}</b>${r.stop?'<div class="mut">🛑 '+E2.et_slset+' '+N(r.stop)+'</div>':''}`;
+      msg.innerHTML=r.fill?`<b style="color:#4ade80">✅ ${E2.et_done}</b><div class="mut">${r.et.units?N(r.et.units,4)+' '+E2.et_units+' ':''}${r.px?E2.et_at+' '+N(r.px):''}${r.stop?'<br>🛑 '+(r.stopOk?E2.et_slset:'Safety stop requested at')+' '+N(r.stop)+(r.stopOk?'':' · active only once eToro shows it on the position'):''}</div>`:`<b style="color:#facc15">⏳ ${E2.et_queued}</b>${r.stop?'<div class="mut">🛑 Safety stop requested at '+N(r.stop)+' · active only once eToro shows it on the position</div>':''}`;
       setTimeout(()=>{m.remove();const y=window.scrollY;render();window.scrollTo(0,y)},2600)}
-    catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
+    catch(e){msg.innerHTML='<b style="color:#facc15">⚠️ Order status UNKNOWN</b><div class="mut">No clear answer from eToro. Do NOT send again: open eToro or run the eToro check in ⚙️ first.</div>';b.style.opacity=.6}}}   // review 1358 P0-5: unknown answer = check first, never a second order
 function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return;const E2=S.en,box=document.createElement('div');
   if(o.et.closeReq&&Date.now()-o.et.closeReq<20*60*1000){box.innerHTML=`<div style="margin:6px 0;padding:12px;border-radius:12px;background:#facc1522;font-size:13.5px">⏳ <b>Close requested.</b> Execution has not been confirmed yet. Check eToro; WOLF updates this when eToro confirms.</div>`;const a0=m.querySelector('label');a0.parentNode.insertBefore(box,a0);return}
   box.innerHTML=`<button class="chip" id="etSl" style="width:100%;margin-top:6px;padding:15px;background:#dc2626;color:#fff;border-color:#dc2626;font-weight:800;font-size:16px">🔴 ${E2.et_sell}</button>
@@ -1861,7 +1995,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:#f87171">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={nextTd,backAsk,deepOpen,deepPend,etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4}};   // handle for the automatic tests
+window.__wt={nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null}};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
@@ -1869,9 +2003,8 @@ function m4State(pid){const [t,k,sd]=pid.split('|');const M=M4||{};let p=k==='m4
   if(p&&p.sig_d===sd){if(p.sell_d)return {hold:false,sell:true,now:pxNow(t),px:null};return {hold:true,now:pxNow(t)}}
   const c=(M.closed||[]).find(c=>c.t===t&&c.sig_d===sd);if(c)return {hold:false,now:c.exit,px:c.exit,r:c.r};return null}
 // ---- live scoreboard (automatic from the engine's own record, never edited) + countdown to the next check
-function nextCheck(){const now=new Date(),off=d=>(Date.parse(d.toLocaleString('en-US',{timeZone:'America/New_York'}))-Date.parse(d.toLocaleString('en-US',{timeZone:'UTC'})))/36e5;
-  for(let k=0;k<9;k++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+k,16,20));const t=new Date(d.getTime()-off(d)*36e5);
-    const wd=new Date(t.toLocaleString('en-US',{timeZone:'America/New_York'})).getDay();if(wd>0&&wd<6&&t>now)return t}return null}
+function nextCheck(){const now=Date.now();try{let d=(()=>{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay();return wd>0&&wd<6&&!nyHol(ds)?ds:nextTd(ds)})();
+  for(let k=0;k<10;k++){const t=nyMs(nyClose(d))+20*6e4;if(t>now)return new Date(t);d=nextTd(d)}}catch(e){}return null}   // 20 min after the real US close (half days 13:00, holidays skipped)
 function countdown(){const t=nextCheck();if(!t)return '';const m=Math.max(0,Math.round((t-Date.now())/6e4)),h=Math.floor(m/60);
   return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);margin-top:8px;font-size:13.5px">
    <span>⏱️ ${S.en.sb_next}</span><b style="font-variant-numeric:tabular-nums">${h?h+'h ':''}${m%60}m <span class="mut" style="font-weight:500">· ${t.toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'})} Oslo</span></b></div>`}
@@ -1948,7 +2081,9 @@ function resultCard(){const E2=S.en,open=Object.keys(POS).filter(k=>POS[k]&&POS[
      <div style="margin-top:8px;font-weight:800;font-size:13.5px">${E2.rs_last}</div>${DONE.slice().reverse().slice(0,30).map(lrow).join('')}</details>`:''}
    ${(()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_dlog')||'[]').filter(x=>x.ts>Date.now()-30*864e5)}catch(e){}if(!a.length)return '';const c=k=>a.filter(x=>x.act===k||(k==='bought'&&x.act==='bought-earlier')).length,late=a.filter(x=>x.act==='bought-earlier').length;return `<div style="font-size:12.5px;margin-top:10px;line-height:1.5"><b>My decisions, last 30 days:</b> ${c('bought')} bought${late?` (${late} logged late)`:''} · ${c('watch')} just watching · ${c('skip')} not for me</div>`})()}
    <div class="mut" style="font-size:11px;margin-top:8px">${E2.rs_note}</div></div>`}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cur]');if(!b)return;CUR=b.dataset.cur;try{localStorage.setItem('wt_cur',CUR)}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cur]');if(!b)return;
+  if(b.dataset.cur!==CUR&&(Object.values(POS).some(o=>o&&o.amt)||DONE.some(d=>d.amt)||(BUD&&BUD.amt))){alert('Your budget and saved trades are in '+(FXC[CUR]||'USD')+'. WOLF never shows the same number with a new sign (no relabel without a real exchange rate). Change the budget in My money & plan, and close or remove saved trades first.');return}   // review 1358 item 2
+  CUR=b.dataset.cur;try{localStorage.setItem('wt_cur',CUR)}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 const trustStrip=()=>{const E2=S.en,t=(a,b)=>`<div style="padding:12px 4px;text-align:center"><b style="font-size:19px;display:block">${a}</b><span class="mut" style="font-size:11.5px">${b}</span></div>`;
   return `<div class="sum" style="padding:6px 10px 12px"><div style="display:grid;grid-template-columns:repeat(3,1fr)">${t('<span data-cu="20">20</span> '+E2.ts_y,E2.ts_y2)}${t('<span data-cu="8200">8,200</span>',E2.ts_t)}${t('≈<span data-cu="68">68</span>%',E2.ts_w)}</div>
    <div class="mut" style="font-size:11px;text-align:center;margin:0 4px 8px">Backtest of WOLF Swing stocks (earlier version, 2005–2026, today's stock list, so some survivor bias). Past results, not the live record.</div>
@@ -2190,22 +2325,23 @@ function buyLim(pid){try{const n=tradeNums(pid);if(!(n.buy>0))return null;return
 function usOpenLocal(){try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay(),mn=(+p.hour)*60+(+p.minute);
   const d=(wd>0&&wd<6&&mn<570&&!nyHol(ds))?ds:nextTd(ds),ms=nyMs(d+' 09:30'),lt=new Date(ms),td=new Date();
   const hm=lt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return lt.toDateString()===td.toDateString()?hm+' today':lt.toLocaleDateString([],{weekday:'short'})+' '+hm}catch(e){return 'the next US open'}}
-function oppState(t,pid,sig,lim){const px=(window.PXL||{})[t]||pxNow(t)||(((window.MDL&&MDL.trades)||[]).find(x=>x.id===pid)||{}).px;
-  try{if(String(pid).split('|')[0]===t&&typeof pidState==='function'&&pidState(pid)==='exp')return {k:'EXPIRED',px:px||null}}catch(e){}
+function oppState(t,pid,sig,lim){const x=oppX(pid);if(x&&x[0]===t)return decideX(x,lim);   // review 1358 item 1: the same decision as everywhere else
+  const px=pxNow(t)||(((window.MDL&&MDL.trades)||[]).find(y=>y.id===pid)||{}).px;
   if(!(px>0))return {k:'DELAYED',px:null};
-  const inr=px<=lim;if(typeof m4Wait==='function'&&m4Wait(t))return {k:inr?'WAIT':'OUT',px,wait:true};
-  if(!CR[t]){let st='';try{st=mktState().st}catch(e){}if(st!=='open')return {k:inr?'WAIT':'OUT',px,wait:true,hours:true}}   // stock rules are tested on market-hours prices
+  const inr=px<=lim;if(!CR[t]){let st='';try{st=mktState().st}catch(e){}if(st!=='open')return {k:inr?'WAIT':'OUT',px,wait:true,hours:true}}
   if(pxStale(t))return {k:'DELAYED',px};return {k:inr?'READY':'OUT',px}}
 function oppPill(t,pid,sig,lim){const o=oppState(t,pid,sig,lim);
-  return o.k==='READY'?`<span class="pill buy"><i></i>BUY NOW</span>`:o.k==='WAIT'?`<span class="pill wait" title="Buy at the US open"><i></i>WAIT · AT OPEN</span>`:o.k==='OUT'?`<span class="pill off"><i></i>OUT OF RANGE</span>`:o.k==='EXPIRED'?`<span class="pill off"><i></i>EXPIRED</span>`:`<span class="pill off"><i></i>DATA DELAYED</span>`}
+  return o.k==='READY'?`<span class="pill buy"><i></i>BUY NOW</span>`:o.k==='WAIT'?`<span class="pill wait" title="Buy at the US open"><i></i>WAIT · AT OPEN</span>`:o.k==='OUT'?`<span class="pill off"><i></i>OUT OF RANGE</span>`:o.k==='EXPIRED'?`<span class="pill off"><i></i>EXPIRED</span>`:o.k==='STOP'?`<span class="pill off"><i></i>UNDER STOP</span>`:`<span class="pill off"><i></i>${o.why==='nodata'?'ANALYSIS OLD':'DATA DELAYED'}</span>`}
 function limHtml(t,pid,sig,lim){if(!(lim>0)||!(sig>0))return '';const o=oppState(t,pid,sig,lim),px=o.px;
   if(!(px>0))return `<div class="limL dl">⚫ <b>No live price yet</b> · do not buy until a fresh price shows. Buy limit <b>${N(lim)}</b>.</div>`;
   const d=100*(px/sig-1),nw=`now <b>${N(px)}</b> (${d>=0?'+':''}${d.toFixed(1)}% vs signal ${N(sig)})`,w=pxWhen(t),wh=w?`<span class="pxw">Price ${E(w)}</span>`:'';
   if(o.k==='EXPIRED')return `<div class="limL dl">⌛ <b>Entry time over</b> · do not buy now.</div>`;
+  if(o.k==='STOP')return `<div class="limL no">⛔ <b>Don't buy</b> · ${nw} is at or under the stop${o.stop?' <b>'+N(o.stop)+'</b>':''}. Entry blocked.${wh}</div>`;
+  if(o.k==='DELAYED'&&o.why==='nodata')return `<div class="limL dl">⚫ <b>Entry paused</b> · WOLF's analysis is older than 3 hours (last ${dataAge()}). No entry until a fresh scan.${wh}</div>`;
   if(o.k==='DELAYED')return `<div class="limL dl">⚫ <b>No fresh market-hours price yet</b> · last ${N(px)}. Entry paused until a new price after the open arrives.${wh}</div>`;
   if(o.k==='WAIT')return `<div class="limL wt">🟡 <b>Wait for the US open</b> (${E(usOpenLocal())})${/\|m4x?\|/.test(pid)?' · valid only the first 30 min':''}${o.hours?' · this rule is tested on market-hours prices':''} · ${nw} is inside the buy limit <b>${N(lim)}</b>. ${N(sig)} is the signal-day reference, not a fill price.${wh}</div>`;
   if(o.k==='OUT')return `<div class="limL no">⛔ <b>Don't buy${o.wait?' at the open':''}</b> · ${nw} is above the buy limit <b>${N(lim)}</b>.${o.wait?' Buy after the open only if the price is back under it.':' The price moved away from the signal.'}${wh}</div>`;
-  return `<div class="limL ok">🟢 <b>Buy now</b> · ${nw} · buy only up to <b>${N(lim)}</b>.${wh}</div>`}
+  return `<div class="limL ok">🟢 <b>Buy now</b> · ${nw} · buy only up to <b>${N(lim)}</b>${o.until?` · valid until <b>${E(hmL(o.until))}</b>`:''}.${wh}</div>`}
 setInterval(()=>{document.querySelectorAll('[data-lim]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.lim);const h=limHtml(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});document.querySelectorAll('[data-opill]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.opill);const h=oppPill(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});
   document.querySelectorAll('[data-nums]').forEach(e=>{try{if(e.contains(document.activeElement))return;const w=document.createElement('div');w.innerHTML=numsRow(e.dataset.nums);const x=w.firstElementChild;if(x&&x.innerHTML!==e.dataset.h){e.dataset.h=x.innerHTML;e.innerHTML=x.innerHTML}}catch(x){}})},2000);
 function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$('view').innerHTML=`<p>${T('notfound')}</p>`;return}
@@ -2320,7 +2456,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   // decision 13 (15 Dec 2026): an old alert opens on its status TODAY first, then the original text. An expired BUY never leads to a new order.
   function ibStatus(x){let st='',ok=false,kind=x.kind,pid=null,t=x.sym||'';try{const q=new URL(x.url||'',location.href).searchParams;pid=q.get('buy')||q.get('sell');if(pid)t=pid.split('|')[0]}catch(e){}
     try{if(pid&&POS[pid]){const q=posState(pid)||{};st=q.unknown?'⚠️ <b>Data unavailable.</b> You hold this trade; WOLF cannot verify it right now.':q.hold?'⏳ <b>You hold this trade.</b> No sell signal yet.':'🔴 <b>Sell now.</b> The sell signal for your trade has come.'}
-      else if(kind==='buy'&&pid){const ps=pidState(pid);ok=ps==='ok';st=ok?'🟢 <b>Still valid.</b> The entry window is open at the live price.':ps==='wait'?'⏸ <b>Not a buy right now.</b> The price moved away or fresh data is missing. Do not buy now.':'⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.'}
+      else if(kind==='buy'&&pid){const d=decide(pid);ok=d.k==='READY';st=decText(d)}
       else if(kind==='buy'){st='⌛ <b>Entry time over.</b> This BUY switched off. Do not buy now.'}
       else if(kind==='sell')st='ℹ️ This SELL was for people who held the trade. If you did not buy it, nothing to do.';
       else st='ℹ️ Information only.'}catch(e){st='⚠️ <b>Status unknown.</b> Data could not be checked.'}

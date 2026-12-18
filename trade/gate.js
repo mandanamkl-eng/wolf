@@ -49,19 +49,27 @@
         w.querySelector('#wgR').onclick = function () { lock('wait'); check(true) }; return
       }
       w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>WOLF is private</h1>' +
-        '<p>' + (msg || 'This app works only on phones that got their own access code.') + '</p>' +
-        '<p>Ask the person who gave you WOLF for a code. Each code works on one phone only.</p>' +
-        '<input id="wgC" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14">' +
-        '<button id="wgJ">Unlock this phone</button><div class="e" id="wgE"></div></div>';
-      var inp = w.querySelector('#wgC'), btn = w.querySelector('#wgJ'), er = w.querySelector('#wgE');
+        '<p>' + (msg || 'This app works only on devices that got their own access code (phone or computer).') + '</p>' +
+        '<p>Ask the person who gave you WOLF for a code. Each code works on one device, once.</p>' +
+        '<label for="wgC" style="display:block;text-align:start;margin-top:16px;font-size:14px;color:#cfd6dd">Access code for this device</label>' +
+        '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" aria-describedby="wgE">' +
+        '<button id="wgJ">Unlock this device</button><button id="wgP" class="s">Paste code</button><div class="e" id="wgE" role="alert"></div>' +
+        '<details style="text-align:start;margin-top:14px;font-size:14px;color:#9aa6b1"><summary style="cursor:pointer;color:#cfd6dd">Need help? New phone, used code, lost phone</summary>' +
+        '<p><b>New phone or computer:</b> each device needs its own new code. Ask the owner for one; the old device keeps working until the owner turns it off.</p>' +
+        '<p><b>"Code already used":</b> a code works once. If it was used on another device, ask for a new code.</p>' +
+        '<p><b>Lost or stolen phone:</b> tell the owner. They turn that phone off in Phones & access and give you a new code. Your trades are saved only on the old phone unless you made a backup (⚙️ Backup).</p>' +
+        '<p><b>Code not accepted:</b> check the 10 letters and numbers, and that you are online. Codes expire after 7 days.</p></details></div>';
+      w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'WOLF is private');
+      var inp = w.querySelector('#wgC'), btn = w.querySelector('#wgJ'), er = w.querySelector('#wgE'), pb = w.querySelector('#wgP');
+      pb.onclick = function () { try { navigator.clipboard.readText().then(function (t) { inp.value = String(t || '').trim().slice(0, 14); inp.focus() }).catch(function () { er.textContent = 'Paste was blocked. Long-press the box and paste.' }) } catch (e) { er.textContent = 'Paste was blocked. Long-press the box and paste.' } };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); btn.click() } });
       btn.onclick = function () {
         var c = inp.value.trim(); if (c.replace(/[^A-Za-z0-9]/g, '').length < 8) { er.textContent = 'Type the whole code.'; return }
         btn.disabled = true; btn.textContent = 'Checking…'; er.textContent = '';
         api('join', { code: c }).then(function (j) {
           if (j.ok && j.token) { setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1'); location.reload(); return }
-          er.textContent = j.why ? j.why.charAt(0).toUpperCase() + j.why.slice(1) + '.' : 'That did not work. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this phone'
-        }).catch(function () { er.textContent = 'No connection to the WOLF server. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this phone' })
+          er.textContent = j.why ? j.why.charAt(0).toUpperCase() + j.why.slice(1) + '.' : 'That did not work. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device'
+        }).catch(function () { er.textContent = 'No connection to the WOLF server. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device' })
       };
       setTimeout(function () { try { inp.focus() } catch (e) { } }, 200)
     })

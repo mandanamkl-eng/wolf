@@ -24,7 +24,8 @@ await p.click('#ofO');await p.fill('#ofT','');await p.click('#ofS');ok(dlg.inclu
 // reload keeps everything
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(600);ok(await p.$$eval('#mtc [data-sold]',x=>x.length)===20,'kept after reload');
 // remove 5
-for(let i=0;i<5;i++){await p.click('#mtc [data-sold]');await p.waitForTimeout(80);await p.click('#mtD');await p.waitForTimeout(80)}
+// review 1358 P0-2: removing asks first (preview, accepted by the dialog handler above) and offers Undo
+for(let i=0;i<5;i++){await p.click('#mtc [data-sold]');await p.waitForTimeout(80);await p.click('#mtD');await p.waitForTimeout(80);await p.click('#unN');await p.waitForTimeout(80)}
 pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(Object.keys(pos).length===15,'5 removed');ok(bodies[bodies.length-1].own.length===15,'server told: 15 left');
 // BUY alert opened -> question -> I bought (pid sent in pos)
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?buy='+encodeURIComponent('PDD|4hb|2026-12-07 09:30'),{waitUntil:'networkidle'});await p.waitForTimeout(900);
@@ -44,7 +45,7 @@ if(await p.$('#mtA')){await p.fill('#mtA','200');await p.click('#mtY');await p.w
  const tx=await p.evaluate(()=>document.getElementById('mtc').innerText);ok(/DXCM[\s\S]{0,80}\+\$(9|10)\b/.test(tx)&&tx.includes('$200'),'row shows +$10 ($200 → $210): '+tx.slice(0,200).replace(/\n/g,' | '));
  await p.click('#mtc [data-sold="DXCM|4hb|2026-12-07 09:30"]');await p.waitForTimeout(200);const sh=await p.evaluate(()=>document.getElementById('sheet').innerText);ok(/\+\$(9|10)/.test(sh)&&sh.includes('Sell DXCM?')&&sh.includes('$200'),'sell sheet shows the profit');
  await p.click('#mtS');await p.waitForTimeout(300);const dn=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_done')));ok(dn.length===1&&Math.abs(dn[0].pnl-10)<1.5&&dn[0].t==='DXCM','result saved: '+JSON.stringify(dn[0]));
- ok((await p.evaluate(()=>document.getElementById('rsc').innerText)).includes('This week'),'My result card shown');
+ ok((await p.evaluate(()=>{const m=document.getElementById('homeMore');if(m)m.open=true;return document.getElementById('rsc').innerText})).includes('This week'),'My result card shown');
  pos=JSON.parse(await p.evaluate(()=>localStorage.getItem('wt_pos')));ok(!pos['DXCM|4hb|2026-12-07 09:30'],'trade closed');ok(!bodies[bodies.length-1].pos.includes('DXCM|4hb|2026-12-07 09:30'),'server told it is closed');
 }else ok(false,'amount field missing');
 ok(errs.length===0,'no page errors '+errs.join(';'));
