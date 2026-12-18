@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v134';
+const C = 'wt-v136';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'gate.js', 'tvlink.js']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -32,6 +32,19 @@ const gateOff = async () => { try {
   const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
   const r = await fetch((d.srv || 'https://vps-ac631ce1.vps.ovh.net') + '/gate/me', { headers: d.t ? { Authorization: 'Bearer ' + d.t } : {}, cache: 'no-store', signal: ctl.signal });
   return !!d.t && r.status === 401 } catch (err) { return false } };   // 18 Dec 2026: only a phone that HAD an access code and lost it is switched off (a missing local code never kills alerts)
+// one short line for the lock screen: BUY = what, price, stop, sell-by; SELL = what + result; anything else = its first sentence
+function oneLine(b, kind) {
+  const L = String(b || '').split('\n').map(x => x.trim()).filter(x => x && !/^(Not financial advice|X1, not advice|Not advice)/i.test(x));
+  if (!L.length) return '';
+  const num = re => { const l = L.find(x => re.test(x)); const m = l && l.match(/(-?\d[\d,]*\.?\d*)/); return m ? m[1] : null };
+  let o;
+  if (kind === 'buy') { const st = num(/stop/i), by = (L.find(x => /sells? by/i.test(x)) || '').match(/sells? by ([^,.(]+)/i);
+    o = L[0].replace(/\s+now\s+/i, ' ') + (st ? ' · stop ' + st : '') + (by ? ' · sell by ' + by[1].replace(/\s+at the latest/i, '').trim() : '') }
+  else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = 'Sell now' + (r ? ' · result ' + r : '') }
+  else o = (L[0].match(/^.{12,}?[.!?](?=\s|$)/) || [L[0]])[0];
+  o = o.replace(/\s+/g, ' ').trim();
+  return o.length > 120 ? o.slice(0, 117).replace(/\s+\S*$/, '') + '…' : o;
+}
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() } catch (err) { d = { body: e.data && e.data.text() } }
   e.waitUntil((async () => {
@@ -46,9 +59,9 @@ self.addEventListener('push', e => {
     let bd = d.body || '';
     // BUY alerts carry a size share (sz: 1 = one trade, 0.5 = half money, 0.1-0.4 = a WOLF 90 step); with the budget saved in the app the line shows her own amount
     try { if (d.kind === 'buy' && cfg.per > 0 && d.sz > 0) { let a = cfg.per * d.sz; const st = a >= 5000 ? 500 : a >= 1000 ? 100 : a >= 200 ? 50 : a >= 50 ? 10 : a >= 10 ? 5 : 1; a = Math.max(st, Math.floor(a / st) * st); const n = a.toLocaleString('en-US'); bd = bd.replace(/💰 Amount:[^\n]*/, '💰 Amount: ' + (cfg.cur === 'kr' ? n.replace(/,/g, ' ') + ' kr' : (cfg.cur || '$') + n) + (d.sz === 0.5 ? ' (half money: weak market)' : '')) } } catch (err) {}
-    // owner policy (15 Dec 2026): every alert ends with the short disclaimer
-    if (bd && !/Not financial advice\. Every trade has risk/.test(bd)) bd = bd.replace(/\s*(Not financial advice|Not advice)\.?\s*$/, '') + '\nNot financial advice. Every trade has risk; figures are estimates.';
-    const title = cfg.priv ? '🐺 WOLF Trade' : (d.title || 'WOLF Trade'), body = cfg.priv ? 'New alert. Open WOLF to see it.' : bd;
+    // owner 18 Dec 2026: a phone notification is ONE short line (the full text, with the disclaimer, stays in the app's alert inbox)
+    bd = oneLine(bd, d.kind);
+    const title = cfg.priv ? '🐺 WOLF Trade' : String(d.title || 'WOLF Trade').replace(/^[^·]*\b(ADVANCED|SIMPLE|PRO|BEGINNER)\b[^·]*·\s*/i, ''), body = cfg.priv ? 'New alert. Open WOLF to see it.' : bd;
     const tag = 'w' + String((d.title || '') + '|' + (d.body || '')).split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
     await note('last', { at: Date.now(), title: cfg.priv ? '' : (d.title || '') });
     await self.registration.showNotification(title, { body, icon: 'icon.png', badge: 'icon180.png', data: d.url || './', silent, tag });
