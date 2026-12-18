@@ -6,7 +6,7 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
 let zones=0,dvp=0,fills=0,checked=0;
 for(const t of ['BTC','ETH','SOL','DOGE','NVDA','TSLA','AAPL','AMD','QQQ','SPY']){await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?s='+t+'#'+t,{waitUntil:'networkidle'});await p.waitForTimeout(2000);
-  const card=()=>p.evaluateHandle(()=>{const h=[...document.querySelectorAll('#view b')].find(x=>x.textContent.trim()==='Mandana Line · Momentum (live)');return h&&h.closest('.sum')});
+  const card=()=>p.evaluateHandle(()=>{const h=[...document.querySelectorAll('#view b')].find(x=>x.textContent.trim()==='Cycle Line · Momentum (live)');return h&&h.closest('.sum')});
   if(!(await (await card()).evaluate(e=>!!e))){ok(false,t+' no Mandana card');continue}
   const tfs=await (await card()).evaluate(e=>[...e.querySelectorAll('.tabs button')].map(x=>x.textContent.trim()));
   for(const f of tfs){await (await card()).evaluate((e,f)=>[...e.querySelectorAll('.tabs button')].find(x=>x.textContent.trim()===f).click(),f);await p.waitForTimeout(250);

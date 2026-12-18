@@ -1,5 +1,5 @@
 // My TradingView -> WOLF (owner, 18 Dec 2026): "whoever has TradingView can connect it; whoever does not just sees the WOLF chart".
-// Two things, both optional, both only INTO WOLF (nothing of WOLF goes to TradingView, so the Mandana Line stays private):
+// Two things, both optional, both only INTO WOLF (nothing of WOLF goes to TradingView, so the Cycle Line stays private):
 //  1. Alerts: a private link per phone (server/tvhook.js). The user pastes it into a TradingView alert as "Webhook URL".
 //     Each alert shows as a small blue TV marker on the WOLF chart and in "All alerts" (archive, no red number, no phone push).
 //  2. Watchlist: TradingView's "Export list" .txt file (or pasted symbols) is added to ⭐ My watchlist.

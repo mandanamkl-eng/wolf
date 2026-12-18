@@ -122,7 +122,7 @@
          "entry": "Recorded at the close of the signal candle", "caps": "none in code", "stop": "fixed 20% below entry", "regime": "SPY 4h line <= -1.5 sigma",
          "evidence": {"kind": "historical-simulation", "period": "about 2 years of 4h data, 267 stocks", "trades": 1025, "win": "65% (both halves)", "avg": "+2.1% / +1.9%", "certainty": "claimed"}}
       ],
-      "entryRule": "Mandana line turns up from <= -2 sigma while SPY's own line <= -1.5 sigma",
+      "entryRule": "Cycle Line turns up from <= -2 sigma while SPY's own line <= -1.5 sigma",
       "exitRule": "Line turns down from >= +1.5 sigma, or 30 bars, or stop",
       "exitType": "dynamic", "referenceType": "none", "stopPolicy": "fixed", "stopPct": 20,
       "cancel": "Next 4h candle closes before a fill; line turns down again below -1 sigma.", "entryWindow": "next-bar", "regimeFactor": 1
@@ -135,7 +135,7 @@
       "pidTag": "4hb", "instrumentType": "stock", "universe": "app symbol list", "timeframe": "4h", "side": "long", "session": "US regular session", "status": "live", "researchOnly": false, "current": "v1", "tierStars": 2,
       "versions": [{"v": "v1", "from": "2026-12-04T00:00:00Z", "to": null, "source": "elcaro.py", "certainty": "code", "entry": "Recorded at signal candle close", "caps": "none in code", "stop": "fixed 20% below entry", "regime": "none",
         "evidence": {"kind": "historical-simulation", "trades": "unknown", "win": "57% (app copy)", "avg": "+1.1% (app copy)", "certainty": "claimed"}}],
-      "entryRule": "Mandana line turns up from <= -2 sigma", "exitRule": "Line turns down from >= +1.5 sigma, 30 bars, or stop",
+      "entryRule": "Cycle Line turns up from <= -2 sigma", "exitRule": "Line turns down from >= +1.5 sigma, 30 bars, or stop",
       "exitType": "dynamic", "referenceType": "none", "stopPolicy": "fixed", "stopPct": 20, "cancel": "Next 4h candle closes before a fill.", "entryWindow": "next-bar", "regimeFactor": 1
     },
     {
@@ -146,7 +146,7 @@
       "pidTag": "30m", "instrumentType": "stock", "universe": "app symbol list", "timeframe": "30m", "side": "long", "session": "US regular session", "status": "live", "researchOnly": false, "current": "v1", "tierStars": 3,
       "versions": [{"v": "v1", "from": "2026-12-04T00:00:00Z", "to": null, "source": "elcaro.py", "certainty": "code", "entry": "Recorded at signal candle close", "caps": "none in code", "stop": "fixed 10% below entry", "regime": "SPY 30m line <= -1.5 sigma",
         "evidence": {"kind": "historical-simulation", "period": "60 days of 30m data only", "trades": 828, "win": "59-60%", "avg": "+0.36% / +1.54%", "certainty": "claimed", "conflict": "Only 60 days of data: few independent periods."}}],
-      "entryRule": "Mandana line turns up from <= -1.5 sigma while SPY's line <= -1.5 sigma", "exitRule": "Line turns down from >= +0.5 sigma, 16 bars, or stop",
+      "entryRule": "Cycle Line turns up from <= -1.5 sigma while SPY's line <= -1.5 sigma", "exitRule": "Line turns down from >= +0.5 sigma, 16 bars, or stop",
       "exitType": "dynamic", "referenceType": "none", "stopPolicy": "fixed", "stopPct": 10, "cancel": "Next 30m candle closes before a fill.", "entryWindow": "next-bar", "regimeFactor": 1
     },
     {
@@ -157,7 +157,7 @@
       "pidTag": "30mb", "instrumentType": "stock", "universe": "app symbol list", "timeframe": "30m", "side": "long", "session": "US regular session", "status": "live", "researchOnly": true, "current": "v1", "tierStars": 1,
       "versions": [{"v": "v1", "from": "2026-12-04T00:00:00Z", "to": null, "source": "elcaro.py", "certainty": "code", "entry": "Recorded at signal candle close", "caps": "none", "stop": "fixed 10% below entry", "regime": "none",
         "evidence": {"kind": "historical-simulation", "trades": "unknown", "win": "53% (app copy)", "avg": "+0.3% (app copy)", "certainty": "claimed"}}],
-      "entryRule": "Mandana line turns up from <= -1.5 sigma", "exitRule": "Line turns down from >= +0.5 sigma, 16 bars, or stop",
+      "entryRule": "Cycle Line turns up from <= -1.5 sigma", "exitRule": "Line turns down from >= +0.5 sigma, 16 bars, or stop",
       "exitType": "dynamic", "referenceType": "none", "stopPolicy": "fixed", "stopPct": 10, "cancel": "Next 30m candle closes before a fill.", "entryWindow": "next-bar", "regimeFactor": 1
     },
     {
@@ -184,7 +184,7 @@
     {
       "id": "phase-forecast",
       "name": "Growth and decline phases",
-      "plain": "Descriptive rhythm picture from the Mandana line, not a forecast",
+      "plain": "Descriptive rhythm picture from the Cycle Line, not a forecast",
       "engine": "index.html phases()/fcast()",
       "pidTag": "phase", "status": "research", "researchOnly": true, "current": "v1",
       "versions": [{"v": "v1", "from": "2026-12-01T00:00:00Z", "to": null, "source": "RESULTS.md walk-forward", "certainty": "claimed",
