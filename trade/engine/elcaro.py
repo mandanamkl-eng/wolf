@@ -242,9 +242,9 @@ def ind(df, n=120):
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
-    if r and tf in ('5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
+    if r and tf in ('5m', '15m', '30m', '1h', '2h', '3h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
         try:
-            x = ind(df, 200 if tf in ('1h', '4h', '1d') else 120)   # a little history to drag back into
+            x = ind(df, 200 if tf in ('1h', '2h', '3h', '4h', '1d') else 120)   # a little history to drag back into
             if x: r['ind'] = x
             if tf == '5m':   # 10-minute chart built from the 5-minute candles
                 d10 = df.resample('10min').agg({k: v for k, v in AGV.items() if k in df}).dropna(subset=['Close'])
@@ -293,7 +293,12 @@ def one_bn(sym):
         h1 = bnk(sym, '1h', 1300)
         try: out['5m'] = E(bnk(sym, '5m', 1000), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
         except Exception as e: print('5m', sym, e)
-        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX); out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
+        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX)
+        try:   # owner 18 Dec 2026: 2h and 3h boxes too (Binance has 2h; 3h is built from 1h, UTC 00/03/06...)
+            out['2h'] = E(bnk(sym, '2h', 1300), '2h', CRX)
+            out['3h'] = E(bnk(sym, '1h', 3600).resample('3h', origin='start_day', offset='0h').agg(AGV).dropna(), '3h', CRX)
+        except Exception as e: print('2h/3h', sym, e)
+        out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
         if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna(), '2w', CRX)
         out['1M'] = E(M1, '1M', CRX)
         if 'btc8h' in MKT and len(h8) > 300:
@@ -351,6 +356,9 @@ def one_yf(sym):
             out['1h'] = E(hx, '1h', CRX)
             out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), '4h', CRX)
             out['8h'] = E(h8, '8h', CRX)
+            for k_, r_ in (('2h', '2h'), ('3h', '3h')):   # owner 18 Dec 2026: 2h and 3h boxes, same hours as the 4h cycle chart
+                try: out[k_] = E(h1.resample(r_, origin='start_day', offset=off).agg(AG).dropna() if hx is h1 else hx.resample(r_, origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), k_, CRX)
+                except Exception as e: print(k_, sym, e)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
                 okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
