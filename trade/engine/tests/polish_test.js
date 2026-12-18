@@ -15,5 +15,14 @@ for(const l of ['beg','adv']){await p.evaluate(l=>{localStorage.setItem('wt_lvl'
 await p.evaluate(()=>{__wt.FAV.length=0;go('watch')});await p.waitForTimeout(800);
 ok(await p.isVisible('#wlq'),'empty Watchlist shows the add box (not folded shut)');
 ok((await p.$$('[data-wqa]')).length===6,'empty Watchlist offers quick-add chips');
+// owner 18 Dec: swipe sideways = back to Home; a swipe that starts on a chart does not leave the page
+const swipe=(sel,dx)=>p.evaluate(([sel,dx])=>{const el=document.querySelector(sel);if(!el)return 'nosel';const r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+Math.min(r.height/2,40);
+  const T=(X)=>new Touch({identifier:1,target:el,clientX:X,clientY:y});el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[T(x)],changedTouches:[T(x)]}));
+  el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[T(x+dx)]}));return 'ok'},[sel,dx]);
+await p.evaluate(()=>{go('trade')});await p.fill('#q','NVDA');await p.evaluate(()=>document.getElementById('f').requestSubmit());await p.waitForTimeout(2500);
+await swipe('#wcBox svg, #wcBox',-150);await p.waitForTimeout(400);ok(!!(await p.$('#bk')),'swipe on the chart keeps the stock page');
+await p.evaluate(()=>window.scrollTo(0,0));const sw=await swipe('#view h2, #view .sum, #view',-150);await p.waitForTimeout(700);
+ok(sw==='ok'&&!(await p.$('#bk'))&&await p.isVisible('[data-lvl]'),'swipe left on a stock page goes back to Home');
+await p.evaluate(()=>go('news'));await p.waitForTimeout(600);await swipe('#view h3',160);await p.waitForTimeout(700);ok(await p.evaluate(()=>!!document.querySelector('#view [data-lvl]')),'swipe right on News goes back to Home');
 ok(!errs.length,'no page errors '+errs.join(' | '));
 console.log(`polish: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
