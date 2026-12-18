@@ -65,6 +65,8 @@ async function push(title, body, sym) {
   st.sent.push(Date.now());
   if (st.sent.filter(t => t > Date.now() - 36e5).length > +(ENV.NEWS_MAX_HOUR || 25)) { log('hour cap, skip', title); return; }
   log('PUSH', title, '|', body.split('\n')[0]);
+  // owner 18 Dec 2026: phone pushes only for BUY/SELL for now. News/move alerts reach the phone again only with NEWS_PHONE=1.
+  if (ENV.NEWS_PHONE !== '1') { save(); return; }
   const topic = (ENV.NTFY_TOPIC || '').trim();
   if (topic) {
     try {
