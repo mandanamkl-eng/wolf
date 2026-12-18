@@ -17,7 +17,7 @@ const PID='TEST|m4|2026-12-17';
 const run=async(at,age,px,eng)=>{await p.clock.setSystemTime(ny('2026-12-18T'+at));return p.evaluate(([age,px,eng,pid])=>{const now=Date.now();
   __wt.D.at=new Date(now-eng*60e3).toISOString();window.PXL.TEST=px;delete window.PXT.TEST;pxTake('TEST',px,age==null?undefined:now-age*60e3,'test');
   const c=todayBuys().filter(x=>x[0]==='TEST').length,d=decide(pid);return {asst:c,inbox:pidState(pid),card:oppState('TEST',pid,100,102.5).k,dk:d.k,why:d.why,gate:pidGate(pid)}},[age,px,eng,PID])};
-const CASES=[['09:29',1,100,1,'WAIT','wait',0],['09:31',5,100,1,'DELAYED','wait',0],['09:31',0,100,1,'READY','ok',1],['09:51',9,100,1,'READY','ok',1],
+const CASES=[['09:29',1,100,1,'WAIT','wait',0],['09:31',5,100,1,'DELAYED','wait',0],['09:31',0,100,1,'READY','ok',1],['09:51',5,100,1,'READY','ok',1],['09:51',9,100,1,'DELAYED','wait',0],
   ['09:51',19,100,1,'DELAYED','wait',0],['09:51',null,100,1,'DELAYED','wait',0],['09:51',0,94,1,'STOP','wait',0],['09:51',0,100,190,'DELAYED','wait',0],['10:00',0,100,1,'EXPIRED','exp',0]];
 const rows=[];
 for(const [at,age,px,eng,card,inbox,asst] of CASES){const r=await run(at,age,px,eng);rows.push(`${at} age ${age} px ${px} engine ${eng} -> assistant ${r.asst} · inbox ${r.inbox} · card ${r.card} (${r.why})`);
