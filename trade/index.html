@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797619200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797624000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1473,9 +1473,9 @@ let GATE={nodata:0,expired:[],price:[],session:[],stale:[]};
 const BUY_MAX=2;   // at most 2 BUYs shown at once (review v1.2: max 2 entry alerts a day across all models)
 function gateList(nb){GATE={nodata:0,expired:[],price:[],session:[],stale:[]};const ok=[];nb.forEach(x=>{if(SKIP[x[3]])return;const g=entryGate(x);if(g.ok)ok.push(x);else if(g.why==='nodata')GATE.nodata++;else GATE[g.why].push(x[0])});return ok}
 function gateWhy(){if(GATE.nodata)return `⚠️ <b>Scan incomplete · entry paused.</b> Last WOLF scan ${dataAge()}. No BUY is shown until a fresh scan arrives.`;
-  const ex=[...new Set(GATE.expired)];if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
   const se=[...new Set(GATE.session)];if(se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')}. Checked again with the first market-hours price.`;
   const sl=[...new Set(GATE.stale)];if(sl.length)return `⚫ <b>Waiting for a fresh quote</b> for ${sl.slice(0,4).map(E).join(', ')}: entry paused until a new price arrives.`;
+  const ex=[...new Set(GATE.expired)];if(ex.length)return `⌛ <b>Deadline passed</b> for ${ex.slice(0,4).map(E).join(', ')}${ex.length>4?' …':''}. The entry window of the signal is over: not a buy now.`;
   const pr=[...new Set(GATE.price)];if(pr.length)return `↗ <b>Price moved away</b> from the signal for ${pr.slice(0,4).map(E).join(', ')}: not a buy now.`;
   return `🛡 <b>No qualifying setup · scan complete.</b> Keeping your money safe is also a good decision.`}
 // the BUY alerts of today, in the order of the To do list (same rules as "To do now")
