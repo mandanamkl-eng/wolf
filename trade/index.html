@@ -285,7 +285,7 @@ html .hdr img,html[data-theme] .hdr img{flex:0 0 auto;width:44px!important;heigh
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797624000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797626400';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1077,17 +1077,21 @@ function slist(){cur=null;clearInterval(timer);
   // Nothing is deleted: focus list, WOLF Models, radar, results, guide and "since your last visit" move into one folded "More" block.
   if(beg){let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
     $('view').innerHTML=`${statusLine()}${asstCard()}${myTrades()}${mornSlot()}<details class="sum" id="homeMore" data-free${mo?' open':''} ontoggle="try{localStorage.setItem('wt_hmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:800">More: markets, models, results & guide</summary>${sinceCard()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${guideCard()}</details>${lvlBar()}<span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
-  $('view').innerHTML=`${focSlot()}${mdlSlot()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:30px">⏸</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   ${lvlBar()}${sinceCard()}${asstCard()}${guideCard()}${myTrades()}${mornSlot()}${radarCard()}${resultCard()}${w90Card()}
+  // owner 18 Dec 2026 (card after review 1358): Advanced gets the same clean top as Simple (status, assistant, My trades, market line, then
+  // the signal list); everything else folds under "More". Pro (list()) keeps everything open.
+  let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
+  $('view').innerHTML=`${statusLine()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:30px">⏸</div><b style="font-size:18px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
+   ${asstCard()}${myTrades()}${mornSlot()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">📈 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:30px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
    :`<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
    <div class="list">${(TF2==='all'?OP:OP.filter(o=>!o.wait&&String(TIER[o.k].st)===TF2)).map(optCard).join('')||`<p class="mut" style="padding:10px">${T('t_none')}</p>`}</div>`}
    ${sec('🔴 '+T('A_sell_now'),Sl,'sell')}
+   <details class="sum" id="homeMore" data-free${mo?' open':''} ontoggle="try{localStorage.setItem('wt_hmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:800">More: markets, models, results, watchlist & guide</summary>${sinceCard()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${w90Card()}${guideCard()}
    ${beg?'':secCard()}
    ${H.length?`<details class="sum" style="margin-top:12px"><summary><b>🔵 ${T('A_holding')}</b> (${H.length}) <span class="mut">${T('o_hnote')}</span></summary>${H.length>MR.max?`<p class="mut" style="margin:6px 0">⚠️ ${T('m_warn').replace('{n}',MR.max)}</p>`:''}<div class="list" style="margin-top:6px">${H.map(([t,l])=>bigRow(t,'hold',l)).join('')}</div></details>`:''}
    <h3 class="sh">★ ${T('fav').replace('★ ','')}</h3>${wl.length?`<div class="list">${wl.map(t=>{const x=act(D.items[t]);const a=x.a==='wait'&&soon(t,D.items[t])?'soon':x.a;return bigRow(t,a,a==='wait'?T('nosig'):a==='soon'?T('soon_l'):T(RN[x.f]||'swing'))}).join('')}</div>`:''}
-   <button class="chip on" id="wled" style="width:100%;padding:12px;margin:8px 0">✎ ${T('wl_btn')}</button>
+   <button class="chip on" id="wled" style="width:100%;padding:12px;margin:8px 0">✎ ${T('wl_btn')}</button></details>${lvlBar()}
    ${beg?'<span id="inscard" hidden></span>':`<details class="sum" id="inscard"><summary><b>🟢 ${T('ib_h')}</b></summary></details>`}
    ${beg?'':moneyCard()}
    <details class="sum" id="jcard"><summary><b>📒 ${T('j_h')}</b></summary></details>
