@@ -24,7 +24,8 @@ jobs:
           if os.environ.get('IN_NTFY') != '1': os.environ['NTFY_TOPIC'] = ''   # the server already sent ntfy itself
           sym = os.environ.get('IN_SYM') or None
           url = 'https://mandanamkl-eng.github.io/wolf/trade/' + (('?s=' + sym) if sym else '')
-          pushlib.webpush_all([dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)])
+          m = [dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)]
+          pushlib.webpush_all(m)   # owner 18 Dec: news is not BUY/SELL, so this sends nothing to phones now (kept for PUSH_ALL_KINDS=1)
           PY
         env:
           IN_TITLE: ${{ inputs.title }}

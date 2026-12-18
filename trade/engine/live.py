@@ -141,8 +141,8 @@ while time.time() - T0 < MAXS:
             try: lastw = json.load(open(wf)).get('w')
             except Exception: lastw = None
             if lastw != wkid:
-                sys.path.insert(0, ENG); from pushlib import webpush_all
-                webpush_all([dict(title='📊 Your WOLF week', body='Tap to see how much you earned this week.', url='https://mandanamkl-eng.github.io/wolf/trade/?week=1', kind='info')])
+                sys.path.insert(0, ENG); from pushlib import webpush_all, log_alerts
+                wk = [dict(title='📊 Your WOLF week', body='Tap to see how much you earned this week.', url='https://mandanamkl-eng.github.io/wolf/trade/?week=1', kind='info')]; log_alerts(wk); webpush_all(wk)  # inbox only now
                 json.dump({'w': wkid}, open(wf, 'w')); git_push('weekly ding')
     except Exception as ex: print('weekly error', ex, flush=True)
     try:

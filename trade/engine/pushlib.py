@@ -25,6 +25,13 @@ def log_alerts(msgs, path=None):
         with open(path + '.tmp', 'w') as f: json.dump(dict(at=at, items=(new[::-1] + old)[:300]), f, ensure_ascii=False, separators=(',', ':'))
         os.replace(path + '.tmp', path)
     except Exception as e: print('alert log fail', e)
+# owner 18 Dec 2026 17:15 Oslo: "notification faghat vase kharid va forosh biad felan" = phone pushes ONLY for BUY and SELL for now.
+# Game plan, trade-time reminder, near stop/target, weekly review, radar, AI panic, news, oil shadow: inbox only (log_alerts keeps them).
+# Her own price-line alerts (owncheck.py) send directly and stay on. PUSH_ALL_KINDS=1 brings every kind back.
+PHONE_KINDS = ('buy', 'sell')
+def phone_only(msgs):
+    if os.environ.get('PUSH_ALL_KINDS') == '1': return list(msgs or [])
+    return [m for m in (msgs or []) if m.get('kind') in PHONE_KINDS]
 def ntfy_all(msgs):
     """Backup channel (owner, 15 Dec 2026: iPhone web push not arriving): the same alerts also go to the ntfy app topic NTFY_TOPIC.
     No per-phone filter there, so every BUY and SELL is sent. Only on the GitHub runner."""
@@ -38,6 +45,7 @@ def ntfy_all(msgs):
         except Exception as e: print('ntfy fail', e)
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
+    msgs = globals().get('phone_only', lambda m: m)(msgs)   # BUY / SELL only on the phone (rest stays in the inbox)
     globals().get('ntfy_all', lambda m: None)(msgs)   # backup channel (tests exec this function alone)
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
     if not (msgs and url and key and priv): return
