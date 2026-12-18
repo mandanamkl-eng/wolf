@@ -1,0 +1,50 @@
+name: alpaca-lab (research data, not deployed)
+on:
+  push:
+    branches: [claude/project-thread-7f0b3u]
+    paths: ['research/alpaca/job.json']
+permissions:
+  contents: write
+concurrency: { group: alpaca-lab, cancel-in-progress: false }
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull bars (keys from secrets, never printed)
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID || vars.ALPACA_KEY_ID }}
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+          ALPACA_KEY: ${{ secrets.ALPACA_KEY }}
+          APCA_API_KEY_ID: ${{ secrets.APCA_API_KEY_ID }}
+          ALPACA_KEYID: ${{ secrets.ALPACA_KEYID }}
+          ALPACA_ID: ${{ secrets.ALPACA_ID }}
+          ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+          APCA_API_SECRET_KEY: ${{ secrets.APCA_API_SECRET_KEY }}
+        run: python3 research/alpaca/fetch.py
+      - name: Encrypt bundle for the research lab only
+        run: |
+          RUN=$(python3 -c "import json;print(json.load(open('research/alpaca/job.json'))['run'])")
+          cp out/coverage.json coverage-run$RUN.json
+          tar -cf - out | gzip -1 > bundle.tgz
+          openssl rand -out k.bin 32
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in bundle.tgz -out bundle.tgz.enc -pass file:k.bin
+          openssl pkeyutl -encrypt -pubin -inkey research/alpaca/lab_pub.pem -in k.bin -out k.bin.enc
+          rm -f k.bin bundle.tgz
+          split -b 1900m -d bundle.tgz.enc bundle.part.
+          ls -la bundle.part.* k.bin.enc
+          echo "RUN=$RUN" >> $GITHUB_ENV
+      - name: Remove older lab drafts (data already downloaded or empty)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          for t in $(gh release list --limit 50 --json tagName,isDraft -q '.[]|select(.isDraft)|.tagName' | grep '^alpaca-lab-run' || true); do
+            [ "$t" = "alpaca-lab-run$RUN" ] || gh release delete "$t" --yes || true
+          done
+      - name: Store as a DRAFT release (not public; deleted after download)
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release create "alpaca-lab-run$RUN" --draft --target "$GITHUB_SHA" --title "alpaca-lab research data run $RUN (encrypted, draft, temporary)" --notes "Encrypted research data. Draft; will be deleted." bundle.part.* k.bin.enc coverage-run$RUN.json
