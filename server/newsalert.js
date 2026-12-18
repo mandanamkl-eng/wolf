@@ -60,7 +60,9 @@ const lastNews = new Map();   // sym -> {h, t, src}
 
 // ---------- push ----------
 async function push(title, body, sym) {
-  body = (body.trim() + '\n' + DISC).slice(0, 900);
+  // owner 18 Dec 2026: one short line per alert (title + one line); the app adds the disclaimer itself, ntfy gets it here
+  body = body.replace(/\s+/g, ' ').trim().slice(0, 110);
+  const nbody = body + '\n' + DISC;
   const url = APP + (sym ? '?s=' + encodeURIComponent(sym) : '');
   st.sent.push(Date.now());
   if (st.sent.filter(t => t > Date.now() - 36e5).length > +(ENV.NEWS_MAX_HOUR || 25)) { log('hour cap, skip', title); return; }
@@ -69,7 +71,7 @@ async function push(title, body, sym) {
   if (topic) {
     try {
       const q = new URLSearchParams({ title, priority: '5', click: url, tags: 'zap' });
-      const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body: nbody, signal: AbortSignal.timeout(10000) });
       if (!r.ok) log('ntfy', r.status);
     } catch (e) { log('ntfy', e.message); }
   }
@@ -79,7 +81,7 @@ async function push(title, body, sym) {
       const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/newspush.yml/dispatches`, {
         method: 'POST', signal: AbortSignal.timeout(15000),
         headers: { Authorization: 'Bearer ' + gh, Accept: 'application/vnd.github+json', 'User-Agent': 'wolf-server' },
-        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body.slice(0, 900), sym: sym || '', ntfy: topic ? '0' : '1' } }) });
+        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body, sym: sym || '', ntfy: topic ? '0' : '1' } }) });
       if (r.status !== 204) log('dispatch', r.status);
     } catch (e) { log('dispatch', e.message); }
   }
@@ -103,9 +105,8 @@ async function onNews({ id, h, t, syms, src, link }) {
   const key = 'n:' + sym; if (st.fired[key] && Date.now() - st.fired[key] < 5 * 60e3 && st.last[sym] === h) return;
   st.fired[key] = Date.now(); st.last[sym] = h;
   const p = quote.get(sym);
-  const pl = p && p.pc ? `\nPrice ${p.p} (${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}% today)` : '';
-  await push(`📰 ${mine.slice(0, 3).join(' ')} news (${Math.max(0, Math.round(age))}s old)`,
-    `${h}\n${src} · ${hm(t)} Oslo${pl}\n${ST_NEWS}`, sym);
+  const pl = p && p.pc ? ` ${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}%` : '';
+  await push(`📰 ${mine.slice(0, 3).join(' ')}${pl}`, h, sym);
 }
 
 // big-picture news with no single company (owner 17 Dec: US-China, Iran/Hormuz, White House ... move the whole AI group)
@@ -117,7 +118,8 @@ async function onMacro({ h, t, src }) {
   st.fired.macro = Date.now();
   const q = s => { const x = quote.get(s); return x && x.pc ? `${s} ${x.p >= x.pc ? '+' : ''}${(100 * (x.p / x.pc - 1)).toFixed(1)}%` : ''; };
   const m = ['SMH', 'QQQ', 'NVDA', 'MU'].map(q).filter(Boolean).join(' · ');
-  await push(`🌍 Big-picture news (${Math.max(0, Math.round(age))}s old)`, `${h}\n${src} · ${hm(t)} Oslo${m ? '\nNow: ' + m : ''}\nCan move the whole AI group. Check SMH before acting.`, 'SMH');
+  const sq = quote.get('SMH'), sl = sq && sq.pc ? ` · SMH ${sq.p >= sq.pc ? '+' : ''}${(100 * (sq.p / sq.pc - 1)).toFixed(1)}%` : '';
+  await push(`🌍 World news${sl}`, h, 'SMH');
 }
 
 // (a) Alpaca news websocket
@@ -247,7 +249,7 @@ async function pollStocks() {
           const key = `d:${s}:${n.day}:${ln0.t}`;
           if (dd <= -0.02 && !st.fired[key]) {
             st.fired[key] = Date.now();
-            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% in 5 min after news`, `${ln0.h} (${ln0.src}, ${hm(ln0.t)} Oslo)\n${s} ${lt.p}. If you hold it, think about selling or tightening the stop.\n${ST_DROP}`, s);
+            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% after news · if you hold it, check it`, ln0.h, s);
           }
         }
         const ch = lt.p / pc - 1, vr = pv ? v / (pv * volPace(n.hm)) : 0;
@@ -255,10 +257,10 @@ async function pollStocks() {
         if (!lvl) continue;
         const key = `m:${s}:${n.day}:${lvl}`; if (st.fired[key]) continue;
         st.fired[key] = Date.now();
-        const ln = lastNews.get(s), nl = ln && Date.now() - ln.t < 864e5 ? `\nNews: ${ln.h} (${ln.src}, ${hm(ln.t)} Oslo)` : '\nNo headline found in our feeds.';
+        const ln = lastNews.get(s), nl = ln && Date.now() - ln.t < 864e5 ? ln.h : 'No news found';
         const pre = n.hm < 570 ? ' premarket' : n.hm >= 960 ? ' after-hours' : '';
         await push(`⚡ ${s} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}%${pre}${vr ? ` · vol ${vr.toFixed(1)}x` : ''}`,
-          `${s} ${lt.p} vs close ${pc}.${nl}\n${ST_MOVE[lvl]}`, s);
+          nl, s);
       }
     } catch (e) { log('snap', e.message); }
   }
@@ -276,8 +278,8 @@ async function pollCoins() {
       const ch = p / h[0][1] - 1; if (Math.abs(ch) < 0.04) continue;
       const key = `c:${c}:${day}:${Math.sign(ch)}:${Math.floor(new Date().getUTCHours() / 6)}`; if (st.fired[key]) continue;
       st.fired[key] = now;
-      const ln = lastNews.get(c), nl = ln && now - ln.t < 6 * 36e5 ? `\nNews: ${ln.h} (${ln.src})` : '\nNo headline found in our feeds.';
-      await push(`⚡ ${c} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}% in 1 hour`, `${c} ${p}.${nl}\nCrypto at eToro costs ~1% per side: short trades rarely pay.`, c);
+      const ln = lastNews.get(c), nl = ln && now - ln.t < 6 * 36e5 ? ln.h : 'No news found';
+      await push(`⚡ ${c} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}% in 1 hour`, nl, c);
     }
   } catch (e) { log('coins', e.message); }
 }
