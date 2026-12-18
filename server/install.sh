@@ -41,15 +41,36 @@ chown -R root:root "$APP"
 say "4/6 keys (typing is hidden; press Enter to keep a saved one)"
 touch "$ENVF"; chmod 600 "$ENVF"
 get(){ grep -E "^$1=" "$ENVF" | head -1 | cut -d= -f2- || true; }
+# owner, 18 Dec 2026: a stray character (e.g. "@") once replaced the saved Alpaca key. Typed keys are now checked for shape;
+# a key that does not look right is refused and asked again (Enter keeps the saved one). Spaces around a pasted key are removed.
+okfmt(){ case "$1" in
+  ALPACA_KEY_ID)      [[ "$2" =~ ^[A-Z0-9]{16,40}$ ]] ;;
+  ALPACA_SECRET_KEY)  [[ "$2" =~ ^[A-Za-z0-9]{30,80}$ ]] ;;
+  GH_DISPATCH_TOKEN)  [[ "$2" =~ ^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$ ]] ;;
+  NTFY_TOPIC)         [[ "$2" =~ ^[A-Za-z0-9_-]{4,64}$ ]] ;;
+  MASSIVE_KEY)        [[ "$2" =~ ^[A-Za-z0-9_-]{16,80}$ ]] ;;
+  *) true ;; esac; }
 ask(){ local k="$1" q="$2" cur v; cur="$(get "$k")"
   if [ -n "$cur" ]; then q="$q [saved, Enter = keep]"; fi
-  read -r -s -p "$q: " v </dev/tty; echo
+  for try in 1 2 3; do
+    read -r -s -p "$q: " v </dev/tty; echo
+    v="$(printf '%s' "$v" | tr -d '[:space:]')"
+    [ -z "$v" ] && break
+    if okfmt "$k" "$v"; then break; fi
+    echo "   That does not look like a valid key (wrong length or characters). Try again, or press Enter to keep the saved one."; v=""
+  done
   v="${v:-$cur}"; sed -i "/^$k=/d" "$ENVF"; [ -n "$v" ] && echo "$k=$v" >> "$ENVF" || true; }
+# checks the saved Alpaca pair against Alpaca itself and says OK / NOT OK
+alpaca_check(){ local id sec code; id="$(get ALPACA_KEY_ID)"; sec="$(get ALPACA_SECRET_KEY)"
+  [ -z "$id" ] && { echo "   Alpaca keys: none saved"; return; }
+  code=$(curl -s -o /dev/null -w '%{http_code}' -H "APCA-API-KEY-ID: $id" -H "APCA-API-SECRET-KEY: $sec" "https://data.alpaca.markets/v2/stocks/snapshots?symbols=SPY&feed=iex" || echo 000)
+  if [ "$code" = 200 ]; then echo "   Alpaca keys: OK"; else echo "   Alpaca keys: NOT OK (Alpaca answered $code). Run the installer again and paste the Key ID and Secret from the SAME pair."; fi; }
 ask ALPACA_KEY_ID      "Alpaca API Key ID"
 ask ALPACA_SECRET_KEY  "Alpaca Secret Key"
 ask GH_DISPATCH_TOKEN  "GitHub token for the scheduler (optional, Enter = skip)"
 ask NTFY_TOPIC         "ntfy topic name for instant news alerts (optional, Enter = skip)"
 ask MASSIVE_KEY        "Massive key for paid Benzinga news (optional, Enter = skip)"
+alpaca_check
 IP="$(curl -4 -fsS https://api.ipify.org || hostname -I | awk '{print $1}')"
 HOST="${WOLF_HOST:-$(get WOLF_HOST)}"; HOST="${HOST:-${IP//./-}.sslip.io}"
 sed -i '/^WOLF_HOST=/d;/^PORT=/d;/^ALLOW_ORIGINS=/d;/^SCHED_STATE=/d' "$ENVF"
