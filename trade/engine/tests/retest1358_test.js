@@ -27,6 +27,7 @@ console.log(rows.join('\n'));
 await run('09:29',1,100,1);const asW=await p.evaluate(()=>{const h=asstCard;__wt.BUD={amt:1000,pct:0.1};const x=h();return x.replace(/<[^>]+>/g,' ')});
 ok(/TEST: wait, not a buy yet/.test(asW)&&!/Today: buy/.test(asW),'item 1: assistant before the open says WAIT for TEST | '+asW.slice(0,160));
 ok(/Wait for the US open/.test(await p.evaluate(pid=>decText(decide(pid)),PID)),'item 1: inbox text before the open = wait for the US open');
+ok(await p.evaluate(()=>{const G=__wt.GATE;G.expired.push('OLDX');const w=gateWhy();G.expired.pop();return /Waiting for the US open/.test(w)&&!/Deadline passed/.test(w)}),'owner screenshot 18 Dec: a "wait" headline is explained by the wait reason, not by an older expired idea');
 // item 2: money and currency. USD stays USD; a local estimate only with a real rate and its time
 await run('09:51',0,100,1);
 const cur=await p.evaluate(()=>{const o={};for(const c of ['$','kr','€']){__wt.CUR=c;__wt.setMKV(null);o[c]=rcalcOut(100,97,50).replace(/<[^>]+>/g,'')}
