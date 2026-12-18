@@ -62,6 +62,9 @@ const lastNews = new Map();   // sym -> {h, t, src}
 
 // ---------- push ----------
 async function push(title, body, sym) {
+  // owner 18 Dec 2026: "phone notifications only for buy and sell for now; news only on the stock page and the News page".
+  // So this service sends nothing to phones unless NEWS_PUSH=1 is set in /etc/wolf/wolf.env (it keeps logging what it would send).
+  if ((ENV.NEWS_PUSH || '0') !== '1') { log('not pushed (owner: buy/sell only):', title); return; }
   // owner 18 Dec 2026: one short line per alert (title + one line); the app adds the disclaimer itself, ntfy gets it here
   body = body.replace(/\s+/g, ' ').trim().slice(0, 110);
   const nbody = body + '\n' + DISC;
