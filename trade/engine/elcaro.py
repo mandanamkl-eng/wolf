@@ -242,7 +242,7 @@ def ind(df, n=120):
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
-    if r and tf in ('5m', '15m', '30m', '1h', '2h', '3h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
+    if r and tf in ('5m', '10m', '15m', '30m', '1h', '2h', '3h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
         try:
             x = ind(df, 200 if tf in ('1h', '2h', '3h', '4h', '1d') else 120)   # a little history to drag back into
             if x: r['ind'] = x
@@ -291,7 +291,9 @@ def one_bn(sym):
         out = {}; SG = {}
         m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1300), bnk(sym, '4h', 1500), bnk(sym, '8h', 1300), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
         h1 = bnk(sym, '1h', 1300)
-        try: out['5m'] = E(bnk(sym, '5m', 1000), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        try:
+            m5 = bnk(sym, '5m', 2600); out['5m'] = E(m5.iloc[-1000:], '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+            out['10m'] = E(m5.resample('10min').agg(AGV).dropna(), '10m', CRX)   # owner 18 Dec 2026: 10-minute box
         except Exception as e: print('5m', sym, e)
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX)
         try:   # owner 18 Dec 2026: 2h and 3h boxes too (Binance has 2h; 3h is built from 1h, UTC 00/03/06...)
@@ -338,7 +340,9 @@ def one_yf(sym):
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
-        try: out['5m'] = E(t.history(period='30d', interval='5m', auto_adjust=True), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        try:
+            m5 = t.history(period='30d', interval='5m', auto_adjust=True); out['5m'] = E(m5, '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+            out['10m'] = E(m5.resample('10min').agg(AGV if 'Volume' in m5 else AG).dropna(), '10m', CRX)   # owner 18 Dec 2026: 10-minute box
         except Exception as e: print('5m', sym, e)
         if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, op=m30['Open'])   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5, op=m30['Open'])
