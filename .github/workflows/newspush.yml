@@ -41,6 +41,8 @@ jobs:
                   except Exception as e: print('push fail', e)
               print('drop warning sent to', n, 'holding phones of', len(subs))
           else:
+              # owner 18 Dec card: the server only dispatches what she chose for phones (📰 NEWS, max 6/day), so skip the buy/sell-only filter here
+              os.environ['PUSH_ALL_KINDS'] = '1'
               pushlib.webpush_all([m])
           PY
         env:
