@@ -13,8 +13,8 @@ const mk=async(o={})=>{const ctx=await b.newContext({viewport:{width:390,height:
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/'+(o.q||''),{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let p=await mk();
 ok(await p.$eval('#mtb',e=>e.hidden),'To do now is closed on a fresh phone');
-const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/To do now/.test(hd)&&/things to do/.test(hd)&&/BUY ZZ/.test(hd)&&/more/.test(hd),'row shows the count and a preview: '+hd);
-ok((await p.$$('#mth .pv span')).length===5,'4 previews + "more"');
+const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/(To do now|Nothing to do now)/.test(hd)&&/\d+ to sell · \d+ ready · \d+ waiting/.test(hd)&&/(BUY|WAIT) ZZ/.test(hd),'review 1358: row shows sell · ready · waiting and a preview: '+hd);
+ok((await p.$$('#mth .pv span')).length<=2,'review v1.2/1358: at most 2 ideas previewed');
 ok(await p.$eval('#mtc',e=>e.getBoundingClientRect().height<170),'closed folder is small');
 ok(await p.$eval('#radb',e=>e.hidden)&&/2 jumps/.test(await p.textContent('#radh'))&&/SHOP \+10\.1%/.test(await p.textContent('#radh')),'Gap Radar closed with a preview');
 ok(await p.evaluate(()=>document.getElementById('radc').getBoundingClientRect().top<innerHeight*2),'Gap Radar row is close below');
