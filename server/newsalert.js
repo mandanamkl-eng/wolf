@@ -61,10 +61,16 @@ function prune() {
 const lastNews = new Map();   // sym -> {h, t, src}
 
 // ---------- push ----------
-async function push(title, body, sym) {
+async function push(title, body, sym, held = false, news = false) {
   // owner 18 Dec 2026: "phone notifications only for buy and sell for now; news only on the stock page and the News page".
   // So this service sends nothing to phones unless NEWS_PUSH=1 is set in /etc/wolf/wolf.env (it keeps logging what it would send).
-  if ((ENV.NEWS_PUSH || '0') !== '1') { log('not pushed (owner: buy/sell only):', title); return; }
+  // A drop warning on a stock someone HOLDS counts as a sell alert: it goes only to the phones that hold it (held = true).
+  // Owner chose (18 Dec card): important news comes as its OWN clearly marked 📰 NEWS push, at most a few a day (news = true).
+  if (news) {
+    const day = new Date().toISOString().slice(0, 10); st.nday = st.nday && st.nday.d === day ? st.nday : { d: day, n: 0 };
+    if (st.nday.n >= +(ENV.NEWS_DAY_MAX || 6)) { log('news day cap, not pushed:', title); return; }
+    st.nday.n++;
+  } else if (!held && (ENV.NEWS_PUSH || '0') !== '1') { log('not pushed (owner: buy/sell + news only):', title); return; }
   // owner 18 Dec 2026: one short line per alert (title + one line); the app adds the disclaimer itself, ntfy gets it here
   body = body.replace(/\s+/g, ' ').trim().slice(0, 110);
   const nbody = body + '\n' + DISC;
@@ -73,7 +79,7 @@ async function push(title, body, sym) {
   if (st.sent.filter(t => t > Date.now() - 36e5).length > +(ENV.NEWS_MAX_HOUR || 25)) { log('hour cap, skip', title); return; }
   log('PUSH', title, '|', body.split('\n')[0]);
   const topic = (ENV.NTFY_TOPIC || '').trim();
-  if (topic) {
+  if (topic && !held) {
     try {
       const q = new URLSearchParams({ title, priority: '5', click: url, tags: 'zap' });
       const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body: nbody, signal: AbortSignal.timeout(10000) });
@@ -86,7 +92,7 @@ async function push(title, body, sym) {
       const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/newspush.yml/dispatches`, {
         method: 'POST', signal: AbortSignal.timeout(15000),
         headers: { Authorization: 'Bearer ' + gh, Accept: 'application/vnd.github+json', 'User-Agent': 'wolf-server' },
-        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body, sym: sym || '', ntfy: topic ? '0' : '1' } }) });
+        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body, sym: sym || '', ntfy: topic || held ? '0' : '1', held: held ? '1' : '0' } }) });
       if (r.status !== 204) log('dispatch', r.status);
     } catch (e) { log('dispatch', e.message); }
   }
@@ -111,7 +117,7 @@ async function onNews({ id, h, t, syms, src, link }) {
   st.fired[key] = Date.now(); st.last[sym] = h;
   const p = quote.get(sym);
   const pl = p && p.pc ? ` ${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}%` : '';
-  await push(`📰 ${mine.slice(0, 3).join(' ')}${pl}`, h, sym);
+  await push(`📰 NEWS · ${mine.slice(0, 3).join(' ')}${pl}`, h, sym, false, true);
 }
 
 // big-picture news with no single company (owner 17 Dec: US-China, Iran/Hormuz, White House ... move the whole AI group)
@@ -124,7 +130,7 @@ async function onMacro({ h, t, src }) {
   const q = s => { const x = quote.get(s); return x && x.pc ? `${s} ${x.p >= x.pc ? '+' : ''}${(100 * (x.p / x.pc - 1)).toFixed(1)}%` : ''; };
   const m = ['SMH', 'QQQ', 'NVDA', 'MU'].map(q).filter(Boolean).join(' · ');
   const sq = quote.get('SMH'), sl = sq && sq.pc ? ` · SMH ${sq.p >= sq.pc ? '+' : ''}${(100 * (sq.p / sq.pc - 1)).toFixed(1)}%` : '';
-  await push(`🌍 World news${sl}`, h, 'SMH');
+  await push(`🌍 NEWS · World${sl}`, h, 'SMH', false, true);
 }
 
 // (a) Alpaca news websocket
@@ -254,7 +260,7 @@ async function pollStocks() {
           const key = `d:${s}:${n.day}:${ln0.t}`;
           if (dd <= -0.02 && !st.fired[key]) {
             st.fired[key] = Date.now();
-            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% after news · if you hold it, check it`, ln0.h, s);
+            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% after news · you hold it`, ln0.h, s, true);
           }
         }
         const ch = lt.p / pc - 1, vr = pv ? v / (pv * volPace(n.hm)) : 0;

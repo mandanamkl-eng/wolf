@@ -8,6 +8,7 @@ on:
       body:  { required: true, type: string }
       sym:   { required: false, type: string, default: "" }
       ntfy:  { required: false, type: string, default: "1" }
+      held:  { required: false, type: string, default: "0" }   # 1 = drop warning: only phones that hold this symbol
 jobs:
   push:
     runs-on: ubuntu-latest
@@ -24,13 +25,30 @@ jobs:
           if os.environ.get('IN_NTFY') != '1': os.environ['NTFY_TOPIC'] = ''   # the server already sent ntfy itself
           sym = os.environ.get('IN_SYM') or None
           url = 'https://mandanamkl-eng.github.io/wolf/trade/' + (('?s=' + sym) if sym else '')
-          pushlib.webpush_all([dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)])
+          m = dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)
+          if os.environ.get('IN_HELD') == '1':
+              # owner 18 Dec 2026: phones get only buy/sell; a drop warning counts as sell for phones that HOLD the symbol
+              import urllib.request
+              from pywebpush import webpush
+              u = os.environ['PUSH_URL'].rstrip('/')
+              subs = json.load(urllib.request.urlopen(urllib.request.Request(u + '/subs', headers={'X-Key': os.environ['PUSH_KEY'], 'User-Agent': 'wolf-engine'}), timeout=20)).get('subs', [])
+              n = 0
+              for s in subs:
+                  mine = {str(o.get('t', '')).upper() for o in (s.get('own') or []) if isinstance(o, dict)} | {str(p).split('|')[1].upper() for p in (s.get('pos') or []) if str(p).count('|') >= 1}
+                  if (sym or '').upper() not in mine: continue
+                  mm = dict(m, kind='sell', body=pushlib.disc(m['body']))
+                  try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=os.environ['VAPID_PRIV'], vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); n += 1
+                  except Exception as e: print('push fail', e)
+              print('drop warning sent to', n, 'holding phones of', len(subs))
+          else:
+              pushlib.webpush_all([m])
           PY
         env:
           IN_TITLE: ${{ inputs.title }}
           IN_BODY: ${{ inputs.body }}
           IN_SYM: ${{ inputs.sym }}
           IN_NTFY: ${{ inputs.ntfy }}
+          IN_HELD: ${{ inputs.held }}
           NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
