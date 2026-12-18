@@ -42,3 +42,13 @@ Set `const WSRV='https://<host>'` in `trade/index.html` (and bump BUILD). Empty 
 - 🔻 watched stock drops >= 2% within ~5 min of its own headline (sell warning for holders). 🌍 big-picture news (China, export rules, White House, Iran/Hormuz, Fed...) max 1 per 10 min.
 - Push: `NTFY_TOPIC` = instant ntfy; `GH_DISPATCH_TOKEN` = app Web Push via workflow `newspush.yml` (~20-40 s). Max 25 alerts/hour.
 Logs: `journalctl -u wolf-news -f`. Update = run the installer again (Enter keeps saved keys).
+
+## My TradingView (tvhook.js, 18 Dec 2026)
+Optional, only for users who have TradingView. Data flows only INTO WOLF (nothing of WOLF goes to TradingView).
+- In the app: Settings > 📈 My TradingView > *Make my private link*. The phone gets `https://<host>/tv/hook/<secret>` (the server keeps only a hash).
+- In TradingView: alert > Notifications > Webhook URL = that link, Message = `{"sym":"{{ticker}}","price":{{close}},"text":"my alert"}`
+  (needs a paid TradingView plan with 2-step login; TradingView only uses ports 80/443 and waits max 3 s).
+- Each alert shows as a blue **TV** mark on the WOLF chart (▲ buy / ▼ sell if the text says so) and in 📬 All alerts (archive, no push).
+- App API (phone key): `GET /tv/alerts`, `POST /tv/link|unlink|clear`. Max 30 alerts/min per link, 300 kept per phone, 30 days.
+  `TV_IP_CHECK=1` also limits the hook to TradingView's sending addresses. Data: `/var/lib/wolf/tv.json`. Test: `node tvhook.test.js`.
+- Watchlist: TradingView "Export list" .txt (or pasted symbols) is added to ⭐ My watchlist, in the app only (no server).
