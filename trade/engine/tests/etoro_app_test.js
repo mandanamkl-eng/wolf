@@ -54,7 +54,7 @@ await p.click('#etO');await p.waitForTimeout(200);ok(await p.$('#sheet [data-br=
 ok(/did not accept/.test(await p.textContent('#etM')),'wrong keys refused');ok(await LS('wt_etoro')===null,'wrong keys not saved');
 await p.click('#etR');await p.waitForTimeout(100);ok(/First do one Buy/.test(await p.textContent('#etM')),'Real money locked before a Demo round trip');
 await p.fill('#etA','GOODAPI');await p.click('#etS');await p.waitForTimeout(1500);
-let K=await LS('wt_etoro');ok(K&&K.api==='GOODAPI'&&K.usr==='USER1'&&K.env==='demo','keys saved, demo by default');
+let K=await LS('wt_etoro');ok(K&&K.env==='demo'&&(K.v===2?!K.api&&!/GOODAPI/.test(JSON.stringify(K)):K.api==='GOODAPI'),'keys saved (never plain text when the browser can encrypt), demo by default');
 ok(/eToro connected/.test(await p.textContent('#etc')),'card says connected');await p.click('#etO');await p.waitForTimeout(200);ok(await p.$('#sheet #etA')!==null,'connected: gear opens settings directly');await p.evaluate(()=>document.getElementById('sheet').remove());
 // 3 Buy on eToro with the WOLF stop
 SIM.seen=[];await p.goto(URL0+'?buy='+encodeURIComponent(PID1),{waitUntil:'networkidle'});await p.waitForTimeout(1200);
@@ -102,15 +102,7 @@ if(await p.$('#etAmt')){await p.fill('#etAmt','180');await p.dispatchEvent('#etA
   const bq=SIM.seen.find(x=>x.op==='buy');POS=await LS('wt_pos');ok(bq&&+bq.args.amount===180&&Math.abs(bq.args.stopLossRate-442)<1e-6,'$180 sent with the WOLF stop');ok(POS[PID3]&&POS[PID3].amt===2000,'2000 kr kept for My result')}
 else ok(false,'dollar field for kroner users');
 await p.evaluate(()=>localStorage.setItem('wt_cur','$'));
-// 9 REAL money asks first; "cancel" sends nothing
-await p.evaluate(()=>{const k=JSON.parse(localStorage.getItem('wt_etoro'));k.env='real';localStorage.setItem('wt_etoro',JSON.stringify(k))});
-const PID4=m4s[1]?m4s[1][0]+'|m4|'+m4s[1][1].sig_d:PID1;await p.evaluate(p=>{delete __wt.POS[p];__wt.posSave()},PID4);
-if(m4s[1]&&!SIM.ids[m4s[1][0]]){SIM.ids[m4s[1][0]]=2002;SIM.px[2002]=m4s[1][1].px}
-await p.goto(URL0+'?buy='+encodeURIComponent(PID4),{waitUntil:'networkidle'});await p.waitForTimeout(1500);
-dlgAnswer=false;SIM.seen=[];dlg.length=0;await p.click('#etB');await p.waitForTimeout(800);
-ok(dlg.some(x=>/REAL MONEY/.test(x)),'real money confirm shown');ok(!SIM.seen.some(x=>x.op==='buy'),'cancel = no order');
-dlgAnswer=true;await p.click('#etB');await p.waitForTimeout(3500);ok(SIM.seen.some(x=>x.op==='buy'&&x.env==='real'),'confirmed = real order');
-await p.evaluate(()=>{const k=JSON.parse(localStorage.getItem('wt_etoro'));k.env='demo';localStorage.setItem('wt_etoro',JSON.stringify(k))});
+// 9 REAL money: the confirm sheet, the limits and the typed amount are tested in wsec_test.js (D10-D16), where the keys are set up through the app.
 // 10 100 round trips (buy -> sell) with troubles mixed in. The app waits 0.8-1.5 s between its status checks at eToro; only for this loop those waits are cut to 5 ms
 await p.evaluate(()=>{const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,Math.min(ms||0,5),...a)});
 const syms=['PRU','CRBG','QQQ','BRK-B','NVDA','KO'];const MODES=['fill','fill','fill','fill','queue','reject','429','down'];/* fixed order, no Math.random: the same 100 rounds on every run */let good=0,bad=0,mism=0;

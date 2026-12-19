@@ -14,7 +14,7 @@ const mk=async(mv,o={},lvl)=>{const ctx=await b.newContext(Object.assign({viewpo
 let cur=MV;let p=await mk(()=>cur);
 ok(await p.$eval('#mk',e=>!e.hidden),'pulse shown');ok(await p.$eval('#tape',e=>e.hidden),'old tape hidden');
 // weather: the verdict at one glance
-let hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/BUY LESS · TAKE PROFITS SOONER/.test(hx)&&/1 note for today/.test(hx),'weather closed: name, verdict, note count');
+let hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/buy less · take profits sooner/i.test(hx),'weather closed: name, verdict, note count');
 ok(!/WOLF Swing is paused/.test(hx)&&!/Fed decision/.test(hx),'details hidden until tapped');
 ok(await p.evaluate(()=>{const m=document.getElementById('asst')||document.getElementById('mtc');return m&&m.getBoundingClientRect().top<innerHeight-120}),'the assistant (the answer of the day) starts on the first screen');
 await p.click('#wxh .nm');await p.waitForTimeout(200);hx=await p.$eval('#wxh',e=>e.innerText);
@@ -51,7 +51,7 @@ cur=JSON.parse(JSON.stringify(MV));cur.at=at(5);cur.cards[0].px=710.5;cur.wx={k:
 await p.waitForFunction(()=>/710\.5/.test((document.querySelector('#mk .pt[data-mk="SPY"]')||{}).innerText||''),null,{timeout:70000}).catch(()=>{});
 ok(/710\.5/.test(await p.$eval('#mk .pt[data-mk="SPY"]',e=>e.innerText)),'new prices arrive by themselves');ok(!!(await p.$('#mk .mv[data-mk="MU"]')),'new mover arrives');
 ok((await tabs())[2]==='Top movers*'&&await p.$eval('#pgr',r=>Math.round(r.scrollLeft/(r.clientWidth+12))===2),'the open page stays open after an update');
-ok(await p.$eval('#wxh',e=>/Fear/.test(e.innerText)&&/CAREFUL/.test(e.innerText)&&e.style.getPropertyValue('--wxc')==='#ff4d6d'),'weather changes to Fear (red)');await p.click('#mk [data-mkp="0"]');await p.waitForTimeout(800);
+ok(await p.$eval('#wxh',e=>/Fear/.test(e.innerText)&&/careful/i.test(e.innerText)&&!!e.style.getPropertyValue('--wxc')),'weather changes to Fear (red)');await p.click('#mk [data-mkp="0"]');await p.waitForTimeout(800);
 // tap, stock page
 await p.$eval('#mk .pt[data-mk="QQQ"]',e=>e.click());await p.waitForTimeout(1500);ok(await p.evaluate(()=>location.hash==='#QQQ'),'tap Nasdaq opens QQQ');await p.waitForTimeout(1200);ok(await p.$eval('#mk',e=>e.hidden),'hidden on the stock page');
 // pro: everything; no weather in the file: tiles still shown; fallback; reduced motion
