@@ -20,7 +20,7 @@ def run(subs, binance=None):
         if 'binance' in u: return io.BytesIO(json.dumps([{'symbol': k + 'USDT', 'price': str(v)} for k, v in (binance or {}).items()]).encode())
         raise Exception('net')
     urllib.request.urlopen = fake
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); sys.argv = ['x', DD]
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); sys.argv = ['x', DD]
     try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck'})
     except SystemExit: pass
     return sent, posted

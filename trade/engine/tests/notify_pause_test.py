@@ -38,7 +38,7 @@ items={'items':{
 }}
 ij=os.path.join(d,'items.json');json.dump(items,open(ij,'w'))
 sj=os.path.join(d,'sent.json');json.dump(['TWLO|30m|buy|2026-12-09 14:30'],open(sj,'w'))
-env=dict(os.environ,PYTHONPATH=d,PUSH_URL='https://x.test',PUSH_KEY='k',VAPID_PRIV='p',NTFY_TOPIC='t')
+env=dict(os.environ,PYTHONPATH=d,PUSH_URL='https://x.test',PUSH_KEY='k',VAPID_PRIV='p',NTFY_TOPIC='Zq7mK2vX9pL4wR8tB3nH6cJ1',GITHUB_ACTIONS='true',PUSH_ALLOW_LEGACY='1')   # ntfy only works with a long random topic (security review 3)
 r=subprocess.run([sys.executable,sys.argv[1],ij,sj],env=env,capture_output=True,text=True);print(r.stdout[-600:],r.stderr[-600:])
 L=json.load(open(log)) if os.path.exists(log) else []
 push=[x[1] for x in L if x[0]=='push'];ntfy=[x[1] for x in L if x[0]=='ntfy']
