@@ -23,7 +23,9 @@ ok(/WAIT · AT OPEN/.test(tx),'ZZT waits for the open | '+tx.replace(/\s+/g,' ')
 ok(!/OK to buy|Buy now|BUY NOW/.test(tx),'ZZT never says buy now while waiting');
 ok((tx.match(/Waiting for the next US open|Wait for the US open/g)||[]).length===1,'only one wait line');
 ok(!/15:30 Oslo/.test(tx),'open time is computed, not fixed text');
-ok(/On \$1,000:.*−\$15\d/.test(tx.replace(/\s+/g,' '))&&/\+\$2\d/.test(tx),'money at risk on $1,000 shown (stop ≈ −$150, target ≈ +$2x)');
+// panel UX 2 (19 Dec 2026): the risk is shown on the suggested amount when there is one, else as an example on $1,000 (never 'On $1,000' beside a $50 suggestion)
+{const t1=tx.replace(/\s+/g,' '),m=/(With the suggested \$([\d.]+)|Example with \$1,000):.*?at the stop −\$([\d.]+)/.exec(t1),base=m?(m[2]?+m[2]:1000):0;
+ok(!!m&&!/On \$1,000/.test(t1)&&Math.abs(+m[3]/base-0.15)<0.012,'money at risk shown on the suggested amount or a $1,000 example (stop ≈ 15% of it): '+(m?m[0]:t1.slice(0,200)))}
 ok(/× the gain at the target/.test(tx),'warns that the stop loss is much bigger than the target gain');
 ok(/Price .*(5-min file|ago)/.test(tx),'price line says how old and from where');
 tx=await card('ZZH');ok(tx==='','ZZH above the limit is not offered as a BUY');
