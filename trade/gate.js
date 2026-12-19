@@ -175,11 +175,14 @@
         var v = vaultUrl(new URL(url, location.href));
         if (v) {
           var h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + d.t);
-          return F0(v, { headers: h, cache: 'no-store' }).then(function (r) {
+          // panel engineering 1 (19 Dec 2026): a server that does not answer within 12 seconds counts as "no answer", so the app can say so instead of hanging
+          var ac = (typeof AbortController !== 'undefined' && !(init && init.signal)) ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort() }, 12000) : 0;
+          return F0(v, { headers: h, cache: 'no-store', signal: ac ? ac.signal : (init && init.signal) || undefined }).then(function (r) {
+            clearTimeout(tm);
             if (r.status === 401) { check(false); return r }
             if (r.status === 404) return F0(input, init);
             return r
-          }, function () { return F0(input, init) })
+          }, function () { clearTimeout(tm); return F0(input, init) })
         }
       }
     } catch (e) { }

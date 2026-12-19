@@ -56,7 +56,7 @@ await p.evaluate(()=>{});const old=await p.evaluate(()=>WLIVE.ago(1600));ok(old=
 // bell icon, counter
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 ok(await p.$('#bell svg'),'header bell is an icon');ok(+(await p.textContent('.bellw em'))>=1,'to-do counter on the bell');
-ok((await p.textContent('[data-cu="8200"]'))==='8,200','count-up ends on 8,200');
+ok((await p.textContent('[data-cu="3100"]'))==='3,100','count-up ends on 3,100 (current WOLF Swing version, panel 19 Dec 2026)');
 // reduced motion: no animation
 const c2=await b.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'});const q=await c2.newPage();q.on('pageerror',e=>errs.push(e.message));
 await q.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await q.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
