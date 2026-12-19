@@ -327,7 +327,6 @@ input::placeholder{color:var(--mut);opacity:.8}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:3px;margin:0 0 12px}
 .seg button{border:0;background:none;border-radius:11px;padding:8px 4px;font:500 14px/1.2 var(--ui);color:var(--mut);cursor:pointer}
 .seg button.on{background:var(--card2);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
-.seg .emw{display:none}
 .nfoT,.nfo>summary::after{border-color:var(--line);font-weight:500;font-size:12px}
 :root .badge{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;letter-spacing:.02em;background:var(--card2);color:var(--mut);border:1px solid var(--line)}
 :root .badge.buy{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}
@@ -364,7 +363,7 @@ input::placeholder{color:var(--mut);opacity:.8}
 .mtb button.on{background:var(--card2);color:var(--ink);border-color:var(--mut)}
 .mtb span{font-size:12px}
 .pg{gap:8px}
-:root .pt,:root .pt.u,:root .pt.d{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:10px 10px 26px;min-height:92px}
+:root .pt,:root .pt.u,:root .pt.d{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:10px 8px 26px;min-height:92px}
 .pt small{font-size:12px;font-weight:500;color:var(--mut)}
 .pt b{font:600 16px/1.3 var(--disp);letter-spacing:-.01em;margin-top:2px}
 .pt em{font-size:12px;font-weight:600}
@@ -406,6 +405,47 @@ input::placeholder{color:var(--mut);opacity:.8}
 
 /* ---- motion: calm, short, never in the way of a finger ---- */
 button,.chip,summary{transition:opacity .15s ease,background-color .15s ease}button:active,.chip:active{transform:none;opacity:.7}
+
+/* ---- home: the answer first. On the Trade page the page is one column whose parts are ordered here (markup order is unchanged). ---- */
+.wrap{display:flex;flex-direction:column}
+body[data-pg=trade] #view{display:contents}
+body[data-pg=trade] .hdr{order:-20}body[data-pg=trade] .lvb{order:-19}body[data-pg=trade] .tape{order:-18}
+body[data-pg=trade] .lvlrow{order:-17}body[data-pg=trade] .lvg{order:-16}
+body[data-pg=trade] #stl{order:-15}
+body[data-pg=trade] .asst.ask{order:-14}
+body[data-pg=trade] #mtc{order:-13}
+body[data-pg=trade] #asst{order:-12}
+body[data-pg=trade] #f{order:-11}
+body[data-pg=trade] #mk{order:-10}
+.lvlrow{display:flex;gap:8px;align-items:center;margin:12px 0}
+.lvlrow .seg{flex:1;margin:0}
+.lvgb{flex:none;padding:9px 14px!important;color:var(--mut)!important;border-radius:var(--r2)!important}
+.lvg{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;margin:0 0 12px}
+:root #mtc{margin:0 0 12px;padding:20px}
+#mth{align-items:flex-start;gap:14px}
+#mth>span:first-child{margin-top:2px}
+:root #mth b{font:600 28px/1.12 var(--disp)!important;letter-spacing:-.02em;display:block}
+:root #mth .mut{font-size:14px!important;margin-top:6px;line-height:1.45}
+#mth .chev{align-self:center}
+#mth .nxt{font-size:14px;color:var(--acc);margin-top:6px}
+#mth>span:first-child .emi{width:32px;height:32px;color:var(--up)!important}
+:root form#f{margin:0 0 12px;gap:8px}
+:root form#f input{padding:12px 14px;text-transform:uppercase}
+:root form#f button.go{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600;padding:0 18px}
+:root #homeMore{padding:14px 16px}
+#tvw{border-radius:var(--r3)!important;font-weight:600!important;padding:14px 16px!important;margin:12px 0 4px!important}
+#foot{font-size:12px;line-height:1.6;margin-top:16px}
+#stl>summary{list-style:none;display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}#stl>summary::-webkit-details-marker{display:none}
+details#stl{display:block}details#stl::before{display:none}
+#stl>summary::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none;opacity:.7}
+#stl .stx{font-size:12px;color:var(--mut);margin:4px 0 0 16px}
+#asst:not(.ask) .av{display:none}
+#asst:not(.ask) .bub b.big{font:600 16px/1.4 var(--ui);letter-spacing:0;display:inline}
+#asst:not(.ask) .bub b.big .emi{display:none}
+.pt small{display:flex;flex-direction:column-reverse;white-space:nowrap;overflow:hidden;min-height:34px;line-height:1.35;color:var(--ink);font-weight:500}
+.pt small .ptk{opacity:1;color:var(--mut);font-weight:400;font-size:12px;overflow:hidden;height:16px}
+body[data-lv=pro] .mtb span{display:none}
+.mtb{overflow-x:auto;scrollbar-width:none}.mtb::-webkit-scrollbar{display:none}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -521,9 +561,9 @@ const LVG={en:{beg:['🌱 <b>Simple</b> · only trades that are still valid righ
   adv:['📈 <b>پیشرفته</b> · ساده + دلیل هر معامله.','📊 هر سهم: چارت WOLF با EMA 20/50/200، RSI، MACD و حجم، به‌اضافهٔ خط چرخه.','✅ نتیجهٔ زندهٔ هر قانون، هشدارهای Trend (۴ ساعته)، 🔔 هشدار قیمتِ خودت.'],
   pro:['🎯 <b>حرفه‌ای</b> · همه‌چیز، برای تریدرهای باتجربه.','⏱ همهٔ تایم‌فریم‌ها از ۱۵ دقیقه تا ۱ ماه، عددهای کامل بک‌تست و دفترچه.','🧪 قانون‌های آزمایشی (با برچسب)، عدد دقیق اندیکاتورها روی چارت.']}};
 let LVGO=false;
-const lvlGuide=()=>{const g=(LVG[L]||LVG.en)[LVL]||LVG.en.beg;return `<div style="margin:-6px 2px 12px;font-size:14px;line-height:1.5"><div style="display:flex;gap:8px;align-items:flex-start;justify-content:flex-end">${LVGO?`<span style="flex:1">${g[0]}</span>`:''}<button class="chip" data-lvgo="1" style="padding:4px 10px;font-size:12px;white-space:nowrap">📖 ${L==='fa'?'راهنما':'Guide'}</button></div>${LVGO?`<div class="mut" style="margin-top:4px">${g.slice(1).map(x=>`<div style="margin:3px 0">${x}</div>`).join('')}</div>`:''}</div>`};
+const lvlGuide=()=>{const g=(LVG[L]||LVG.en)[LVL]||LVG.en.beg;return LVGO?`<div class="lvg" style="font-size:14px;line-height:1.5"><div>${g[0]}</div><div class="mut" style="margin-top:4px">${g.slice(1).map(x=>`<div style="margin:3px 0">${x}</div>`).join('')}</div></div>`:''};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvgo]');if(b){LVGO=!LVGO;render()}});
-const lvlBar=()=>lvlBar0()+lvlGuide();
+const lvlBar=()=>`<div class="lvlrow">${lvlBar0()}<button class="chip lvgb${LVGO?' on':''}" data-lvgo="1" aria-expanded="${LVGO}">${L==='fa'?'راهنما':'Guide'}</button></div>`+lvlGuide();
 const lvlBar0=()=>`<div class="seg lvlbar" role="group" aria-label="App level">${[['beg',T('lv_beg')],['adv',T('lv_adv')],['pro',T('lv_pro')]].map(([k,n])=>`<button data-lvl="${k}" class="${LVL===k?'on':''}" aria-pressed="${LVL===k}">${n}</button>`).join('')}</div>`;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvl]');if(b)setLvl(b.dataset.lvl)});
 const RN={'30m':'short','4h':'swing','8h':'cexp','4hb':'swing2','30mb':'short1',tps:'w90n',wc:'wcn'};
@@ -1144,7 +1184,7 @@ function coachBody(){const C=coachTips();return `<div style="margin-top:12px;fon
 setInterval(()=>{try{if(!document.hidden)pracFill()}catch(e){}},15000);   // closes are checked on every tab; new entries need the Trade cards
 
 function render0(){const ae=document.activeElement;if($('sheet')||(ae&&/^of(T|P|TP|SL)$/.test(ae.id||'')))return;   // never redraw under an open question or while the trade form is being typed in
-  document.body.classList.toggle('beg',LVL==='beg');nav();if(cur)return detail(cur);if(EDIT)return editor();if(PAGE==='sig')return sigPage();if(PAGE==='news')return newsPage();if(PAGE==='company')return coPage(COSYM);if(PAGE==='watch')return watchPage();return MODE==='simple'?slist():list()}
+  document.body.classList.toggle('beg',LVL==='beg');document.body.dataset.pg=cur?'sym':EDIT?'edit':PAGE;document.body.dataset.lv=LVL;nav();if(cur)return detail(cur);if(EDIT)return editor();if(PAGE==='sig')return sigPage();if(PAGE==='news')return newsPage();if(PAGE==='company')return coPage(COSYM);if(PAGE==='watch')return watchPage();return MODE==='simple'?slist():list()}
 const ago=s=>{const d=(Date.now()-new Date(s.replace(' ','T')+'Z'))/36e5;return isNaN(d)?'':d<1?Math.max(1,Math.round(d*60))+'m':d<48?Math.round(d)+'h':Math.round(d/24)+'d'};
 const nrow=x=>{const a=`<a class="nrow" href="${E(safeU(x.u))}" target="_blank" rel="noopener"><b>${E(x.t)}</b><span class="mut">${E(x.s||'')} · ${ago(x.at)}${x.g?' · '+E(x.g):''}</span></a>`;
   return x.sy?`<div class="nrw">${a}<button type="button" class="chip" data-nsym="${E(x.sy)}" aria-label="Open ${E(x.sy)}">${E(x.sy)} →</button></div>`:a};   // 7278 review item 15: from a news line straight to the stock
@@ -1301,7 +1341,9 @@ function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market op
   const pxOk=!need.length||nf===need.length;let mo='';try{mo=mktState().st}catch(e){}   // review 7600 §3: dead prices are 'something wrong' too
   const calm=LVL!=='pro'&&da>0&&fresh&&(mo!=='open'||pxOk);   // owner 18 Dec ("make it very simple"): Simple/Advanced show this line only when something is wrong
   const prOk=pa!=null&&pxOk,txt=LVL==='pro'?`${pr} · ${sc}`:[prOk&&mo==='open'?'':pr,da>0&&fresh?'':sc].filter(Boolean).join(' · ');   // owner 18 Dec: market state is in the top bar; not said twice
-  return `<div id="stl" role="status" style="font-size:14px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}">${txt||pr}</div>`}catch(e){return ''}}
+  const short=pa==null?'Connecting to live prices…':!(da>0)?'Waiting for WOLF data…':!fresh?'Waiting for a fresh WOLF scan':'Some prices are delayed';
+  if(LVL==='pro')return `<div id="stl" role="status" style="font-size:14px;line-height:1.45;margin:0 2px 10px">${txt||pr}</div>`;
+  return `<details id="stl" role="status" style="font-size:14px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}"><summary>${short}</summary><div class="stx">${txt||pr}</div></details>`}catch(e){return ''}}
 setInterval(()=>{try{const e=$('stl');if(e&&!document.hidden){const w=document.createElement('div');w.innerHTML=statusLine();const n=w.firstElementChild;if(n){if(n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML;e.style.cssText=n.style.cssText}}}catch(e){}},15000);
 function slist(){cur=null;clearInterval(timer);
   const B=[],Sl=[],H=[],So=[],R=[];
@@ -1677,11 +1719,11 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
   // audit W23: the money question can wait; signals come first. Set it any time in ⚙️ › My money & plan
   if(!BUD&&!ASTEP){try{if(localStorage.getItem('wt_asl')==='1')return ''}catch(e){}}
   if(!BUD||ASTEP){const st=BUD?ASTEP:(ASTEP||1);
-    if(st===1)return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_hi}</b><div style="margin-top:6px"><button type="button" class="chip" onclick="exSheet()" style="padding:8px 12px;font-size:14px">🎬 First show me a real example</button></div><div style="margin-top:8px">${E2.as_q1}</div>
+    if(st===1)return `<div class="asst ask" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_hi}</b><div style="margin-top:6px"><button type="button" class="chip" onclick="exSheet()" style="padding:8px 12px;font-size:14px">🎬 First show me a real example</button></div><div style="margin-top:8px">${E2.as_q1}</div>
       <div class="ops" style="margin-top:8px">${['$','kr','€'].map(c=>`<button type="button" data-acur="${c}" class="${CUR===c?'pri':''}">${c}</button>`).join('')}</div>
       <input id="asA" type="number" inputmode="decimal" step="any" placeholder="${CUR==='kr'?'20000':'2000'}" value="${BUD&&BUD.amt?BUD.amt:''}">
       <div class="mut" style="font-size:12px;margin-top:6px">${E2.as_q1b}</div><div class="ops"><button type="button" class="pri" id="asN">${E2.as_next} →</button>${BUD?'':`<button type="button" id="asL">Later</button>`}</div></div></div></div>`;
-    return `<div class="asst" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_q2}</b>
+    return `<div class="asst ask" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_q2}</b>
       <div class="ops" style="flex-direction:column"><button type="button" data-apct="0.05">🛡 <b>${E2.as_care}</b><br><span class="mut" style="font-weight:500;font-size:12px">${E2.as_care2.replace('{a}',$$(Math.max(1,(BUD&&BUD.amt||0)*0.05)))}</span></button>
       <button type="button" data-apct="0.10" class="pri">⚖️ <b>${E2.as_norm}</b><br><span style="font-weight:500;font-size:12px;opacity:.9">${E2.as_norm2.replace('{a}',$$(Math.max(1,(BUD&&BUD.amt||0)*0.10)))}</span></button></div>
       <div class="mut" style="font-size:12px;margin-top:8px">${E2.as_q2b}</div></div></div></div>`}
@@ -2043,7 +2085,7 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[(nSellN||nb.length)?`${nSellN} to sell · ${nReady} ready · ${nWait} waiting`:'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
   const nSell=nSellN;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nSell?`<span style="color:var(--dn)">${nSell} to sell</span>`:''}${nb.map((x,i)=>`<span${i<nReady?'':' class="m"'}>${i<nReady?'BUY':'WAIT'} ${E(x[0])}</span>`).join('')}</div>`:'';
-  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:28px;line-height:1">✅</span>`}<div style="min-width:0"><b style="font-size:20px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12px">${sub||(todo?'':gateWhy())}</div>${pv}</div><span class="chev">▾</span></button>
+  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:28px;line-height:1">✅</span>`}<div style="min-width:0"><b style="font-size:20px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12px">${sub||(todo?'':gateWhy())}</div>${todo?'':nextLine()}${pv}</div><span class="chev">▾</span></button>
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:14px">${E2.mt_wait}</div>${countdown()}`}
    ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
    ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:14px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:12px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
@@ -2369,6 +2411,7 @@ function m4State(pid){const [t,k,sd]=pid.split('|');const M=M4||{};let p=k==='m4
 // ---- live scoreboard (automatic from the engine's own record, never edited) + countdown to the next check
 function nextCheck(){const now=Date.now();try{let d=(()=>{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay();return wd>0&&wd<6&&!nyHol(ds)?ds:nextTd(ds)})();
   for(let k=0;k<10;k++){const t=nyMs(nyClose(d))+20*6e4;if(t>now)return new Date(t);d=nextTd(d)}}catch(e){}return null}   // 20 min after the real US close (half days 13:00, holidays skipped)
+const nextLine=()=>{try{const t=nextCheck();return t?`<div class="nxt">Next check ${t.toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'})}</div>`:''}catch(e){return ''}};
 function countdown(){const t=nextCheck();if(!t)return '';const m=Math.max(0,Math.round((t-Date.now())/6e4)),h=Math.floor(m/60);
   return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:8px;font-size:14px">
    <span>⏱️ ${S.en.sb_next}</span><b style="font-variant-numeric:tabular-nums">${h?h+'h ':''}${m%60}m <span class="mut" style="font-weight:500">· ${t.toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'})} Oslo</span></b></div>`}
@@ -2932,7 +2975,7 @@ const AIK={panic:['🧲 PANIC DAY'],first:['⚠️ FIRST DROP · wait'],again:['
 function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(Date.now()-a)/1000:null,w=MKV.wx,by={};MKV.cards.forEach(c=>by[c.t]=c);
   const val=c=>c.t==='US10Y'?N(c.px,2)+'%':(c.t==='BTC'||c.t==='ETH'?'$':'')+N(c.px,c.px>=1000?0:2);
   const good=c=>c.t==='VIX'?c.ch<=0:c.ch>=0;   // a falling fear index is good news, so it is green
-  const tile=c=>`<button type="button" class="pt ${good(c)?'u':'d'}" data-mk="${E(c.t)}" style="--a:${Math.min(34,6+Math.abs(c.ch)*7).toFixed(0)}">${mkSpark(c.sp,good(c))}<small>${c.n&&c.n!==c.t&&!['BTC','ETH','VIX','US10Y','DXY','OIL'].includes(c.t)?`<span class="ptk">${E(c.t)} · </span>`:''}${E(c.n||c.t)}</small><b>${val(c)}</b><em class="${good(c)?'mku':'mkd'}">${mkPct(c.ch)}</em></button>`;
+  const tile=c=>`<button type="button" class="pt ${good(c)?'u':'d'}" data-mk="${E(c.t)}" style="--a:${Math.min(34,6+Math.abs(c.ch)*7).toFixed(0)}">${mkSpark(c.sp,good(c))}<small>${c.n&&c.n!==c.t&&!['BTC','ETH','VIX','US10Y','DXY','OIL'].includes(c.t)?`<span class="ptk">${E(c.t)}</span>`:''}${E(c.n||c.t)}</small><b>${val(c)}</b><em class="${good(c)?'mku':'mkd'}">${mkPct(c.ch)}</em></button>`;
   const chip=(x,u)=>`<button type="button" class="mv ${u?'u':'d'}" data-mk="${E(x.t)}"><b>${E(x.t)}</b><em class="${u?'mku':'mkd'}">${mkPct(x.ch)}</em></button>`;
   const two=h=>h+h;   // the row is drawn twice so it can slide forever
   const nn=w?(w.notes||[]).length:0;
