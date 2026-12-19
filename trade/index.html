@@ -513,7 +513,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1797705000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1797720000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1451,6 +1451,8 @@ function sesMini(it){// tiny session tag next to a list price: PRE / POST with t
   if(ses==='reg')return age<12?' <span style="color:var(--up);font-size:12px">●</span>':'';
   const ch=it.rc?100*(it.px/it.rc-1):null;
   return ` <span style="font-size:12px;font-weight:700;color:var(--mut)">${T(ses==='pre'?'ses_pre_s':'ses_post_s')}</span>${ch!=null?` <span style="font-size:12px;font-weight:700;color:${ch>=0?'var(--up)':'var(--dn)'}">${ch>=0?'+':''}${ch.toFixed(1)}%</span>`:''}`}
+// data review 1.14: the word "live" only while that market trades. A stock after the close says so, even when a late price still ticks in.
+function liveTag(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return cr?'':'<span class="mut" style="font-size:12px" data-nofold>market closed · last price</span>'}
 function sesTag(it){// stocks: live in market hours, and the pre-market / after-hours price with its move from the last regular close
   if(!D.pxat)return '';const age=(Date.now()-new Date(D.pxat))/60000,ses=D.ses||'reg';
   if(ses==='reg')return age<12?`<span class="live"></span>${T('live')}`:'';
@@ -1622,7 +1624,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   const chips=`<div class="tabs" style="margin:0 0 8px">${TF.filter(k=>(it.tf||{})[k]).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}</div>`;
   // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
   $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
    <div class="actcard a-${a}"><div class="ws-top"><span class="ws-l">WOLF says</span><span class="mut2">${T(RN[f]||'swing')}</span></div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
@@ -2732,7 +2734,7 @@ function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp
   const cr=kind(t)==='crypto',wt=PT!=='1d'&&PT!=='1w',p=moonP(x);let nx=[];
   try{if(fs.length){const p0=it.px||0,now=Date.now();nx=gdSeq(x.fmp).slice(0,4).map(([k,t1])=>{const d=gdTime(x,PT,cr,t1-1);return d&&d.getTime()>now?{d,grow:k==='G',px:turnPx(it,cr,d,k==='G',p0)}:null}).filter(Boolean).slice(0,3)}}catch(e){}
   const cell=(m,a,b)=>`<div class="mnc">${m}<b>${a}</b><span>${b}</span></div>`;
-  const path=p==null?'':`<div class="mnp">${cell(moon(p,40),'Now',moonWord(p))}${nx.map(q=>cell(moon(q.grow?0:.5,40),q.d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Oslo'}),(q.grow?'bottom':'top')+(q.px>0?' ≈ '+N(q.px):''))).join('')}</div>`;
+  const path=p==null?'':`<div class="mnp">${cell(moon(p,40),'Now',moonWord(p))}${nx.map(q=>cell(moon(q.grow?0:.5,40),q.d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Oslo'}),(q.grow?'bottom':'top')+(q.px>0?' near '+N(+q.px.toPrecision(q.px>=100?3:2)):''))).join('')}</div>`;
   const row=MOONTF.filter(k=>tf[k]).map(k=>`<button type="button" class="mnt${k===CTF?' on':''}" data-c="${k}" aria-label="${k}: line ${tf[k].up?'rising':'falling'}">${moon(moonP(tf[k]),24,moonCol(tf[k]))}<span>${k}</span></button>`).join('');
   return `<div class="sum moonc ${mlOff('tf')}" data-sec="tf" data-nofold><div class="mnh"><span class="ws-l">WOLF moon</span><span class="mut">Cycle Line · ${PT}</span></div>${path}${nx.length?`<div class="mut mnn">Rough dates and prices from the cycle, not a promise.</div>`:''}<div class="mnr">${row}</div><div class="mns">${moonSay(tf)}</div></div>`}catch(e){return ''}}
 function AR3(s,lab){// coloured 3-D arrow for the timeframe boxes (lab = the sigma number written inside)
@@ -2854,7 +2856,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
   const tf=it.tf||{},vals=TF.map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>${earnTag(t)}
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer">${boxIn(f,x)}</div>`}).join('')}</div>
