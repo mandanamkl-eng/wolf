@@ -140,7 +140,8 @@ def build(DD):
         if p and p.get('n'): M[k]['paper'] = dict(n=p['n'], won=p.get('w'), avg=p.get('avg'), enough=bool(p['n'] >= MIN_LIVE), src='Alpaca paper account (no real money)')
     jrec = jr.get('rec') or {}
     jo = {}
-    for v in (jr.get('open') or {}).values(): jo[v.get('tf')] = jo.get(v.get('tf'), 0) + 1
+    for v in (jr.get('open') or {}).values():
+        for k_ in [v.get('tf')] + list(v.get('also', [])): jo[k_] = jo.get(k_, 0) + 1   # a twin trade is open for both models that made it
     if not jrec:   # journal written by the old journal.py: merge the twin rows (4h + 4hb, 30m + 30mb) first, then count
         import journal as JN
         cl = JN.merge([dict(c) for c in (jr.get('closed') or []) if c.get('tf') and c.get('t') and 'at' in c], None)

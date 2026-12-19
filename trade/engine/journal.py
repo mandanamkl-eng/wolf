@@ -49,11 +49,16 @@ def merge(rows, keyf):
     return [best[g] for g in order]
 
 def record(closed):
+    """Live record per model + 'all'. A trade that two twin models both made is ONE row, so it counts once in 'all',
+    and once in the record of each of the two models (each model really made it)."""
     out = {}
+    def add(k, c):
+        o = out.setdefault(k, dict(n=0, w=0, sum=0.0, by=dict(rule=0, stop=0, time=0), gaps=0))
+        o['n'] += 1; o['w'] += c['r'] > 0; o['sum'] = round(o['sum'] + c['r'], 2); o['by'][c.get('exit', 'rule')] = o['by'].get(c.get('exit', 'rule'), 0) + 1; o['gaps'] += bool(c.get('gap'))
     for c in closed:
         if c.get('r') is None: continue
-        o = out.setdefault(c['tf'], dict(n=0, w=0, sum=0.0, by=dict(rule=0, stop=0, time=0), gaps=0))
-        o['n'] += 1; o['w'] += c['r'] > 0; o['sum'] = round(o['sum'] + c['r'], 2); o['by'][c.get('exit', 'rule')] = o['by'].get(c.get('exit', 'rule'), 0) + 1; o['gaps'] += bool(c.get('gap'))
+        add('all', c)
+        for k in [c['tf']] + list(c.get('also', [])): add(k, c)
     for o in out.values():
         o['win'] = round(100 * o['w'] / o['n']); o['avg'] = round(o['sum'] / o['n'], 2); o['enough'] = o['n'] >= 30
     return out

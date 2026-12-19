@@ -38,7 +38,7 @@ z = [c for c in C if c['t'] == 'ZS']; ok(len(z) == 1 and z[0]['tf'] == '30m' and
 ok(z[0]['exit'] == 'stop' and z[0]['gap'] is True and z[0]['stop'] == 90.0, 'stop exit marked, and that it was passed in a gap (sold 89 under the stop 90)')
 s = [c for c in C if c['t'] == 'SATS']; ok(len(s) == 1 and s[0]['exit'] == 'rule' and s[0]['ts_out'] == '2026-12-07T13:00:00-05:00', 'old closed twins merged; exit = rule; ISO exit time')
 q = [c for c in C if c['t'] == 'QQQ']; ok(len(q) == 1 and q[0]['name'] == 'WOLF 90' and q[0]['ts'] == '2026-12-10T16:00:00-05:00', 'WOLF 90 ladder logged with the close time of its day')
-ok(J['rec']['30m']['n'] == 2 and J['rec']['30m']['by'] == dict(rule=1, stop=1, time=0) and J['rec']['30m']['enough'] is False and '30mb' not in J['rec'], 'live record counted once per trade, with exits and the too-few flag: ' + str(J['rec']))
+ok(J['rec']['30m']['n'] == 2 and J['rec']['30m']['by'] == dict(rule=1, stop=1, time=0) and J['rec']['30m']['enough'] is False and J['rec']['30mb']['n'] == 2 and J['rec']['all']['n'] == 3, 'live record: each trade once in the total (3), and in the record of every model that made it: ' + str({k: v['n'] for k, v in J['rec'].items()}))
 ok(J['start_ts'] == '2026-12-04T12:06:00Z' and J['at'].endswith('Z') and J['v'] == 2, 'file times are ISO with a zone')
 a = (len(O), len(C)); J2 = JN.run(D, json.loads(json.dumps(J))); J3 = JN.run(D, json.loads(json.dumps(J2)))
 ok(a == (len(J2['open']), len(J2['closed'])) == (len(J3['open']), len(J3['closed'])), 'replaying the same data adds nothing')
