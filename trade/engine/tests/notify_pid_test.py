@@ -11,7 +11,7 @@ def run(items, sentf, subs):
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
     d = tempfile.mkdtemp(); ef = os.path.join(d, 'e.json'); json.dump({'items': items}, open(ef, 'w'))
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='')
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='', PUSH_ALLOW_LEGACY='1')
     sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__'})
     return sent
 sf = os.path.join(tempfile.mkdtemp(), 'sent.json')

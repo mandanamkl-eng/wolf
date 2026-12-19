@@ -47,7 +47,7 @@ okfmt(){ case "$1" in
   ALPACA_KEY_ID)      [[ "$2" =~ ^[A-Z0-9]{16,40}$ ]] ;;
   ALPACA_SECRET_KEY)  [[ "$2" =~ ^[A-Za-z0-9]{30,80}$ ]] ;;
   GH_DISPATCH_TOKEN)  [[ "$2" =~ ^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$ ]] ;;
-  NTFY_TOPIC)         [[ "$2" =~ ^[A-Za-z0-9_-]{4,64}$ ]] ;;
+  NTFY_TOPIC)         [[ "$2" =~ ^[A-Za-z0-9_-]{22,64}$ ]] ;;   # security review 3: only a long random name (anyone who knows the name reads the alerts)
   MASSIVE_KEY)        [[ "$2" =~ ^[A-Za-z0-9_-]{16,80}$ ]] ;;
   *) true ;; esac; }
 ask(){ local k="$1" q="$2" cur v; cur="$(get "$k")"
@@ -68,7 +68,7 @@ alpaca_check(){ local id sec code; id="$(get ALPACA_KEY_ID)"; sec="$(get ALPACA_
 ask ALPACA_KEY_ID      "Alpaca API Key ID"
 ask ALPACA_SECRET_KEY  "Alpaca Secret Key"
 ask GH_DISPATCH_TOKEN  "GitHub token for the scheduler (optional, Enter = skip)"
-ask NTFY_TOPIC         "ntfy topic name for instant news alerts (optional, Enter = skip)"
+ask NTFY_TOPIC         "ntfy topic for instant news alerts: a LONG RANDOM name, 22+ letters and digits (optional, Enter = skip)"
 ask MASSIVE_KEY        "Massive key for paid Benzinga news (optional, Enter = skip)"
 alpaca_check
 IP="$(curl -4 -fsS https://api.ipify.org || hostname -I | awk '{print $1}')"

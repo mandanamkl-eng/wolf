@@ -97,25 +97,50 @@ async function doPush(buf, prefix) {
 
 // ---------- HTTP ----------
 const TYPES = { '.json': 'application/json', '.txt': 'text/plain', '.csv': 'text/csv' };
+// "Has this file changed?" (engineering review, 19 Dec 2026). Every phone asked for the 1.8 MB signal file every 2 minutes and got
+// all of it again, changed or not. Now each answer carries a short fingerprint of the file (ETag) and its change time. The phone
+// sends the fingerprint back with the next request; if the file is the same the server answers "304 not changed" with no body.
+// The access check still runs on EVERY request, also on a 304: a phone whose access was taken back gets 401, never a 304.
+const etagOf = (rel, st) => 'W/"' + (man.get(rel) ? man.get(rel).slice(0, 20) : st.size.toString(36) + '-' + Math.round(st.mtimeMs).toString(36)) + '"';
+const tagCore = t => String(t).trim().replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-(gzip|br|zstd)$/, '');   // the web server in front may add "-gzip"
+function notChanged(req, tag, st) {
+  const inm = req.headers['if-none-match'];
+  if (inm) return String(inm).split(',').some(x => x.trim() === '*' || tagCore(x) === tagCore(tag));
+  const ims = Date.parse(req.headers['if-modified-since'] || '');
+  return !!ims && Math.floor(st.mtimeMs / 1000) * 1000 <= ims;
+}
 function serveData(req, res, u, allowed, keyOf) {
-  const rel = decodeURIComponent(u.pathname.slice('/data/'.length));
+  let rel = ''; try { rel = decodeURIComponent(u.pathname.slice('/data/'.length)); } catch (e) { }
   res.setHeader('Cache-Control', 'no-store');
   if (!allowed(keyOf(req, u))) { res.statusCode = 401; res.setHeader('Content-Type', 'application/json'); return res.end('{"ok":false,"why":"no access"}'); }
+  if (!['GET', 'HEAD'].includes(req.method)) { res.statusCode = 405; return res.end('{}'); }
   if (!safeRel(rel) || !PREFIXES.includes(rel.split('/')[0])) { res.statusCode = 404; return res.end('not found'); }
   const f = path.join(DIR, rel);
   fs.stat(f, (e, st) => {
     if (e || !st.isFile()) { res.statusCode = 404; return res.end('not found'); }
+    const tag = etagOf(rel, st);
+    // private = only this phone's own browser may keep it; no-cache = it must ask the server (with its key) before every use
+    res.setHeader('Cache-Control', 'private, no-cache');
+    res.setHeader('Vary', 'Origin, Authorization');
+    res.setHeader('ETag', tag);
+    res.setHeader('Last-Modified', new Date(Math.floor(st.mtimeMs / 1000) * 1000).toUTCString());
+    if (notChanged(req, tag, st)) { res.statusCode = 304; return res.end(); }
     res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream');
     res.setHeader('Content-Length', st.size);
-    fs.createReadStream(f).pipe(res);
+    if (req.method === 'HEAD') return res.end();
+    const rs = fs.createReadStream(f);
+    rs.on('error', () => { try { res.destroy(); } catch (x) { } });
+    rs.pipe(res);
   });
 }
-async function vaultApi(req, res, u) {
+async function vaultApi(req, res, u, extra) {
   res.setHeader('Cache-Control', 'no-store');
   const a = req.headers.authorization || '';
   const c = await verifyOidc(a.startsWith('Bearer ') ? a.slice(7) : '').catch(() => null);
   if (!c) { res.statusCode = 401; return res.end('{"ok":false,"why":"github job only"}'); }
   const op = u.pathname.slice('/vault/'.length), prefix = u.searchParams.get('p') || '';
+  // which phones have access right now (ids only, no keys): the alert sender uses it so a phone that lost access gets no alerts
+  if (op === 'devices' && req.method === 'GET' && extra && extra.activeIds) { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ ok: true, ids: extra.activeIds() })); }
   if (op === 'manifest') { res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify(Object.fromEntries(man))); }
   if (!PREFIXES.includes(prefix)) { res.statusCode = 400; return res.end('{"ok":false,"why":"bad folder"}'); }
   if (op === 'pull' && req.method === 'GET') {
@@ -129,10 +154,10 @@ async function vaultApi(req, res, u) {
       const buf = await readAll(req, 300 * 1024 * 1024);
       const n = await (pushing = pushing.then(() => doPush(buf, prefix), () => doPush(buf, prefix)));
       res.setHeader('Content-Type', 'application/json'); return res.end(JSON.stringify({ ok: true, files: n }));
-    } catch (e) { res.statusCode = 500; return res.end(JSON.stringify({ ok: false, why: e.message })); }
+    } catch (e) { console.log('vault push failed:', String(e && e.message).slice(0, 200)); res.statusCode = e && e.message === 'too big' ? 413 : 500; return res.end(JSON.stringify({ ok: false, why: e && e.message === 'too big' ? 'too big' : 'server error' })); }
   }
   res.statusCode = 404; res.end('{}');
 }
 function init() { fs.mkdirSync(DIR, { recursive: true }); scan(); }
 const readLocal = rel => { try { return fs.readFileSync(path.join(DIR, rel), 'utf8'); } catch (e) { return null; } };
-module.exports = { init, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR };
+module.exports = { init, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR, etagOf, notChanged };
