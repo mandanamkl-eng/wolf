@@ -78,8 +78,10 @@ const r7=await p.evaluate(()=>{const ms=__wt.nyMs;return {a:phWhen(new Date(ms('
   nx:stockStep(ms('2026-12-24 09:30'),'4h',1).getTime()===ms('2026-12-28 09:30')}});
 ok(/19:30–22:00/.test(r7.a)&&/15:30–19:00/.test(r7.b)&&r7.nx,'7600 §4: 18 Dec 19:30–22:00 Oslo, 24 Dec 15:30–19:00 Oslo, no 13:30 bar on 24 Dec '+JSON.stringify(r7));
 // ---- review 7600 §2: WOLF Trend (M4) losses are in the headline; performance table present
-const r8=await p.evaluate(()=>{const a=[{r:1,why:'target',exit_at:'2026-12-10T20:00:00Z'},{r:1,why:'target',exit_at:'2026-12-11T20:00:00Z'},{r:-15,why:'stop',d:'2026-12-12'}];const s=perfStats(a);const h=perfHtml(a);return {n:s.n,win:Math.round(s.win),dd:+s.dd.toFixed(1),pf:+s.pf.toFixed(3),mx:s.mx,h:/Profit factor/.test(h)&&/Max drawdown/.test(h)}});
-ok(r8.n===3&&r8.win===67&&r8.mx===1&&r8.dd<-15&&r8.h,'7600 §2: 3 trades incl. the -15% one: '+JSON.stringify(r8));
+const r8=await p.evaluate(()=>{const a=[{r:1,why:'target',exit_at:'2026-12-10T20:00:00Z'},{r:1,why:'target',exit_at:'2026-12-11T20:00:00Z'},{r:-15,why:'stop',d:'2026-12-12'}];const s=perfStats(a);const h=perfHtml(a);return {n:s.n,win:Math.round(s.win),dd:+s.dd.toFixed(1),pf:+s.pf.toFixed(3),mx:s.mx,h:/Profit factor/.test(h)&&/Deepest fall/.test(h)&&/Test account/.test(h)&&!/Net after costs/.test(h)}});
+// panel 19 Dec 2026: percentages are not added up any more; the account line is a test account with 10% in every trade (so -15.2% on one trade = -1.5% on the account)
+ok(r8.n===3&&r8.win===67&&r8.mx===1&&r8.dd<-1.4&&r8.dd>-2&&r8.h,'7600 §2: 3 trades incl. the -15% one: '+JSON.stringify(r8));
+{const big=await p.evaluate(()=>{const a=[];for(let i=0;i<400;i++)a.push({r:-20,why:'stop',d:'2026-12-12'});const s=perfStats(a);return [s.net,s.dd]});ok(big[0]>-100&&big[1]>-100,'panel 19 Dec: 400 losing trades can never show a loss or a fall beyond -100%: '+JSON.stringify(big))}
 ok(/all=\[\.\.\.cl,\.\.\.jc,\.\.\.m4c\]/.test(require('fs').readFileSync(process.argv[2],'utf8')),'7600 §2: headline list includes WOLF Trend (M4)');
 // ---- review 7600 §3: dead prices show the status line even when the scan is fresh (Simple)
 const r9=await p.evaluate(()=>{localStorage.setItem('wt_lvl','beg');setLvl('beg');__wt.D.at=new Date(Date.now()-60e3).toISOString();for(const k in window.PXT)delete window.PXT[k];const w=document.createElement('div');w.innerHTML=statusLine();const d=w.firstElementChild;return d?d.style.display:'none?'});
