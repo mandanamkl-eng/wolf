@@ -1,6 +1,6 @@
 // eToro bridge in the push worker: only allowed operations, right paths for demo/real, keys passed on and never stored.
 import W from '../push/worker.js';
-const kv = new Map(); const env = { READ_KEY: 'k', SUBS: { get: async k => kv.get(k) ?? null, put: async (k, v) => kv.set(k, v), delete: async k => kv.delete(k), list: async () => ({ keys: [], list_complete: true }) } };
+const kv = new Map(); const env = { READ_KEY: 'k', GATE_ENFORCE: '0', SUBS: { get: async k => kv.get(k) ?? null, put: async (k, v) => kv.set(k, v), delete: async k => kv.delete(k), list: async () => ({ keys: [], list_complete: true }) } };
 let last = null, reply = { status: 200, body: { ok: 1 } };
 globalThis.__etoroFetch = async (url, o) => { last = { url, ...o, body: o.body ? JSON.parse(o.body) : null }; return new Response(JSON.stringify(reply.body), { status: reply.status, headers: reply.headers || {} }) };
 const call = async (b, keys = true, method = 'POST') => {
@@ -28,7 +28,7 @@ const rid = '11111111-2222-4333-8444-555555555555';
 ok(last.url === E + '/api/v2/trading/execution/demo/orders' && last.method === 'POST', 'demo buy path (default)');
 ok(JSON.stringify(last.body) === JSON.stringify({ action: 'open', transaction: 'buy', instrumentId: 1234, orderType: 'mkt', leverage: 1, amount: 100.46, orderCurrency: 'usd', stopLossRate: 99.88, stopLossType: 'fixed' }), 'buy body ' + JSON.stringify(last.body));
 ok(last.headers['x-request-id'] === rid, 'idempotency id kept');
-[s, j] = await call({ env: 'real', op: 'buy', args: { instrumentId: 1234, amount: 50, leverage: 20, transaction: 'sellShort' } });
+[s, j] = await call({ env: 'real', op: 'buy', args: { instrumentId: 1234, amount: 50, leverage: 20, transaction: 'sellShort', confirmAmount: 50, noStopOk: true } });
 ok(last.url === E + '/api/v2/trading/execution/orders', 'real buy path');
 ok(last.body.leverage === 1 && last.body.transaction === 'buy' && !('stopLossRate' in last.body), 'never leverage, never short, no stop when none given');
 // order lookup
@@ -49,5 +49,5 @@ reply = { status: 429, body: {}, headers: { 'Retry-After': '30' } }; [s, j] = aw
 reply = { status: 500, body: 'oops' }; [s, j] = await call({ op: 'portfolio' }); ok(!j.ok && j.status === 500, 'non-json');
 globalThis.__etoroFetch = async () => { throw new Error('down') }; [s, j] = await call({ op: 'portfolio' }); ok(s === 502 && j.error === 'network', 'network down');
 // keys never stored
-ok(kv.size === 0 && ![...kv.values()].join('').includes('APIKEY'), 'nothing stored');
+ok([...kv.keys()].every(k => k.startsWith('cap:')) && !/APIKEY|USERKEY/.test([...kv.values()].join('')), 'no key stored (only the day total of real-money buys)');
 console.log(`etoro worker: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

@@ -1,6 +1,6 @@
 // Worker tests with an in-memory KV (no network)
 import W from '../push/worker.js';
-const kv=new Map();const env={READ_KEY:'k',SUBS:{get:async k=>kv.get(k)??null,put:async(k,v)=>kv.set(k,v),delete:async k=>kv.delete(k),list:async({prefix})=>({keys:[...kv.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true})}};
+const kv=new Map();const env={READ_KEY:'k',GATE_ENFORCE:'0',SUBS:{get:async k=>kv.get(k)??null,put:async(k,v)=>kv.set(k,v),delete:async k=>kv.delete(k),list:async({prefix})=>({keys:[...kv.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true})}};
 const call=async(path,body,hdr={})=>{const r=await W.fetch(new Request('https://w'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...hdr},body:body===undefined?undefined:JSON.stringify(body)}),env);return [r.status,await r.json()]};
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const sub=e=>({endpoint:'https://push.example/'+e,keys:{p256dh:'p',auth:'a'}});
