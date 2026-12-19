@@ -144,22 +144,52 @@ async function restLoop() {
 }
 
 // ---------- clients ----------
-const okOrigin = o => !o || ORIGINS.includes(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o);
-function cors(req, res) { const o = req.headers.origin; if (o && okOrigin(o)) { res.setHeader('Access-Control-Allow-Origin', o); res.setHeader('Vary', 'Origin');
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); } }
-const keyOf = (req, u) => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : (u.searchParams.get('k') || ''); };
+// Which web pages may call this server from a browser: only the app's own address (ALLOW_ORIGINS). A page on this very machine
+// (localhost) is accepted only when ALLOW_LOCALHOST=1 is set, for testing (security hardening, 19 Dec 2026).
+const LOCAL_OK = ENV.ALLOW_LOCALHOST === '1';
+const okOrigin = o => !o || ORIGINS.includes(o) || (LOCAL_OK && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
+function cors(req, res) { const o = req.headers.origin; res.setHeader('Vary', 'Origin'); if (o && okOrigin(o)) { res.setHeader('Access-Control-Allow-Origin', o);
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); } }
+// Standard safety headers on every answer: browsers must not guess file types, must not show these answers inside another page,
+// must always use https for this host, and nothing this server sends may run as a web page.
+function secHeaders(res) {
+  res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000'); res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  res.setHeader('Permissions-Policy', 'interest-cohort=()'); res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+}
+// The device key is read from the "Authorization" header only. The old way (key in the address, ?k=...) leaves the key in logs,
+// so it is no longer accepted for data. For the live price socket it stays accepted until every phone has the new app (which uses
+// a one-time ticket instead); ALLOW_URL_KEY=0 switches the old way off completely (security review 16).
+const URL_KEY = ENV.ALLOW_URL_KEY !== '0';
+const keyOf = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : ''; };
+// A simple brake per caller address: at most RATE_PER_MIN requests a minute (default 600; the app itself needs about 30).
+// Protects the small server from a flood. Counted in memory; the list empties itself.
+const RATE_PER_MIN = +(ENV.RATE_PER_MIN || 600);
+const rate = new Map();   // ip -> [window start, count]
+function limited(ip, n = RATE_PER_MIN, t = Date.now()) {
+  if (rate.size > 20000) rate.clear();
+  const r = rate.get(ip);
+  if (!r || t - r[0] >= 60000) { rate.set(ip, [t, 1]); return false; }
+  return ++r[1] > n;
+}
 const pack = syms => { const d = {}; for (const s of syms) { const o = px.get(s); if (o) d[s] = o.pc ? [o.p, o.ts, o.pc] : [o.p, o.ts]; } return d; };
 
 const server = http.createServer((req, res) => {
-  cors(req, res);
-  const u = new URL(req.url, 'http://x');
+  secHeaders(res); cors(req, res);
+  let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.statusCode = 400; return res.end('bad request\n'); }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+  if (!u.pathname.startsWith('/vault/') && limited(gate.ipOf(req))) { res.statusCode = 429; res.setHeader('Retry-After', '60'); return res.end('{"ok":false,"why":"too many requests"}'); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
-  if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
+  if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
   if (u.pathname === '/health') {
-    res.setHeader('Content-Type', 'application/json');
+    // Security review 5 (19 Dec 2026): the public answer is only "the server is up". It used to list the symbols of the open model
+    // trades and the most-watched symbols, which is the same signal the phone lock protects. The full status is shown only to the
+    // OWNER's phone (device key in the Authorization header).
+    res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
+    const dev = gate.deviceByToken(keyOf(req));
+    if (!(dev && !dev.off && dev.role === 'owner')) return res.end('{"ok":true}');
     const age = t => t ? Math.round((Date.now() - t) / 1000) : null;
     return res.end(JSON.stringify({ ok: true, up_s: age(stat.started), clients: wss.clients.size, prices: px.size, universe: universe.length,
       open_trades: openTrades, alpaca_ws: stat.alpacaWs, alpaca_ws_last_s: age(stat.alpacaWsAt), hot: stat.hot,
@@ -167,24 +197,34 @@ const server = http.createServer((req, res) => {
       binance: stat.binance, binance_last_s: age(stat.binanceAt) }, null, 1));
   }
   if (u.pathname === '/px') {
-    if (GATE_PRICES && !gate.allowed(keyOf(req, u))) { res.statusCode = 401; return res.end('{"ok":false,"why":"no access"}'); }
+    if (GATE_PRICES && !gate.allowed(keyOf(req))) { res.statusCode = 401; return res.end('{"ok":false,"why":"no access"}'); }
     res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store');
     const q = u.searchParams.get('s'); const syms = q ? q.toUpperCase().split(',').slice(0, 800) : [...px.keys()];
     return res.end(JSON.stringify({ t: Date.now(), d: pack(syms) }));
   }
-  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'WOLF price relay. /health  /px  wss:/ws  /gate/*  /data/*  /tv/*\n' : 'not found\n');
+  res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'ok\n' : 'not found\n');
 });
+server.headersTimeout = 20000; server.requestTimeout = 330000;   // slow or stuck callers are dropped (a data upload from the GitHub job may take minutes)
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, sock, head) => {
   const uu = new URL(req.url, 'http://x'), p = uu.pathname;
-  if (p !== '/ws' || !okOrigin(req.headers.origin) || (GATE_PRICES && !gate.allowed(keyOf(req, uu))) || wss.clients.size >= 2000) { sock.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return sock.destroy(); }
-  wss.handleUpgrade(req, sock, head, ws => { ws.key = keyOf(req, uu); wss.emit('connection', ws, req); });
+  // who is this: a one-time ticket (?t=, new app), the device key in a header (tools), or the old way (?k=, old app, until switched off)
+  let devId = '';
+  if (p === '/ws' && GATE_PRICES) {
+    const tk = uu.searchParams.get('t'), k = keyOf(req) || (URL_KEY ? uu.searchParams.get('k') || '' : '');
+    if (tk) devId = gate.useTicket(tk);
+    else if (k) { const d = gate.deviceByToken(k); devId = d && !d.off ? d.id : ''; }
+  }
+  if (p !== '/ws' || !okOrigin(req.headers.origin) || (GATE_PRICES && !devId) || wss.clients.size >= 2000 || limited(gate.ipOf(req))) { sock.write('HTTP/1.1 403 Forbidden\r\n\r\n'); return sock.destroy(); }
+  wss.handleUpgrade(req, sock, head, ws => { ws.devId = devId; wss.emit('connection', ws, req); });
 });
 wss.on('connection', ws => {
   ws.subs = new Set(); ws.all = false; ws.alive = true;
   ws.on('pong', () => { ws.alive = true; });
   ws.on('message', b => {
+    const t = Date.now(); if (t - (ws.m0 || 0) > 10000) { ws.m0 = t; ws.mn = 0; } if (++ws.mn > 60) return;   // at most 60 messages per 10 s from one phone
     let m; try { m = JSON.parse(b); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
     if (m.sub === '*') { ws.all = true; return ws.send(JSON.stringify({ t: 'snap', d: pack(px.keys()) })); }
     const add = [].concat(m.sub || []).map(s => String(s).toUpperCase().replace('-', '.')).filter(s => /^[A-Z][A-Z0-9.]{0,9}$/.test(s)).slice(0, 800);
     const del = [].concat(m.unsub || []).map(s => String(s).toUpperCase());
@@ -205,7 +245,7 @@ setInterval(() => {   // push changed prices once a second
     const mine = ch.filter(s => ws.subs.has(s)); if (mine.length) ws.send(JSON.stringify({ t: 'px', d: pack(mine) }));
   }
 }, 1000);
-setInterval(() => { for (const ws of wss.clients) { if (GATE_PRICES && ws.key !== undefined && !gate.allowed(ws.key)) { ws.terminate(); continue; } if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) { } } }, 30000);
+setInterval(() => { for (const ws of wss.clients) { if (GATE_PRICES && !gate.activeId(ws.devId)) { ws.terminate(); continue; } if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) { } } }, 30000);
 setInterval(syncHot, 60000);
 setInterval(loadLists, 10 * 60000);
 
@@ -218,4 +258,4 @@ if (require.main === module) {
     server.listen(PORT, '127.0.0.1', () => log('relay on 127.0.0.1:' + PORT));
   })();
 }
-module.exports = { setPx, px, hotList, nyParts, stockHours, server, wss, okOrigin };
+module.exports = { setPx, px, hotList, nyParts, stockHours, server, wss, okOrigin, limited, secHeaders };

@@ -1,0 +1,13 @@
+# Security review 11 (19 Dec 2026): the engine's Python packages and the GitHub actions are pinned to exact, checked versions.
+# Dependabot proposes the updates as pull requests (once a week), so a new version is looked at before it runs with the keys.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/.github"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 3
+    groups: { engine: { patterns: ["*"] } }
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule: { interval: "weekly" }
+    open-pull-requests-limit: 2

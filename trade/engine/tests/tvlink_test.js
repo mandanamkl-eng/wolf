@@ -1,6 +1,6 @@
 // My TradingView (18 Dec 2026): Settings row, private link, TV markers on the WOLF chart, TV alerts in All alerts, watchlist import. No phone without TradingView sees any change.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const p=await b.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 const S={linked:false,items:[],calls:[]};const now=Date.now();

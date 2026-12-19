@@ -16,7 +16,9 @@ def item(n):
     if not t and c.get('providerPublishTime'): t = pd.Timestamp(c['providerPublishTime'], unit='s', tz='UTC').isoformat()
     src = (c.get('provider') or {}).get('displayName') if isinstance(c.get('provider'), dict) else c.get('publisher')
     title = c.get('title')
-    return dict(t=title, s=src, at=str(t)[:16].replace('T', ' '), u=link) if title and link else None
+    at = str(t)[:16].replace('T', ' ')   # UTC wall clock (kept for old app versions); ts = the same moment as ISO 8601 with its zone
+    ts = at.replace(' ', 'T') + ':00Z' if len(at) == 16 and at[4] == '-' else None
+    return dict(t=title, s=src, at=at, ts=ts, u=link) if title and link else None
 if mode == 'news':
     Q = [('Trump', 'Trump tariffs economy'), ('Fed', 'Federal Reserve interest rates Powell'), ('Treasury', 'Treasury Bessent'), ('Commerce', 'Commerce Department chip export'),
          ('Crypto rules', 'SEC crypto regulation'), ('Bitcoin', 'Bitcoin price'), ('AI', 'AI chips data center spending'), ('Market', 'stock market today')]

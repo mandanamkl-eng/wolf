@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');const fs=require('fs');const path=require('path');
 (async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:1300},serviceWorkers:'block'});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));const dlg=[];p.on('dialog',d=>{dlg.push(d.message());d.accept()});
-const H=fs.readFileSync(process.argv[2],'utf8');let bodies=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');let bodies=[];
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/wolf-push.*\/sub$/,r=>{bodies.push(JSON.parse(r.request().postData()));r.fulfill({body:'{"ok":true}',contentType:'application/json'})});
 await p.addInitScript(()=>{try{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_push','1');localStorage.setItem('wt_mtx','1')}catch(e){}

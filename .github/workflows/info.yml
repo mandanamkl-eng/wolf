@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs: { mode: { description: "news or company", default: "news" } }
 permissions:
-  contents: write
+  contents: read    # least privilege: the job only reads the code; data goes to the WOLF server, never into the repo
   id-token: write   # proves to the WOLF server that this is our job (data vault)
 concurrency: { group: wolf-info, cancel-in-progress: false }
 jobs:
@@ -13,16 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: data from the WOLF server (closed data, not the public repo)
         run: python3 trade/engine/vault.py pull trade trade/data --skip c/
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: "3.12" }
-      - run: pip install -q yfinance pandas
-      - run: |
-          M="${{ github.event.inputs.mode }}"
-          if [ "${{ github.event.schedule }}" = "23 5 * * 1-6" ]; then M=company; fi
-          [ -z "$M" ] && M=news
-          timeout 35m python trade/engine/info.py $M trade/engine/symbols.txt trade/data || true
+      - run: pip install -q --require-hashes -r .github/requirements-engine.txt
+      - env:
+          IN_MODE: "${{ github.event.inputs.mode }}"       # security review 13: typed text reaches the shell only as a value, never as shell code
+          IN_SCHEDULE: "${{ github.event.schedule }}"
+        run: |
+          M="$IN_MODE"
+          if [ "$IN_SCHEDULE" = "23 5 * * 1-6" ]; then M=company; fi
+          case "$M" in news|company) ;; *) M=news ;; esac
+          timeout 35m python trade/engine/info.py "$M" trade/engine/symbols.txt trade/data || true
       - run: |
           python trade/engine/vault.py push trade trade/data "info update $(date -u +%H:%M)"

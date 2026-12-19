@@ -1,6 +1,6 @@
 // WOLF assistant: asks the money and the plan once, then one sentence a day (buy X with Y / sell X / nothing), money per trade on the BUY card and in the buy question, half in a weak market
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, US market open, inside the 30-min WOLF Swing entry window (review 1358: a signal of TODAY waits for the next open)
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, US market open, inside the 30-min WOLF Swing entry window (review 1358: a signal of TODAY waits for the next open)
 const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
 const today=new Date(T0).toISOString().slice(0,10),at=new Date(T0-3600e3).toISOString().slice(0,16).replace('T',' ');
 const M=(half)=>({open:{EL:{kind:'stocks',sig_d:'2026-12-16',px:110,stop:93.5,tg:114.2,half}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:!half,half},view:{}});

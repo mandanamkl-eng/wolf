@@ -1,7 +1,7 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v158';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'gate.js', 'tvlink.js']).catch(() => 0))) });
+const C = 'wt-v159';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -64,7 +64,7 @@ self.addEventListener('push', e => {
     const title = cfg.priv ? '🐺 WOLF Trade' : String(d.title || 'WOLF Trade').replace(/^[^·]*\b(ADVANCED|SIMPLE|PRO|BEGINNER)\b[^·]*·\s*/i, ''), body = cfg.priv ? 'New alert. Open WOLF to see it.' : bd;
     const tag = 'w' + String((d.title || '') + '|' + (d.body || '')).split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
     await note('last', { at: Date.now(), title: cfg.priv ? '' : (d.title || '') });
-    await self.registration.showNotification(title, { body, icon: 'icon.png', badge: 'icon180.png', data: d.url || './', silent, tag });
+    await self.registration.showNotification(title, { body, icon: 'icon.png', badge: 'badge96.png', data: d.url || './', silent, tag });
   })());
 });
 // Tap on an alert: remember the link, hand it to an open app window (iOS often only brings the app forward), otherwise open the app on it.

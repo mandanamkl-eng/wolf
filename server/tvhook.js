@@ -136,7 +136,8 @@ function readRaw(req, max) {
   });
 }
 const bearer = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : '' };
-const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// the real caller address is the LAST one in X-Forwarded-For (added by Caddy); earlier ones are typed by the caller (security review 15)
+const ipOf = req => { const a = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); return a.length ? a[a.length - 1] : String(req.socket.remoteAddress || '') };
 
 // handles /tv/* ; okOrigin = relay's origin check (only for the app API, TradingView sends no Origin)
 function handle(req, res, u, gate, okOrigin) {

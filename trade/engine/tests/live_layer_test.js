@@ -1,6 +1,6 @@
 // live layer: market clock (weekends, holidays, half days), data age, price tape, price flash, new-card glow; nothing breaks when prices move
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const today=new Date().toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:104.5}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{}};
 let PX={at:new Date().toISOString().slice(0,19)+'Z',ses:'reg',px:{BTC:50000,ETH:1500,SPY:700,ZZT:101},rc:{}};
