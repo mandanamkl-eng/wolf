@@ -21,7 +21,7 @@ for rnd in range(10):
     sent = []
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); os.environ.pop('PUSH_FAV_ONLY', None)
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1')   # these registrations have no phone id (old app); the phone-lock rule has its own test (push_gate_test.py); os.environ.pop('PUSH_FAV_ONLY', None)
     g = {'json': json, 'os': os, 'urllib': urllib}; exec(fn, g); g['webpush_all'](msgs)
     got = {(e, d['pid'], d['kind']) for e, d in sent}
     for s in subs:

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Night hunt mark, direction A, monochrome: night ink on transparent, for light paper. Hand-drawn paths, no fonts, no letters. Colours: night #0A0D14, moonlight #EDEAE2, amber #F4B740. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+<circle cx="512" cy="512" r="380" fill="#fff"/>
+<path d="M232 548L240 520L262 508L420 462L462 428L556 356L604 146L664 322L692 336L752 200L806 420L1024 556V1024H440V896L478 770L380 764L440 644L300 606L252 576Z" fill="#000"/>
+<path d="M474 506L552 476L530 512Z" fill="#fff"/>
+</mask>
+<rect width="1024" height="1024" fill="#0A0D14" mask="url(#m)"/>
+</svg>

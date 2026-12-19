@@ -1,7 +1,7 @@
 // ChatGPT retest of build 7278 (17 Dec 2026): before/after checks for the price, session, calendar, risk and practice items.
 // Before = what the review measured on 7278; after = this build. Clock fixed on Thu 17 Dec 2026.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');const errs=[];
 const op=(px)=>({kind:'stocks',sig_d:'2026-12-16',px,stop:px*0.9,tg:px*1.05});
 const M={open:{ZQA:op(100),ZQB:op(100),ZQC:op(100),ZQD:op(100)},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{}};
 const ctx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -9,7 +9,8 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_inst','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
-const st=(t,ts)=>p.evaluate(([t,ts])=>{window.PXL[t]=100;delete window.PXT[t];pxTake(t,100,ts,'test');return oppState(t,t+'|m4|2026-12-16',100,102).k},[t,ts]);
+// review 9200 item 1: only a real (listed) model trade keeps its own card window, so the test ideas are declared as model trades
+const st=(t,ts)=>p.evaluate(([t,ts])=>{const Mo=__wt.MDL||{};Mo.trades=Mo.trades||[];__wt.MDL=Mo;__wt.D.at=new Date(Date.now()-60e3).toISOString();if(!Mo.trades.some(y=>y.id===t+'|m4|2026-12-16'))Mo.trades.push({id:t+'|m4|2026-12-16',sym:t,day:'2026-12-16',at:'2026-12-16T21:00:00Z',px:100});window.PXL[t]=100;delete window.PXT[t];pxTake(t,100,ts,'test');return oppState(t,t+'|m4|2026-12-16',100,102).k},[t,ts]);
 // item 2: a price without a time is never READY (7278: READY); 19 min old during the session = DELAYED (7278: READY)
 ok(await st('ZQA',undefined)==='DELAYED','item 2: price without time -> DELAYED');
 ok(await st('ZQB',T0-19*60e3)==='DELAYED','item 2: 19-minute-old price during the session -> DELAYED');

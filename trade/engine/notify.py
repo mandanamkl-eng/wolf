@@ -11,13 +11,21 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '86% win, +1.1% per trade (QQQ 1999-2026, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
 EXPN = {'30m': (60, None), '4h': (65, 2.0), '4hb': (57, 1.1), '8h': (54, 5.0)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
+# data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
+TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 1,025 trades', '4hb': 'about 2 years of data, sample size not recorded', '8h': 'experimental, sample size not recorded'}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
+# security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
+# BUY and SELL only, one short line, only to a long random or token-locked topic; nothing here posts to ntfy directly any more.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import gate_ids, ntfy_all as _ntfy
+except Exception:
+    _ntfy = lambda m: None
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
@@ -26,9 +34,12 @@ def webpush_all(msgs):
         from pywebpush import webpush, WebPushException
         rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
         subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
-    except Exception as e: print('push list fail', e); return
+    except Exception as e: print('push list fail', type(e).__name__); return
+    # phone lock (same rule as pushlib.webpush_all): only phones that registered with their WOLF access key and still have access
+    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     gone = []
     for s in subs:
+        if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
@@ -42,8 +53,8 @@ def webpush_all(msgs):
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
             except Exception as e:
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
-                print('push fail', e)
-    print('push sent to', len(subs), 'phones,', len(msgs), 'messages')
+                print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
+    print('push sent to', len(subs) - skipped, 'phones,', len(msgs), 'messages' + (f' ({skipped} skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass
@@ -70,9 +81,9 @@ for k, t, tf, s in new:
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
             msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
                    f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +{s.get('avg', 1.1)}%, ≈ {round(l['px'] * (1 + s.get('avg', 1.1) / 100), 2)})\n"
+                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (past-test average +{s.get('avg', 0.9)}%)\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"✅ Tested with costs ({(s.get('bt') or 'QQQ 1999-2026').replace('backtest ', '')}): {s.get('win', 86)}% won, worst trade {s.get('worst', -7)}%\n"
+                   f"📊 Past-price test with costs ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% closed in profit, worst trade {s.get('worst', -7)}%. A simulation, not a promise.\n"
                    f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
             tags = 'trophy'
         else:
@@ -81,13 +92,8 @@ for k, t, tf, s in new:
             msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: {'🏆 take profit reached - ' if (r or 0) > 0 else ''}RSI(2) crossed 70 (bounce done)\n"
                    f"Average cost {l.get('entry')} → result {r}%")
             tags = 'trophy'
-        if topic:
-            try:
-                import urllib.parse as up
-                q = up.urlencode(dict(title=title, tags=tags, priority='5', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-                urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST'), timeout=15)
-            except Exception as e: print('ntfy fail', t, e)
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
+        if topic: _ntfy([dict(title=title, body=msg, kind=kind, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
         sent.append(k); print('sent', k)
         continue
@@ -103,9 +109,9 @@ for k, t, tf, s in new:
         # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
         msg = (f"Buy {t} now ~{px}\n"
                f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
-               f"🎯 Take profit: you get a SELL alert when it is time{f' (tested average +{avg}%, ≈ {round(px * (1 + avg / 100), 4)})' if avg else ''}\n"
+               f"🎯 Take profit: you get a SELL alert when it is time{f' (past-test average +{avg}%)' if avg else ''}\n"
                f"💰 Amount: about 10% of your trading money\n"
-               f"✅ Tested: {win}% of trades won\n"
+               f"📊 Past-price test ({TESTP.get(tf, 'about 2 years of data')}): {win}% closed in profit. A simulation, not a promise.\n"
                f"⏱ Hold: usually {hold}, sells by {by} at the latest\n"
                f"X1, not advice.")
         tags = 'chart_with_upwards_trend'
@@ -119,13 +125,7 @@ for k, t, tf, s in new:
         if s['last'].get('why') == 'stop': title = f"🛑 STOP {t} · {nm}"
         msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {r}%"
         tags = 'chart_with_downwards_trend'
-    if topic and tf not in PAUSE:
-        try:
-            import urllib.parse as up
-            q = up.urlencode(dict(title=title, tags=tags, priority='4', click=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}'))
-            rq = urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=(msg.rstrip() + '\nNot financial advice. Every trade has risk; figures are estimates.').encode('utf-8'), method='POST')
-            urllib.request.urlopen(rq, timeout=15)
-        except Exception as e: print('ntfy fail', t, e)
+    if topic and tf not in PAUSE: _ntfy([dict(title=title, body=msg, kind='buy' if s['state'] == 'buy' else 'sell', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
     kind = 'buy' if s['state'] == 'buy' else 'sell'
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
     PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))

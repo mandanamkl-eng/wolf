@@ -2,7 +2,7 @@
 // improvements of review 7278 kept as regression checks. Clock and data are fixed; no account, no network, no orders.
 // TEST = WOLF Swing (M4) signal of Thu 17 Dec 2026, reference 100, stop 95, target 105, buy limit 102.5. Times are New York.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const ny=s=>{const d=new Date(s+':00Z');const o=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return d.getTime()-(+o[1])*36e5};
 const T0=ny('2026-12-18T09:51');
 const M={open:{TEST:{kind:'stocks',sig_d:'2026-12-17',px:100,stop:95,tg:105}},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{TEST:{px:100}}};
@@ -17,7 +17,7 @@ const PID='TEST|m4|2026-12-17';
 const run=async(at,age,px,eng)=>{await p.clock.setSystemTime(ny('2026-12-18T'+at));return p.evaluate(([age,px,eng,pid])=>{const now=Date.now();
   __wt.D.at=new Date(now-eng*60e3).toISOString();window.PXL.TEST=px;delete window.PXT.TEST;pxTake('TEST',px,age==null?undefined:now-age*60e3,'test');
   const c=todayBuys().filter(x=>x[0]==='TEST').length,d=decide(pid);return {asst:c,inbox:pidState(pid),card:oppState('TEST',pid,100,102.5).k,dk:d.k,why:d.why,gate:pidGate(pid)}},[age,px,eng,PID])};
-const CASES=[['09:29',1,100,1,'WAIT','wait',0],['09:31',5,100,1,'DELAYED','wait',0],['09:31',0,100,1,'READY','ok',1],['09:51',9,100,1,'READY','ok',1],
+const CASES=[['09:29',1,100,1,'WAIT','wait',0],['09:31',5,100,1,'DELAYED','wait',0],['09:31',0,100,1,'READY','ok',1],['09:51',5,100,1,'READY','ok',1],['09:51',9,100,1,'DELAYED','wait',0],
   ['09:51',19,100,1,'DELAYED','wait',0],['09:51',null,100,1,'DELAYED','wait',0],['09:51',0,94,1,'STOP','wait',0],['09:51',0,100,190,'DELAYED','wait',0],['10:00',0,100,1,'EXPIRED','exp',0]];
 const rows=[];
 for(const [at,age,px,eng,card,inbox,asst] of CASES){const r=await run(at,age,px,eng);rows.push(`${at} age ${age} px ${px} engine ${eng} -> assistant ${r.asst} · inbox ${r.inbox} · card ${r.card} (${r.why})`);

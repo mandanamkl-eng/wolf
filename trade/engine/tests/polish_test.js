@@ -1,6 +1,6 @@
 // investor-demo polish (18 Dec 2026): empty Watchlist is never folded shut and offers quick-add; tile labels fit on a phone; tabs never wrap.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await ctx.clock.install({time:Date.parse('2026-12-17T15:00:00Z')});
 const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));

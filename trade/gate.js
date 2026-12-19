@@ -1,8 +1,256 @@
 // WOLF device gate, app side (owner, 17 Dec 2026). Loaded first, before the app draws anything.
 // Only phones the owner gave an access code to may use WOLF. A shared link alone shows only the lock screen.
 // The owner can take access back any time (Settings > Phones & access); that phone locks at its next open or check.
-// Server side: server/gate.js on the WOLF server. If the server does not have the gate yet (old version answers 404),
-// the app stays open as before, so this file can ship before the server update.
+// Server side: server/gate.js on the WOLF server.
+// Security review 20 (19 Dec 2026): the lock no longer opens by itself when the server answers "not found" or has an error, and the
+// app data no longer falls back to an old public copy: no clear "yes" from the WOLF server = locked / "data has not arrived".
+// ===== WOLF security helpers (security review, 19 Dec 2026). Loaded with gate.js, before the app. Everything stays on this device. =====
+// 1) PIN of the app lock: PBKDF2-SHA256 (600,000 rounds, a random salt per device) instead of one plain SHA-256. An old PIN record
+//    is upgraded at the next start without asking. Wrong PINs are braked: 5 wrong = 5 minutes wait, then longer each time (max 1 hour).
+// 2) eToro keys at rest: never plain text in storage any more. They are encrypted (AES-GCM) with a key that lives in this browser's
+//    key store and cannot be exported (so a copy of the storage, a backup or a sync is useless), and, when the app lock has a PIN,
+//    ALSO with a key made from the PIN: then the keys can only be opened after the PIN was typed in this session.
+//    What this cannot do (a web app has no hardware key safe): code that runs inside this page while the keys are open can use them.
+// 3) Real-money orders: a limit per order and per day on this phone, and a confirm sheet that shows exactly what is sent; a bigger
+//    than usual amount or an order without a stop-loss must be confirmed by typing the amount again.
+(function () {
+  var W = {}, subtle = window.crypto && window.crypto.subtle;
+  var ITER = 600000, LK = 'wt_lock', LF = 'wt_lockf', EK = 'wt_etoro', DAY = 'wt_etday', CAP = 'wt_etcap';
+  var te = new TextEncoder(), td = new TextDecoder();
+  var b64 = function (a) { var u = new Uint8Array(a), s = ''; for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s) };
+  var ub64 = function (s) { var r = atob(s), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u };
+  var rnd = function (n) { return crypto.getRandomValues(new Uint8Array(n)) };
+  var lsGet = function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null') } catch (e) { return null } };
+  var lsSet = function (k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)) } catch (e) { } };
+
+  // ---------- PIN ----------
+  // The old record was SHA-256("wolf|" + PIN). The new one runs PBKDF2 over that same value, so an old record can be upgraded
+  // without knowing the PIN. From the PBKDF2 result two things are made (HKDF): a check value (stored) and the key for the eToro keys (memory only).
+  function legacy(pin) { return subtle.digest('SHA-256', te.encode('wolf|' + pin)) }
+  async function master(legacyBytes, salt, iter) {
+    var k = await subtle.importKey('raw', legacyBytes, 'PBKDF2', false, ['deriveBits']);
+    return subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: iter }, k, 256);
+  }
+  async function hk(m) { return subtle.importKey('raw', m, 'HKDF', false, ['deriveBits', 'deriveKey']) }
+  async function verifier(m) { return b64(await subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: te.encode('wolf-pin-check') }, await hk(m), 256)) }
+  async function pinKeyOf(m) { return subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: te.encode('wolf-etoro-key') }, await hk(m), { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) }
+  async function pkFromLegacy(legacyBytes) { var salt = rnd(16), m = await master(legacyBytes, salt, ITER); return { pk: { v: 2, s: b64(salt), i: ITER, h: await verifier(m) }, m: m } }
+  var same = function (a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; var d = 0; for (var i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0 };
+  var pinKey = null, pinSalt = '';   // memory only, after a right PIN in this session
+
+  // brake for wrong PINs (kept on the device, survives a reload)
+  function waitMs() { var f = lsGet(LF) || {}; return Math.max(0, (+f.until || 0) - Date.now()) }
+  function fail() { var f = lsGet(LF) || {}; f.n = (+f.n || 0) + 1; if (f.n >= 5) f.until = Date.now() + Math.min(60, 5 * Math.pow(2, f.n - 5)) * 60000; lsSet(LF, f); return f }
+  var waitMsg = function (ms) { return 'Too many wrong PINs. Try again in ' + Math.max(1, Math.ceil(ms / 60000)) + ' min.' };
+
+  W.pinMake = async function (pin) { var r = await pkFromLegacy(await legacy(pin)); pinKey = await pinKeyOf(r.m); pinSalt = r.pk.s; lsSet(LF, null); try { await reseal() } catch (e) { } return r.pk };
+  // checks a typed PIN against the saved lock. { ok, msg }
+  W.pinTry = async function (pin) {
+    var c = lsGet(LK); if (!c) return { ok: true };
+    var w = waitMs(); if (w > 0) return { ok: false, msg: waitMsg(w), wait: w };
+    pin = String(pin == null ? '' : pin); if (!pin) return { ok: false, msg: 'Type your PIN.' };
+    var good = false;
+    try {
+      if (c.pk && c.pk.h) { var m = await master(await legacy(pin), ub64(c.pk.s), +c.pk.i || ITER); good = same(await verifier(m), c.pk.h); if (good) { pinKey = await pinKeyOf(m); pinSalt = c.pk.s } }
+      else if (c.pin) { good = same(b64(await legacy(pin)), c.pin); if (good) { var r = await pkFromLegacy(await legacy(pin)); delete c.pin; c.pk = r.pk; lsSet(LK, c); pinKey = await pinKeyOf(r.m); pinSalt = r.pk.s } }
+    } catch (e) { return { ok: false, msg: 'This browser cannot check the PIN.' } }
+    if (!good) { var f = fail(); return { ok: false, msg: f.until > Date.now() ? waitMsg(f.until - Date.now()) : 'Wrong PIN. ' + (5 - f.n) + ' more ' + (5 - f.n === 1 ? 'try' : 'tries') + ' before a 5 minute wait.' } }
+    lsSet(LF, null);
+    try { await openWithPin() } catch (e) { }
+    return { ok: true };
+  };
+  W.pinOff = async function () { lsSet(LF, null); pinKey = null; pinSalt = ''; try { if (state === 'open') await seal(mem) } catch (e) { } };
+  W.pinWait = waitMs;
+  // old record -> new record, without the PIN (runs once at start)
+  async function pinUpgrade() { var c = lsGet(LK); if (!c || !c.pin || c.pk || !subtle) return; var r = await pkFromLegacy(ub64(c.pin)); var c2 = lsGet(LK); if (!c2 || c2.pin !== c.pin) return; delete c2.pin; c2.pk = r.pk; lsSet(LK, c2) }
+
+  // ---------- device key (cannot be exported) ----------
+  function idb() { return new Promise(function (ok, bad) { try { var r = indexedDB.open('wolf-sec', 1); r.onupgradeneeded = function () { r.result.createObjectStore('k') }; r.onsuccess = function () { ok(r.result) }; r.onerror = function () { bad(r.error) }; r.onblocked = function () { bad(new Error('blocked')) } } catch (e) { bad(e) } }) }
+  function idbGet(db, k) { return new Promise(function (ok, bad) { var q = db.transaction('k').objectStore('k').get(k); q.onsuccess = function () { ok(q.result) }; q.onerror = function () { bad(q.error) } }) }
+  function idbPut(db, k, v) { return new Promise(function (ok, bad) { var t = db.transaction('k', 'readwrite'); t.objectStore('k').put(v, k); t.oncomplete = function () { ok() }; t.onerror = function () { bad(t.error) }; t.onabort = function () { bad(t.error) } }) }
+  var dkP = null;
+  function devKey(make) {
+    if (!dkP || make) dkP = (async function () {
+      var db = await idb(), k = await idbGet(db, 'dk');
+      if (!k && make) { k = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); await idbPut(db, 'dk', k); k = await idbGet(db, 'dk') }
+      return k || null;
+    })().catch(function () { return null });
+    return dkP;
+  }
+  async function enc(key, obj) { var iv = rnd(12); return { iv: b64(iv), ct: b64(await subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, te.encode(JSON.stringify(obj)))) } }
+  async function dec(key, box) { return JSON.parse(td.decode(await subtle.decrypt({ name: 'AES-GCM', iv: ub64(box.iv) }, key, ub64(box.ct)))) }
+
+  // ---------- eToro keys ----------
+  // state: none (not connected) · wait (still opening) · open (keys in memory) · locked (PIN needed) · lost (cannot be opened on this device: connect again)
+  // The saved record is re-read on every use, so a change from another tab (or a disconnect) is seen at once.
+  var mem = null, state = 'none', meta = null, lastRaw, gen = 0, readyP = Promise.resolve();
+  var acctOf = function (K) { var e = K && K.env === 'real' ? 'real' : 'demo', s = e + '|' + String(K && K.usr || ''), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return e + ':' + h.toString(36) };
+  function rawGet() { try { return localStorage.getItem(EK) } catch (e) { return null } }
+  function rawSet(rec) { try { if (rec == null) localStorage.removeItem(EK); else localStorage.setItem(EK, JSON.stringify(rec)) } catch (e) { } lastRaw = rawGet() }
+  function fire() { try { document.dispatchEvent(new CustomEvent('wsec')) } catch (e) { } }
+  async function seal(k) {
+    var g = gen, inner = { api: k.api, usr: k.usr }, pin = null;
+    if (pinKey) { inner = { p: await enc(pinKey, inner) }; pin = { s: pinSalt, i: ITER } }
+    var dk = await devKey(true), rec = { v: 2, env: k.env === 'real' ? 'real' : 'demo', acct: acctOf(k), pin: pin };
+    if (dk) { var b = await enc(dk, inner); rec.iv = b.iv; rec.ct = b.ct; rec.dk = 1 }
+    else if (pin) { rec.iv = inner.p.iv; rec.ct = inner.p.ct; rec.dk = 0 }   // no key store in this browser: the PIN key alone
+    else return false;                                                       // no key store and no PIN: nothing to encrypt with
+    if (g !== gen || rawGet() !== lastRaw) return false;                     // the keys were changed or removed meanwhile: do not write old ones back
+    rawSet(rec); meta = rec; return true;
+  }
+  async function reseal() { sync(); if (state === 'open' && mem) await seal(mem) }
+  async function openWithPin() {
+    sync(); var rec = meta; if (!rec || rec.v !== 2) return;
+    if (state === 'open') { if (pinKey && (!rec.pin || rec.pin.s !== pinSalt)) await seal(mem); return }   // add the PIN layer / move to the new PIN
+    if (state !== 'locked' || !pinKey || !rec.pin || rec.pin.s !== pinSalt) return;
+    var g = gen, box = { iv: rec.iv, ct: rec.ct };
+    if (rec.dk) { var dk = await devKey(false); if (!dk) { if (g === gen) state = 'lost'; return } box = (await dec(dk, box)).p }
+    var k = await dec(pinKey, box); if (g !== gen) return; mem = { api: k.api, usr: k.usr, env: rec.env }; state = 'open'; fire();
+  }
+  async function openRec() {
+    var g = gen, rec = meta;
+    if (!subtle) { state = 'lost'; return }
+    try {
+      if (rec.pin) { var st = rec.dk && !(await devKey(false)) ? 'lost' : 'locked'; if (g !== gen) return; state = st; if (st === 'locked' && pinKey && rec.pin.s === pinSalt) await openWithPin(); return }
+      var dk = await devKey(false); if (!dk) { if (g === gen) state = 'lost'; return }
+      var k = await dec(dk, { iv: rec.iv, ct: rec.ct }); if (g !== gen) return; mem = { api: k.api, usr: k.usr, env: rec.env }; state = 'open';
+    } catch (e) { if (g === gen) state = 'lost' }
+  }
+  function sync() {
+    var raw = rawGet(); if (raw === lastRaw) return; lastRaw = raw; gen++;
+    var rec = null; try { rec = JSON.parse(raw || 'null') } catch (e) { }
+    meta = rec;
+    if (!rec || typeof rec !== 'object' || (rec.v !== 2 && !(rec.api && rec.usr))) { mem = null; state = 'none'; meta = null; return }
+    if (rec.v !== 2) {                                          // old plain record: use it now, encrypt it in the background
+      mem = { api: rec.api, usr: rec.usr, env: rec.env === 'real' ? 'real' : 'demo' }; state = 'open';
+      if (subtle) { var m = mem; readyP = seal(m).catch(function () { }).then(fire) }
+      return;
+    }
+    mem = null; state = 'wait'; var g = gen;
+    readyP = openRec().catch(function () { }).then(function () { if (g === gen && state === 'wait') state = 'lost'; fire() });
+  }
+  sync();
+  if (subtle) pinUpgrade().catch(function () { });
+  Object.defineProperty(W, 'ready', { get: function () { sync(); return readyP } });
+  W.state = function () { sync(); return state };
+  // for the app's ETK(): the keys when open; a stand-in without keys ({locked:true}) while they are closed, so the app still knows eToro is connected
+  W.etk = function () {
+    sync();
+    if (state === 'open' && mem) return mem;
+    if ((state === 'wait' || state === 'locked' || state === 'lost') && meta) return { env: meta.env, acct: meta.acct, locked: true, lost: state === 'lost', api: '', usr: '' };
+    return null;
+  };
+  var lastTap = 0; document.addEventListener('click', function () { lastTap = Date.now() }, true); document.addEventListener('keydown', function () { lastTap = Date.now() }, true);
+  // the real keys for one call to eToro. Asks for the PIN only right after a tap of the user (never from a background check).
+  W.keys = async function () {
+    await W.ready;
+    if (state === 'open') return mem;
+    if (state === 'none') return null;
+    if (state === 'lost') { var e = new Error('lost'); e.wsec = 'lost'; throw e }
+    if (Date.now() - lastTap > 10000) { var e2 = new Error('locked'); e2.wsec = 'locked'; throw e2 }
+    await pinAsk();
+    if (state !== 'open') { var e3 = new Error('locked'); e3.wsec = 'locked'; throw e3 }
+    return mem;
+  };
+  W.keysSave = async function (k) {
+    sync(); gen++; mem = { api: String(k.api), usr: String(k.usr), env: k.env === 'real' ? 'real' : 'demo' }; state = 'open';
+    var okSeal = false; try { okSeal = subtle ? await seal(mem) : false } catch (e) { }
+    if (!okSeal && state === 'open' && mem) { meta = { env: mem.env, acct: acctOf(mem) }; rawSet({ api: mem.api, usr: mem.usr, env: mem.env }) }   // a browser without a key store and no PIN: as before
+    fire(); return okSeal;
+  };
+  W.keysDrop = function () { gen++; mem = null; meta = null; state = 'none'; rawSet(null); lsSet('wt_etrid', null); fire() };
+  W.lockedMsg = function (e) { return e && e.wsec === 'lost' ? 'The saved eToro keys cannot be opened on this device any more. Disconnect eToro and connect it again.' : 'eToro is locked. Enter your PIN to use it.' };
+  W.sealed = function () { return !!(meta && meta.v === 2) };
+  W.pinLayer = function () { return !!(meta && meta.v === 2 && meta.pin) };
+
+  // ---------- small sheets (own styles, no app CSS needed) ----------
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] }) };
+  var BTN = 'width:100%;padding:14px;border-radius:14px;font-weight:800;font-size:16px;cursor:pointer;margin-top:10px;';
+  function sheet(id, html) {
+    var o = document.createElement('div'); o.id = id; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+    o.style.cssText = 'position:fixed;inset:0;z-index:2147481000;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center';
+    o.innerHTML = '<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--bg,#0b1020);color:var(--ink,#eef1f4);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));font-size:15px;line-height:1.45">' + html + '</div>';
+    document.body.appendChild(o); return o;
+  }
+  var INP = 'width:100%;box-sizing:border-box;margin-top:8px;padding:13px;border-radius:12px;border:1px solid var(--line,#2b3646);background:var(--card,#141b2b);color:inherit;font-size:18px;font-weight:800;text-align:center';
+  var asking = null;
+  function pinAsk() {
+    if (asking) return asking;
+    asking = new Promise(function (done) {
+      var o = sheet('wsPin', '<b style="font-size:18px">Enter your PIN to use eToro</b><div style="font-size:13px;opacity:.75;margin-top:4px">Your eToro keys are locked with the PIN of the app lock. They open for this session only.</div>' +
+        '<input id="wsP" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="' + INP + '"><div id="wsM" role="alert" style="min-height:1.3em;margin-top:6px;font-size:13px;color:#fca5a5"></div>' +
+        '<button id="wsOk" style="' + BTN + 'border:0;background:#22c55e;color:#06210f">Unlock eToro</button><button id="wsNo" style="' + BTN + 'border:1px solid var(--line,#2b3646);background:transparent;color:inherit;font-weight:600">Cancel</button>');
+      var end = function () { o.remove(); asking = null; done() }, inp = o.querySelector('#wsP'), msg = o.querySelector('#wsM'), busy = false;
+      var go = async function () {
+        if (busy) return; busy = true; msg.textContent = '';
+        try {
+          var rec = lsGet(EK), c = lsGet(LK), w = waitMs();
+          if (w > 0) { msg.textContent = waitMsg(w); return }
+          if (!inp.value) { msg.textContent = 'Type your PIN.'; return }
+          if (c && c.pk && rec && rec.pin && rec.pin.s === c.pk.s) { var r = await W.pinTry(inp.value); if (!r.ok) { msg.textContent = r.msg; return } }
+          else {   // the keys were locked with an earlier PIN: try the typed PIN on the keys themselves
+            var m = await master(await legacy(inp.value), ub64(rec.pin.s), +rec.pin.i || ITER), pk = await pinKeyOf(m), box = { iv: rec.iv, ct: rec.ct };
+            try { if (rec.dk) box = (await dec(await devKey(false), box)).p; var k = await dec(pk, box); sync(); mem = { api: k.api, usr: k.usr, env: rec.env }; state = 'open'; lsSet(LF, null); await seal(mem); fire() }
+            catch (e) { var f = fail(); msg.textContent = f.until > Date.now() ? waitMsg(f.until - Date.now()) : 'Wrong PIN. Use the PIN you had when you connected eToro, or disconnect eToro and connect it again.'; return }
+          }
+          if (state === 'open') end(); else msg.textContent = 'Could not open the keys. Disconnect eToro and connect it again.';
+        } catch (e) { msg.textContent = 'Could not open the keys.' } finally { busy = false }
+      };
+      o.querySelector('#wsOk').onclick = go; o.querySelector('#wsNo').onclick = end;
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go() } });
+      setTimeout(function () { try { inp.focus() } catch (e) { } }, 100);
+    });
+    return asking;
+  }
+
+  // ---------- real-money limits on this phone ----------
+  var today = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') };
+  var money = function (n) { return '$' + (Math.round(n * 100) / 100).toLocaleString('en-US') };
+  W.capDay = function () { var d = lsGet(DAY); return d && d.d === today() ? { usd: +d.usd || 0, n: +d.n || 0 } : { usd: 0, n: 0 } };
+  W.capNote = function (usd) { var d = W.capDay(); lsSet(DAY, { d: today(), usd: d.usd + (+usd || 0), n: d.n + 1 }) };
+  // the limits: what the person set in the eToro sheet, otherwise 20% of a dollar budget per order (at least $50), otherwise $500; per day = twice the order limit
+  W.capLimits = function (o) {
+    o = o || {}; var c = lsGet(CAP) || {}, b = o.budget, usdBud = o.cur === '$' && b && +b.amt > 0 ? +b.amt : 0;
+    var order = +c.order > 0 ? +c.order : usdBud ? Math.max(50, Math.round(usdBud * 0.2)) : 500;
+    var day = +c.day > 0 ? +c.day : order * 2;
+    var usual = usdBud ? usdBud * (+b.pct > 0 ? +b.pct : 0.1) : (+o.last > 0 ? +o.last : 100);
+    return { order: order, day: day, usual: usual, set: +c.order > 0 };
+  };
+  W.capSet = function (order, day) { order = +order; day = +day; if (!(order > 0)) { lsSet(CAP, null); return } lsSet(CAP, { order: Math.round(order), day: day > 0 ? Math.round(day) : null }) };
+  // { ok:false, msg } = blocked · { ok:true, retype, why:[...] } = may go on (retype: the amount must be typed again)
+  W.capCheck = function (o) {
+    var usd = +o.usd; if (!(usd > 0)) return { ok: false, msg: 'Enter an amount first.' };
+    if (o.env !== 'real') return usd > 100000 ? { ok: false, msg: 'That amount is too large for a practice order (max $100,000).' } : { ok: true, retype: false, why: [] };
+    var L = W.capLimits(o), d = W.capDay(), why = [];
+    if (usd > L.order) return { ok: false, msg: 'Not sent. ' + money(usd) + ' is above your limit of ' + money(L.order) + ' for one real-money order. Check the amount (one zero too many?). You can change the limit under eToro in Settings.' };
+    if (d.usd + usd > L.day) return { ok: false, msg: 'Not sent. With this order you would pass your real-money limit of ' + money(L.day) + ' for one day (' + money(d.usd) + ' already bought today).' };
+    if (usd > L.usual * 1.5) why.push('This is more than your usual amount per trade (' + money(L.usual) + ').');
+    if (!o.stop) why.push('This order has NO stop-loss.');
+    return { ok: true, retype: why.length > 0, why: why, limits: L };
+  };
+  // the last screen before a real-money order. Resolves true only when the person confirmed (and typed the amount when asked).
+  W.confirmReal = function (o) {
+    return new Promise(function (done) {
+      var usd = +o.usd, row = function (a, b, c) { return '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span style="opacity:.75">' + a + '</span><b style="text-align:end' + (c ? ';color:' + c : '') + '">' + b + '</b></div>' };
+      var s = sheet('wsReal', '<div style="display:inline-block;padding:4px 10px;border-radius:999px;background:#dc2626;color:#fff;font-weight:800;font-size:12.5px;letter-spacing:.04em">REAL MONEY</div>' +
+        '<div style="font-size:19px;font-weight:800;margin:8px 0 6px">Buy ' + esc(o.t) + ' for ' + esc(money(usd)) + '?</div>' +
+        row('Account', 'eToro · real money') + row('Order', 'Buy at market price, no leverage') + row('Amount', esc(money(usd))) +
+        row('Stop-loss', o.stop ? esc(String(o.stop)) + ' (sent with the order)' : 'NONE', o.stop ? '' : '#f87171') +
+        (o.why && o.why.length ? '<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(250,204,21,.14);font-size:13.5px">' + o.why.map(esc).join('<br>') + '</div>' : '') +
+        (o.retype ? '<label for="wsA" style="display:block;margin-top:12px;font-size:13.5px">Type the amount in dollars again to confirm</label><input id="wsA" inputmode="decimal" autocomplete="off" placeholder="' + esc(String(usd)) + '" style="' + INP + '">' : '') +
+        '<div id="wsE" role="alert" style="min-height:1.3em;margin-top:6px;font-size:13px;color:#fca5a5"></div>' +
+        '<button id="wsGo" style="' + BTN + 'border:0;background:#16a34a;color:#fff">Buy with real money</button><button id="wsNo" style="' + BTN + 'border:1px solid var(--line,#2b3646);background:transparent;color:inherit;font-weight:600">Cancel</button>');
+      var end = function (v) { s.remove(); done(v) };
+      s.querySelector('#wsNo').onclick = function () { end(false) };
+      s.querySelector('#wsGo').onclick = function () {
+        if (o.retype) { var v = parseFloat(String(s.querySelector('#wsA').value).replace(',', '.').replace(/[^0-9.]/g, '')); if (!(Math.abs(v - usd) < 0.005)) { s.querySelector('#wsE').textContent = 'The amount does not match ' + money(usd) + '. Nothing was sent.'; return } }
+        end(true);
+      };
+      var a = s.querySelector('#wsA'); if (a) { a.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); s.querySelector('#wsGo').click() } }); setTimeout(function () { try { a.focus() } catch (e) { } }, 100) }
+    });
+  };
+  window.WSEC = W;
+})();
 (function () {
   var SRV = 'https://vps-ac631ce1.vps.ovh.net';
   var PUSH_URL = 'https://wolf-push.wolf5b66b5.workers.dev';
@@ -80,18 +328,17 @@
   function check(blocking) {
     var d = dev();
     return api('me', null, d && d.t).then(function (j) {
-      if (j._s === 404 && !ls.get(ON)) { unlock(); return }            // server has no gate yet: app stays as it was
-      ls.set(ON, '1');
-      if (j.ok) { d.ok = Date.now(); d.role = j.role; d.name = j.name; setDev(d); unlock(); return }
-      if (j._s === 401) {                                                 // no key, or access taken back
+      if (j.ok === true && j._s === 200) { if (d) { ls.set(ON, '1'); d.ok = Date.now(); d.role = j.role; d.name = j.name; setDev(d) } unlock(); return }   // only a clear yes from the server opens
+      if (j._s === 401) {
+        ls.set(ON, '1');                                                 // no key, or access taken back
         var was = !!d; setDev(null); pushOff();
         lock('code', was ? 'The owner has turned off WOLF on this phone.' : ''); return
       }
-      if (blocking) lock('offline')                                       // server error: like offline
+      if (blocking) lock('offline')                                       // 404, 5xx or anything unclear: like offline, never "open"
     }).catch(function () { if (blocking) lock('offline') });
   }
   var d0 = dev();
-  if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.WG = { key: function () { return '' }, owner: function () { return false }, panel: function () { }, srv: SRV }; return }   // local copy / tests
+  if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { window.WG = { key: function () { return '' }, owner: function () { return false }, panel: function () { }, srv: SRV, wsq: function () { return Promise.resolve('') } }; return }   // local copy / tests (no key, so no data from the server either)
   if (d0 && d0.t && Date.now() - (d0.ok || 0) < GRACE) { check(false) }   // known phone: open at once, check in the background
   else if (d0 && d0.t) { lock('wait'); check(true) }                      // long offline: must confirm first
   else if (ls.get(ON)) { lock('code') }                                    // gate known to be on and no key: lock at once
@@ -156,8 +403,11 @@
   }
   // ---------- closed data (owner, 17 Dec 2026): app data comes from the WOLF server, only with this phone's key ----------
   // data/... of the Trade app -> SRV/data/trade/..., data/... of the Value Hunter page -> SRV/data/root/...,
-  // the "wide" search data -> SRV/data/wide/... . While the server does not have a file yet (404) or cannot be reached,
-  // the old public copy is used, so nothing breaks during the move.
+  // the "wide" search data -> SRV/data/wide/... .
+  // Security review 20 + engineering review (19 Dec 2026): there is NO fallback to an old public copy any more. If the server says
+  // 404 / 5xx or cannot be reached, the app gets exactly that answer and shows "data has not arrived" (old public files could be
+  // stale signals). The request is sent as "no-cache": the browser keeps the last copy and asks the server "changed?" with the
+  // file's fingerprint; "not changed" (304) costs almost nothing instead of 1.8 MB every 2 minutes.
   var F0 = window.fetch && window.fetch.bind(window);
   function vaultUrl(u) {
     var m;
@@ -175,15 +425,27 @@
         var v = vaultUrl(new URL(url, location.href));
         if (v) {
           var h = new Headers((init && init.headers) || {}); h.set('Authorization', 'Bearer ' + d.t);
-          return F0(v, { headers: h, cache: 'no-store' }).then(function (r) {
-            if (r.status === 401) { check(false); return r }
-            if (r.status === 404) return F0(input, init);
+          // panel engineering 1 (19 Dec 2026): a server that does not answer within 12 seconds counts as "no answer", so the app can say so instead of hanging
+          var ac = (typeof AbortController !== 'undefined' && !(init && init.signal)) ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort() }, 12000) : 0;
+          return F0(v, { headers: h, cache: 'no-cache', signal: ac ? ac.signal : (init && init.signal) || undefined }).then(function (r) {
+            clearTimeout(tm);
+            if (r.status === 401) check(false);
             return r
-          }, function () { return F0(input, init) })
+          }, function (e) { clearTimeout(tm); throw e })
         }
       }
     } catch (e) { }
     return F0(input, init)
   };
-  window.WG = { key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV };
+  // address ending for the live price socket (security review 16): a one-time ticket from the server instead of the device key in
+  // the address. Only a server that does not know tickets yet (404) still gets the old "?k=" form.
+  function wsq() {
+    var d = dev(); if (!d || !d.t) return Promise.resolve('');
+    return api('ticket', {}, d.t).then(function (j) {
+      if (j.ok && j.ticket) return '?t=' + encodeURIComponent(j.ticket);
+      if (j._s === 401) { check(false); return '' }
+      return j._s === 404 ? '?k=' + encodeURIComponent(d.t) : '';
+    }, function () { return '' });
+  }
+  window.WG = { key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
 })();

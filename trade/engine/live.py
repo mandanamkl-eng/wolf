@@ -7,6 +7,7 @@ import sys, os, time, json, subprocess, datetime as dt
 import pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import elcaro as E
+import pxsrc, wolfdata as W
 ALLS = [x.strip() for x in open(sys.argv[1]) if x.strip() and not x.startswith('#')]
 syms = [x for x in ALLS if not x.endswith('-USD')]
 DD = sys.argv[2]; stop_at = sys.argv[3] if len(sys.argv) > 3 else ''
@@ -25,24 +26,36 @@ def prices(ses='reg'):
         STK += [t for t, p in m4o.items() if p.get('kind', 'stocks') == 'stocks' and t not in STK and '^' + t not in STK]
     except Exception: pass
     d = yf.download(STK, period='2d', interval='5m', auto_adjust=True, group_by='ticker', threads=True, progress=False, prepost=True)
-    px = {}; rc = {}
+    last = {}; rc5 = {}; coins = {}
     try:   # coins: one call to Binance for all prices
         import urllib.request
         bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
         for s in ALLS:
-            if s.endswith('-USD') and s.replace('-USD', '') + 'USDT' in bp: px[s.replace('-USD', '')] = bp[s.replace('-USD', '') + 'USDT']
+            if s.endswith('-USD') and s.replace('-USD', '') + 'USDT' in bp: coins[s.replace('-USD', '')] = bp[s.replace('-USD', '') + 'USDT']
     except Exception as ex: print('binance prices failed', ex, flush=True)
     for s in STK:
         try:
             c = d[s]['Close'].dropna()
             if len(c):
-                px[s.replace('^', '')] = round(float(c.iloc[-1]), 6)
+                last[s.replace('^', '')] = round(float(c.iloc[-1]), 6)
                 if ses != 'reg':
                     ix = c.index.tz_convert('America/New_York'); m = ix.hour * 60 + ix.minute; r = c[(m >= 570) & (m < 960)]
-                    if len(r): rc[s.replace('^', '')] = round(float(r.iloc[-1]), 6)
+                    if len(r): rc5[s.replace('^', '')] = round(float(r.iloc[-1]), 6)
         except Exception: pass
-    if len(px) > 20: json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, px=px, rc=rc), open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
-    return len(px)
+    # data-QA review 2 / 8 (19 Dec 2026): one official price. From 16:05 New York the stored stock price is the official close of the day
+    # (daily candle), not the last 5-minute trade; px.json says which it is (kind) and when (asof). See pxsrc.py.
+    off = pxsrc.read_off(DD)
+    try:
+        if pxsrc.need_official(off):
+            e = now_et(); inc = W.price_kind() == 'close' and e.dayofweek < 5 and e.hour * 60 + e.minute >= W.OFFICIAL_AFTER
+            dd = yf.download(STK, period='7d', interval='1d', auto_adjust=False, group_by='ticker', threads=True, progress=False)
+            fr = {s: dd[s] for s in STK if s in dd.columns.get_level_values(0)}
+            nb = pxsrc.official_block(pxsrc.from_daily(fr, e.strftime('%Y-%m-%d'), inc))
+            if nb and len(nb['c']) > 20 and (not inc or nb['d'] == e.strftime('%Y-%m-%d')): off = nb
+    except Exception as ex: print('official close failed', ex, flush=True)
+    doc = pxsrc.doc(None, ses, last, coins, off, rc5)
+    if len(doc['px']) > 20: json.dump(doc, open(os.path.join(DD, 'px.json'), 'w'), separators=(',', ':'))
+    return len(doc['px'])
 def git_push(msg):
     # owner, 17 Dec 2026: data is closed. It goes to the WOLF server (vault.py), not the public repo; git only while the server is old.
     import vault
@@ -52,7 +65,10 @@ def check(do4h):
     try: out = json.load(open(os.path.join(DD, 'live.json')))['sig']
     except Exception: pass
     mk30 = zz(m30['SPY']['Close'].dropna())
+    notrade = {s for s in syms if not W.instrument(s.replace('^', ''), s)['tradable']}   # VIX and other index levels: never a signal, never an alert (data-QA review 20)
+    out = {k: v for k, v in out.items() if k not in {s.replace('^', '') for s in notrade}}
     for s in syms:
+        if s in notrade: continue
         df = m30.get(s)
         if df is None or len(df) < 200: continue
         r = E.sig(df['Close'], df['High'], df['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=mk30, mz=-1.5, op=df['Open'])
@@ -61,6 +77,7 @@ def check(do4h):
         h1 = dl('700d', '1h'); f = lambda d: d.resample('4h', origin='start_day', offset='9h30min').agg(E.AG).dropna()
         mk4 = zz(f(h1['SPY'])['Close'])
         for s in syms:
+            if s in notrade: continue
             df = h1.get(s)
             if df is None or len(df) < 500: continue
             h4 = f(df); r = E.sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=mk4, mz=-1.5, op=h4['Open'])
@@ -85,6 +102,10 @@ def full():
     if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=600) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
         run([sys.executable, os.path.join(ENG, 'journal.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'journal.json')])
         run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h,tps'})
+        # data-QA review 6: 'Check these first' was built once before the open and shown as 'today' all day. It now follows every refresh
+        # (each 30-minute candle in market hours, and the refresh after the close), and carries its own build time and session.
+        run([sys.executable, os.path.join(ENG, 'focus.py'), os.path.dirname(os.path.abspath(DD))], to=180)
+    run([sys.executable, os.path.join(ENG, 'claims.py'), DD, ENG], to=60)   # one registry of every model claim (claims.json) + instrument risk flags
     git_push('trade update ' + time.strftime('%H:%M')); print('full refresh', round(time.time() - t), 's', flush=True)
 def next_run():
     tok, repo = os.environ.get('GITHUB_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
@@ -95,7 +116,7 @@ def next_run():
                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
         urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
     except Exception as ex: print('could not start next run', ex, flush=True)
-last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''
+last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''; lastclose = ''
 try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
 except Exception: pass
 first = True
@@ -120,6 +141,9 @@ while time.time() - T0 < MAXS:
             lastrad = lastai = time.time(); run([sys.executable, os.path.join(ENG, 'gapradar.py'), os.path.join(ENG, 'm4_symbols.txt') + ',' + SYM, DD], to=420); git_push('radar ' + time.strftime('%H:%M'))
         elif e.dayofweek < 5 and e.normalize() + pd.Timedelta(hours=4) <= e < e.normalize() + pd.Timedelta(hours=20) and time.time() - lastai > 240:   # between the full scans: the AI stocks only (a few seconds)
             lastai = time.time(); run([sys.executable, os.path.join(ENG, 'gapradar.py'), os.path.join(ENG, 'm4_symbols.txt') + ',' + SYM, DD, '--ai'], to=120); git_push('ai ' + time.strftime('%H:%M'))
+        if e.dayofweek < 5 and e.hour * 60 + e.minute >= 16 * 60 + 10 and lastclose != e.strftime('%Y-%m-%d'):
+            # after the close (16:10 New York): one full refresh on the finished day, so levels, the journal and 'Check these first' stand on the official close
+            full(); lastfull = time.time(); lastclose = e.strftime('%Y-%m-%d'); first = False
         b8 = (u - pd.Timedelta(minutes=2)).floor('8h')
         if not mkt and (first or b8 != last8 or time.time() - lastfull > 3 * 3600):
             if not first or time.time() - lastfull > 600: full(); lastfull = time.time()

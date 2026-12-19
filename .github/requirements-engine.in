@@ -1,0 +1,6 @@
+# Packages of the engine jobs. The exact, checked versions are in requirements-engine.txt (made from this file):
+#   uv pip compile .github/requirements-engine.in --python-version 3.12 --python-platform x86_64-manylinux_2_28 --generate-hashes -o .github/requirements-engine.txt
+yfinance
+pandas
+numpy
+pywebpush

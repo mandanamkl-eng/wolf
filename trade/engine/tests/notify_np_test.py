@@ -23,7 +23,7 @@ for name, fn in fns.items():
         sent = []
         m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
         urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
-        os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); os.environ.pop('PUSH_FAV_ONLY', None)
+        os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); os.environ.pop('PUSH_FAV_ONLY', None)
         g = {'json': json, 'os': os, 'urllib': urllib}; so = sys.stdout; sys.stdout = io.StringIO(); exec(fn, g); g['webpush_all'](msgs); sys.stdout = so
         got = {(e, d['pid'], d['kind']): d for e, d in sent}
         for s in subs:

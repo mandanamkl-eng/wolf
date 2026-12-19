@@ -11,6 +11,8 @@ Only about half of the gaps keep going, so the alert always carries the -20% saf
 Usage: python gapradar.py <symbols file> <data dir> [--dry]"""
 import sys, os, json, time
 import numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wolfdata as W, pxsrc
 
 GMIN, BIG, PMIN, DVMIN, MAXPUSH = 0.08, 0.15, 5.0, 10e6, 5   # DVMIN: normal money traded per day (20-day average)
 ET = 'America/New_York'
@@ -74,6 +76,11 @@ def fx_rates(bars):
         except Exception: pass
     return out
 SHORT = {'^VIX': 'VIX', '^TNX': 'US10Y', 'DX-Y.NYB': 'DXY', 'CL=F': 'OIL'}
+# data-QA review 2 / 8 (19 Dec 2026): a card named 'S&P 500' showed the price of the SPY fund (718), not the index (about 6,800).
+# Each card now says what it is (inst) and, for the four index funds, also carries the REAL index level (ix).
+INDEX_OF = {'SPY': ('^GSPC', 'S&P 500'), 'QQQ': ('^NDX', 'Nasdaq-100'), 'DIA': ('^DJI', 'Dow Jones 30'), 'IWM': ('^RUT', 'Russell 2000')}
+IDX = [v[0] for v in INDEX_OF.values()]
+CARD_INST = {'^VIX': 'index', '^TNX': 'index', 'DX-Y.NYB': 'index', 'CL=F': 'future', 'BTC-USD': 'crypto', 'ETH-USD': 'crypto'}
 # Fed decision days (statement 14:00 New York), federalreserve.gov; 2027 dates are tentative
 FOMC = set('''2026-01-28 2026-03-18 2026-04-29 2026-06-17 2026-07-29 2026-09-16 2026-10-28 2026-12-09
 2027-01-27 2027-03-17 2027-04-28 2027-06-09 2027-07-28 2027-09-15 2027-10-27 2027-11-17'''.split())
@@ -102,10 +109,15 @@ def _spark(c, n=40):
     if len(v) > n: v = [v[round(i * (len(v) - 1) / (n - 1))] for i in range(n)]
     return [round(x, 4) for x in v]
 
-def movers(bars, base, now, k=8):
+def movers(bars, base, now, k=8, off=None):
     """Market cards (index ETFs, gold, Bitcoin, Ethereum: price, change, today's line) and the top movers among the ~1,000 stocks
-    (change against the last regular close, pre-market and after hours included; only stocks of $5+ that normally trade $10M a day)."""
-    today = now.strftime('%Y-%m-%d'); cards = []; mv = []
+    (change against the last regular close, pre-market and after hours included; only stocks of $5+ that normally trade $10M a day).
+    off = the official-close block of px.json (pxsrc). After 16:05 New York a fund / index card shows the OFFICIAL close and the change
+    close to close; before that the last trade against yesterday's close. Every card says what its numbers are:
+      inst 'etf' | 'index' | 'future' | 'crypto' · kind 'live' | 'pre' | 'post' | 'close' · ref_kind 'prev_close' | 'settle' | '24h' · asof (ISO)."""
+    today = now.strftime('%Y-%m-%d'); cards = []; mv = []; pk = W.price_kind(now.tz_convert('UTC').to_pydatetime())
+    offc = (off or {}).get('c') or {}; offp = (off or {}).get('pc') or {}; off_today = bool(off) and off.get('d') == today
+    def asof(ix): return ix[-1].tz_convert('UTC').strftime('%Y-%m-%dT%H:%M:%SZ')
     for s, name in CARDS:
         b = bars.get(s)
         if b is None: continue
@@ -113,19 +125,40 @@ def movers(bars, base, now, k=8):
             c = b['Close'].dropna()
             if len(c) < 3: continue
             ix = c.index.tz_convert(ET) if c.index.tz is not None else c.index.tz_localize('UTC').tz_convert(ET)
-            if s.endswith('-USD') or s == 'CL=F':   # coins and oil trade (almost) around the clock: change over 24 hours: change over the last 24 hours
+            t = SHORT.get(s, s.replace('-USD', '')); px = float(c.iloc[-1]); card = dict(t=t, n=name, inst=CARD_INST.get(s, 'etf'), unit={'^VIX': 'pts', '^TNX': 'pct', 'DX-Y.NYB': 'pts'}.get(s, 'usd'), tz=ET, asof=asof(ix))
+            if s.endswith('-USD'):   # coins trade around the clock: change over the last 24 hours
                 t0 = ix[-1] - pd.Timedelta(hours=24); old = c[ix <= t0]; ref = float(old.iloc[-1]) if len(old) else float(c.iloc[0]); line = c[ix > t0]
+                card.update(kind='live', ref_kind='24h')
+            elif s == 'CL=F':        # oil: change against the last settlement (daily candle), the 24-hour change is kept as ch24
+                t0 = ix[-1] - pd.Timedelta(hours=24); old = c[ix <= t0]; r24 = float(old.iloc[-1]) if len(old) else float(c.iloc[0]); line = c[ix > t0]
+                bs = base.get(s); ref = float(bs['c']) if bs and bs.get('d', '9') < today else r24
+                card.update(kind='live', ref_kind='settle' if ref != r24 else '24h', ch24=round(100 * (px / r24 - 1), 2))
+                if ref != r24: card['ref_d'] = bs['d']
             else:
-                bs = base.get(s)
-                if not bs: continue
-                ref = float(bs['c']); line = c[[str(x)[:10] == today for x in ix]]
+                bs = base.get(s); k_ = s.replace('^', '')
+                line = c[[str(x)[:10] == today for x in ix]]
                 if not len(line): line = c[[str(x)[:10] == str(ix[-1])[:10] for x in ix]]
-            px = float(c.iloc[-1])
-            cards.append(dict(t=SHORT.get(s, s.replace('-USD', '')), n=name, px=round(px, 4), ch=round(100 * (px / ref - 1), 2), sp=_spark(line), ref=round(ref, 4)))
+                if pk == 'close' and off_today and k_ in offc and k_ in offp:   # official close, close to close
+                    ref = float(offp[k_]); last = px; px = float(offc[k_]); card.update(kind='close', ref_kind='prev_close', ref_d=off.get('pd'), asof=off['ts'])
+                    if abs(last / px - 1) > 1e-6 and card['inst'] == 'etf': card['ext'] = round(last, 4); card['ext_kind'] = 'post'
+                else:
+                    if not bs: continue
+                    ref = float(bs['c']); m_ = ix[-1].hour * 60 + ix[-1].minute
+                    card.update(kind='pre' if m_ < 570 else 'post' if m_ >= 960 and card['inst'] == 'etf' else 'live', ref_kind='prev_close', ref_d=bs.get('d'))
+            card.update(px=round(px, 4), ch=round(100 * (px / ref - 1), 2), sp=_spark(line), ref=round(ref, 4))
+            if s in INDEX_OF:   # the fund is not the index: say so, and give the real index level next to it
+                isym, iname = INDEX_OF[s]; card.update(etf=s, tracks=iname, lbl=f'{s} fund (follows the {iname})')
+                try:
+                    ic = bars[isym]['Close'].dropna(); ib = base.get(isym); ip = float(ic.iloc[-1]); iix = ic.index.tz_convert(ET) if ic.index.tz is not None else ic.index.tz_localize('UTC').tz_convert(ET)
+                    ik = isym.replace('^', ''); iref = float(offp[ik]) if (card['kind'] == 'close' and ik in offp) else (float(ib['c']) if ib else None)
+                    if card['kind'] == 'close' and ik in offc: ip = float(offc[ik])
+                    card['ix'] = dict(s=ik, n=iname, px=round(ip, 2), ch=round(100 * (ip / iref - 1), 2) if iref else None, kind='close' if card['kind'] == 'close' else 'live', asof=card['asof'] if card['kind'] == 'close' else asof(iix))
+                except Exception: pass
+            cards.append(card)
         except Exception as e: print('card', s, e)
     for s, b in bars.items():
         bs = base.get(s)
-        if not bs or s.endswith('-USD') or s in dict(CARDS): continue
+        if not bs or s.endswith('-USD') or s in dict(CARDS) or s in IDX: continue
         try:
             c = b['Close'].dropna()
             if not len(c): continue
@@ -189,11 +222,12 @@ def message(j, news=None):
     big = j['g'] >= 100 * BIG; where = {'pre': 'pre-market', 'reg': 'today', 'post': 'after hours'}[j['ses']]
     stop = round(j['px'] * 0.8, 2)
     title = f"🚀 GAP RADAR · {'🤖 ' if j.get('ai') else ''}{j['t']} +{j['g']:g}% {where}{' · BIG' if big else ''}"
-    tested = ('Big gaps (+15%) gained about +7% to +10% on average in 40 days, but only about half win.' if big
-              else 'Gaps of +8% gained about +5% on average in 40 days (AI stocks about +11%), but only about half win.')
-    if j.get('ai'): tested = 'For AI and chip stocks such jumps gained about +11% on average in 40 days when bought at the open (317 cases since 2005), but only about half win.'
+    # data-QA review 7 (19 Dec 2026): every number carries its test and its sample size; the bare "+11%" line is gone.
+    tested = ('Jumps of +15% are a small part of the 3,024 tested jumps: they gained more on average (about +7% to +10% in 40 days), but only about half won.' if big
+              else '3,024 past jumps of +8%: 52% closed in profit after 40 days, +4.9% on average (a random buy: about +2.2%). About half fell back.')
+    if j.get('ai'): tested += ' AI and chip stocks alone: 317 past jumps, +11.4% on average, carried by a few very large winners.'
     body = (f"From {j['ref']:,.2f} (last close) to {j['px']:,.2f}. {'In an uptrend.' if j['up'] else 'Coming back from a fall (riskier).'} "
-            f"Tested on 977 stocks 2005-2026: {tested} If you buy: small money, safety stop -20% (~{stop:,.2f}), sell after 40 trading days at the latest."
+            f"Past-price test, 977 stocks 2005-2026, bought at the open of the jump day, costs in: {tested} Information, not a buy signal. If you buy: small money, safety stop -20% (~{stop:,.2f}), sell after 40 trading days at the latest."
             + (f" News: {news}" if news else '') + ' Not advice.')
     return dict(title=title, body=body, url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", sym=j['t'], kind='info')
 
@@ -259,6 +293,7 @@ def main():
     syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
     syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
     syms += [s for s in FX if s not in syms]
+    syms += [s for s in IDX if s not in syms]   # real index levels for the four index-fund cards
     AIS = ai_list(); syms += [s for s in AIS + ['SMH'] if s not in syms]
     fast = '--ai' in sys.argv   # quick pass between the full scans: only the AI stocks and the market cards (a few seconds), so AI jumps are seen sooner
     if fast:
@@ -267,7 +302,7 @@ def main():
             if B.get('day') != now.strftime('%Y-%m-%d'): print('radar --ai: waiting for the full scan of today'); return
             base = B['b']
         except Exception: print('radar --ai: no base yet'); return
-        syms = [s for s in dict.fromkeys(AIS + ['SMH'] + [c for c, _ in CARDS]) if s in base or s.endswith('-USD') or s == 'CL=F'] + list(FX)
+        syms = [s for s in dict.fromkeys(AIS + ['SMH'] + [c for c, _ in CARDS]) if s in base or s.endswith('-USD') or s == 'CL=F'] + list(FX) + IDX
     else: base = load_base(syms, DD)
     import yfinance as yf
     bars = {}
@@ -277,9 +312,9 @@ def main():
         for s in ch:
             try: bars[s] = d[s].dropna(how='all')
             except Exception: pass
-    J = scan({k: v for k, v in bars.items() if k not in dict(CARDS) and k not in FX}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
+    J = scan({k: v for k, v in bars.items() if k not in dict(CARDS) and k not in FX and k not in IDX}, base, now, ses)   # index, fear index, yield, dollar, oil, coins: never radar alerts
     try:
-        M = movers(bars, base, now); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses)
+        M = movers(bars, base, now, off=pxsrc.read_off(DD)); M.update(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, kind=W.price_kind(), tz=ET)
         if fast:   # keep the top movers of the last full scan (they need all 1,000 stocks)
             try: old = json.load(open(os.path.join(DD, 'movers.json'))); M['up'] = old.get('up', []); M['dn'] = old.get('dn', [])
             except Exception: pass
@@ -305,7 +340,8 @@ def main():
     cut = (now - pd.Timedelta(days=6)).strftime('%Y-%m-%d')
     items = [x for x in items if x['rd'] >= cut][-60:]
     px = {x['t']: x['px'] for x in items}
-    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:]), open(rf, 'w'), separators=(',', ':'))
+    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:],
+                   g_kind='move at the moment of the alert against the last close (not the move of the whole day)', claims='claims.json gap_radar'), open(rf, 'w'), separators=(',', ':'))
     print('radar', ses, len(bars), 'stocks,', len(J), 'jumps,', len(new), 'new:', [(x['t'], x['g']) for x in new])
     if new and not dry:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all, log_alerts

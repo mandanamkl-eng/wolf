@@ -9,14 +9,22 @@ on:
       sym:   { required: false, type: string, default: "" }
       ntfy:  { required: false, type: string, default: "1" }
       held:  { required: false, type: string, default: "0" }   # 1 = drop warning: only phones that hold this symbol
+permissions:
+  contents: read    # security review 12: least privilege
+  id-token: write   # proves to the WOLF server that this is our job (list of phones that have access)
 jobs:
   push:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
-        with: { sparse-checkout: trade/engine/pushlib.py, sparse-checkout-cone-mode: false }
-      - run: pip install -q pywebpush
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: |
+            trade/engine/pushlib.py
+            trade/engine/vault.py
+            .github/requirements-engine.txt
+          sparse-checkout-cone-mode: false
+      - run: pip install -q --require-hashes -r .github/requirements-engine.txt
       - run: |
           python3 - <<'PY'
           import os, sys, json
@@ -26,24 +34,13 @@ jobs:
           sym = os.environ.get('IN_SYM') or None
           url = 'https://mandanamkl-eng.github.io/wolf/trade/' + (('?s=' + sym) if sym else '')
           m = dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)
-          if os.environ.get('IN_HELD') == '1':
-              # owner 18 Dec 2026: phones get only buy/sell; a drop warning counts as sell for phones that HOLD the symbol
-              import urllib.request
-              from pywebpush import webpush
-              u = os.environ['PUSH_URL'].rstrip('/')
-              subs = json.load(urllib.request.urlopen(urllib.request.Request(u + '/subs', headers={'X-Key': os.environ['PUSH_KEY'], 'User-Agent': 'wolf-engine'}), timeout=20)).get('subs', [])
-              n = 0
-              for s in subs:
-                  mine = {str(o.get('t', '')).upper() for o in (s.get('own') or []) if isinstance(o, dict)} | {str(p).split('|')[1].upper() for p in (s.get('pos') or []) if str(p).count('|') >= 1}
-                  if (sym or '').upper() not in mine: continue
-                  mm = dict(m, kind='sell', body=pushlib.disc(m['body']))
-                  try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=os.environ['VAPID_PRIV'], vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); n += 1
-                  except Exception as e: print('push fail', e)
-              print('drop warning sent to', n, 'holding phones of', len(subs))
-          else:
-              # owner 18 Dec card: the server only dispatches what she chose for phones (📰 NEWS, max 6/day), so skip the buy/sell-only filter here
-              os.environ['PUSH_ALL_KINDS'] = '1'
-              pushlib.webpush_all([m])
+          # owner 18 Dec card: the server dispatches only what she chose for phones (📰 NEWS, max 6/day; drop warning for holders),
+          # so this job passes the buy/sell-only filter. The phone lock (access check) in pushlib still applies.
+          os.environ['PUSH_ALL_KINDS'] = '1'
+          if os.environ.get('IN_HELD') == '1' and sym:
+              os.environ['PUSH_HOLD_SYM'] = sym.upper()   # drop warning counts as SELL: only phones that hold this symbol
+              m['kind'] = 'sell'
+          pushlib.webpush_all([m])
           PY
         env:
           IN_TITLE: ${{ inputs.title }}
@@ -51,7 +48,9 @@ jobs:
           IN_SYM: ${{ inputs.sym }}
           IN_NTFY: ${{ inputs.ntfy }}
           IN_HELD: ${{ inputs.held }}
-          NTFY_TOPIC: "${{ vars.NTFY_TOPIC }}"
+          NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"   # security review 3: a secret now (a long random name); the old shared variable is no longer read
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
+          PUSH_ALLOW_LEGACY: "${{ vars.PUSH_ALLOW_LEGACY || '1' }}"   # default 1 = phones registered before the push-server update keep their alerts; set the variable to 0 after that update
+          NTFY_TOKEN: "${{ secrets.NTFY_TOKEN }}"
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"

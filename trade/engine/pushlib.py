@@ -32,17 +32,61 @@ PHONE_KINDS = ('buy', 'sell')
 def phone_only(msgs):
     if os.environ.get('PUSH_ALL_KINDS') == '1': return list(msgs or [])
     return [m for m in (msgs or []) if m.get('kind') in PHONE_KINDS]
+# ---- ntfy (security review 3, 19 Dec 2026) ----
+# A topic on ntfy.sh is PUBLIC: whoever knows (or guesses) its name reads every alert sent to it, and taking a phone's WOLF access
+# back does not stop that. The old topic name was shared with several people. So:
+#  - ntfy is the OWNER's own opt-in backup only. It is used only when the topic is a long random name (22+ letters and digits) or
+#    when it is locked with an ntfy access token (NTFY_TOKEN). A short or word-like name is refused and nothing is sent.
+#  - only BUY and SELL go there, as ONE short line (the owner's rule for the phone). The full text stays in the app.
+def ntfy_strong(t):
+    t = t or ''
+    return bool(re.fullmatch(r'[A-Za-z0-9_-]{22,64}', t)) and len(set(t)) >= 10 and bool(re.search(r'[0-9]', t)) and bool(re.search(r'[A-Za-z]', t))
+def one_line(body, kind):
+    """One short line for a phone alert (same idea as the app's own notification line): BUY = what, price, stop; SELL = sell + result."""
+    L = [x.strip() for x in str(body or '').split('\n')]
+    L = [x for x in L if x and not re.match(r'(Not financial advice|X1, not advice|Not advice)', x, re.I)]
+    if not L: return ''
+    if kind == 'buy':
+        o = re.sub(r'\s+now\s+', ' ', L[0], flags=re.I)
+        st = next((re.search(r'(-?\d[\d,]*\.?\d*)', x) for x in L[1:] if re.search(r'stop', x, re.I)), None)
+        if st: o += ' · stop ' + st.group(1)
+    elif kind == 'sell':
+        r = re.search(r'result (?:about )?([+\-−]?\d[\d.]*%)', ' '.join(L), re.I)
+        o = re.sub(r'\s+now\s+', ' ', L[0], flags=re.I) + (' · result ' + r.group(1) if r else '')
+    else:
+        o = L[0]
+    o = re.sub(r'\s+', ' ', o).strip()
+    return o if len(o) <= 120 else o[:117].rsplit(' ', 1)[0] + '…'
+_ntfy_warned = []
 def ntfy_all(msgs):
-    """Backup channel (owner, 15 Dec 2026: iPhone web push not arriving): the same alerts also go to the ntfy app topic NTFY_TOPIC.
-    No per-phone filter there, so every BUY and SELL is sent. Only on the GitHub runner."""
-    topic = os.environ.get('NTFY_TOPIC', '').strip()
+    """The owner's own backup channel: BUY and SELL only, one short line, only to an unguessable or token-locked topic. Only on the GitHub runner."""
+    topic = os.environ.get('NTFY_TOPIC', '').strip(); tok = os.environ.get('NTFY_TOKEN', '').strip()
+    msgs = [m for m in (msgs or []) if m.get('kind') in PHONE_KINDS]
     if not (msgs and topic) or os.environ.get('GITHUB_ACTIONS') != 'true': return
+    if not tok and not ntfy_strong(topic):
+        if not _ntfy_warned: _ntfy_warned.append(1); print('ntfy OFF: the topic name is short or guessable (anyone could read the alerts). Use a long random name.')
+        return
     import urllib.parse as up
+    base = os.environ.get('NTFY_URL', 'https://ntfy.sh').strip().rstrip('/') or 'https://ntfy.sh'
     for m in msgs:
         try:
-            q = up.urlencode(dict(title=m.get('title', 'WOLF Trade'), priority='5' if m.get('kind') in ('buy', 'sell') else '4', click=m.get('url') or 'https://mandanamkl-eng.github.io/wolf/trade/'))
-            urllib.request.urlopen(urllib.request.Request(f'https://ntfy.sh/{topic}?{q}', data=disc(m.get('body')).encode('utf-8'), method='POST'), timeout=15)
-        except Exception as e: print('ntfy fail', e)
+            q = up.urlencode(dict(title=m.get('title', 'WOLF Trade'), priority='5', click=m.get('url') or 'https://mandanamkl-eng.github.io/wolf/trade/'))
+            h = {'Authorization': 'Bearer ' + tok} if tok else {}
+            urllib.request.urlopen(urllib.request.Request(f'{base}/{topic}?{q}', data=one_line(m.get('body'), m.get('kind')).encode('utf-8'), method='POST', headers=h), timeout=15)
+        except Exception as e: print('ntfy fail', type(e).__name__)
+# ---- phone lock for alerts (security review 3) ----
+def gate_ids():
+    """Ids of the phones that have WOLF access right now, asked from the WOLF server (the job proves itself with its GitHub identity,
+    the same way as for the data vault). None = could not ask (no job identity here, or the server did not answer)."""
+    try:
+        if not os.environ.get('ACTIONS_ID_TOKEN_REQUEST_URL'): return None
+        import sys
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import vault
+        j = json.loads(vault.call('/vault/devices', tries=2))
+        return set(j['ids']) if j.get('ok') and isinstance(j.get('ids'), list) else None
+    except Exception as e:
+        print('phone list not available:', type(e).__name__); return None
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     msgs = globals().get('phone_only', lambda m: m)(msgs)   # BUY / SELL only on the phone (rest stays in the inbox)
@@ -53,9 +97,17 @@ def webpush_all(msgs):
         from pywebpush import webpush, WebPushException
         rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
         subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
-    except Exception as e: print('push list fail', e); return
+    except Exception as e: print('push list fail', type(e).__name__); return
+    # Phone lock (security review 3, 19 Dec 2026): an alert goes only to a phone that registered WITH its WOLF access key (the push
+    # server keeps that phone's id as "dev") and that still has access now. A phone whose access was taken back gets nothing.
+    # If the WOLF server cannot be asked right now, phones that proved their access when they registered still get their alerts.
+    # A registration without an id (made by an old app version) is skipped, unless PUSH_ALLOW_LEGACY=1 (only for the changeover days).
+    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     gone = []
     for s in subs:
+        if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
+        hs = os.environ.get('PUSH_HOLD_SYM', '').upper()   # news drop warning (newspush.yml held=1): only phones that hold this symbol
+        if hs and hs not in ({str(o.get('t', '')).upper() for o in (s.get('own') or []) if isinstance(o, dict)} | {str(p).split('|')[1].upper() for p in (s.get('pos') or []) if str(p).count('|') >= 1}): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
@@ -69,8 +121,8 @@ def webpush_all(msgs):
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
             except Exception as e:
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
-                print('push fail', e)
-    print('push sent to', len(subs), 'phones,', len(msgs), 'messages')
+                print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))   # never the full error: it can hold the phone's push address
+    print('push sent to', len(subs) - skipped, 'phones,', len(msgs), 'messages' + (f' ({skipped} skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass

@@ -3,7 +3,10 @@
 VOL = 1.6 * (HMA(25) - HMA(25)[1]);  sigma = stdev(VOL, 100) (population, like Pine);  z = VOL / sigma.
 Output data/elc.json. Usage: python elcaro.py symbols.txt out.json"""
 import sys, json, time, math, concurrent.futures as cf
+import os
 import numpy as np, pandas as pd, yfinance as yf
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wolfdata as WD
 
 def wma(x, n):
     w = np.arange(1, n + 1, dtype=float)
@@ -62,7 +65,8 @@ def elc(close, hi=None, lo=None, op=None):
     hb = [round(float(np.percentile(vv[i - 33:i + 1], 89.5)) / sN, 2) for i in range(n0, len(vv))]
     lb = [round(float(np.percentile(vv[i - 33:i + 1], 10.5)) / sN, 2) for i in range(n0, len(vv))]
     H = (hi.reindex(c.index).values if hi is not None else c.values); L = (lo.reindex(c.index).values if lo is not None else c.values)
-    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16], px=round(float(c.iloc[-1]), 6),
+    at_ = str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16]
+    return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=at_, ts=WD.iso_wall(at_, 'UTC'), px=round(float(c.iloc[-1]), 6),
                 hist=[round(float(x), 2) for x in z.iloc[-40:]],
                 vh=[round(float(x) / sN, 2) for x in vv[n0:]], sh=[round(float(x) / sN, 2) for x in sg.values[n0:]], hb=hb, lb=lb,
                 tm=[int(pd.Timestamp(ts).timestamp() // 60) for ts in c.index[n0:]],
@@ -163,7 +167,20 @@ def sig(close, hi, lo, step, buyz=-1.5, sellz=1.0, stop=0.08, mx=60, mkt=None, m
     o = lambda k: NF - 1 - k   # bars before the newest candle (for the chart arrows)
     out['tl'] = [[o(a), b, o(c2), d, r] for a, b, c2, d, r in TL if o(a) < 100][-8:]
     if ins: out['eo'] = o(eb)
-    if trades: out['n'] = len(trades); out['win'] = round(100 * sum(1 for r in trades if r > 0) / len(trades)); out['avg'] = round(100 * sum(trades) / len(trades), 2)
+    if trades: out['n'] = len(trades); out['win'] = round(100 * sum(1 for r in trades if r > 0) / len(trades)); out['avg'] = round(100 * sum(trades) / len(trades), 2); out['small'] = len(trades) < 30   # data-QA review 19: under 30 trades the win rate means nothing
+    return sig_times(out, str(c.index.tz) if c.index.tz is not None else 'UTC')
+
+def sig_times(out, tz):
+    """Data-QA review 4 (19 Dec 2026): bar / since / last.at / last.buy_at are wall-clock texts in the candle's own zone (New York for stocks,
+    UTC for coins). The zone is now written (tz) and every time has an ISO twin with its offset: bar_ts, since_ts, last.ts, last.buy_ts.
+    All of them are the START of the candle; the signal is known when that candle closes."""
+    out['tz'] = tz; out['bar_ts'] = WD.iso_wall(out.get('bar'), tz)
+    if out.get('since'): out['since_ts'] = WD.iso_wall(out['since'], tz)
+    l = out.get('last')
+    if l:
+        l['ts'] = WD.iso_wall(l.get('at'), tz)
+        if l.get('buy_at'): l['buy_ts'] = WD.iso_wall(l['buy_at'], tz)
+        if l.get('ev') == 'sell': l['exit'] = {'sell': 'rule', 'stop': 'stop', 'time': 'time'}.get(l.get('why'), 'rule')
     return out
 
 AG = {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last'}
@@ -177,10 +194,8 @@ def rsi2j(c):
 
 # WOLF 90 per ETF: independent re-test 16 Dec 2026 (Yahoo daily 2005-2026, entry next open, 0.2% costs, no stop), both halves positive, 0 losing years on SMH / XLK.
 # (trades, win %, avg % per trade, worst trade %, backtest line, why line). Report: project files wolf-rules/alpha-lab/app-tools/REPORT-TPS-FA.md
-TPS_ST = {'QQQ': (391, 86, 1.1, -7.4, 'backtest QQQ 1999–2026, 391 trades, costs in', 'the Nasdaq is in a long uptrend'),
-          'SPY': (330, 81, 0.66, -7.7, 'backtest SPY 2005–2026, 330 trades, costs in', 'the S&P 500 is in a long uptrend'),
-          'SMH': (313, 84, 1.4, -8.5, 'backtest SMH 2005–2026, 313 trades, costs in, no losing year', 'the chip / AI ETF is in a long uptrend'),
-          'XLK': (322, 85, 0.95, -11.6, 'backtest XLK 2005–2026, 322 trades, costs in, no losing year', 'the tech ETF is in a long uptrend')}
+import claims as _CL
+TPS_ST = _CL.TPS   # one table for the app text, the alert and claims.json (see claims.py)
 
 def tps(d1, fin=True):
     """WOLF 90: TPS ladder on QQQ / SPY (re-tested 15 Dec 2026, QQQ 1999-2026, entry next open, 0.2% costs: 391 trades, 86% win, +1.1% per trade, PF 6.5, worst -7%; SPY 82% win, +0.75%. Same-day close entry would be ~92%).
@@ -203,7 +218,7 @@ def tps(d1, fin=True):
                 units.append((float(C[i]), W[len(units)])); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=len(units))
         elif r2[i] < 25 and C[i] > ma200[i]:
             units.append((float(C[i]), 1)); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=1)
-    out = dict(state='hold' if units else 'wait', last=last, n=391, win=86, avg=1.1, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
+    out = dict(state='hold' if units else 'wait', last=last, n=None, win=None, avg=None, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
     if units:
         b = sum(p * w for p, w in units) / sum(w for _, w in units)
         out.update(units=[[round(p, 2), w] for p, w in units], basis=round(float(b), 2), nxt=round(float(units[-1][0]), 2) if len(units) < 4 else None)
@@ -224,6 +239,28 @@ def market():
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
 import fm
+def fcast(F, c, k=4):
+    """Data-QA review 9 (19 Dec 2026): the app printed a turn price to the cent ('~ 166.48') for a forecast whose direction is right about
+    half the time. The engine now gives, for each of the next k turns of the cycle picture, only a ROUGH window: one normal move up or down
+    from the last price over that many candles, rounded outward to a round step ('150 to 180'). No single price, no decimals.
+    turns = [{grow, n (candles ahead), lo, hi}], sg = normal size of one candle (%), step = rounding step."""
+    try:
+        f = [F['w0'] if F.get('w0') is not None else F['f'][0]] + list(F['f']); rng = (max(f) - min(f)) or 1.0; ex = []
+        for t in range(1, len(f) - 1):
+            if f[t] < f[t - 1] and f[t] <= f[t + 1]: ex.append([True, t, f[t]])
+            elif f[t] > f[t - 1] and f[t] >= f[t + 1]: ex.append([False, t, f[t]])
+        while len(ex) > 1:   # drop the smallest wiggle first, until every swing is at least 2% of the wave's range (same as the chart)
+            d = [abs(ex[i][2] - ex[i + 1][2]) for i in range(len(ex) - 1)]; bi = int(np.argmin(d))
+            if d[bi] >= 0.02 * rng: break
+            del ex[bi:bi + 2]
+        c = np.asarray(c, float); c = c[np.isfinite(c) & (c > 0)]; px = float(c[-1]); sg = float(np.std(np.diff(np.log(c[-41:]))))
+        turns = []
+        for grow, t, _ in ex[:k]:
+            rr = WD.rough_range(px, sg, t)
+            if rr: turns.append(dict(grow=bool(grow), n=int(t), lo=rr['lo'], hi=rr['hi']))
+        if not turns: return None
+        return dict(px=float(f'{px:.6g}'), sg=round(100 * sg, 2), step=WD.nice_step(px), turns=turns, kind='rough window, not a price target')
+    except Exception: return None
 def _sig4(a): return None if a is None or not np.isfinite(a) else float(f'{a:.5g}')
 def ind(df, n=120):
     """WOLF chart (owner, 15 Dec 2026: EMA 20/50/200 in their own colours, RSI, MACD and volume inside WOLF, no TradingView needed).
@@ -242,9 +279,9 @@ def ind(df, n=120):
 def E(df, tf=None, cr=False):
     if not len(df): return None
     r = elc(df['Close'], df['High'], df['Low'], df['Open'] if 'Open' in df else None)
-    if r and tf in ('5m', '15m', '30m', '1h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
+    if r and tf in ('5m', '10m', '15m', '30m', '1h', '2h', '3h', '4h', '1d', '1w', '1M'):   # owner, 15 Dec 2026: WOLF chart on every frame 5m … 1M (TradingView replaced)
         try:
-            x = ind(df, 200 if tf in ('1h', '4h', '1d') else 120)   # a little history to drag back into
+            x = ind(df, 200 if tf in ('1h', '2h', '3h', '4h', '1d') else 120)   # a little history to drag back into
             if x: r['ind'] = x
             if tf == '5m':   # 10-minute chart built from the 5-minute candles
                 d10 = df.resample('10min').agg({k: v for k, v in AGV.items() if k in df}).dropna(subset=['Close'])
@@ -258,6 +295,9 @@ def E(df, tf=None, cr=False):
             if P: r['fmp'] = P
             if M: r['fmm'] = M
             if P or M: r['cyc'] = dict(pu=P and P['up'], pn=P and P['nt'], pw=P and P['now'], mu=M and M['up'], mn=M and M['nt'], mw=M and M['now'])
+            if P:
+                fc = fcast(P, c)
+                if fc: r['fc'] = fc
         except Exception as e: print('fm', tf, e)
     return r
 
@@ -291,9 +331,16 @@ def one_bn(sym):
         out = {}; SG = {}
         m15, m30, h4, h8, d1, w1, M1 = bnk(sym, '15m', 1000), bnk(sym, '30m', 1300), bnk(sym, '4h', 1500), bnk(sym, '8h', 1300), bnk(sym, '1d', 3000), bnk(sym, '1w', 600), bnk(sym, '1M', 200)
         h1 = bnk(sym, '1h', 1300)
-        try: out['5m'] = E(bnk(sym, '5m', 1000), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        try:
+            m5 = bnk(sym, '5m', 2600); out['5m'] = E(m5.iloc[-1000:], '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+            out['10m'] = E(m5.resample('10min').agg(AGV).dropna(), '10m', CRX)   # owner 18 Dec 2026: 10-minute box
         except Exception as e: print('5m', sym, e)
-        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX); out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
+        out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX); out['1h'] = E(h1, '1h', CRX)
+        try:   # owner 18 Dec 2026: 2h and 3h boxes too (Binance has 2h; 3h is built from 1h, UTC 00/03/06...)
+            out['2h'] = E(bnk(sym, '2h', 1300), '2h', CRX)
+            out['3h'] = E(bnk(sym, '1h', 3600).resample('3h', origin='start_day', offset='0h').agg(AGV).dropna(), '3h', CRX)
+        except Exception as e: print('2h/3h', sym, e)
+        out['4h'] = E(h4, '4h', CRX); out['8h'] = E(h8, '8h', CRX); out['1d'] = E(d1, '1d', CRX); out['1w'] = E(w1, '1w', CRX)
         if len(w1) > 2: out['2w'] = E(w1.resample('2W-MON', label='left', closed='left').agg(AG).dropna(), '2w', CRX)
         out['1M'] = E(M1, '1M', CRX)
         if 'btc8h' in MKT and len(h8) > 300:
@@ -315,10 +362,12 @@ def one_bn(sym):
                 LV.update(s10=round(float(np.std(r) * np.sqrt(10)), 5), base=round(float(fin['Close'].iloc[-1]), 10), bd=str(fin.index[-1])[:10], s1=round(float(np.std(r)), 5), dbase=round(float(fin['Close'].iloc[-1]), 10), dbd=str(fin.index[-1])[:10],
                           th=round(float(d1['High'].iloc[-1]), 10), tl=round(float(d1['Low'].iloc[-1]), 10))
                 f4 = h4.iloc[:-1]; r4 = np.diff(np.log(f4['Close'].values[-41:]))
-                LV.update(s4=round(float(np.std(r4)), 5), b4=round(float(f4['Close'].iloc[-1]), 10), b4t=str(f4.index[-1])[:16], h4h=round(float(h4['High'].iloc[-1]), 10), h4l=round(float(h4['Low'].iloc[-1]), 10))
+                LV.update(s4=round(float(np.std(r4)), 5), b4=round(float(f4['Close'].iloc[-1]), 10), b4t=str(f4.index[-1])[:16], b4ts=WD.iso_wall(str(f4.index[-1])[:16], 'UTC'), h4h=round(float(h4['High'].iloc[-1]), 10), h4l=round(float(h4['Low'].iloc[-1]), 10))
                 LV['lad'] = ladder(h4)
         except Exception: pass
-        return sym, dict(px=round(px, 10), lv=LV, ft=FT, src='binance', tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
+        for x_ in out.values():
+            if x_: x_['hrs'] = '24x7'
+        return sym, dict(px=round(px, 10), lv=LV, ft=FT, src='binance', inst='crypto', tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
         return sym, None
 
@@ -332,8 +381,11 @@ def one_yf(sym):
         h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
+        notrade = not WD.instrument(sym.replace('^', ''), sym)['tradable']   # VIX, yields, index levels: a chart, never a trade signal (data-QA review 20)
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
-        try: out['5m'] = E(t.history(period='30d', interval='5m', auto_adjust=True), '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+        try:
+            m5 = t.history(period='30d', interval='5m', auto_adjust=True); out['5m'] = E(m5, '5m', CRX)   # owner, 15 Dec 2026: 5-minute Mandana Line
+            out['10m'] = E(m5.resample('10min').agg(AGV if 'Volume' in m5 else AG).dropna(), '10m', CRX)   # owner 18 Dec 2026: 10-minute box
         except Exception as e: print('5m', sym, e)
         if not cr and len(m30) and len(m30) > 200: SG['30mb'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, op=m30['Open'])   # tier 1 (no market filter)
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5, op=m30['Open'])
@@ -351,6 +403,9 @@ def one_yf(sym):
             out['1h'] = E(hx, '1h', CRX)
             out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), '4h', CRX)
             out['8h'] = E(h8, '8h', CRX)
+            for k_, r_ in (('2h', '2h'), ('3h', '3h')):   # owner 18 Dec 2026: 2h and 3h boxes, same hours as the 4h cycle chart
+                try: out[k_] = E(h1.resample(r_, origin='start_day', offset=off).agg(AG).dropna() if hx is h1 else hx.resample(r_, origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), k_, CRX)
+                except Exception as e: print(k_, sym, e)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
                 okc = (h8u['Close'] > h8u['Close'].ewm(span=200).mean()) & MKT['btcT'].reindex(h8u.index, method='ffill').fillna(False).astype(bool)
@@ -367,9 +422,16 @@ def one_yf(sym):
             try:
                 t9 = tps(d1)
                 if t9:
-                    n_, w_, a_, wo_, bt_, why_ = TPS_ST[sym]; t9.update(n=n_, win=w_, avg=a_, worst=wo_, bt=bt_, why=why_)
+                    n_, w_, a_, wo_, bt_, why_ = TPS_ST[sym]; t9.update(n=n_, win=w_, avg=a_, worst=wo_, bt=bt_, why=why_, no_stop=True, test_kind='past-price test', tz=WD.NY)
+                    if t9.get('last'): t9['last']['ts'] = WD.iso_wall(t9['last'].get('at'), WD.NY, '16:00')
                     SG['tps'] = t9
             except Exception as e: print('tps', sym, e)
+        if notrade: SG = {}
+        # data-QA review 10: the 1h-4h CHART candles of a stock include pre-market and after-hours (04:00-20:00 New York), the model signals do not.
+        # hrs says which hours a frame holds, so the app can label it: 'ext' = with pre/after-market, 'reg' = regular session only, '24x7' = coin.
+        ext = (not cr) and ('hx' in locals()) and (hx is not h1)
+        for k_, x_ in out.items():
+            if x_: x_['hrs'] = '24x7' if cr else 'ext' if (ext and k_ in ('1h', '2h', '3h', '4h')) else 'reg'
         px = float(m15['Close'].dropna().iloc[-1]) if len(m15) else (float(d1['Close'].iloc[-1]) if len(d1) else None)
         try: LV = levels(d1) if len(d1) else None
         except Exception: LV = None
@@ -398,13 +460,13 @@ def one_yf(sym):
                 fin = q4.iloc[:-1] if q4.index[-1] + pd.Timedelta('4h') > now else q4
                 r4 = np.diff(np.log(fin['Close'].values[-41:]))
                 if len(r4) >= 30:
-                    LV['s4'] = round(float(np.std(r4)), 5); LV['b4'] = round(float(fin['Close'].iloc[-1]), 6); LV['b4t'] = str(fin.index[-1].tz_convert('UTC') if fin.index.tz is not None else fin.index[-1])[:16]
+                    LV['s4'] = round(float(np.std(r4)), 5); LV['b4'] = round(float(fin['Close'].iloc[-1]), 6); LV['b4t'] = str(fin.index[-1].tz_convert('UTC') if fin.index.tz is not None else fin.index[-1])[:16]; LV['b4ts'] = WD.iso_wall(LV['b4t'], 'UTC')
                     if len(fin) < len(q4): LV['h4h'] = round(float(q4['High'].iloc[-1]), 6); LV['h4l'] = round(float(q4['Low'].iloc[-1]), 6)
         except Exception: pass
         try:
             if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
         except Exception: pass
-        return sym, dict(px=round(px, 6) if px else None, lv=LV, ft=FT, tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
+        return sym, dict(px=round(px, 6) if px else None, lv=LV, ft=FT, inst=WD.instrument(sym.replace('^', '').replace('-USD', ''), sym)['type'], tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
         return sym, None
 
@@ -425,7 +487,7 @@ if __name__ == '__main__':
             lv['dbase'] = ol['dbase']; lv['s1'] = ol['s1']; lv['dbd'] = ol.get('dbd', lv['bd'])
     cd = os.path.join(os.path.dirname(sys.argv[2]), 'c'); os.makedirs(cd, exist_ok=True)
     for k, it in res.items():   # big chart arrays go to one small file per symbol (loaded when you open it)
-        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'tm', 'ind', 'ind10') if a in x} for f, x in it['tf'].items()}
+        ch = {f: {a: x.pop(a) for a in ('vh', 'sh', 'hb', 'lb', 'dv', 'pc', 'tr', 'po', 'ph', 'pl', 'fmp', 'fmm', 'fc', 'tm', 'ind', 'ind10') if a in x} for f, x in it['tf'].items()}
         json.dump(ch, open(os.path.join(cd, k + '.json'), 'w'), separators=(',', ':'), allow_nan=False)
     def _clean(o):   # one bad number (NaN / inf) in one symbol must never break the whole file
         if isinstance(o, float): return o if math.isfinite(o) else None
