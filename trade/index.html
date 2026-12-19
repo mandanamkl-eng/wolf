@@ -446,6 +446,34 @@ details#stl{display:block}details#stl::before{display:none}
 .pt small .ptk{opacity:1;color:var(--mut);font-weight:400;font-size:12px;overflow:hidden;height:16px}
 body[data-lv=pro] .mtb span{display:none}
 .mtb{overflow-x:auto;scrollbar-width:none}.mtb::-webkit-scrollbar{display:none}
+
+/* ---- stock page: price, then what WOLF says, then the Cycle Line ---- */
+.symbar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20;margin:0 -16px;padding:8px 16px;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root .symbar #bk{position:static;box-shadow:none;background:none!important;border:1px solid var(--line)!important;padding:8px 14px!important;font-size:14px;font-weight:500}
+.symbar #fv{color:var(--mut)}
+:root .det h2{font:500 14px/1.3 var(--disp);letter-spacing:.12em;color:var(--mut);margin:8px 0 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+:root .det h2 small{font:400 14px/1.3 var(--ui);letter-spacing:0;color:var(--mut);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+:root .det h2 [data-lp]{font:600 44px/1.05 var(--disp)!important;letter-spacing:-.03em;color:var(--ink)}
+.live{width:8px;height:8px;background:var(--up);animation:none;margin-inline-end:0;align-self:center}
+:root .actcard{background:radial-gradient(120% 90% at 88% 0%,var(--halo) 0%,var(--card) 58%)!important;color:var(--ink);border:1px solid var(--line);border-radius:var(--r3);padding:20px;margin:0 0 12px;box-shadow:none}
+.ws-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0!important}
+.ws-l{font:600 12px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+:root .actcard .mut2{opacity:1;font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0}
+:root .actcard .big1{font:600 28px/1.1 var(--disp);letter-spacing:-.02em;margin:12px 0 0;text-transform:lowercase}
+:root .actcard .big1::first-letter{text-transform:uppercase}
+.actcard.a-buy .big1{color:var(--up)}.actcard.a-sell .big1{color:var(--dn)}
+:root .actcard .big2{font:600 20px/1.2 var(--disp);margin:6px 0 2px}
+.actcard.a-hold .big2{color:var(--up)}
+:root .actcard>div{font-size:14px;line-height:1.5;color:var(--mut);margin-top:4px}
+:root .actcard>.big1{color:var(--ink)}:root .actcard.a-buy>.big1{color:var(--up)}:root .actcard.a-sell>.big1{color:var(--dn)}:root .actcard.a-hold>.big2{color:var(--up)}
+:root .actcard>.mut,:root .actcard .mut{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:10px;margin-top:12px!important}
+.mlbar{margin:24px 0 8px}.mlbar>b{font:600 20px/1.2 var(--disp)}
+.mlbar .tabs{gap:6px}
+:root .mlbar .chip{color:var(--mut);background:none;border-color:var(--line);font-size:14px;padding:7px 12px}
+:root .mlbar .chip.on{background:var(--card2);color:var(--ink);border-color:var(--line)}
+.mlbar .chip .emi{width:14px;height:14px;color:inherit!important}
+
+.whK{background:var(--card2);border-radius:var(--r1);padding:8px 10px;margin-top:6px}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -1562,17 +1590,19 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   const bf=f==='wc'?'4h':f.replace('b','');if(SYMTF!==t){SYMTF=t;CTF=(it.tf||{})[bf]?bf:'4h'}
   LVX=it.lv||null;LVR=LVM==='4h'?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it);const ch=sigChart((it.tf||{})[CTF],CTF===bf?s:null,CTF);
   const chips=`<div class="tabs" style="margin:0 0 8px">${TF.filter(k=>(it.tf||{})[k]).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}</div>`;
-  $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2><div id="symImp"></div>${earnTag(t)}
-   <!-- owner 18 Dec 2026: the Cycle Line is WOLF's special feature, so its charts sit at the very top of the symbol page -->
-   ${mlBar()}
-   <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
-   <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
-   <div data-sec="tf" class="${mlOff('tf')}">${boxes(it.tf||{})}</div>
-   ${['QQQ','SPY'].includes(t)?w90Card():''}<div class="actcard" style="background:${AC[a]}"><div class="mut2">${T(RN[f]||'swing')}</div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
+  // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
+  $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
+   <div class="actcard a-${a}"><div class="ws-top"><span class="ws-l">WOLF says</span><span class="mut2">${T(RN[f]||'swing')}</span></div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
+   ${['QQQ','SPY'].includes(t)?w90Card():''}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${chance(t,it)}
+   <div id="symImp"></div>${earnTag(t)}
+   ${mlBar()}
+   <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
+   <div data-sec="tf" class="${mlOff('tf')}">${boxes(it.tf||{})}</div>
    <div data-sec="lv" class="${mlOff('lv')}">${levelsCard(it)}</div>
+   <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
    ${wcBox(t)}
    <div data-sec="ph" class="${mlOff('ph')}">${phases(t,it)}${evts(t,it)}${fcast(t,it)}</div>
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0">${kind(t)!=='crypto'?`<button class="chip" id="gco" style="padding:12px">🏢 ${T('pg_company')}</button>`:''}<button class="chip" id="gnews" style="padding:12px">📰 ${T('pg_news')}</button></div><div id="snews"></div>
