@@ -390,7 +390,7 @@ input::placeholder{color:var(--mut);opacity:.8}
 .asst input{font:600 20px var(--disp);border-radius:var(--r2)}
 .sug{background:var(--card2);border-color:var(--line);font-weight:500}
 :root #mtc{background:radial-gradient(120% 90% at 88% 0%,var(--halo) 0%,var(--card) 58%);border:1px solid var(--line);border-radius:var(--r3);padding:18px;animation:none}
-.mth b{font:600 20px/1.2 var(--disp)!important;letter-spacing:-.01em}
+.mth>div>b{font:600 20px/1.2 var(--disp)!important;letter-spacing:-.01em}
 .mth .mut{font-size:14px!important;margin-top:2px}
 .mth .pv{gap:6px;margin-top:10px}
 .mth .pv span,.mth .pv span.m{font-size:12px;font-weight:500;padding:3px 10px;background:none;color:var(--mut);border:1px solid var(--line);text-transform:none}
@@ -424,7 +424,7 @@ body[data-pg=trade] #mk{order:-10}
 :root #mtc{margin:0 0 12px;padding:20px}
 #mth{align-items:flex-start;gap:14px}
 #mth>span:first-child{margin-top:2px}
-:root #mth b{font:600 28px/1.12 var(--disp)!important;letter-spacing:-.02em;display:block}
+:root #mth>div>b{font:600 28px/1.12 var(--disp)!important;letter-spacing:-.02em;display:block}
 :root #mth .mut{font-size:14px!important;margin-top:6px;line-height:1.45}
 #mth .chev{align-self:center}
 #mth .nxt{font-size:14px;color:var(--acc);margin-top:6px}
@@ -474,6 +474,35 @@ body[data-lv=pro] .mtb span{display:none}
 .mlbar .chip .emi{width:14px;height:14px;color:inherit!important}
 
 .whK{background:var(--card2);border-radius:var(--r1);padding:8px 10px;margin-top:6px}
+
+/* ---- WOLF moon ---- */
+.moon{flex:none;display:block;overflow:visible}
+.hmoon .moon{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--acc) 35%,transparent))}
+.moonc{padding:18px!important}
+.mnh{display:flex;justify-content:space-between;align-items:center;gap:8px}.mnh .mut{font-size:12px}
+.mnp{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:16px}
+.mnc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:12px;color:var(--mut);min-width:0}
+.mnc .moon{margin-bottom:6px}
+.mnc b{font:600 14px/1.3 var(--ui);color:var(--ink);white-space:nowrap}
+.mnc span{line-height:1.35}
+.mnn{font-size:12px;margin-top:10px;text-align:center}
+.mnr{display:flex;justify-content:space-between;gap:2px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.mnt{background:none;border:0;padding:6px 4px;border-radius:var(--r1);display:flex;flex-direction:column;align-items:center;gap:6px;font:500 12px/1 var(--ui);color:var(--mut);cursor:pointer;min-width:36px}
+.mnt.on{background:var(--card2);color:var(--ink)}
+.mns{font-size:14px;color:var(--mut);margin-top:10px}
+.rmn{display:flex;align-items:center}
+:root .srow{grid-template-columns:auto 5em 1fr auto;gap:12px}
+:root .srow .mut{font-size:12px}
+/* the sigma tiles (detailed view): quiet cards, colour only on the arrow */
+:root .box{background:var(--card)!important;border:1px solid var(--line);box-shadow:none;border-radius:var(--r2);color:var(--ink);min-height:0!important;padding:12px}
+.box .ar svg{width:28px!important;height:28px!important;filter:none!important;margin:0!important}
+.box .ar{margin:6px 0!important}
+.box .z{font:600 16px/1.2 var(--disp)!important}.box .zn,.box .bars{font-size:12px!important;color:var(--mut);opacity:1!important}
+.box .tf{font-size:12px!important;font-weight:500;color:var(--mut);opacity:1}
+
+:root #mtc{position:relative}#mth .chev{position:absolute;right:18px;top:24px}#mth .hmoon{margin-top:0!important}
+.hmoon{flex:none;display:flex;align-self:flex-start}.hmoon .moon{width:34px;height:34px}
+.tfall{margin-top:12px}.tfall>summary{cursor:pointer;color:var(--mut);font-size:14px;padding:8px 0}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
@@ -608,7 +637,7 @@ function act(it){// the one action for a symbol: sell > buy > hold > wait
   return {a:'wait',f:o.includes('4h')?'4h':o[0]||(kind(cur||'')==='crypto'?'8h':'4h'),s:o.length?S_[o.includes('4h')?'4h':o[0]]:null}}
 function soon(t,it){return Object.values(it.sig||{}).some(s=>s.near&&s.state==='wait')}
 const AC={buy:'var(--up)',sell:'var(--dn)',hold:'var(--mut)',wait:'var(--mut)',soon:'var(--warn)'};
-function bigRow(t,a,line){return `<button class="row srow" data-t="${E(t)}" style="border-left:6px solid ${AC[a]}"><span><b style="font-size:20px">${E(t)}</b><br><span class="px">${N((D.items[t]||{}).px)}${sesMini(D.items[t]||{})}</span></span><span style="text-align:start"><span class="badge" style="background:${AC[a]}">${T('A_'+a)}</span><br><span class="mut">${line}</span></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}
+function bigRow(t,a,line){return `<button class="row srow a-${a}" data-t="${E(t)}"><span class="rmn">${moonOf(t,28)}</span><span><b style="font-size:20px">${E(t)}</b><br><span class="px">${N((D.items[t]||{}).px)}${sesMini(D.items[t]||{})}</span></span><span style="text-align:start"><span class="badge ${a}">${T('A_'+a)}</span><br><span class="mut">${line}</span></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}
 // ===== TRADE OPTIONS: what to buy now, when to sell, expected profit (always at least 5) =====
 const TIER={'4h':{st:3,win:65,avg:'+2%',sz:1.5,ph:'4h'},'30m':{st:3,win:60,avg:'+0.5–1.5%',sz:0.5,ph:'1h'},'8h':{st:2,win:54,avg:'+5%',sz:2,ph:'1d',exp:1},'4hb':{st:2,win:57,avg:'+1.1%',sz:1.5,ph:'4h'},'30mb':{st:1,win:53,avg:'+0.3%',sz:0.5,ph:'1h'}};
 const RK=['4h','30m','8h','4hb','30mb'];
@@ -1328,7 +1357,7 @@ const SECN={ai:'🤖',software:'💻',energy:'⚡',health:'🩺',beauty:'💄',s
 function secCard(){const ks=['ai','software','energy','health','beauty','space','crypto'];const list=Object.keys(D.items).filter(t=>SEC[t]===SECF).sort((a,b)=>{const A=act(D.items[a]),B=act(D.items[b]),o={sell:0,buy:1,hold:2,wait:3};return (o[A.a]-o[B.a])||a.localeCompare(b)});
   return `<h3 class="sh">${T('sec_h')}</h3><div class="tabs">${ks.map(k=>`<button class="chip ${k===SECF?'on':''}" data-sec="${k}">${SECN[k]} ${T('sec_'+k)}</button>`).join('')}</div>
    <div class="list">${list.map(t=>{const it=D.items[t],x=act(it),a=x.a==='wait'&&soon(t,it)?'soon':x.a,b=((it.tf||{})['4h']||{}),s=b.z==null?'flat':ST(b);
-     return `<button class="row" data-t="${E(t)}" style="grid-template-columns:6em 1fr auto;padding:11px 12px;border-left:5px solid ${AC[a]}"><span><b>${E(t)}</b><br><span class="px">${N(it.px)}${sesMini(it)}</span></span><span><span class="badge" style="background:${AC[a]}">${T('A_'+a)}</span> <span class="mut">4h</span> <b style="color:${SC[s]}">${SA[s]}</b></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}).join('')}</div>`}
+     return `<button class="row" data-t="${E(t)}" style="grid-template-columns:6em 1fr auto;padding:11px 12px;border-left:5px solid ${AC[a]}"><span><b>${E(t)}</b><br><span class="px">${N(it.px)}${sesMini(it)}</span></span><span><span class="badge ${a}">${T('A_'+a)}</span> <span class="mut">4h</span> <b style="color:${SC[s]}">${SA[s]}</b></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}).join('')}</div>`}
 function moodCard(){// one calm sentence about the market today, from the VIX (tested: fear days are the better days to buy, see RESULTS.md)
   const v=(D.items.VIX||{}).px;if(!v)return '';const k=v>=30?'panic':v>=25?'fear':v>=20?'nerv':'calm',c={calm:'var(--up)',nerv:'var(--warn)',fear:'var(--warn)',panic:'var(--dn)'}[k],ic={calm:'🟢',nerv:'🟡',fear:'🟠',panic:'🔴'}[k],pos=Math.max(4,Math.min(96,(v-10)/30*100));
   return `<div class="sum" style="padding:14px 16px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:28px;line-height:1">${ic}</span><div style="flex:1"><div class="mut" style="font-size:12px">${T('md_h')}</div><b style="font-size:20px;color:${c}">${T('md_'+k)}</b></div><div style="text-align:end"><div class="mut" style="font-size:12px">VIX</div><b style="font-size:20px;font-variant-numeric:tabular-nums">${N(v,1)}</b></div></div>
@@ -1595,12 +1624,12 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${it.live?`<span class="live"></span>${T('live')}`:sesTag(it)}</small></h2>
    <div class="actcard a-${a}"><div class="ws-top"><span class="ws-l">WOLF says</span><span class="mut2">${T(RN[f]||'swing')}</span></div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
    ${['QQQ','SPY'].includes(t)?w90Card():''}
+   ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${chance(t,it)}
    <div id="symImp"></div>${earnTag(t)}
    ${mlBar()}
    <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
-   <div data-sec="tf" class="${mlOff('tf')}">${boxes(it.tf||{})}</div>
    <div data-sec="lv" class="${mlOff('lv')}">${levelsCard(it)}</div>
    <div class="sum ${mlOff('mom')}" data-sec="mom"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>(it.tf||{})[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${bigChart((it.tf||{})[CTF],CTF)}</div></div>
    ${wcBox(t)}
@@ -2115,7 +2144,7 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[(nSellN||nb.length)?`${nSellN} to sell · ${nReady} ready · ${nWait} waiting`:'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
   const nSell=nSellN;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nSell?`<span style="color:var(--dn)">${nSell} to sell</span>`:''}${nb.map((x,i)=>`<span${i<nReady?'':' class="m"'}>${i<nReady?'BUY':'WAIT'} ${E(x[0])}</span>`).join('')}</div>`:'';
-  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span style="font-size:28px;line-height:1">✅</span>`}<div style="min-width:0"><b style="font-size:20px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12px">${sub||(todo?'':gateWhy())}</div>${todo?'':nextLine()}${pv}</div><span class="chev">▾</span></button>
+  return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span class="hmoon" title="Market cycle: S&P 500, daily">${moonOf('SPY',44,'1d')||'✅'}</span>`}<div style="min-width:0"><b style="font-size:20px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12px">${sub||(todo?'':gateWhy())}</div>${todo?'':nextLine()}${pv}</div><span class="chev">▾</span></button>
    <div id="mtb"${op?'':' hidden'}>${todo?'':`<div class="mut" style="margin:10px 2px 4px;font-size:14px">${E2.mt_wait}</div>${countdown()}`}
    ${hs.some(isSell)?`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="font-size:14px">🔴 To sell (${hs.filter(isSell).length})</b><button class="chip" id="soldAll" style="padding:7px 11px;font-size:12px;font-weight:700">✓ I sold all…</button></div>${hs.filter(isSell).map(row).join('')}`:''}
    ${nb.slice(0,MOREB?6:nS).map(nrow).join('')}${!MOREB&&Math.min(6,nb.length)>nS?`<button type="button" class="chip" id="mtMore" style="width:100%;margin-top:8px;padding:9px;font-size:14px">Show ${Math.min(6,nb.length)-nS} more</button>`:''}${nb.length?`<div class="mut" id="tnNote" style="font-size:12px;margin-top:8px">${E2.tn_tgnote}</div>`:''}
@@ -2675,6 +2704,25 @@ function bigChart(x,f){if(!x||!x.vh||x.vh.length<10)return `<p class="mut">${T('
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('chartnote').replace('{n}',n).replace('{f}',f)} ${T('cy_mnote')}</details>`}
 const ST=x=>{const a=x.hist||[];const d=a.length>1?a[a.length-1]-a[a.length-2]:1;return Math.abs(d)<0.05?'flat':x.up?'up':'dn'};
 const SC={up:'var(--up)',dn:'var(--dn)',flat:'var(--mut)'},SA={up:'▲',dn:'▼',flat:'◆'};
+// ===== WOLF moon (design step 4, 19 Dec 2026): one picture for where a symbol is in its cycle, read from the Cycle Line state
+// (level + direction only; no formula is shown). p 0 = new moon (cycle bottom, growth starts), .5 = full moon (cycle top), then it wanes.
+function moon(p,s,col,lab){col=col||'var(--acc)';p=((+p%1)+1)%1;const r=s/2-1,c=s/2,k=Math.cos(2*Math.PI*p),rx=Math.abs(r*k).toFixed(2),wax=p<.5;
+  const d=wax?`M${c},${c-r} A${r},${r} 0 0 1 ${c},${c+r} A${rx},${r} 0 0 ${k>0?0:1} ${c},${c-r}`:`M${c},${c-r} A${r},${r} 0 0 0 ${c},${c+r} A${rx},${r} 0 0 ${k>0?1:0} ${c},${c-r}`;
+  return `<svg class="moon" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}" role="img" aria-label="${lab||moonWord(p)}"><circle cx="${c}" cy="${c}" r="${r}" fill="var(--card2)" stroke="var(--line)" stroke-width="1"/><path d="${d}" fill="${col}"/></svg>`}
+const moonP=x=>{if(!x||!isFinite(x.z))return null;const z=Math.max(-2.4,Math.min(2.4,x.z));return x.up?0.25+z/10:0.75-z/10};
+const moonWord=p=>p<.06||p>.94?'cycle at the bottom':p<.44?'growing':p<=.56?'cycle near the top':'cooling';
+const moonCol=x=>({up:'var(--up)',dn:'var(--dn)',flat:'var(--mut)'})[ST(x)];
+function moonOf(t,s,f){try{const tf=(D.items[t]||{}).tf||{},x=tf[f||'4h']||tf['1d']||tf['1h'];const p=moonP(x);return p==null?'':moon(p,s||28)}catch(e){return ''}}
+const MOONTF=['5m','15m','30m','1h','4h','1d','1w','1M'];
+function moonSay(tf){const d=a=>{const v=a.map(k=>tf[k]).filter(Boolean);if(!v.length)return null;const u=v.filter(x=>x.up).length;return u===v.length?'rising':u===0?'falling':u*2>v.length?'mostly rising':u*2<v.length?'mostly falling':'mixed'};
+  const s=d(['5m','15m','30m','1h']),b=d(['4h','1d','1w']);return [s?'Short frames '+s:'',b?(s?'4h to 1w ':'4h to 1w ')+b:''].filter(Boolean).join(' · ')}
+function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f),PT=fs.length?(fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0])):(tf['4h']?'4h':tf['1d']?'1d':Object.keys(tf)[0]);const x=tf[PT];if(!x)return '';
+  const cr=kind(t)==='crypto',wt=PT!=='1d'&&PT!=='1w',p=moonP(x);let nx=[];
+  try{if(fs.length){const p0=it.px||0,now=Date.now();nx=gdSeq(x.fmp).slice(0,4).map(([k,t1])=>{const d=gdTime(x,PT,cr,t1-1);return d&&d.getTime()>now?{d,grow:k==='G',px:turnPx(it,cr,d,k==='G',p0)}:null}).filter(Boolean).slice(0,3)}}catch(e){}
+  const cell=(m,a,b)=>`<div class="mnc">${m}<b>${a}</b><span>${b}</span></div>`;
+  const path=p==null?'':`<div class="mnp">${cell(moon(p,40),'Now',moonWord(p))}${nx.map(q=>cell(moon(q.grow?0:.5,40),q.d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Oslo'}),(q.grow?'bottom':'top')+(q.px>0?' ≈ '+N(q.px):''))).join('')}</div>`;
+  const row=MOONTF.filter(k=>tf[k]).map(k=>`<button type="button" class="mnt${k===CTF?' on':''}" data-c="${k}" aria-label="${k}: line ${tf[k].up?'rising':'falling'}">${moon(moonP(tf[k]),24,moonCol(tf[k]))}<span>${k}</span></button>`).join('');
+  return `<div class="sum moonc ${mlOff('tf')}" data-sec="tf" data-nofold><div class="mnh"><span class="ws-l">WOLF moon</span><span class="mut">Cycle Line · ${PT}</span></div>${path}${nx.length?`<div class="mut mnn">Rough dates and prices from the cycle, not a promise.</div>`:''}<div class="mnr">${row}</div><div class="mns">${moonSay(tf)}</div></div>`}catch(e){return ''}}
 function AR3(s,lab){// coloured 3-D arrow for the timeframe boxes (lab = the sigma number written inside)
   const c={up:['var(--up)','var(--up)','var(--up)','var(--up)'],dn:['var(--dn)','var(--dn)','var(--dn)','var(--dn)'],flat:['var(--ink)','var(--ink)','var(--mut)','var(--line)']}[s],id='g3'+s;
   const body=s==='up'?'M32 6 L58 50 L6 50 Z':s==='dn'?'M32 54 L58 10 L6 10 Z':'M32 6 L56 30 L32 54 L8 30 Z';
