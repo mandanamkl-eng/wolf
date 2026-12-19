@@ -1,7 +1,7 @@
 // ChatGPT retest of build 9200 (18 Dec 2026): the 6 priority items, against THIS build. Fixed clock and data; fake keys only;
 // every eToro call goes to a local mock (no network, no account, no order leaves the test).
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const ny=s=>{const d=new Date(s+':00Z');const o=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return d.getTime()-(+o[1])*36e5};
 const M={open:{TEST:{kind:'stocks',sig_d:'2026-12-17',px:100,stop:95,tg:105}},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{TEST:{px:100}}};
 const ctx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await ctx.clock.install({time:ny('2026-12-18T09:45')});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -82,7 +82,7 @@ const r8=await p.evaluate(()=>{const a=[{r:1,why:'target',exit_at:'2026-12-10T20
 // panel 19 Dec 2026: percentages are not added up any more; the account line is a test account with 10% in every trade (so -15.2% on one trade = -1.5% on the account)
 ok(r8.n===3&&r8.win===67&&r8.mx===1&&r8.dd<-1.4&&r8.dd>-2&&r8.h,'7600 §2: 3 trades incl. the -15% one: '+JSON.stringify(r8));
 {const big=await p.evaluate(()=>{const a=[];for(let i=0;i<400;i++)a.push({r:-20,why:'stop',d:'2026-12-12'});const s=perfStats(a);return [s.net,s.dd]});ok(big[0]>-100&&big[1]>-100,'panel 19 Dec: 400 losing trades can never show a loss or a fall beyond -100%: '+JSON.stringify(big))}
-ok(/all=\[\.\.\.cl,\.\.\.jc,\.\.\.m4c\]/.test(require('fs').readFileSync(process.argv[2],'utf8')),'7600 §2: headline list includes WOLF Trend (M4)');
+ok(/all=\[\.\.\.cl,\.\.\.jc,\.\.\.m4c\]/.test(require('fs').readFileSync(process.argv[2]||WOLF_INDEX,'utf8')),'7600 §2: headline list includes WOLF Trend (M4)');
 // ---- review 7600 §3: dead prices show the status line even when the scan is fresh (Simple)
 const r9=await p.evaluate(()=>{localStorage.setItem('wt_lvl','beg');setLvl('beg');__wt.D.at=new Date(Date.now()-60e3).toISOString();for(const k in window.PXT)delete window.PXT[k];const w=document.createElement('div');w.innerHTML=statusLine();const d=w.firstElementChild;return d?d.style.display:'none?'});
 ok(r9!=='none','7600 §3: no live prices -> status line visible in Simple ('+r9+')');

@@ -1,6 +1,6 @@
 // Leaving for the broker from an iPhone home-screen app: the app itself goes to the link, and the question comes back on return
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const M={open:{ZZT:{kind:'stocks',sig_d:'2026-12-08',px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:'2026-12-08',mkt:{ok:true}};const PID='ZZT|m4|2026-12-08';
 const open=async(ios,url,ls)=>{const p=await b.newPage({viewport:{width:390,height:1000},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
   await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));

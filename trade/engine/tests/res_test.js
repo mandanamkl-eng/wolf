@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:1500},serviceWorkers:'block'});const errs=[];p.on('pageerror',e=>errs.push(e.message));
-const H=fs.readFileSync(process.argv[2]||'/home/claude/w2/index.html','utf8');
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.addInitScript(()=>{if(localStorage.getItem('seeded'))return;localStorage.setItem('seeded','1');localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');
   const now=Date.now(),d=864e5,x=new Date();x.setHours(12,0,0,0);const mon=x.getTime()-((x.getDay()+6)%7)*d;   // Monday noon of this week

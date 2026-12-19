@@ -1,6 +1,6 @@
 // 30m paused: no new 30m BUY cards in "To do now"; a 30m trade already bought stays (with its SELL button)
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const now=new Date(),at=new Date(now-3600e3).toISOString().slice(0,16).replace('T',' ');
 const E={at:now.toISOString(),n:3,items:{AAA:{sym:'AAA',px:100,lv:{},ft:{},tf:{},sig:{'30m':{state:'buy',px:100,stop:90,last:{ev:'buy',at,px:100}}}},
  BBB:{sym:'BBB',px:50,lv:{},ft:{},tf:{},sig:{'4h':{state:'buy',px:50,stop:45,last:{ev:'buy',at,px:50}}}},

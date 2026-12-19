@@ -4,16 +4,39 @@
 const path=require('path'),fs=require('fs');const pw=require('playwright');
 const ROOT=path.resolve(__dirname,'../../..');   // repo root (folder that holds trade/)
 // owner, 17 Dec 2026: app data is closed (WOLF server only), so trade/data and data/ are no longer in the repo.
-// Tests read a private local copy: WOLF_TEST_DATA=<folder that holds trade/data and data> (e.g. the snapshot in the project files).
-const DROOT=process.env.WOLF_TEST_DATA?path.resolve(process.env.WOLF_TEST_DATA):ROOT;
+// Where the tests read data from, first match wins:
+//   1. WOLF_TEST_DATA=<folder that holds trade/data and data>   (a full private snapshot)
+//   2. the checkout itself, when it still holds trade/data/elc.json   (old checkouts)
+//   3. tests/fixture: a small committed copy (see fixture/README.md), so CI needs no secrets and no private files
+const FIX=path.join(__dirname,'fixture');
+const DROOT=process.env.WOLF_TEST_DATA?path.resolve(process.env.WOLF_TEST_DATA):fs.existsSync(path.join(ROOT,'trade/data/elc.json'))?ROOT:FIX;
+if(!fs.existsSync(path.join(DROOT,'trade/data/elc.json'))){console.error('_offline.js: no test data in '+DROOT+' (trade/data/elc.json is missing): failed');process.exit(2)}
+// WOLF_TEST_LOG=<file>: every data file a test asks for is appended there (used to rebuild the fixture: fixture/build.py)
+const LOG=process.env.WOLF_TEST_LOG;const seen=new Set();const logp=(p,hit)=>{if(!LOG||seen.has(p))return;seen.add(p);try{fs.appendFileSync(LOG,(hit?'+ ':'- ')+p+'\n')}catch(e){}};
+// a test that dies half-way (missing element, timeout) must end with a clear line and a non-zero exit code
+process.on('unhandledRejection',e=>{console.error(e&&e.stack||e);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
+// the app page and its service worker, for tests started without arguments
+global.WOLF_INDEX=path.join(ROOT,'trade/index.html');global.WOLF_SW=path.join(ROOT,'trade/sw.js');
 const TYPES={'.html':'text/html','.json':'application/json','.js':'text/javascript','.png':'image/png','.css':'text/css','.md':'text/plain'};
 async function wire(ctx){
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/,async r=>{const u=new URL(r.request().url());
     if(u.hostname==='mandanamkl-eng.github.io'&&u.pathname.startsWith('/wolf/')){let p=decodeURIComponent(u.pathname.slice('/wolf/'.length));if(p===''||p.endsWith('/'))p+='index.html';
-      const R=/^(trade\/)?data\//.test(p)?DROOT:ROOT,f=path.join(R,p);if(f.startsWith(R)&&fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''})}
+      const isD=/^(trade\/)?data\//.test(p),R=isD?DROOT:ROOT,f=path.join(R,p),hit=f.startsWith(R)&&fs.existsSync(f)&&fs.statSync(f).isFile();if(isD)logp(p,hit);if(hit)return r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''})}
     if(u.hostname==='vps-ac631ce1.vps.ovh.net'&&u.pathname.startsWith('/gate/'))return r.fulfill({status:404,body:'not found',headers:{'access-control-allow-origin':'*'}});   // phone lock (gate.js) off in tests
-    return r.abort()})}
+    return r.abort()});
+  // live price sockets (Yahoo, Binance, the WOLF server) never leave the machine either; a test's own page.routeWebSocket() still wins
+  if(ctx.routeWebSocket)await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1|localhost)/,ws=>{ws.close({code:1001,reason:'offline test'})})}
 const L=pw.chromium.launch.bind(pw.chromium);
 pw.chromium.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
   b.newContext=async(...o)=>{const c=await nc(...o);await wire(c);return c};
   b.newPage=async(...o)=>{const p=await np(...o);await wire(p.context());return p};return b};
+// ---- shared set-up for tests that need a BUY the app accepts right now ----
+// The app offers a buy only while the signal is inside its entry window, the market is open and prices are fresh (decide() = READY).
+// WOLF_T0 is a Thursday, US market open, inside the 30-minute entry window of a WOLF Swing signal dated 16 Dec 2026.
+// wolfReady(page,{m4,px}) fixes the page clock there and serves a matching m4.json, a 2-minute-old px.json and an elc.json scanned 10 minutes ago.
+global.WOLF_T0=Date.parse('2026-12-17T14:50:00Z');global.WOLF_SIG_D='2026-12-16';
+const J=o=>({contentType:'application/json',body:JSON.stringify(o)});
+global.wolfReady=async(pg,o={})=>{const T0=o.T0||WOLF_T0;if(o.clock!==false)await pg.clock.install({time:T0});
+  if(o.px)await pg.route(/data\/px\.json/,r=>r.fulfill(J({at:new Date(T0-120e3).toISOString().slice(0,19)+'Z',ses:'reg',px:o.px})));
+  if(o.elc!==false)await pg.route(/data\/elc\.json/,r=>r.fulfill(J(o.elc||{at:new Date(T0-600e3).toISOString(),n:0,items:{}})));
+  if(o.m4)await pg.route(/data\/m4\.json/,r=>r.fulfill(J(o.m4)))};

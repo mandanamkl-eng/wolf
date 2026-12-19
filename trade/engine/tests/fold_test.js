@@ -1,6 +1,6 @@
 // First screen stays calm: "To do now" and Gap Radar are folders (one row + preview), a tap opens them and the choice is remembered; a SELL always shows
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
 const today=new Date().toISOString().slice(0,10),at=new Date(Date.now()-3600e3).toISOString().slice(0,16).replace('T',' ');
 const M={open:{ZZA:{kind:'stocks',sig_d:today,px:100,stop:85,tg:104},ZZB:{kind:'stocks',sig_d:today,px:50,stop:42.5},ZZC:{kind:'stocks',sig_d:today,px:20,stop:17},ZZD:{kind:'stocks',sig_d:today,px:10,stop:8.5},ZZE:{kind:'stocks',sig_d:today,px:5,stop:4.2}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{}};
 const E0={at:new Date().toISOString(),n:1,items:{TWLO:{sym:'TWLO',px:170,lv:{},ft:{},tf:{},sig:{'4h':{state:'sell',px:170,last:{ev:'sell',why:'sell',buy_at:'2026-12-09 14:30',entry:181,at,px:170,r:-6}}}}}};

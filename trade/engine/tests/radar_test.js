@@ -1,6 +1,6 @@
 // Gap Radar card: shows the recent +8% jumps (newest first), BIG / comeback labels, stop -20% chip, "I bought" fills My trade form; empty and missing data are safe
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const d0=new Date().toISOString().slice(0,10),old=new Date(Date.now()-9*864e5).toISOString().slice(0,10),ts=(h)=>new Date(Date.now()-h*36e5).toISOString().slice(0,19)+'Z';
 let RAD={at:ts(0),ses:'pre',n:1003,items:[
  {k:'MOD|'+d0,t:'MOD',ref:204.57,rd:d0,px:253.05,g:23.7,up:true,ses:'pre',at:ts(1),news:'Modine wins a big AI cooling order'},
