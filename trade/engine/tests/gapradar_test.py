@@ -73,7 +73,7 @@ def ok2(c,m):
     if c:P2+=1
     else:F2+=1;print('FAIL',m)
 m=G.message(dict(t='MU',ref=100,px=112,g=12,up=True,ses='reg',ai=True),None)
-ok2('🤖 MU +12%' in m['title'] and '+11%' in m['body'] and '317 cases' in m['body'],'AI jump: own title and tested numbers')
+ok2('🤖 MU +12%' in m['title'] and '+11.4%' in m['body'] and '317 past jumps' in m['body'] and '3,024' in m['body'],'AI jump: own title and tested numbers')
 m=G.message(dict(t='KO',ref=100,px=112,g=12,up=True,ses='reg'),None);ok2('🤖' not in m['title'] and '317 cases' not in m['body'],'other stocks keep the normal text')
 d3=tempfile.mkdtemp();open(os.path.join(d3,'s.txt'),'w').write('AAA\nZZZ\n')
 G.ai_list=lambda:['AAA'];sent.clear()

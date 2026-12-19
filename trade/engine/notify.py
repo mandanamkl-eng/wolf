@@ -11,11 +11,13 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '86% win, +1.1% per trade (QQQ 1999-2026, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
 EXPN = {'30m': (60, None), '4h': (65, 2.0), '4hb': (57, 1.1), '8h': (54, 5.0)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
+# data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
+TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 1,025 trades', '4hb': 'about 2 years of data, sample size not recorded', '8h': 'experimental, sample size not recorded'}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
@@ -79,9 +81,9 @@ for k, t, tf, s in new:
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
             msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
                    f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (tested average +{s.get('avg', 1.1)}%, ≈ {round(l['px'] * (1 + s.get('avg', 1.1) / 100), 2)})\n"
+                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (past-test average +{s.get('avg', 0.9)}%)\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"✅ Tested with costs ({(s.get('bt') or 'QQQ 1999-2026').replace('backtest ', '')}): {s.get('win', 86)}% won, worst trade {s.get('worst', -7)}%\n"
+                   f"📊 Past-price test with costs ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% closed in profit, worst trade {s.get('worst', -7)}%. A simulation, not a promise.\n"
                    f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
             tags = 'trophy'
         else:
@@ -107,9 +109,9 @@ for k, t, tf, s in new:
         # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
         msg = (f"Buy {t} now ~{px}\n"
                f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
-               f"🎯 Take profit: you get a SELL alert when it is time{f' (tested average +{avg}%, ≈ {round(px * (1 + avg / 100), 4)})' if avg else ''}\n"
+               f"🎯 Take profit: you get a SELL alert when it is time{f' (past-test average +{avg}%)' if avg else ''}\n"
                f"💰 Amount: about 10% of your trading money\n"
-               f"✅ Tested: {win}% of trades won\n"
+               f"📊 Past-price test ({TESTP.get(tf, 'about 2 years of data')}): {win}% closed in profit. A simulation, not a promise.\n"
                f"⏱ Hold: usually {hold}, sells by {by} at the latest\n"
                f"X1, not advice.")
         tags = 'chart_with_upwards_trend'

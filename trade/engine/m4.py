@@ -45,12 +45,45 @@ def indicators(df):
 
 def week(d): return int((pd.Timestamp(d) - pd.Timestamp('2000-01-03')).days // 7)
 
+# how a trade ended, the same four words in every WOLF file: 'stop' (safety stop, or the open under it), 'target' (fixed price target),
+# 'time' (time limit), 'rule' (the model's own exit: here the first close above the EMA 20)
+HOW = {'stop': 'stop', 'time': 'time', 'signal': 'rule'}
+
+def restop(S, X, cost=0.002):
+    """Data-QA review 1.3 (19 Dec 2026): the 'historical test trades' list (rows with past=true) was written by a replay WITHOUT the safety
+    stop, so it showed INTC -38.3% and PBR -30.4% as 'time limit' while the rule and the app text say 'stop 15%'. This re-walks every such
+    row on the daily candles with the rule's own stop (STOP[kind] under the signal-day close, checked on each day's low, from the entry day;
+    if the day opens under the stop the sale is at the open): what really would have happened, gaps included.
+    X = {symbol: daily frame with Open / High / Low / Close (or O/H/L/C)}. Rows without candles are left as they are and counted.
+    Idempotent: a row that was checked carries rs=1. Returns (checked, changed, missing)."""
+    n = ch = miss = 0
+    for c in S.get('closed', []):
+        c.setdefault('how', HOW.get(c.get('why'), 'rule'))
+        if not c.get('past') or c.get('rs') or c.get('kind') not in STOP: continue
+        x = X.get(c['t'])
+        if x is None: miss += 1; continue
+        col = (lambda a: x[a] if a in x else x[a[0]])
+        O, L, Cl = col('Open'), col('Low'), col('Close'); ix = [str(pd.Timestamp(i).date()) for i in x.index]
+        if c['sig_d'] not in ix or c['entry_d'] not in ix: miss += 1; continue
+        st = round(float(Cl.iloc[ix.index(c['sig_d'])]) * (1 - STOP[c['kind']]), 6); i0 = ix.index(c['entry_d']); n += 1; c['rs'] = 1; c['stop'] = st
+        for i in range(i0, len(ix)):
+            if ix[i] >= c['exit_d']: break   # the recorded exit is a sale at that day's open: the stop cannot come first on that day
+            if float(L.iloc[i]) <= st:
+                px = min(float(O.iloc[i]), st)
+                c.update(was=dict(exit_d=c['exit_d'], exit=c['exit'], r=c['r'], why=c['why']), exit_d=ix[i], exit=round(px, 6), r=round(100 * (px / c['entry'] - 1 - cost), 2), why='stop', how='stop', gap=bool(px < st * 0.9995))
+                ch += 1; break
+    S['restop'] = dict(v=1, checked=sum(1 for c in S.get('closed', []) if c.get('rs')), changed=sum(1 for c in S.get('closed', []) if c.get('was')), missing=miss,
+                       note='Test rows re-walked with the safety stop of the rule (gaps fill at the open).')
+    return n, ch, miss
+
 def _manage(S, p, t, r, dk, kind, msgs, exit_now, maxd, pidk):
     """Fill the entry at the first open after the signal; safety stop (if any) is checked on every day's low; the rule exit is
     checked at every close and a sell fills at the next open."""
     def close(px, why):
         ret = px / p['entry'] - 1 - 0.002
-        S['closed'].append(dict(t=t, kind=kind, sig_d=p['sig_d'], entry_d=p['entry_d'], entry=round(p['entry'], 6), exit_d=dk, exit=round(px, 6), r=round(100 * ret, 2), why=why))
+        c = dict(t=t, kind=kind, sig_d=p['sig_d'], entry_d=p['entry_d'], entry=round(p['entry'], 6), exit_d=dk, exit=round(px, 6), r=round(100 * ret, 2), why=why, how=HOW.get(why, 'rule'))
+        if why == 'stop': c['stop'] = p.get('stop'); c['gap'] = bool(p.get('stop') and px < p['stop'] * 0.9995)   # gap: the day opened under the stop, sold at the open
+        S['closed'].append(c)
     if p.get('entry') is None:
         if dk <= p['sig_d']: return False
         p['entry'] = float(r.O); p['entry_d'] = dk; p['days'] = 0
@@ -121,12 +154,12 @@ def _pc(a, b): return f"{100 * (a / b - 1):+.1f}%"
 # The "💰 Amount" line is replaced on the phone by the person's own amount (sw.js, from the budget saved in the app), never sent to the server.
 AMT = '💰 Amount: about 10% of your trading money'
 def _text(m):
-    t = m['t']; res = lambda: f"result {100 * (m['px'] / m['entry'] - 1):+.1f}%"
+    t = m['t']; res = lambda: f"result {100 * (m['px'] / m['entry'] - 1 - 0.002):+.1f}% after costs"   # the same number as the record (0.2% costs taken off)
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
             return (f"🔥 INTENSE BUY · QQQ", f"Buy QQQ at tomorrow's open (~{N(m['px'])}). The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}).\n"
                     f"🛑 Stop-loss: none by design (it can fall further first) - keep it small\n🎯 Take profit: SELL alert when the market has recovered (tested average +8%, ≈ {N(m['px'] * 1.08)})\n"
-                    f"{AMT}\n✅ Tested since 2004: 9 of 10 won\n⏱ Hold: usually 1-3 months, sells by {_by(85)} at the latest\nX1, not advice.")
+                    f"{AMT}\n📊 Past-price test since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Hold: usually 1-3 months, sells by {_by(85)} at the latest\nX1, not advice.")
         return (f"🔴 SELL · QQQ (INTENSE)", f"Sell QQQ at tomorrow's open (~{N(m['px'])}).\nWhy: the market has recovered\nBought {N(m['entry'])} → {res()}")
     coin = m['src'] == 'coins'
     name = '🔁 Swing · crypto' if coin else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if coin else "at tomorrow's open"
@@ -185,13 +218,17 @@ def live(DD, kind):
             raw = {t: x[(x.index.tz_localize(None) if x.index.tz is not None else x.index).normalize() < et.tz_localize(None).normalize()] for t, x in raw.items()}
         X = {t: indicators(x) for t, x in raw.items() if t not in ('SPY', 'QQQ', 'VIX')}
         day = max(x.index[-1] for x in X.values())
+        try:   # the old test rows get the rule's stop once (cheap: only rows not yet checked); saved even when today is already done
+            rn = restop(S, raw)
+            if rn[0]: print('m4: test rows re-walked with the stop', rn, flush=True); S['at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()); json.dump(S, open(sp, 'w'), separators=(',', ':'))
+        except Exception as e: print('m4: restop failed', e, flush=True)
         if S.get('last_stocks') == str(day.date()): print('m4: already done', day.date()); return
         # market state: WOLF Swing is always on; while the S&P 500 (SPY) is under its EMA200 the buy says "half money". Open trades are managed as always.
         spx = indicators(raw['SPY']) if 'SPY' in raw else None
         if spx is None: print('m4: no SPY data -> no new buys today', flush=True)
         def mkt_on(d):
             if spx is None: return False
-            r = spx.loc[d] if d in spx.index else spx[spx.index <= d].iloc[-1]; S['mkt'] = dict(ok=bool(r.C > r.e200), spy=round(float(r.C), 2), e200=round(float(r.e200), 2), d=str(d.date())); return bool(r.C > r.e200)
+            r = spx.loc[d] if d in spx.index else spx[spx.index <= d].iloc[-1]; S['mkt'] = dict(ok=bool(r.C > r.e200), spy=round(float(r.C), 2), e200=round(float(r.e200), 2), d=str(d.date()), avg_kind='EMA 200', px_kind='official close of d'); return bool(r.C > r.e200)
         # catch up days that were missed (engine down or a failed run): open trades get their real fills, stops and sells day by day;
         # no new BUY is opened on a missed day (its "buy at the next open" is already gone). SELL / STOP messages of missed days are still sent.
         last = pd.Timestamp(S['last_stocks']) if S.get('last_stocks') else None

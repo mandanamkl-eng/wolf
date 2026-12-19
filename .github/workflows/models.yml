@@ -70,6 +70,8 @@ jobs:
         run: |
           timeout 5m python engine-private/paper.py trade || true
           rm -rf engine-private
+      - name: claims registry (one file for every model claim the app shows) + instrument risk flags
+        run: python trade/engine/claims.py trade/data trade/engine || true
       - name: save (closed data, to the WOLF server only)
         run: |
           if [ -f trade/data/.models_msgs.json ]; then
