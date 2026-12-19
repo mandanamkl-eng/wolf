@@ -1,6 +1,7 @@
 name: wolf-push-info
 # Lists the registered phones without secrets: push service, when registered, alert settings. For checking delivery problems.
 on: { workflow_dispatch: {} }
+permissions: {}   # security review 12: this job needs no access to the repo at all
 jobs:
   info:
     runs-on: ubuntu-latest
