@@ -30,6 +30,8 @@ const L=pw.chromium.launch.bind(pw.chromium);
 pw.chromium.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
   b.newContext=async(...o)=>{const c=await nc(...o);await wire(c);return c};
   b.newPage=async(...o)=>{const p=await np(...o);await wire(p.context());return p};return b};
+// the same data files the page gets, for the test script itself: wolfData('trade/data/elc.json')
+global.WOLF_ROOT=ROOT;global.wolfData=p=>JSON.parse(fs.readFileSync(path.join(DROOT,p),'utf8'));
 // ---- shared set-up for tests that need a BUY the app accepts right now ----
 // The app offers a buy only while the signal is inside its entry window, the market is open and prices are fresh (decide() = READY).
 // WOLF_T0 is a Thursday, US market open, inside the 30-minute entry window of a WOLF Swing signal dated 16 Dec 2026.
