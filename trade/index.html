@@ -2227,6 +2227,8 @@ function etBuyUI(m,pid,px){const k=ETK();if(!k)return;const E2=S.en,t=pid.split(
     try{await WSEC.keys()}catch(e){msg.innerHTML='<b style="color:#f87171">'+E(WSEC.lockedMsg(e))+'</b>';return}
     const st0=etStop(pid),cp=WSEC.capCheck({env:k.env,usd:a,stop:st0,budget:BUD,cur:CUR,last:(()=>{try{return +localStorage.getItem(CUR==='$'?'wt_amt':'wt_etamt')||0}catch(e){return 0}})()});
     if(!cp.ok){msg.innerHTML='<b style="color:#f87171">'+E(cp.msg)+'</b>';return}
+    // security 4: when the app lock has Face ID / Touch ID, a real-money buy asks for it. If it cannot confirm, the amount must be typed instead (never a silent pass).
+    if(k.env==='real'){const lc=lockCfg();if(lc&&lc.id){let fo=false;try{fo=await lockFace(lc)}catch(e){}if(!fo){cp.retype=true;cp.why=cp.why.concat('Face ID / Touch ID did not confirm.')}}}
     if(k.env==='real'&&!(await WSEC.confirmReal({t,usd:a,stop:st0,retype:cp.retype,why:cp.why})))return;   // audit W03: the last screen says exactly what is sent
     if(b.disabled)return;b.disabled=true;b.style.opacity=.6;const say=x=>msg.textContent=x;
     try{const r=await etBuy(pid,a,say,{noStop:!st0});if(k.env==='real'&&(r.ok||r.unknown))WSEC.capNote(a);

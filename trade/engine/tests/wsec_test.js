@@ -124,6 +124,14 @@ if(hasBtn){
   const by=sent.find(x=>x.op==='buy');ok(by&&by.env==='real'&&by.args.amount===100&&by.args.confirmAmount===100&&by.args.noStopOk===true&&!by.args.stopLossRate&&'dk' in by,'D15 after typing the amount: order sent with the confirmed amount and the confirmed "no stop": '+JSON.stringify(by&&by.args)+' | '+await p.textContent('#etBM').catch(()=>''));
   ok(await p.evaluate(()=>WSEC.capDay().usd)===100,'D16 the order counts toward the day total');
   ok(await p.evaluate(()=>{const r=localStorage.getItem('wt_etoro');return !/"api"/.test(r)&&JSON.parse(r).v===2}),'D16b the keys the page started with are encrypted in storage by now');
+  // with Face ID on the app lock, a real-money buy asks for it first; when it does not confirm, the sheet says so
+  await p.evaluate(async()=>{const s=document.getElementById('sheet');if(s)s.remove();localStorage.removeItem('wt_etlk');sessionStorage.removeItem('wt_etrid');const P=__wt.POS;for(const k in P)delete P[k];
+    localStorage.setItem('wt_lock',JSON.stringify({id:'AAAA',pk:await WSEC.pinMake('135790')}));sessionStorage.setItem('wt_unl',String(Date.now()));window.__fid=0;window.__fidOk=true;
+    Object.defineProperty(navigator,'credentials',{value:{get:async()=>{window.__fid++;if(!window.__fidOk)throw new Error('NotAllowedError');return {}}},configurable:true});
+    const m=sheet('<label>Amount<input id="mtA" value="100"></label>');etBuyUI(m,'own|ZZT|2',100)});
+  await p.click('#etB');await p.waitForSelector('#wsReal');ok(await p.evaluate(()=>window.__fid)===1&&!/did not confirm/.test(await p.textContent('#wsReal')),'D16c real-money buy asks for Face ID first');await p.click('#wsNo');
+  await p.evaluate(()=>{window.__fidOk=false});await p.click('#etB');await p.waitForSelector('#wsReal');ok(/Face ID \/ Touch ID did not confirm/.test(await p.textContent('#wsReal'))&&await p.$('#wsA')!==null,'D16d Face ID did not confirm: the amount must be typed');await p.click('#wsNo');
+  await p.evaluate(()=>{localStorage.removeItem('wt_lock');return WSEC.pinOff()});
 }
 // stop-loss check after the fill
 const so=async pos=>{pf={ok:true,status:200,data:{clientPortfolio:{positions:pos}}};return p.evaluate(()=>__wt.etStopOk(77,95))};
