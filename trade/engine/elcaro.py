@@ -194,10 +194,8 @@ def rsi2j(c):
 
 # WOLF 90 per ETF: independent re-test 16 Dec 2026 (Yahoo daily 2005-2026, entry next open, 0.2% costs, no stop), both halves positive, 0 losing years on SMH / XLK.
 # (trades, win %, avg % per trade, worst trade %, backtest line, why line). Report: project files wolf-rules/alpha-lab/app-tools/REPORT-TPS-FA.md
-TPS_ST = {'QQQ': (391, 86, 1.1, -7.4, 'backtest QQQ 1999–2026, 391 trades, costs in', 'the Nasdaq is in a long uptrend'),
-          'SPY': (330, 81, 0.66, -7.7, 'backtest SPY 2005–2026, 330 trades, costs in', 'the S&P 500 is in a long uptrend'),
-          'SMH': (313, 84, 1.4, -8.5, 'backtest SMH 2005–2026, 313 trades, costs in, no losing year', 'the chip / AI ETF is in a long uptrend'),
-          'XLK': (322, 85, 0.95, -11.6, 'backtest XLK 2005–2026, 322 trades, costs in, no losing year', 'the tech ETF is in a long uptrend')}
+import claims as _CL
+TPS_ST = _CL.TPS   # one table for the app text, the alert and claims.json (see claims.py)
 
 def tps(d1, fin=True):
     """WOLF 90: TPS ladder on QQQ / SPY (re-tested 15 Dec 2026, QQQ 1999-2026, entry next open, 0.2% costs: 391 trades, 86% win, +1.1% per trade, PF 6.5, worst -7%; SPY 82% win, +0.75%. Same-day close entry would be ~92%).
@@ -220,7 +218,7 @@ def tps(d1, fin=True):
                 units.append((float(C[i]), W[len(units)])); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=len(units))
         elif r2[i] < 25 and C[i] > ma200[i]:
             units.append((float(C[i]), 1)); last = dict(ev='buy', at=dt, px=round(float(C[i]), 2), unit=1)
-    out = dict(state='hold' if units else 'wait', last=last, n=391, win=86, avg=1.1, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
+    out = dict(state='hold' if units else 'wait', last=last, n=None, win=None, avg=None, px=round(float(C[-1]), 2), r2=round(float(r2[-1]), 1), ma=round(float(ma200[-1]), 2), a200=bool(C[-1] > ma200[-1]))
     if units:
         b = sum(p * w for p, w in units) / sum(w for _, w in units)
         out.update(units=[[round(p, 2), w] for p, w in units], basis=round(float(b), 2), nxt=round(float(units[-1][0]), 2) if len(units) < 4 else None)

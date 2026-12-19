@@ -20,6 +20,15 @@ TAGS = {'tested': 'Past-price test', 'too_few': 'Too few cases', 'shadow': 'Shad
 SURV = "Tested on today's list of stocks: companies that went bankrupt or were delisted are missing, so the real past result was lower."
 NOPROMISE = 'A past-price test is a simulation, not real trades, and not a promise.'
 
+# WOLF 90 per fund: (trades, win %, avg % per trade on the money used, worst trade %, test line, why line).
+# SPY / SMH / XLK: the engine's own re-test of 16 Dec 2026 (Yahoo daily 2005-2026, entry next open, 0.2% costs, no stop).
+# QQQ: the independent re-test of the research-validity review (19 Dec 2026, 2005-2026): 84% and +0.88% (the engine's own run said 86% / +1.1%
+# on 1999-2026; the lower, independent numbers are shown). The trade count 391 is from the engine's run: the re-test did not store its count.
+TPS = {'QQQ': (391, 84, 0.88, -7.4, 'past-price test QQQ 2005–2026, costs in', 'the Nasdaq is in a long uptrend'),
+       'SPY': (330, 81, 0.66, -7.7, 'past-price test SPY 2005–2026, 330 trades, costs in', 'the S&P 500 is in a long uptrend'),
+       'SMH': (313, 84, 1.4, -8.5, 'past-price test SMH 2005–2026, 313 trades, costs in, no losing year', 'the chip / AI ETF is in a long uptrend'),
+       'XLK': (322, 85, 0.95, -11.6, 'past-price test XLK 2005–2026, 322 trades, costs in, no losing year', 'the tech ETF is in a long uptrend')}
+
 # ---- models whose engine is in this repo. Sources: the docstrings of m4.py / elcaro.py / gapradar.py, trade/strategies.json, tests/RESULTS.md.
 # Where two numbers were published for the same version, the LOWER one is used and the conflict is written down.
 PUBLIC = {
@@ -38,7 +47,8 @@ PUBLIC = {
                               caveats=['Only about 10 crashes in 22 years: far too few for a win probability.']),
                     risk=['No stop-loss by design: after a crash the price can fall much further first.']),
     'tps': dict(name='WOLF 90', grp='ETF', level='simple', tag='tested', hold='2–5 days', stop_pct=None, no_stop=True,
-                test=dict(period='2005–2026', n=391, win=84, avg=0.88, avg_reserved=0.23, worst=-7.4, entry='next day open', cost_pct=0.2, universe='QQQ (SPY, SMH, XLK run the same rule)',
+                test=dict(period='2005–2026', n=TPS['QQQ'][0], win=TPS['QQQ'][1], avg=TPS['QQQ'][2], avg_reserved=0.23, worst=TPS['QQQ'][3], entry='next day open', cost_pct=0.2, universe='QQQ (SPY, SMH, XLK run the same rule)',
+                          per_symbol={k: dict(n=v[0], win=v[1], avg=v[2], worst=v[3]) for k, v in TPS.items()},
                           caveats=['84% and +0.88% are from the independent re-test (19 Dec 2026) and count only the money that was used. On the whole amount set aside the average is about +0.23% per trade.',
                                    'The trade count (391) is from the engine\'s own run on QQQ 1999–2026; the re-test 2005–2026 did not store its count.',
                                    'SPY and QQQ signals come at almost the same time: they are not two independent bets.']),
@@ -84,6 +94,7 @@ PRIVATE = {
 }
 for _k, _v in PRIVATE.items():
     _t = _v['test']; _t.setdefault('entry', 'next day open'); _t.setdefault('cost_pct', 0.15)
+    if _k in ('plus', 'dip', 'etfr', 'snap', 'flush'): _t['retest'] = '2026-12-19'   # independent re-test of the live rules (research-validity review)
     if _v['grp'] == 'STOCK' and SURV not in _t['caveats']: _t['caveats'].append(SURV)
     _v.setdefault('risk', [f"Safety stop {_v['stop_pct']}%. In a gap the loss can be bigger."] if _v.get('stop_pct') else [])
 ORDER = ['swing', 'tps', 'crypto', 'intense', 'hermes', 'plus', 'etfr', 'snap', 'dip', 'cbs', 'flush', 'wash', '4h', '4hb', '8h', '30m', '30mb']
