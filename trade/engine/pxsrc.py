@@ -15,6 +15,10 @@ import wolfdata as W
 
 SRC = 'Yahoo Finance daily candle (unadjusted close)'
 
+def _r(v):
+    """Yahoo sends 32-bit floats (719.1400146): a close of 1 or more is a whole number of 1/100 cent at most."""
+    v = float(v); return round(v, 4) if abs(v) >= 1 else round(v, 8)
+
 def from_daily(frames, today_ny, include_today):
     """frames: {yahoo symbol: daily frame with a Close column}. -> {d, pd, c{}, pc{}} using only finished days
     (today's row counts only when include_today, i.e. after the close). Keys lose the '^' like everywhere in the app."""
@@ -26,8 +30,8 @@ def from_daily(frames, today_ny, include_today):
             keep = [i for i, d in enumerate(idx) if d < today_ny or (include_today and d == today_ny)]
             if not keep: continue
             k = s.replace('^', ''); i = keep[-1]
-            c[k] = round(float(x.iloc[i]), 6); days[k] = idx[i]
-            if i >= 1: pc[k] = round(float(x.iloc[i - 1]), 6); pdays[k] = idx[i - 1]
+            c[k] = _r(x.iloc[i]); days[k] = idx[i]
+            if i >= 1: pc[k] = _r(x.iloc[i - 1]); pdays[k] = idx[i - 1]
         except Exception: pass
     if not c: return None
     d = max(days.values())   # the trading day most symbols closed on; a symbol with an older last row (halted, delisted) is left out
