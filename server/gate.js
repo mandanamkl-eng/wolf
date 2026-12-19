@@ -61,15 +61,42 @@ function deviceByToken(tok) {
   return db.devices.find(d => d.th === h) || null;
 }
 
-// small per-IP brake for code guessing
+// small per-IP brake for code guessing, plus one brake for everybody together (security review 15, 19 Dec 2026):
+// an attacker who changes address for every guess is stopped by the total: at most 1000 wrong codes an hour, all addresses together
+// (a code has about 49 bits, so even the full 1000 an hour would need billions of years).
 const tries = new Map();
+let allTries = [];
+const ALL_MAX = +(process.env.GATE_JOIN_MAX_HOUR || 1000);
 function braked(ip) {
   const t = now(), a = (tries.get(ip) || []).filter(x => t - x < 15 * 60000);
   tries.set(ip, a);
   if (tries.size > 5000) tries.clear();
-  return a.length >= 10;
+  allTries = allTries.filter(x => t - x < 3600000);
+  return a.length >= 10 || allTries.length >= ALL_MAX;
 }
-function noteTry(ip) { (tries.get(ip) || tries.set(ip, []).get(ip)).push(now()); }
+function noteTry(ip) { (tries.get(ip) || tries.set(ip, []).get(ip)).push(now()); allTries.push(now()); }
+
+// one-time tickets for the live price socket (security review 16): a browser cannot send a header when it opens a WebSocket,
+// so the app used to put the long device key in the address (?k=...), where proxies and logs can keep it. Now the app asks for a
+// ticket first (device key in the header, as everywhere else) and opens the socket with the ticket: it works once, for 60 seconds.
+const tickets = new Map();   // ticket -> { id, exp }
+function makeTicket(dev) {
+  const t = now();
+  for (const [k, v] of tickets) if (v.exp < t) tickets.delete(k);
+  if (tickets.size > 20000) tickets.clear();
+  const tk = crypto.randomBytes(24).toString('base64url');
+  tickets.set(tk, { id: dev.id, exp: t + 60000 });
+  return tk;
+}
+// returns the device id the ticket belongs to (and uses the ticket up), or '' when it is unknown, old or the phone lost access
+function useTicket(tk) {
+  const v = tickets.get(String(tk || '')); if (!v) return '';
+  tickets.delete(String(tk));
+  return v.exp >= now() && activeId(v.id) ? v.id : '';
+}
+function activeId(devId) { load(); return !!devId && db.devices.some(d => d.id === devId && !d.off); }
+// ids of every phone that has access right now (for the alert sender, so a phone whose access was taken back gets no alerts)
+function activeIds() { load(); return db.devices.filter(d => !d.off).map(d => d.id); }
 
 function join(code, ua, ip) {
   if (braked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }];
@@ -115,7 +142,9 @@ function ownerApi(dev, op, b) {
 }
 
 const bearer = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : ''; };
-const ipOf = req => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+// The address of the caller. The server sits behind Caddy on the same machine; Caddy puts the real address LAST in
+// X-Forwarded-For. Anything before it was typed by the caller and cannot be trusted (security review 15).
+const ipOf = req => { const a = String(req.headers['x-forwarded-for'] || '').split(',').map(s => s.trim()).filter(Boolean); return a.length ? a[a.length - 1] : String(req.socket.remoteAddress || ''); };
 
 function readBody(req) {
   return new Promise(res => {
@@ -137,6 +166,7 @@ function handle(req, res, u) {
   readBody(req).then(b => {
     try {
       if (op === 'join') return send(join(b.code, ua, ipOf(req)));
+      if (op === 'ticket') { const d = deviceByToken(bearer(req)); return send(d && !d.off ? [200, { ok: true, ticket: makeTicket(d), ttl: 60 }] : [401, { ok: false, why: 'no access' }]); }
       return send(ownerApi(deviceByToken(bearer(req)), op, b));
     } catch (e) { send([500, { ok: false, why: 'server error' }]); }
   });
@@ -145,7 +175,8 @@ function handle(req, res, u) {
 // is this device key allowed (for /px and /ws)?
 function allowed(tok) { const d = deviceByToken(tok); return !!(d && !d.off); }
 
-module.exports = { handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, _reset: () => { db = null; dbM = 0; tries.clear(); } };
+module.exports = { handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, ipOf, makeTicket, useTicket, activeId, activeIds,
+  _reset: () => { db = null; dbM = 0; tries.clear(); allTries = []; tickets.clear(); } };
 
 // command line (run on the server as the wolf user):  node gate.js owner-code   -> prints a one-time owner code
 if (require.main === module) {

@@ -59,6 +59,8 @@ function prune() {
 const lastNews = new Map();   // sym -> {h, t, src}
 
 // ---------- push ----------
+// a topic name nobody can guess: 22+ characters, letters/digits/-/_ only, and mixed enough that it is not a word or a repeated pattern
+const ntfyStrong = t => /^[A-Za-z0-9_-]{22,64}$/.test(t) && new Set(t).size >= 10 && /[0-9]/.test(t) && /[A-Za-z]/.test(t);
 async function push(title, body, sym) {
   body = (body.trim() + '\n' + DISC).slice(0, 900);
   const url = APP + (sym ? '?s=' + encodeURIComponent(sym) : '');
@@ -67,11 +69,17 @@ async function push(title, body, sym) {
   log('PUSH', title, '|', body.split('\n')[0]);
   // owner 18 Dec 2026: phone pushes only for BUY/SELL for now. News/move alerts reach the phone again only with NEWS_PHONE=1.
   if (ENV.NEWS_PHONE !== '1') { save(); return; }
-  const topic = (ENV.NTFY_TOPIC || '').trim();
+  // Security review 3 (19 Dec 2026): ntfy.sh topics are PUBLIC: whoever knows the name reads everything sent to it, and taking a
+  // phone's access back does not stop that. So ntfy is used only when the topic is a long random name nobody can guess (22+ letters
+  // and digits, made by a generator) or when it is locked with an ntfy access token (NTFY_TOKEN). A short or word-like name is refused.
+  // Only one short line is sent (the full text stays in the app).
+  let topic = (ENV.NTFY_TOPIC || '').trim();
+  const ntok = (ENV.NTFY_TOKEN || '').trim(), nurl = (ENV.NTFY_URL || 'https://ntfy.sh').replace(/\/+$/, '');
+  if (topic && !ntok && !ntfyStrong(topic)) { if (!push.warned) { push.warned = 1; log('ntfy OFF: the topic name is short or guessable. Use a long random name (see DEPLOY-STEPS).'); } topic = ''; }
   if (topic) {
     try {
       const q = new URLSearchParams({ title, priority: '5', click: url, tags: 'zap' });
-      const r = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`${nurl}/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body: body.split('\n')[0].slice(0, 160), headers: ntok ? { Authorization: 'Bearer ' + ntok } : {}, signal: AbortSignal.timeout(10000) });
       if (!r.ok) log('ntfy', r.status);
     } catch (e) { log('ntfy', e.message); }
   }
