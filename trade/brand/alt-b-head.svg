@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Night hunt mark, direction B (alternate): half-lit geometric head, crescent between the ears. Hand-drawn paths, no fonts, no letters. Colours: night #0A0D14, moonlight #EDEAE2, amber #F4B740. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#0A0D14"/>
+<path d="M512 372L592 330L690 170L744 410L840 600L750 628L768 722L650 760L590 850L512 900L512 900L434 850L374 760L256 722L274 628L184 600L280 410L334 170L432 330L512 372Z" fill="#EDEAE2"/>
+<path d="M512 372L592 330L690 170L744 410L840 600L750 628L768 722L650 760L590 850L512 900Z" fill="#BDB9AF"/>
+<path d="M462 566L334 506A118 118 0 0 0 462 566Z" fill="#0A0D14"/>
+<path d="M562 566L690 506A118 118 0 0 1 562 566Z" fill="#0A0D14"/>
+<path d="M466 806H558L512 858Z" fill="#0A0D14"/>
+<path d="M512 96A120 120 0 1 0 632 216A94 94 0 0 1 512 96Z" fill="#F4B740" transform="rotate(-20 512 216)"/>
+</svg>

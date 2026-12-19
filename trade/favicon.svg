@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Night hunt mark, direction A, favicon: rounded tile. Hand-drawn paths, no fonts, no letters. Colours: night #0A0D14, moonlight #EDEAE2, amber #F4B740. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<clipPath id="r"><rect width="1024" height="1024" rx="224"/></clipPath>
+<g clip-path="url(#r)">
+<rect width="1024" height="1024" fill="#0A0D14"/>
+<g transform="translate(512 512) scale(1.12) translate(-512 -512)">
+<circle cx="512" cy="512" r="380" fill="#F4B740"/>
+<path d="M232 548L240 520L262 508L420 462L462 428L556 356L604 146L664 322L692 336L752 200L806 420L1024 556V1024H440V896L478 770L380 764L440 644L300 606L252 576Z" fill="#0A0D14"/>
+<path d="M474 506L552 476L530 512Z" fill="#F4B740"/>
+</g>
+</g>
+</svg>

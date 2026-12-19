@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Night hunt mark, direction C (alternate): the wolf eye, iris is a crescent moon. Hand-drawn paths, no fonts, no letters. Colours: night #0A0D14, moonlight #EDEAE2, amber #F4B740. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#0A0D14"/>
+<path d="M96 600C300 330 640 280 940 400C800 640 420 720 96 600Z" fill="#EDEAE2"/>
+<circle cx="540" cy="500" r="178" fill="#0A0D14"/>
+<circle cx="540" cy="500" r="150" fill="#F4B740"/>
+<circle cx="600" cy="470" r="128" fill="#0A0D14"/>
+</svg>
