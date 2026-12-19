@@ -1,7 +1,7 @@
 // Review 1200 (17 Dec 2026) P1–P3 checks: Today card on top of Trade, zoom allowed, company search by name, news filters,
 // AI groups sheet, risk calculator, backtest vs live record in the models list.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');   // fixed clock: a Thursday, US market open
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T15:00:00Z');   // fixed clock: a Thursday, US market open
 const errs=[];
 const today=new Date(T0).toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:today,px:100,stop:85,tg:102.9}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{}};

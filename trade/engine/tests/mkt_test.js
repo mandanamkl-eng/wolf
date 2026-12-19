@@ -1,6 +1,6 @@
 // Market Pulse: calm first screen - weather verdict in one line (details on tap), pages by importance (Markets / Drivers / More / Top movers) with tabs and swipe, movers sliding slowly, updates by itself
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
 const at=s=>new Date(Date.now()-s*1000).toISOString().slice(0,19)+'Z';const sp=n=>Array.from({length:40},(_,i)=>100+Math.sin(i/4)*n+i/5);
 const C=(t,n,px,ch)=>({t,n,px,ch,sp:sp(2)});
 let MV={at:at(240),ses:'reg',wx:{k:'weak',ic:'🌧',t:'Weak and choppy',x:'The market is under its long-term trend and jumps often fade. WOLF Swing is paused until it recovers.',up:false,vix:23.4,notes:['🏦 Fed decision tomorrow. Tested 2005-2026: drift up.']},

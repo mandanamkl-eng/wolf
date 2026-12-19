@@ -1,7 +1,7 @@
 // Practice account + coach (owner 17 Dec 2026): a READY BUY is taken with virtual $1,000 (+0.1% cost) and closed at the stop;
 // the coach waits for 10 of your own closed trades and then compares late entries with on-time entries.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, US market open
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, US market open
 const errs=[];
 const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});
 await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
