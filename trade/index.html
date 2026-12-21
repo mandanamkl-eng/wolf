@@ -14,7 +14,7 @@
  --disp:"Space Grotesk","Inter","Vazirmatn",-apple-system,"Segoe UI",Roboto,sans-serif;
  --ui:"Inter","Vazirmatn",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
  --sh:none;--hdr:none;--glow:none}
-:root[data-theme=nordic]{color-scheme:light;--bg:#F5F3EE;--bg2:#EFECE5;--card:#FFFFFF;--card2:#F8F6F1;--line:#E4E0D6;--ink:#131722;--mut:#6B7080;--acc:#B7791F;--up:#13865F;--dn:#D2492F;--onc:#FFFFFF;--ice:#4A6CA8;--dusk:#8A55A6;--halo:#F6ECD6}
+:root[data-theme=nordic]{color-scheme:light;--bg:#F5F3EE;--bg2:#EFECE5;--card:#FFFFFF;--card2:#F8F6F1;--line:#E4E0D6;--ink:#131722;--mut:#626777;--acc:#A36A17;--up:#13865F;--dn:#C4402A;--onc:#FFFFFF;--ice:#4A6CA8;--dusk:#8A55A6;--halo:#F6ECD6}
 #wcFS{--bg:#0A0D14;--bg2:#0E121B;--card:#121722;--card2:#171D2A;--line:#222A3A;--ink:#EDEAE2;--mut:#8E96AA;--acc:#F4B740;--up:#4FD1A5;--dn:#FF7A66;--onc:#0A0D14;--ice:#8FA8D6;--dusk:#C29BD6;color-scheme:dark}
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -328,6 +328,8 @@ input::placeholder{color:var(--mut);opacity:.8}
 .seg button{border:0;background:none;border-radius:11px;padding:8px 4px;font:500 14px/1.2 var(--ui);color:var(--mut);cursor:pointer}
 .seg button.on{background:var(--card2);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
 .nfoT,.nfo>summary::after{border-color:var(--line);font-weight:500;font-size:12px}
+/* accessibility 21 Dec 2026: fold titles and the ⓘ button are at least 24 px tall and wide (WCAG 2.5.8) */
+details>summary{min-height:24px;box-sizing:border-box}#hl{display:inline-block;min-height:24px;line-height:24px}.nfoT{min-width:24px;min-height:24px}
 :root .badge{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;letter-spacing:.02em;background:var(--card2);color:var(--mut);border:1px solid var(--line)}
 :root .badge.buy{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up);border-color:color-mix(in srgb,var(--up) 40%,transparent)}
 :root .badge.sell{background:color-mix(in srgb,var(--dn) 14%,transparent);color:var(--dn);border-color:color-mix(in srgb,var(--dn) 40%,transparent)}
@@ -721,7 +723,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('tvc','📈','My TradingView','Only if you use TradingView: your own TradingView alerts on the WOLF chart, and your watchlist')}
     ${r('backup','💾','Back up my trades','Save my trades, results and settings as a file')}
     ${r('restore','📥','Restore from a backup','New phone? Load the file you saved')}
-    ${r('acct','👤','Account','Guest on this device · what needs an account server')}
+    ${r('acct','👤','Account','Sign up, log in, back up, sessions')}
     ${r('priv','🔐','Privacy and my data','What is kept, export, delete on this device')}
     ${r('help','❓','Help and status','FAQ, service status, welcome tour')}
     ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
@@ -758,6 +760,7 @@ function howSheet(){const ty=(ic,n,d,st,x)=>`<div style="margin-top:10px;padding
     <div style="margin-top:12px">${trustStrip()}</div>
     <div class="mut" style="font-size:12px;margin-top:10px">Every rule is tested on past prices before it may send an alert. Some rules have only a few years of data; each model card says how much. A past-price test is a simulation, not real trades, and not a promise. Not financial advice.</div>
     <button class="chip" id="hwOk" style="width:100%;margin-top:14px;padding:13px;font-weight:700">Close</button>`);m.querySelector('#hwOk').onclick=()=>m.remove()}
+{const v=$('view');if(v)v.setAttribute('role','main');const h=document.querySelector('.hdr');if(h)h.setAttribute('role','banner');const lv=$('lvb');if(lv){lv.setAttribute('role','region');lv.setAttribute('aria-label','Level')}const ft=$('foot');if(ft)ft.setAttribute('role','contentinfo')}   // landmarks for screen readers
 window.howSheet=howSheet;window.wtBackup=wtBackup;window.setSheet=setSheet;if($('gear'))$('gear').onclick=setSheet;
 // owner, 15 Dec 2026: a full TradingView page inside WOLF (the free TradingView chart, their branding kept). Pro users tap "Open in TradingView" to continue in their own paid account.
 // owner, 15 Dec 2026: the TradingView page must show RSI, MACD and volume. The free embedded chart takes a few indicators at a time, so there are two sets:
@@ -1405,7 +1408,7 @@ function statusLine(){try{const m=mktState(),st=m.st==='open'?'🟢 US market op
   const prOk=pa!=null&&pxOk,txt=LVL==='pro'?`${pr} · ${sc}`:[prOk&&mo==='open'?'':pr,da>0&&fresh?'':sc].filter(Boolean).join(' · ');   // owner 18 Dec: market state is in the top bar; not said twice
   const short=pa==null?'Connecting to live prices…':!(da>0)?'Waiting for WOLF data…':!fresh?'Waiting for a fresh WOLF scan':'Some prices are delayed';
   if(LVL==='pro')return `<div id="stl" role="status" style="font-size:14px;line-height:1.45;margin:0 2px 10px">${txt||pr}</div>`;
-  return `<details id="stl" role="status" style="font-size:14px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}"><summary>${short}</summary><div class="stx">${txt||pr}</div></details>`}catch(e){return ''}}
+  return `<details id="stl" aria-live="polite" style="font-size:14px;line-height:1.45;margin:0 2px 10px${calm?';display:none':''}"><summary>${short}</summary><div class="stx">${txt||pr}</div></details>`}catch(e){return ''}}
 setInterval(()=>{try{const e=$('stl');if(e&&!document.hidden){const w=document.createElement('div');w.innerHTML=statusLine();const n=w.firstElementChild;if(n){if(n.innerHTML!==e.innerHTML)e.innerHTML=n.innerHTML;e.style.cssText=n.style.cssText}}}catch(e){}},15000);
 function slist(){cur=null;clearInterval(timer);
   const B=[],Sl=[],H=[],So=[],R=[];
@@ -2061,9 +2064,12 @@ function nfoCard(root){if(!root)return;root.querySelectorAll('details.nfo:not(.n
     if(d.classList.contains('mut')&&!/^(How to read this chart|راهنمای این نمودار)$/.test((d.querySelector(':scope>summary')||{}).textContent||''))return;
     const c=d.parentElement&&d.parentElement.closest('.pcw,.sum,.actcard,details.tfg');if(!c||!c.closest('#view'))return;const h=nfoHead(c);if(!h)return;
     if((d.classList.contains('nfoI')||d.classList.contains('nfoF'))&&!h.contains(d)&&!c.classList.contains('actcard'))return;   // an ⓘ joined to a line inside the card stays with that line
-    let b=h.querySelector(':scope>.nfoT,:scope>*>.nfoT');if(!b){b=document.createElement('button');b.type='button';b.className='nfoT';b.textContent='ⓘ';b.setAttribute('aria-label','Info');
+    let b=h.querySelector(':scope>.nfoT,:scope>*>.nfoT');if(!b){b=document.createElement(h.tagName==='SUMMARY'?'span':'button');b.className='nfoT';b.textContent='ⓘ';if(h.tagName==='SUMMARY')b.setAttribute('aria-hidden','true');else{b.type='button';b.setAttribute('aria-label','Info')}   // inside a summary it is a plain mouse/touch shortcut: the summary itself is the keyboard control
+        // a button inside a summary is a nested control: keyboard users toggle with the summary itself
+     
       const cs=getComputedStyle(h);if(h.tagName==='SUMMARY'||!/flex/.test(cs.display)){const w=h.querySelector(':scope>.emw');w&&!w.nextSibling?w.after(b):h.appendChild(b)}else{const f=h.firstElementChild;if(!f)return;
         if(f.matches('button,.chip,.f2a,.fdb,a')){b.style.marginInlineEnd='auto';h.insertBefore(b,f)}else if(f.matches('.emw'))f.after(b);else{const w=f.querySelector(':scope>.emw');w?w.after(b):f.appendChild(b)}}}
+    if(b.closest('summary')&&b.tagName==='BUTTON'){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}
     d.classList.add('nfoH');const on=NFOK.has(nfoKey(c));c.classList.toggle('nfoOn',on);if(on)d.open=true});
   root.querySelectorAll('.pcw,.sum,.actcard,details.tfg').forEach(c=>{if(c.querySelector(':scope .nfoT')&&!c.querySelector(':scope .nfoH')){c.querySelectorAll(':scope .nfoT').forEach(b=>{if(b.closest('.pcw,.sum,.actcard,details.tfg')===c)b.remove()})}})}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.nfoT');if(!b)return;e.preventDefault();e.stopPropagation();const c=b.closest('.pcw,.sum,.actcard,details.tfg');if(!c)return;
@@ -2223,7 +2229,14 @@ function $Leq(usd){const c=FXC[CUR];if(!c||!(usd!=null&&isFinite(usd)))return ''
 // owner, 15 Dec 2026: cards name the trade type (Scalp / Swing / Trend / Invest), not the rule
 const sysName=(k,t)=>k==='tps'?'Swing · WOLF 90':k==='m4'?(t&&CR[t]?'Swing · crypto':'Trend · WOLF'):k==='m4x'?'Invest · INTENSE':k==='4h'?'Trend ⭐⭐⭐':k==='4hb'?'Trend ⭐⭐':k==='30m'?'Scalp':k==='30mb'?'Scalp ⭐':k==='8h'?'Trend · crypto':k;
 function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:flex-end;justify-content:center;padding:16px';
-  m.innerHTML=`<div class="sum" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();document.body.appendChild(m);return m}
+  m.innerHTML=`<div class="sum" role="dialog" aria-modal="true" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();
+  // accessibility (21 Dec 2026): a sheet is a dialog named by its first heading; Escape closes it (not the first-run welcome); Tab stays inside; focus returns to where it was
+  const dlg=m.firstElementChild,hd=dlg.querySelector('b');if(hd){hd.id='shT'+Date.now();dlg.setAttribute('aria-labelledby',hd.id)}else dlg.setAttribute('aria-label','WOLF');
+  const back=document.activeElement;document.body.appendChild(m);
+  m.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.onclick){m.remove();return}if(e.key!=='Tab')return;const f=[...dlg.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
+  new MutationObserver((l,ob)=>{if(!document.body.contains(m)){ob.disconnect();try{if(back&&back.focus&&document.contains(back)&&!$('sheet'))back.focus()}catch(x){}}}).observe(document.body,{childList:true});
+  const f0=dlg.querySelector('input,button');if(f0)setTimeout(()=>{try{f0.focus({preventScroll:true})}catch(x){}},30);return m}
 function pidGate(pid){return pidState(pid)==='ok'}
 function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
@@ -3084,7 +3097,7 @@ function mkHTML(){if(!MKV)return '';const a=Date.parse(MKV.at),ag=isFinite(a)?(D
   const pages=[['Markets',grid(PG1)]];if(LVL!=='beg'){pages.push(['Drivers',grid(PG2)]);if(LVL==='pro')pages.push(['More',grid(PG3)])}
   if(hasM)pages.push(['Top movers',`${(MKV.up||[]).length?`<div class="mvr" data-auto="1">${two(MKV.up.map(x=>chip(x,1)).join(''))}</div>`:''}${(MKV.dn||[]).length?`<div class="mvr" data-auto="1">${two(MKV.dn.map(x=>chip(x,0)).join(''))}</div>`:''}`]);
   const pg=pages.filter(p=>p[1]);if(MKP>=pg.length)MKP=0;
-  return `${hero}<div class="mtb">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E(sesLabel(MKV.ses,MKV.at,'today'))}${Date.now()-Math.max(LV.srv||0,LV.sws||0,LV.cws||0)<15000&&!(MKV.ses==='pre'&&mktOpenNow())?' · ● live':ag!=null?' · '+lvAgo(ag):''}</span></div>
+  return `${hero}<div class="mtb" role="region" aria-label="Markets">${pg.map((p,i)=>`<button type="button" data-mkp="${i}" class="${i===MKP?'on':''}">${E(p[0])}</button>`).join('')}<span>${E(sesLabel(MKV.ses,MKV.at,'today'))}${Date.now()-Math.max(LV.srv||0,LV.sws||0,LV.cws||0)<15000&&!(MKV.ses==='pre'&&mktOpenNow())?' · ● live':ag!=null?' · '+lvAgo(ag):''}</span></div>
    <div class="pgr" id="pgr">${pg.map(p=>`<div class="pgp">${p[1]}</div>`).join('')}</div>${aiRow()}`}
 function aiRow(){const a=MKV&&MKV.ai;if(!a||LVL==='beg')return '';const L=(MKV.lab&&MKV.lab.sig)||[],c=a.sec>=0?'mku':'mkd';
   const lg=L.length?`<div style="margin-top:8px;font-weight:700">Live record since ${E((MKV.lab.start||'').slice(0,10))}</div><div class="lg">${L.slice().reverse().map(g=>`<span class="mut">${E(g.d)}</span><span>${g.k==='panic'?'🧲 panic':'⚠️ first drop'} · AI ${N(g.sec,1)}%</span><b class="${g.r1==null?'':g.r1>=0?'mku':'mkd'}">${g.r1==null?'waiting':'SMH '+(g.r1>=0?'+':'')+N(g.r1,1)+'% next day'}</b>`).join('')}</div>`:`<div class="mut" style="margin-top:8px">Live record: no panic day or first drop since ${E(((MKV.lab||{}).start||'').slice(0,10)||'the start')}. Every signal will be listed here with what happened the next day.</div>`;

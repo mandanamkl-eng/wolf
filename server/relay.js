@@ -8,7 +8,8 @@
 // This file holds NO model formulas: it only moves public prices.
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
-const gate = require('./gate');     // owner, 17 Dec 2026: only approved phones (see gate.js)
+const gate = require('./gate');
+const accounts = require('./accounts'); // owner, 21 Dec 2026: accounts on top of the device gate (see accounts.js)     // owner, 17 Dec 2026: only approved phones (see gate.js)
 const vault = require('./vault');   // owner, 17 Dec 2026: app data lives here, only for approved phones (see vault.js)
 const tvhook = require('./tvhook'); // owner, 18 Dec 2026: TradingView alerts -> WOLF chart (see tvhook.js)
 const GATE_PRICES = (process.env.GATE_PRICES || '1') !== '0';   // prices only for approved phones
@@ -149,7 +150,7 @@ async function restLoop() {
 const LOCAL_OK = ENV.ALLOW_LOCALHOST === '1';
 const okOrigin = o => !o || ORIGINS.includes(o) || (LOCAL_OK && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
 function cors(req, res) { const o = req.headers.origin; res.setHeader('Vary', 'Origin'); if (o && okOrigin(o)) { res.setHeader('Access-Control-Allow-Origin', o);
-  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); } }
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Wolf-Session'); res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS'); res.setHeader('Access-Control-Max-Age', '600'); } }
 // Standard safety headers on every answer: browsers must not guess file types, must not show these answers inside another page,
 // must always use https for this host, and nothing this server sends may run as a web page.
 function secHeaders(res) {
@@ -180,6 +181,7 @@ const server = http.createServer((req, res) => {
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (!u.pathname.startsWith('/vault/') && limited(gate.ipOf(req))) { res.statusCode = 429; res.setHeader('Retry-After', '60'); return res.end('{"ok":false,"why":"too many requests"}'); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
+  if (u.pathname.startsWith('/acct/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return accounts.handle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });

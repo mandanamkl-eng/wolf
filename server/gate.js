@@ -96,6 +96,7 @@ function useTicket(tk) {
 }
 function activeId(devId) { load(); return !!devId && db.devices.some(d => d.id === devId && !d.off); }
 // ids of every phone that has access right now (for the alert sender, so a phone whose access was taken back gets no alerts)
+function listDevices() { load(); return db.devices.map(d => ({ id: d.id, name: d.name })); }
 function activeIds() { load(); return db.devices.filter(d => !d.off).map(d => d.id); }
 
 function join(code, ua, ip) {
@@ -175,7 +176,7 @@ function handle(req, res, u) {
 // is this device key allowed (for /px and /ws)?
 function allowed(tok) { const d = deviceByToken(tok); return !!(d && !d.off); }
 
-module.exports = { handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, ipOf, makeTicket, useTicket, activeId, activeIds,
+module.exports = { listDevices, handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, ipOf, makeTicket, useTicket, activeId, activeIds,
   _reset: () => { db = null; dbM = 0; tries.clear(); allTries = []; tickets.clear(); } };
 
 // command line (run on the server as the wolf user):  node gate.js owner-code   -> prints a one-time owner code

@@ -24,27 +24,104 @@ function welcome(force){
    +'<div class="mut" style="font-size:12px;margin:14px 0 4px">Pick how much you want to see (change any time in ⚙️)</div>'
    +'<button class="chip" id="wlBeg" style="'+btn+'">🌱 Beginner · one clear answer</button>'
    +'<button class="chip" id="wlPro" style="'+btn+'">🎯 Professional · all charts and details</button>'
-   +'<div style="'+bx+';font-size:12px"><b>Guest / demo mode.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. There is no account yet'+NB+'</div>'
+   +'<div style="'+bx+';font-size:12px"><b>Guest / demo mode.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. An account is optional (backup and sign-in on an approved phone).</div>'
    +'<button class="chip" id="wlSk" style="'+btn+';font-weight:600">Continue as guest</button>');
   var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l)};
   m.querySelector('#wlBeg').onclick=function(){done('beg')};
   m.querySelector('#wlPro').onclick=function(){done('pro')};
   m.querySelector('#wlSk').onclick=function(){done()};
-  m.onclick=null; /* the first-run sheet closes only through a button */
+  m.onclick=null; /* the first-run sheet closes only through a button (Escape too is off while onclick is null) */
 }
 
-/* ---------- account (honest: guest only) ---------- */
-function account(){
-  var m=open('<div style="font-size:28px">👤</div><b style="font-size:20px">Account</b>'
-   +'<div style="'+bx+'"><b>Guest on this device.</b><br>Your data lives in this browser only. If you clear the browser or lose the phone it is gone, unless you saved a backup.</div>'
-   +'<div style="margin-top:12px;font-weight:700;font-size:14px">Planned account features '+NB+'</div>'
-   +'<div class="mut" style="font-size:13px;line-height:1.6;margin-top:6px">Sign up · Log in · email verification · forgot / reset password · session list and revoke · optional 2-step login · sync between devices. They need a secure server (hashed passwords, email service, sessions). A page without that would only look like an account, so WOLF does not fake one.</div>'
-   +'<button class="chip" id="acBk" style="'+btn+'">💾 Back up my data (file)</button>'
-   +'<button class="chip" id="acPv" style="'+btn+'">🔐 Privacy and my data</button>'
-   +'<button class="chip" id="acOk" style="'+btn+'">Close</button>');
+/* ---------- account: real sign-up / login on the WOLF server (server/accounts.js) ---------- */
+/* Needs an approved phone (device gate, gate.js): the phone key goes in Authorization, the account session in X-Wolf-Session. */
+/* rewrites the sheet and keeps its dialog name pointing at the new heading */
+function S(m){return {set innerHTML(h){var d=m.querySelector('.sum');d.innerHTML=h;var b=d.querySelector('b');if(b){b.id='shT'+Date.now();d.setAttribute('aria-labelledby',b.id)}}}}
+function srv(){return window.WG&&WG.srv||''}
+function sess(v){return ls('wt_sess',v)}
+async function api(op,body,o){
+  var k=window.WG&&WG.key&&WG.key();if(!srv()||!k)return {status:0,j:{ok:false,why:'This phone is not approved yet. Ask the owner for an access code (the phone lock), then open Account again.'}};
+  var h={'Authorization':'Bearer '+k};var st=sess();if(st)h['X-Wolf-Session']=st;if(body)h['Content-Type']='application/json';
+  try{var r=await fetch(srv()+'/acct/'+op,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});var j={};try{j=await r.json()}catch(e){}
+    if(r.status===401&&j&&j.why==='please log in')sess(null);return {status:r.status,j:j}}
+  catch(e){return {status:0,j:{ok:false,why:'Cannot reach the WOLF server. Check your connection and try again.'}}}
+}
+function note(el,t,bad){el.innerHTML=t?'<div role="'+(bad?'alert':'status')+'" style="margin-top:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line);font-size:13px;line-height:1.5'+(bad?';color:var(--dn,#ff7a66)':'')+'">'+(bad?'⚠️ ':'✓ ')+esc(t)+'</div>':''}
+function field(id,label,type,ac,extra){return '<div style="display:block;width:100%"><label for="'+id+'" style="display:block;margin-top:10px;font-size:13px;font-weight:600">'+label+'</label><input id="'+id+'" type="'+type+'" autocomplete="'+ac+'" '+(extra||'')+' style="width:100%;box-sizing:border-box;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px;display:block;min-height:44px;flex:none"></div>'}
+function mailNote(d){return d==='outbox'?' E-mail sending is not set up on the server yet, so no mail was sent. The owner must add a mail provider; until then the owner can pass the link on.':d==='failed'?' The mail provider refused the message. Try again later.':''}
+function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
+
+async function account(mode){
+  var m=open('<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b><div id="acB" class="mut" style="margin-top:10px">Checking…</div>');
+  var me=sess()?await api('me'):null;
+  if(me&&me.j&&me.j.ok)return loggedIn(m,me.j.user);
+  loggedOut(m,mode||'login');
+}
+function loggedOut(m,mode){
+  var tabs='<div role="tablist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button class="chip'+(mode==='login'?' on':'')+'" role="tab" aria-selected="'+(mode==='login')+'" data-t="login" style="padding:11px;font-weight:700">Log in</button><button class="chip'+(mode==='signup'?' on':'')+'" role="tab" aria-selected="'+(mode==='signup')+'" data-t="signup" style="padding:11px;font-weight:700">Sign up</button></div>';
+  var body=mode==='signup'
+   ?'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+field('acP','Password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Create account</button></form><div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">We send a link to confirm your e-mail. Your trades stay on this phone unless you choose “Back up to my account”.</div>'
+   :mode==='forgot'
+   ?'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+'<button class="chip" type="submit" style="'+btn+'">Send reset link</button></form>'
+   :mode==='reset'
+   ?'<form id="acF" novalidate style="display:block">'+field('acT','Code from the link','text','one-time-code','spellcheck="false"')+field('acP','New password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Set new password</button></form>'
+   :mode==='verify'
+   ?'<form id="acF" novalidate style="display:block">'+field('acT','Code from the link in your e-mail','text','one-time-code','spellcheck="false"')+'<button class="chip" type="submit" style="'+btn+'">Confirm e-mail</button></form>'
+   :'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+field('acP','Password','password','current-password')+'<button class="chip" type="submit" style="'+btn+'">Log in</button></form><div style="display:flex;gap:14px;margin-top:10px;font-size:13px"><button class="chip" data-t="forgot" type="button" style="padding:8px 12px">Forgot password</button><button class="chip" data-t="verify" type="button" style="padding:8px 12px">Confirm e-mail</button></div>';
+  S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">'+(mode==='forgot'||mode==='reset'?'Reset password':mode==='verify'?'Confirm e-mail':'Account')+'</b>'
+   +(mode==='login'||mode==='signup'?tabs:'')+body+'<div id="acN"></div><div class="mut" style="font-size:12px;margin-top:12px">Guest mode works without an account. A WOLF account only adds backup and sign-in on this approved phone.</div><button class="chip" id="acOk" type="button" style="'+btn+'">Close</button>';
   m.querySelector('#acOk').onclick=close(m);
-  m.querySelector('#acBk').onclick=function(){m.remove();window.wtBackup&&window.wtBackup()};
-  m.querySelector('#acPv').onclick=function(){m.remove();privacy()};
+  m.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){loggedOut(m,b.dataset.t)}});
+  var f=m.querySelector('#acF'),n=m.querySelector('#acN'),first=m.querySelector('input');if(first)first.focus();
+  f.onsubmit=async function(ev){ev.preventDefault();var g=function(id){var e=m.querySelector('#'+id);return e?e.value:''};var sb=f.querySelector('button[type=submit]');sb.disabled=true;note(n,'Please wait…');var r;
+    try{
+      if(mode==='signup'){r=await api('signup',{email:g('acE'),password:g('acP')});if(r.j.ok){note(n,'Check your e-mail and open the link to confirm it, then log in.'+mailNote(r.j.delivery));sb.disabled=false;return}}
+      else if(mode==='forgot'){r=await api('forgot',{email:g('acE')});if(r.j.ok){note(n,'If this e-mail has an account, a reset link is on its way.'+mailNote(r.j.delivery));sb.disabled=false;return}}
+      else if(mode==='reset'){r=await api('reset',{token:g('acT').trim(),password:g('acP')});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'Password changed. Every phone was logged out. Log in with the new password.');return}}
+      else if(mode==='verify'){r=await api('verify',{token:g('acT').trim()});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'E-mail confirmed. You can log in now.');return}}
+      else{r=await api('login',{email:g('acE'),password:g('acP')});if(r.j.ok){sess(r.j.session);loggedIn(m,r.j.user);return}if(r.j.unverified){note(n,r.j.why,true);var v=document.createElement('button');v.className='chip';v.type='button';v.textContent='Enter the confirm code';v.style.marginTop='8px';v.onclick=function(){loggedOut(m,'verify')};n.appendChild(v);sb.disabled=false;return}}
+      note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
+    sb.disabled=false};
+}
+var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog'];
+function loggedIn(m,u){
+  S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
+   +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:12px">Logged in on this phone.</span></div>'
+   +'<button class="chip" id="acUp" style="'+btn+'">☁️ Back up to my account</button><button class="chip" id="acDn" style="'+btn+'">⬇️ Restore from my account</button>'
+   +'<button class="chip" id="acSs" style="'+btn+'">📱 My sessions</button><button class="chip" id="acEx" style="'+btn+'">📤 Export my account data</button>'
+   +'<button class="chip" id="acLo" style="'+btn+'">Log out</button><button class="chip" id="acDe" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my account</button><div id="acN"></div><button class="chip" id="acOk" style="'+btn+'">Close</button>';
+  var n=m.querySelector('#acN');m.querySelector('#acOk').onclick=close(m);
+  m.querySelector('#acUp').onclick=async function(){var d={};BKK.forEach(function(k){var v=ls(k);if(v!=null)d[k]=v});var cur=await api('data');var r=await api('data-put',{data:JSON.stringify(d),base:cur.j&&cur.j.at||0});
+    if(r.j.ok){ls('wt_syncat',String(r.j.at));note(n,'Saved to your account.')}else note(n,r.j.why,true)};
+  m.querySelector('#acDn').onclick=async function(){var r=await api('data');if(!r.j.ok)return note(n,r.j.why,true);if(!r.j.data)return note(n,'Nothing saved in your account yet.',true);
+    var o;try{o=JSON.parse(r.j.data)}catch(e){return note(n,'Saved data is damaged.',true)}
+    var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).length+' items).</div><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
+    c.querySelector('#rsN').onclick=function(){c.remove();account()};
+    c.querySelector('#rsY').onclick=function(){BKK.forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl'&&k!=='wt_cur')ls(k,null)});location.reload()}};
+  m.querySelector('#acLo').onclick=async function(){await api('logout',{});sess(null);loggedOut(m,'login');note(m.querySelector('#acN'),'Logged out.')};
+  m.querySelector('#acEx').onclick=async function(){var r=await api('export');if(!r.j.ok)return note(n,r.j.why,true);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.j,null,1)],{type:'application/json'}));a.download='wolf-account-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);note(n,'Saved as a file.')};
+  m.querySelector('#acSs').onclick=function(){sessions(m,u)};
+  m.querySelector('#acDe').onclick=function(){
+    var c=open('<b style="font-size:20px">Delete my account?</b><div style="'+bx+'">Your account, its backup and every login are removed from the WOLF server. Data on this phone stays. This cannot be undone.</div><form id="dlF" novalidate style="display:block">'+field('dlP','Type your password to confirm','password','current-password')+'<button class="chip" type="submit" style="'+btn+';background:var(--dn,#ff7a66);color:#fff">Delete account</button></form><div id="dlN"></div><button class="chip" id="dlNo" type="button" style="'+btn+'">Cancel</button>');
+    c.querySelector('#dlNo').onclick=function(){c.remove();account()};
+    c.querySelector('#dlF').onsubmit=async function(ev){ev.preventDefault();var r=await api('delete',{password:c.querySelector('#dlP').value});if(r.j.ok){sess(null);c.remove();account()}else note(c.querySelector('#dlN'),r.j.why,true)}};
+}
+async function sessions(m,u){
+  var r=await api('sessions');if(!r.j.ok){note(m.querySelector('#acN'),r.j.why,true);return}
+  S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">📱</div><b style="font-size:20px">My sessions</b>'
+   +r.j.sessions.map(function(s){return '<div style="'+bx+'"><b>'+esc(s.phone||'Phone')+(s.current?' · this one':'')+'</b><div class="mut" style="font-size:12px">'+esc((s.ua||'').slice(0,60))+'<br>Last used '+ago(s.seen)+'</div>'+(s.current?'':'<button class="chip" data-rv="'+esc(s.id)+'" style="'+btn+'">Log this session out</button>')+'</div>'}).join('')
+   +(r.j.sessions.length>1?'<button class="chip" id="ssAll" style="'+btn+'">Log out all other sessions</button>':'')+'<div id="acN"></div><button class="chip" id="ssBk" style="'+btn+'">Back</button>';
+  m.querySelector('#ssBk').onclick=function(){loggedIn(m,u)};
+  m.querySelectorAll('[data-rv]').forEach(function(b){b.onclick=async function(){await api('revoke',{id:b.dataset.rv});sessions(m,u)}});
+  var a=m.querySelector('#ssAll');if(a)a.onclick=async function(){await api('revoke-others',{});sessions(m,u)};
+}
+/* links from the e-mail: #verify=TOKEN / #reset=TOKEN open the right form with the code filled in. The hash is removed first. */
+function fromLink(){
+  var h=location.hash.match(/^#(verify|reset)=([A-Za-z0-9_-]{20,80})$/);if(!h)return false;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  var kind=h[1],t=h[2];account(kind).then?0:0;
+  setTimeout(function(){var el=document.querySelector('#acT');if(el)el.value=t;var f=document.querySelector('#acF');if(f&&kind==='verify')f.requestSubmit?f.requestSubmit():0},400);
+  return true;
 }
 
 /* ---------- privacy + export / delete ---------- */
@@ -67,14 +144,14 @@ function privacy(){
    +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). No account, no email and no password are stored, because there is no account.</div>'
    +'<div style="'+bx+'"><b>What leaves this device.</b> Only what you turn on: phone alerts (a push address, so the alert service can reach this phone). Prices and signals are read from WOLF\'s own files. Nothing is sold.</div>'
    +'<button class="chip" id="pvEx" style="'+btn+'">📤 Export my data (file)</button>'
-   +'<button class="chip" id="pvDel" style="'+btn+';color:var(--down,#ff7a66)">🗑 Delete my data on this device</button>'
+   +'<button class="chip" id="pvDel" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my data on this device</button>'
    +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Deleting on this device does not remove an alert registration on the server; use ⚙️ › Alerts › turn off first. Deleting a server-side account '+NB+'</div>'
    +'<button class="chip" id="pvOk" style="'+btn+'">Close</button>');
   m.querySelector('#pvOk').onclick=close(m);
   m.querySelector('#pvEx').onclick=function(){var c=exportAll();m.querySelector('#pvEx').textContent='✓ Saved '+c+' items'};
   m.querySelector('#pvDel').onclick=function(){
     var c=open('<b style="font-size:20px">Delete my data?</b><div style="'+bx+'">This removes your trades, watchlist, settings and level from <b>this device</b>. It cannot be undone. Export first if you may want them.</div>'
-     +'<button class="chip" id="dlYes" style="'+btn+';background:var(--down,#ff7a66);color:#fff">Yes, delete everything</button><button class="chip" id="dlNo" style="'+btn+'">Cancel</button>');
+     +'<button class="chip" id="dlYes" style="'+btn+';background:var(--dn,#ff7a66);color:#fff">Yes, delete everything</button><button class="chip" id="dlNo" style="'+btn+'">Cancel</button>');
     c.querySelector('#dlNo').onclick=function(){c.remove();privacy()};
     c.querySelector('#dlYes').onclick=function(){wipe();c.remove();location.reload()};
   };
@@ -127,6 +204,6 @@ async function status(){
   window.__wtStatus=rows.map(function(r){return [r[0],r[1].s]});
 }
 
-window.wtAcct={welcome:welcome,account:account,privacy:privacy,help:help,status:status,exportAll:exportAll,wipe:wipe,ageState:ageState};
-setTimeout(function(){try{welcome(false)}catch(e){}},900);
+window.wtAcct={fromLink:fromLink,welcome:welcome,account:account,privacy:privacy,help:help,status:status,exportAll:exportAll,wipe:wipe,ageState:ageState};
+setTimeout(function(){try{if(!fromLink())welcome(false)}catch(e){}},900);
 })();

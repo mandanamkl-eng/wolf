@@ -28,10 +28,11 @@ async function wire(ctx){
     return r.abort()});
   // live price sockets (Yahoo, Binance, the WOLF server) never leave the machine either; a test's own page.routeWebSocket() still wins
   if(ctx.routeWebSocket)await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1|localhost)/,ws=>{ws.close({code:1001,reason:'offline test'})})}
-const L=pw.chromium.launch.bind(pw.chromium);
-pw.chromium.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
+// every browser engine the tests may use (chromium, webkit = Safari engine, firefox) goes through the same offline wiring
+for(const eng of ['chromium','webkit','firefox']){const T=pw[eng];if(!T)continue;const L=T.launch.bind(T);
+T.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
   b.newContext=async(...o)=>{const c=await nc(...o);await wire(c);return c};
-  b.newPage=async(...o)=>{const p=await np(...o);await wire(p.context());return p};return b};
+  b.newPage=async(...o)=>{const p=await np(...o);await wire(p.context());return p};return b}}
 // the same data files the page gets, for the test script itself: wolfData('trade/data/elc.json')
 global.WOLF_ROOT=ROOT;global.wolfData=p=>JSON.parse(fs.readFileSync(path.join(DROOT,p),'utf8'));
 // ---- shared set-up for tests that need a BUY the app accepts right now ----
