@@ -299,6 +299,7 @@
       w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>WOLF is private</h1>' +
         '<p>' + (msg || 'This app works only on devices that got their own access code (phone or computer).') + '</p>' +
         '<p>Ask the person who gave you WOLF for a code. Each code works on one device, once.</p>' +
+        (faceOK() ? '<button id="wgF" style="margin-top:14px">🔓 Sign in with Face ID</button><p style="font-size:13px;color:#9aa6b1;margin:6px 0 0">If you turned on Face ID sign-in before, no code is needed.</p>' : '') +
         '<label for="wgC" style="display:block;text-align:start;margin-top:16px;font-size:14px;color:#cfd6dd">Access code for this device</label>' +
         '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX or XXXXXX-XXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" aria-describedby="wgE">' +
         '<button id="wgJ">Unlock this device</button><button id="wgP" class="s">Paste code</button><div class="e" id="wgE" role="alert"></div>' +
@@ -309,18 +310,58 @@
         '<p><b>Code not accepted:</b> check the 10 letters and numbers, and that you are online. Codes expire after 7 days.</p></details></div>';
       w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'WOLF is private');
       var inp = w.querySelector('#wgC'), btn = w.querySelector('#wgJ'), er = w.querySelector('#wgE'), pb = w.querySelector('#wgP');
+      var fb = w.querySelector('#wgF'); if (fb) fb.onclick = function () {
+        fb.disabled = true; er.textContent = '';
+        faceLogin().then(function (j) {
+          if (j.ok && j.token) { setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1'); location.reload(); return }
+          er.textContent = (j.why || 'Face ID sign-in did not work. Use your access code.'); fb.disabled = false
+        }).catch(function (e) { er.textContent = e && e.name === 'NotAllowedError' ? 'Face ID was cancelled or no saved sign-in was found on this phone. Use your access code.' : 'Face ID sign-in did not work. Use your access code.'; fb.disabled = false })
+      };
       pb.onclick = function () { try { navigator.clipboard.readText().then(function (t) { inp.value = String(t || '').trim().slice(0, 14); inp.focus() }).catch(function () { er.textContent = 'Paste was blocked. Long-press the box and paste.' }) } catch (e) { er.textContent = 'Paste was blocked. Long-press the box and paste.' } };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); btn.click() } });
       btn.onclick = function () {
         var c = inp.value.trim(); if (c.replace(/[^A-Za-z0-9]/g, '').length < 8) { er.textContent = 'Type the whole code.'; return }
         btn.disabled = true; btn.textContent = 'Checking…'; er.textContent = '';
         api('join', { code: c }).then(function (j) {
-          if (j.ok && j.token) { setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1'); location.reload(); return }
+          if (j.ok && j.token) {
+            setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1');
+            var go = function () { location.reload() };
+            if (faceOK() && confirm('Use Face ID / Touch ID to sign in next time? You will not need a code again on this phone.')) faceRegister(j.token).then(go, go); else go();
+            return
+          }
           er.textContent = j.why ? j.why.charAt(0).toUpperCase() + j.why.slice(1) + '.' : 'That did not work. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device'
         }).catch(function () { er.textContent = 'No connection to the WOLF server. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device' })
       };
       setTimeout(function () { try { inp.focus() } catch (e) { } }, 200)
     })
+  }
+  // ---------- Face ID / Touch ID sign-in (passkey, 21 Dec 2026) ----------
+  function b64u(buf) { var s = ''; new Uint8Array(buf).forEach(function (c) { s += String.fromCharCode(c) }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+  function unb64u(t) { t = String(t).replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer }
+  function faceOK() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create) }
+  function faceRegister(tok) {   // needs this phone's device key; stores only the PUBLIC key on the server
+    return api('pk-reg-begin', {}, tok).then(function (b) {
+      if (!b.ok) throw new Error(b.why || 'no');
+      return navigator.credentials.create({ publicKey: { rp: { id: b.rpId, name: 'WOLF' }, user: { id: unb64u(b.user.id), name: b.user.name, displayName: b.user.displayName }, challenge: unb64u(b.challenge),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' }, attestation: 'none', timeout: 60000,
+        excludeCredentials: (b.exclude || []).map(function (i) { return { type: 'public-key', id: unb64u(i) } }) } });
+    }).then(function (c) {
+      return api('pk-reg-finish', { id: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject) }, tok);
+    }).then(function (j) { if (!j.ok) throw new Error(j.why || 'no'); return true });
+  }
+  function faceLogin() {
+    return api('pk-login-begin', {}).then(function (b) {
+      if (!b.ok) throw new Error(b.why || 'no');
+      return navigator.credentials.get({ publicKey: { challenge: unb64u(b.challenge), rpId: b.rpId, userVerification: 'required', timeout: 60000 } });
+    }).then(function (c) {
+      return api('pk-login-finish', { id: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), authenticatorData: b64u(c.response.authenticatorData), signature: b64u(c.response.signature) });
+    });
+  }
+  function faceSetup() {
+    var d = dev(); if (!d || !d.t) { alert('This phone is not unlocked yet.'); return }
+    if (!faceOK()) { alert('This browser cannot use Face ID / Touch ID sign-in.'); return }
+    faceRegister(d.t).then(function () { alert('Face ID sign-in is on. If this phone is ever logged out, tap "Sign in with Face ID" instead of typing a code.') })
+      .catch(function (e) { alert(e && e.name === 'NotAllowedError' ? 'Face ID was cancelled.' : 'Could not turn on Face ID sign-in' + (e && e.message ? ': ' + e.message : '') + '.') });
   }
   function unlock() { document.documentElement.classList.remove('wg-lock'); var w = document.getElementById('wgate'); if (w) w.remove() }
 
@@ -450,5 +491,5 @@
       return j._s === 404 ? '?k=' + encodeURIComponent(d.t) : '';
     }, function () { return '' });
   }
-  window.WG = { key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
+  window.WG = { face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
 })();

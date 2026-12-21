@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798003000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798003300';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -727,6 +727,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('priv','🔐','Privacy and my data','What is kept, export, delete on this device')}
     ${r('help','❓','Help and status','FAQ, service status, welcome tour')}
     ${r('bug','🐞','Report a problem','Get a tracking number. No personal data is sent')}
+    ${window.WG&&WG.face&&WG.faceOK()?r('face','🪪','Face ID sign-in','Sign in with Face ID if this phone is ever logged out, no code needed'):''}
     ${window.WG&&WG.owner()?r('gate','👥','Phones & access','Who can use WOLF. Make a code for a phone, or take access back'):''}
     ${r('lock','🔒','Face ID lock',(()=>{try{return localStorage.getItem('wt_lock')?'On · tap to turn off':'Ask for Face ID / Touch ID when the app opens'}catch(e){return ''}})())}
     ${r('policy','📜','App policy','Not financial advice. Every trade has risk; figures are estimates')}
@@ -744,7 +745,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     else if(k==='tv')tvPage();
     else if(k==='tvc'){if(window.tvLinkSheet)tvLinkSheet()}
     else if(k==='lock')lockSheet();
-    else if(k==='gate'){if(window.WG)WG.panel()}
+    else if(k==='gate'){if(window.WG)WG.panel()}else if(k==='face'){if(window.WG&&WG.face)WG.face()}
     else if(k==='policy')policySheet();else if(k==='backup')wtBackup();else if(k==='restore')wtRestore();else if(k==='bug')wtBug();
     else if(k==='acct'&&window.wtAcct)wtAcct.account();else if(k==='priv'&&window.wtAcct)wtAcct.privacy();else if(k==='help'&&window.wtAcct)wtAcct.help();
     else if(k==='money'){go('trade');ASTEP=1;render();setTimeout(()=>{const a=$('asst');if(a)a.scrollIntoView({behavior:'smooth',block:'center'})},150)}})}

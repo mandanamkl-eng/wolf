@@ -126,6 +126,81 @@ function join(code, ua, ip) {
   return [200, { ok: true, token: tok, role: d.role, name: d.name, id: d.id }];
 }
 
+
+// ───────── Face ID / Touch ID sign-in (passkeys, WebAuthn) — owner 21 Dec 2026 ─────────
+// An approved phone can register a passkey (needs its device key once). Later the phone signs in with Face ID alone, even after Safari
+// wiped its storage: the server only keeps the PUBLIC key; the private key never leaves the phone (iCloud Keychain / Google Password Manager).
+// A passkey is only as alive as the phone it was made on: if the owner takes that phone's access back, the passkey stops working.
+const b64u = b => Buffer.from(b).toString('base64url');
+const unb64u = s => Buffer.from(String(s || ''), 'base64url');
+const sha256 = b => crypto.createHash('sha256').update(b).digest();
+function cbor(buf) {   // minimal CBOR decoder (maps, arrays, byte/text strings, ints): enough for attestation objects and COSE keys
+  let o = 0;
+  const rd = () => {
+    const ib = buf[o++], mt = ib >> 5, ai = ib & 31; let n = ai;
+    if (ai === 24) n = buf[o++]; else if (ai === 25) { n = buf.readUInt16BE(o); o += 2; } else if (ai === 26) { n = buf.readUInt32BE(o); o += 4; } else if (ai > 26) throw new Error('cbor');
+    if (mt === 0) return n; if (mt === 1) return -1 - n;
+    if (mt === 2) { const r = buf.subarray(o, o + n); o += n; return r; }
+    if (mt === 3) { const r = buf.subarray(o, o + n).toString('utf8'); o += n; return r; }
+    if (mt === 4) { const a = []; for (let i = 0; i < n; i++) a.push(rd()); return a; }
+    if (mt === 5) { const m = new Map(); for (let i = 0; i < n; i++) { const k = rd(); m.set(k, rd()); } return m; }
+    throw new Error('cbor type');
+  };
+  const v = rd(); return { v, end: o };
+}
+const chal = new Map();   // challenge -> { kind, dev, t }
+function newChal(kind, dev) {
+  for (const [k, v] of chal) if (now() - v.t > 5 * 60000) chal.delete(k);
+  if (chal.size > 2000) chal.clear();
+  const c = b64u(crypto.randomBytes(32)); chal.set(c, { kind, dev: dev || '', t: now() }); return c;
+}
+function takeChal(c, kind) { const v = chal.get(c); chal.delete(c); return v && v.kind === kind && now() - v.t < 5 * 60000 ? v : null; }
+const rpOf = req => { try { return new URL(req.headers.origin).hostname; } catch (e) { return ''; } };
+function checkClient(cdj, type, origin) {
+  let c; try { c = JSON.parse(Buffer.from(cdj).toString('utf8')); } catch (e) { return null; }
+  if (!c || c.type !== type || c.origin !== origin) return null; return c;
+}
+function pkRegBegin(dev, req) {
+  const rp = rpOf(req); if (!dev || dev.off || !rp) return [401, { ok: false, why: 'no access' }];
+  load(); db.passkeys = db.passkeys || [];
+  return [200, { ok: true, challenge: newChal('reg', dev.id), rpId: rp, user: { id: b64u(Buffer.from(dev.id)), name: dev.name, displayName: dev.name }, exclude: db.passkeys.filter(k => k.dev === dev.id && !k.off).map(k => k.id) }];
+}
+function pkRegFinish(dev, req, b) {
+  const rp = rpOf(req), origin = req.headers.origin; if (!dev || dev.off || !rp) return [401, { ok: false, why: 'no access' }];
+  try {
+    const cdj = unb64u(b.clientDataJSON), c = checkClient(cdj, 'webauthn.create', origin);
+    const ch = c && takeChal(c.challenge, 'reg'); if (!ch || ch.dev !== dev.id) return [400, { ok: false, why: 'check failed' }];
+    const att = cbor(unb64u(b.attestationObject)).v, ad = att.get('authData');
+    if (!ad || ad.length < 55 || !ad.subarray(0, 32).equals(sha256(Buffer.from(rp)))) return [400, { ok: false, why: 'check failed' }];
+    const fl = ad[32]; if (!(fl & 1) || !(fl & 4) || !(fl & 64)) return [400, { ok: false, why: 'Face ID / Touch ID was not confirmed' }];
+    const idLen = ad.readUInt16BE(53), cid = ad.subarray(55, 55 + idLen), key = cbor(ad.subarray(55 + idLen)).v;
+    if (key.get(1) !== 2 || key.get(3) !== -7 || key.get(-1) !== 1) return [400, { ok: false, why: 'unsupported key' }];
+    const jwk = { kty: 'EC', crv: 'P-256', x: b64u(key.get(-2)), y: b64u(key.get(-3)) }; crypto.createPublicKey({ key: jwk, format: 'jwk' });
+    load(); db.passkeys = db.passkeys || [];
+    const id0 = b64u(cid); if (db.passkeys.some(k => k.id === id0)) return [409, { ok: false, why: 'already registered' }];
+    db.passkeys.push({ id: id0, jwk, ctr: ad.readUInt32BE(33), dev: dev.id, rp, name: dev.name, made: now(), off: 0 });
+    db.passkeys = db.passkeys.slice(-300); save(); return [200, { ok: true }];
+  } catch (e) { return [400, { ok: false, why: 'check failed' }]; }
+}
+function pkLoginBegin(req) { const rp = rpOf(req); if (!rp) return [400, { ok: false, why: 'bad origin' }]; return [200, { ok: true, challenge: newChal('login'), rpId: rp }]; }
+function pkLoginFinish(req, b, ua, ip) {
+  if (braked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }];
+  const rp = rpOf(req), origin = req.headers.origin, fail = () => { noteTry(ip); return [403, { ok: false, why: 'Face ID sign-in did not work. Use your access code.' }]; };
+  try {
+    load(); const k = (db.passkeys || []).find(x => x.id === b.id && x.rp === rp && !x.off); if (!k) return fail();
+    const cdj = unb64u(b.clientDataJSON), c = checkClient(cdj, 'webauthn.get', origin); if (!c || !takeChal(c.challenge, 'login')) return fail();
+    const ad = unb64u(b.authenticatorData); if (ad.length < 37 || !ad.subarray(0, 32).equals(sha256(Buffer.from(rp)))) return fail();
+    if (!(ad[32] & 1) || !(ad[32] & 4)) return fail();
+    const okSig = crypto.verify('sha256', Buffer.concat([ad, sha256(cdj)]), { key: crypto.createPublicKey({ key: k.jwk, format: 'jwk' }), dsaEncoding: 'der' }, unb64u(b.signature)); if (!okSig) return fail();
+    const ctr = ad.readUInt32BE(33); if ((ctr || k.ctr) && ctr <= k.ctr) return fail();   // a replayed or cloned authenticator
+    const src = db.devices.find(d => d.id === k.dev); if (!src || src.off) return fail();
+    k.ctr = ctr; const tok = crypto.randomBytes(32).toString('base64url');
+    const d = { id: id(), th: sha(tok), name: src.name, role: src.role, made: now(), seen: now(), ua: String(ua || '').slice(0, 160), off: 0, pk: k.id, inv: src.inv };
+    db.devices.push(d); save();
+    return [200, { ok: true, token: tok, role: d.role, name: d.name, id: d.id }];
+  } catch (e) { return fail(); }
+}
+
 function me(dev, ua) {
   if (!dev) return [401, { ok: false, why: 'no access' }];
   if (dev.off) return [401, { ok: false, why: 'access taken back' }];
@@ -144,9 +219,9 @@ function ownerApi(dev, op, b) {
   if (op === 'revoke') {
     if (!d) return [404, { ok: false, why: 'not found' }];
     if (d.id === dev.id) return [400, { ok: false, why: 'you cannot lock your own phone' }];
-    d.off = now(); save(); return [200, { ok: true }];
+    d.off = now(); (db.passkeys || []).forEach(k => { if (k.dev === d.id || k.id === d.pk) k.off = now(); }); save(); return [200, { ok: true }];
   }
-  if (op === 'allow') { if (!d) return [404, { ok: false, why: 'not found' }]; d.off = 0; save(); return [200, { ok: true }]; }
+  if (op === 'allow') { if (!d) return [404, { ok: false, why: 'not found' }]; d.off = 0; (db.passkeys || []).forEach(k => { if (k.dev === d.id) k.off = 0; }); save(); return [200, { ok: true }]; }
   if (op === 'rename') { if (!d) return [404, { ok: false, why: 'not found' }]; d.name = String(b.name || d.name).slice(0, 40); save(); return [200, { ok: true }]; }
   if (op === 'cancel') { const v = db.invites.find(x => x.id === b.id); if (!v) return [404, { ok: false, why: 'not found' }]; v.off = now(); if (v.perm) db.devices.forEach(x => { if (x.inv === v.id && x.id !== dev.id) x.off = x.off || now(); }); save(); return [200, { ok: true }]; }
   if (op === 'forget') {
@@ -181,6 +256,10 @@ function handle(req, res, u) {
   readBody(req).then(b => {
     try {
       if (op === 'join') return send(join(b.code, ua, ipOf(req)));
+      if (op === 'pk-reg-begin') return send(pkRegBegin(deviceByToken(bearer(req)), req));
+      if (op === 'pk-reg-finish') return send(pkRegFinish(deviceByToken(bearer(req)), req, b));
+      if (op === 'pk-login-begin') return send(pkLoginBegin(req));
+      if (op === 'pk-login-finish') return send(pkLoginFinish(req, b, ua, ipOf(req)));
       if (op === 'ticket') { const d = deviceByToken(bearer(req)); return send(d && !d.off ? [200, { ok: true, ticket: makeTicket(d), ttl: 60 }] : [401, { ok: false, why: 'no access' }]); }
       return send(ownerApi(deviceByToken(bearer(req)), op, b));
     } catch (e) { send([500, { ok: false, why: 'server error' }]); }
@@ -190,7 +269,7 @@ function handle(req, res, u) {
 // is this device key allowed (for /px and /ws)?
 function allowed(tok) { const d = deviceByToken(tok); return !!(d && !d.off); }
 
-module.exports = { listDevices, handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, ipOf, makeTicket, useTicket, activeId, activeIds,
+module.exports = { pkRegBegin, pkRegFinish, pkLoginBegin, pkLoginFinish, listDevices, handle, allowed, makeInvite, hasOwner, join, me, ownerApi, deviceByToken, normCode, ipOf, makeTicket, useTicket, activeId, activeIds,
   _reset: () => { db = null; dbM = 0; tries.clear(); allTries = []; tickets.clear(); } };
 
 // command line (run on the server as the wolf user):  node gate.js owner-code   -> prints a one-time owner code

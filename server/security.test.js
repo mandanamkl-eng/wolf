@@ -83,6 +83,40 @@ const req = (port, p, o = {}) => new Promise((res, rej) => {
   gate.ownerApi(gate.deviceByToken(ow.token), 'cancel', { id: pv.id });
   ok(!gate.allowed(more[4][1].token) && gate.join(pc.code, 'x', '7.7.7.99')[0] === 403, 'revoking the code locks every phone that used it and the code stops working');
   ok(gate.allowed(ow.token), 'the owner phone stays');
+  // Face ID / passkey sign-in (simulated authenticator)
+  {
+    const cr = require('crypto'); gate._reset();
+    const enc = v => { const h = (mt, n) => n < 24 ? Buffer.from([mt << 5 | n]) : n < 256 ? Buffer.from([mt << 5 | 24, n]) : Buffer.from([mt << 5 | 25, n >> 8, n & 255]);
+      if (typeof v === 'number') return v >= 0 ? h(0, v) : h(1, -1 - v); if (typeof v === 'string') return Buffer.concat([h(3, Buffer.byteLength(v)), Buffer.from(v)]);
+      if (Buffer.isBuffer(v)) return Buffer.concat([h(2, v.length), v]); const e = v instanceof Map ? [...v] : Object.entries(v); return Buffer.concat([h(5, e.length), ...e.flatMap(([k, x]) => [enc(k), enc(x)])]); };
+    const ORIGIN = 'https://wolf.example', RP = 'wolf.example', req = { headers: { origin: ORIGIN } };
+    const sh = b => cr.createHash('sha256').update(b).digest(), b64 = b => Buffer.from(b).toString('base64url');
+    const kp = cr.generateKeyPairSync('ec', { namedCurve: 'P-256' }), jwk = kp.publicKey.export({ format: 'jwk' }), credId = cr.randomBytes(32);
+    const [, own] = gate.join(gate.makeInvite('Wife', 'user').code, 'iphone', '3.3.3.3'), dev = gate.deviceByToken(own.token);
+    const cd = (type, challenge, origin = ORIGIN) => Buffer.from(JSON.stringify({ type, challenge, origin }));
+    const cose = enc(new Map([[1, 2], [3, -7], [-1, 1], [-2, Buffer.from(jwk.x, 'base64url')], [-3, Buffer.from(jwk.y, 'base64url')]]));
+    const ctrB = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+    const regAuth = (flags = 0x45) => Buffer.concat([sh(Buffer.from(RP)), Buffer.from([flags]), ctrB(0), Buffer.alloc(16), Buffer.from([0, 32]), credId, cose]);
+    const reg = (flags, origin) => { const b = gate.pkRegBegin(dev, req)[1], c = cd('webauthn.create', b.challenge, origin);
+      return gate.pkRegFinish(dev, req, { clientDataJSON: b64(c), attestationObject: b64(enc(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', regAuth(flags)]]))) }); };
+    ok(reg(0x41)[0] === 400, 'registration without Face ID confirmation (no UV flag) is refused');
+    ok(reg(0x45, 'https://evil.example')[0] === 400, 'registration from another origin is refused');
+    ok(gate.pkRegBegin(null, req)[0] === 401, 'registration needs an approved phone');
+    ok(reg(0x45)[0] === 200, 'passkey registered');
+    const login = (o = {}) => { const ch = o.challenge || gate.pkLoginBegin(req)[1].challenge, c = cd('webauthn.get', ch, o.origin), ad = Buffer.concat([sh(Buffer.from(RP)), Buffer.from([o.flags || 5]), ctrB(o.ctr || 0)]);
+      const sig = cr.sign('sha256', Buffer.concat([ad, sh(c)]), { key: o.key || kp.privateKey, dsaEncoding: 'der' });
+      return [gate.pkLoginFinish(req, { id: b64(credId), clientDataJSON: b64(c), authenticatorData: b64(ad), signature: b64(sig) }, 'ua', o.ip || '4.4.4.4'), ch]; };
+    const [lg] = login(); ok(lg[0] === 200 && lg[1].role === 'user' && lg[1].name === 'Wife' && gate.allowed(lg[1].token) && lg[1].token !== own.token, 'Face ID sign-in gives a fresh device key with the same name and role');
+    const [l2, ch2] = login(); ok(l2[0] === 200, 'second sign-in works (counter 0 is allowed for synced passkeys)');
+    const rep = gate.pkLoginFinish(req, (() => { const c = cd('webauthn.get', ch2), ad = Buffer.concat([sh(Buffer.from(RP)), Buffer.from([5]), ctrB(0)]); return { id: b64(credId), clientDataJSON: b64(c), authenticatorData: b64(ad), signature: b64(cr.sign('sha256', Buffer.concat([ad, sh(c)]), { key: kp.privateKey, dsaEncoding: 'der' })) }; })(), 'ua', '4.4.4.5');
+    ok(rep[0] === 403, 'a used challenge cannot be replayed');
+    ok(login({ key: cr.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey, ip: '4.4.4.6' })[0][0] === 403, 'wrong private key is refused');
+    ok(login({ flags: 1, ip: '4.4.4.7' })[0][0] === 403, 'no Face ID confirmation (no UV) is refused');
+    ok(login({ origin: 'https://evil.example', ip: '4.4.4.8' })[0][0] === 403, 'sign-in signed for another website is refused');
+    const og = gate.makeInvite('Owner', 'owner'), [, ow] = gate.join(og.code, 'op', '4.9.9.9');
+    gate.ownerApi(gate.deviceByToken(ow.token), 'revoke', { id: dev.id });
+    ok(login({ ip: '4.4.4.9' })[0][0] === 403, 'taking the phone\'s access back also kills its Face ID sign-in');
+  }
   relay.server.close(); relay.wss.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`server security: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);
