@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798003300';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798003600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1694,7 +1694,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   if($('gco'))$('gco').onclick=()=>{cur=null;PAGE='company';COSYM=t;render()};$('gnews').onclick=async()=>{const n=await loadNews();$('snews').innerHTML=`<div class="sum">${(n.sym[t]||[]).map(nrow).join('')||T('nonews')}</div>`};
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();sdetail(t,it)};
   $('more').onclick=()=>{PROD=true;detail(t,it)};$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});
-  $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;sdetail(t,it)});phChipShow();$('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;sdetail(t,it)})}
+  $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;sdetail(t,it)});$('view').querySelectorAll('[data-phall]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('wt_phall',b.dataset.phall)}catch(e){}sdetail(t,it)});phChipShow();$('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;sdetail(t,it)})}
 window.WT={items:()=>D.items,show:(s,l,m)=>{L=l;MODE=m;PROD=false;cur=s;s?detail(s):list()}};
 function setMode(m){MODE=m;PROD=false;try{localStorage.setItem('wt_mode',m)}catch(e){};ui()}
 
@@ -1752,7 +1752,10 @@ function gdSeq(F){// growth / decline dates, exactly how the Elcaro card is buil
   return ex}
 function gdTime(x,f,cr,t){if(!x.tm||!x.tm.length)return null;const ft=futTimes(x.tm,f,cr,t+1);return ft[t]!=null?new Date(ft[t]*60000):null}   // full bar history: stock intraday needs the real session slots (bug fixed 7 Dec: with one bar every future 4h bar became a whole day)
 function phases(t,it){// stocks: only daily / weekly (intraday stock candles differ by data source, so those dates cannot be checked against Elcaro); crypto: every timeframe (verified identical)
-  const fs=TF.filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(!fs.length)return '';const PT=fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0]);
+  const fsAll=TF.filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(!fsAll.length)return '';const PT=fsAll.includes(PTF)?PTF:(fsAll.includes('4h')?'4h':fsAll[0]);
+  // 21 Dec 2026 (owner): main timeframes only by default; the rest on a switch. The agreement line counts what is shown.
+  const MAINF=['15m','1h','4h','1d','1w'];let ALLF=false;try{ALLF=localStorage.getItem('wt_phall')==='1'}catch(e){}
+  const fs=ALLF?fsAll:fsAll.filter(f=>MAINF.includes(f)||f===PT);if(!fs.length)return '';
   const x=it.tf[PT],F=x.fmp,cr=kind(t)==='crypto',ex=gdSeq(F),wt=PT!=='1d'&&PT!=='1w';
   const G=ex.filter(e=>e[0]==='G').slice(0,2),Dd=ex.filter(e=>e[0]==='D').slice(0,2);
   const cell=(e,c,tx)=>{const d=e?gdTime(x,PT,cr,e[1]-1):null;return `<div style="background:color-mix(in srgb,${c} 14%,transparent);color:${c};border-radius:14px;padding:12px 4px;text-align:center;font-weight:700;font-size:16px;margin-top:8px">${d?fmt(d,wt):'—'}</div>`};
@@ -1767,7 +1770,7 @@ function phases(t,it){// stocks: only daily / weekly (intraday stock candles dif
     localStorage.setItem(K,JSON.stringify((past?[past]:[]).concat(rows.filter(r=>r.m>now).map(r=>({m:r.m,g:r.grow})))))}catch(e){}
   if(done)rows=[done].concat(rows);
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔮 ${T('ph_h')}</b><span class="mut">Oslo</span></div><div style="font-size:12px;margin:4px 0;color:var(--warn)">⚠️ Rhythm of the cycle line, not a buy or sell signal. In our test the price direction in these windows was right only about half the time. Buy and sell come only from tested alerts.</div>${!cr&&wt?`<div class="mut" style="font-size:12px">${T('ph_sint')}</div>`:''}
-   <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PT?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
+   <div class="tabs" style="margin:6px 0;flex-wrap:wrap">${fs.map(f=>`<button class="chip ${f===PT?'on':''}" data-ph="${f}">${f}</button>`).join('')}${fsAll.length>fs.length||ALLF?`<button class="chip" data-phall="${ALLF?0:1}" aria-pressed="${ALLF}">${ALLF?'− main only':'＋ more'}</button>`:''}</div>
    ${phAgree(it,fs,cr)}
    <div class="mut" style="font-size:12px;margin:2px 0 4px">${['2h','3h'].filter(f=>!fs.includes(f)).length?'No cycle line yet for '+['2h','3h'].filter(f=>!fs.includes(f)).join(' and ')+' on this symbol. ':''}Selected: <b>${PT}</b>. A price is shown only for turns within 10 trading days (crypto 14); later turns say so.</div>
    ${rows.map(q=>{const c=q.grow?'var(--up)':'var(--dn)';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:color-mix(in srgb,${q.grow?'var(--up)':'var(--dn)'} 12%,transparent);border-radius:14px;padding:11px 12px;margin-top:8px;opacity:${q.done?0.6:1}"><div><div style="color:${c};font-weight:700;font-size:14px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:700;font-size:16px">${q.d?phWhen(q.d,PT,wt,!cr):'—'}</div></div><div style="text-align:end">${q.done?`<b style="color:${c}">✓ ${S.en.ph_done}</b>`:q.px?`<b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:`<span class="mut" style="font-size:11.5px">no price: ${q.d&&(q.d.getTime()-Date.now())/864e5*(cr?1:5/7)>(cr?14:10)?'too far ahead (untested)':'not available'}</span>`}</div></div>`}).join('')}
@@ -2951,7 +2954,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
      ${s.last?`<div class="mut">${E(s.last.ev==='buy'?T('buy'):T('sell'))} ${E((s.last.at||'').slice(5,16))} @ ${N(s.last.px)}${s.last.r!=null?` (${s.last.r>0?'+':''}${s.last.r}%)`:''}</div>`:''}
      ${s.n?`<div class="mut">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%${s.n<30?' · too few trades to mean anything':''}</div>`:''}</div>`}).join('')}</div><p class="mut">${T('rule')}</p>`:''}
 <div class="sum" id="symNews"><b>📰 Latest news</b><p class="mut">…</p></div></div>`;symNewsFill(t);whereFill(t);
-  $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;detail(t,it)});phChipShow();$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});
+  $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;detail(t,it)});$('view').querySelectorAll('[data-phall]').forEach(b=>b.onclick=()=>{try{localStorage.setItem('wt_phall',b.dataset.phall)}catch(e){}detail(t,it)});phChipShow();$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;detail(t,it);if(b.classList.contains('box'))document.getElementById('bc').scrollIntoView({behavior:'smooth',block:'center'})});
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
 async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();cur=t;clearInterval(timer);history.replaceState(null,'','#'+t);detail(t);window.scrollTo(0,0);
