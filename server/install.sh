@@ -74,7 +74,7 @@ alpaca_check
 IP="$(curl -4 -fsS https://api.ipify.org || hostname -I | awk '{print $1}')"
 HOST="${WOLF_HOST:-$(get WOLF_HOST)}"; HOST="${HOST:-${IP//./-}.sslip.io}"
 sed -i '/^WOLF_HOST=/d;/^PORT=/d;/^ALLOW_ORIGINS=/d;/^SCHED_STATE=/d' "$ENVF"
-{ echo "WOLF_HOST=$HOST"; echo "PORT=8080"; echo "ALLOW_ORIGINS=https://mandanamkl-eng.github.io"; echo "SCHED_STATE=/var/lib/wolf/sched.json"; } >> "$ENVF"
+{ echo "WOLF_HOST=$HOST"; echo "PORT=8080"; echo "ALLOW_ORIGINS=https://mandanamkl-eng.github.io,https://$HOST"; echo "SCHED_STATE=/var/lib/wolf/sched.json"; } >> "$ENVF"
 
 say "5/6 services"
 unit(){ cat > "/etc/systemd/system/$1.service" <<EOF
@@ -104,7 +104,14 @@ unit wolf-news "WOLF instant news + big-move alerts" newsalert.js
 cat > /etc/caddy/Caddyfile <<EOF
 $HOST {
   encode gzip
-  reverse_proxy 127.0.0.1:8080
+  redir /preview /preview/
+  handle_path /preview/* {
+    root * /var/www/wolf-preview
+    file_server
+  }
+  handle {
+    reverse_proxy 127.0.0.1:8080
+  }
 }
 EOF
 systemctl daemon-reload

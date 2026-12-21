@@ -412,7 +412,7 @@
   function vaultUrl(u) {
     var m;
     if (u.host === 'mandanamkl-eng.github.io' || u.origin === location.origin) {
-      if ((m = /^\/wolf\/trade\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/trade/' + m[1];
+      if ((m = /^\/(?:wolf\/trade|preview)\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/trade/' + m[1];   // /preview/ = the owner's private preview on the WOLF server
       if ((m = /^\/wolf\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/root/' + m[1];
     }
     if (u.host === 'raw.githubusercontent.com' && (m = /^\/mandanamkl-eng\/wolf\/wide\/(.+)$/.exec(u.pathname))) return SRV + '/data/wide/' + m[1];
