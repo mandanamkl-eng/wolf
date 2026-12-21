@@ -86,18 +86,21 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[1320,900]])for(const dark of
  ok(/confirm your e-mail first/.test(await a.locator('#acN').innerText()),'login before confirming e-mail is refused');
  // the e-mail link: #verify=token opens and confirms
  const vt=tokenIn('verify');ok(!!vt&&vt.length>=20,'verification link was written to the outbox');
- await a.evaluate(t=>{location.hash='verify='+t;wtAcct.fromLink()},vt);await a.waitForTimeout(1500);
+ await a.evaluate(t=>{location.hash='verify='+t;wtAcct.fromLink()},vt);await a.waitForTimeout(1200);ok(await a.locator('#acT').inputValue()===vt,'verify link fills the code and asks for the password');
+ await fill(a,'#acP','not my password here');await a.click('#acF button[type=submit]');await a.waitForTimeout(700);ok(/wrong password/.test(await a.locator('#acN').innerText()),'verify with a wrong password is refused');
+ await fill(a,'#acP','a good long password');await a.click('#acF button[type=submit]');await a.waitForTimeout(1200);
  ok(/E-mail confirmed/.test(await a.locator('#sheet').innerText()),'verify link confirms the e-mail | '+(await a.locator('#sheet').innerText()).replace(/\s+/g,' ').slice(0,100));
  ok(await a.evaluate(()=>location.hash==='')&&true,'token removed from the address bar');
  await fill(a,'#acE','mandana@example.com');await fill(a,'#acP','wrong password here');await a.click('#acF button[type=submit]');await a.waitForTimeout(700);
  ok(/wrong e-mail or password/.test(await a.locator('#acN').innerText()),'wrong password message');
  await fill(a,'#acP','a good long password');await a.click('#acF button[type=submit]');await a.waitForTimeout(900);t=await a.locator('#sheet').innerText();
  ok(/mandana@example.com/.test(t)&&/Log out/.test(t)&&await a.evaluate(()=>!!localStorage.getItem('wt_sess')),'logged in, session stored');await shot(a,'account-in-390-dark');
+ await a.click('#acPw');await a.waitForTimeout(250);await fill(a,'#pwO','a good long password');await fill(a,'#pwN','a good long password');await a.click('#pwF button[type=submit]');await a.waitForTimeout(900);ok(/changed/.test(await a.locator('#acN').innerText()),'change password from the account screen');await a.click('#pwBk');await a.waitForTimeout(300);
  // backup -> restore round trip, wipe local first
  await a.evaluate(()=>localStorage.setItem('wt_fav','["NVDA","MU"]'));await a.click('#acUp');await a.waitForTimeout(700);ok(/Saved to your account/.test(await a.locator('#acN').innerText()),'backup to account');
  // isolation + second user through the page: new user cannot see the first user's data
  const b2=await acctPage(390,844,{token:dev()});await b2.evaluate(()=>wtAcct.account());await b2.waitForTimeout(300);await b2.click('[data-t=signup]');await fill(b2,'#acE','other@example.com');await fill(b2,'#acP','other long password 1');await b2.click('#acF button[type=submit]');await b2.waitForTimeout(700);
- await b2.evaluate(t=>{wtAcct.fromLink&&0},0);const vt2=tokenIn('verify');await b2.evaluate(t=>{location.hash='verify='+t;wtAcct.fromLink()},vt2);await b2.waitForTimeout(1400);
+ await b2.evaluate(t=>{wtAcct.fromLink&&0},0);const vt2=tokenIn('verify');await b2.evaluate(t=>{location.hash='verify='+t;wtAcct.fromLink()},vt2);await b2.waitForTimeout(1200);await fill(b2,'#acP','other long password 1');await b2.click('#acF button[type=submit]');await b2.waitForTimeout(1200);
  await fill(b2,'#acE','other@example.com');await fill(b2,'#acP','other long password 1');await b2.click('#acF button[type=submit]');await b2.waitForTimeout(800);await b2.click('#acDn');await b2.waitForTimeout(600);
  ok(/Nothing saved in your account yet/.test(await b2.locator('#acN').innerText()),'second user sees none of the first user\'s data');
  // session list + logout + reset flow

@@ -66,7 +66,7 @@ function loggedOut(m,mode){
    :mode==='reset'
    ?'<form id="acF" novalidate style="display:block">'+field('acT','Code from the link','text','one-time-code','spellcheck="false"')+field('acP','New password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Set new password</button></form>'
    :mode==='verify'
-   ?'<form id="acF" novalidate style="display:block">'+field('acT','Code from the link in your e-mail','text','one-time-code','spellcheck="false"')+'<button class="chip" type="submit" style="'+btn+'">Confirm e-mail</button></form>'
+   ?'<form id="acF" novalidate style="display:block">'+field('acT','Code from the link in your e-mail','text','one-time-code','spellcheck="false"')+field('acP','Your password (the one you chose when you signed up)','password','current-password')+'<button class="chip" type="submit" style="'+btn+'">Confirm e-mail</button></form><div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Typing your password proves the sign-up was yours. If someone else used your e-mail, this fails and nothing is confirmed.</div>'
    :'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+field('acP','Password','password','current-password')+'<button class="chip" type="submit" style="'+btn+'">Log in</button></form><div style="display:flex;gap:14px;margin-top:10px;font-size:13px"><button class="chip" data-t="forgot" type="button" style="padding:8px 12px">Forgot password</button><button class="chip" data-t="verify" type="button" style="padding:8px 12px">Confirm e-mail</button></div>';
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">'+(mode==='forgot'||mode==='reset'?'Reset password':mode==='verify'?'Confirm e-mail':'Account')+'</b>'
    +(mode==='login'||mode==='signup'?tabs:'')+body+'<div id="acN"></div><div class="mut" style="font-size:12px;margin-top:12px">Guest mode works without an account. A WOLF account only adds backup and sign-in on this approved phone.</div><button class="chip" id="acOk" type="button" style="'+btn+'">Close</button>';
@@ -78,7 +78,7 @@ function loggedOut(m,mode){
       if(mode==='signup'){r=await api('signup',{email:g('acE'),password:g('acP')});if(r.j.ok){note(n,'Check your e-mail and open the link to confirm it, then log in.'+mailNote(r.j.delivery));sb.disabled=false;return}}
       else if(mode==='forgot'){r=await api('forgot',{email:g('acE')});if(r.j.ok){note(n,'If this e-mail has an account, a reset link is on its way.'+mailNote(r.j.delivery));sb.disabled=false;return}}
       else if(mode==='reset'){r=await api('reset',{token:g('acT').trim(),password:g('acP')});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'Password changed. Every phone was logged out. Log in with the new password.');return}}
-      else if(mode==='verify'){r=await api('verify',{token:g('acT').trim()});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'E-mail confirmed. You can log in now.');return}}
+      else if(mode==='verify'){r=await api('verify',{token:g('acT').trim(),password:g('acP')});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'E-mail confirmed. You can log in now.');return}}
       else{r=await api('login',{email:g('acE'),password:g('acP')});if(r.j.ok){sess(r.j.session);loggedIn(m,r.j.user);return}if(r.j.unverified){note(n,r.j.why,true);var v=document.createElement('button');v.className='chip';v.type='button';v.textContent='Enter the confirm code';v.style.marginTop='8px';v.onclick=function(){loggedOut(m,'verify')};n.appendChild(v);sb.disabled=false;return}}
       note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
     sb.disabled=false};
@@ -88,7 +88,7 @@ function loggedIn(m,u){
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
    +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:12px">Logged in on this phone.</span></div>'
    +'<button class="chip" id="acUp" style="'+btn+'">☁️ Back up to my account</button><button class="chip" id="acDn" style="'+btn+'">⬇️ Restore from my account</button>'
-   +'<button class="chip" id="acSs" style="'+btn+'">📱 My sessions</button><button class="chip" id="acEx" style="'+btn+'">📤 Export my account data</button>'
+   +'<button class="chip" id="acPw" style="'+btn+'">🔑 Change password</button><button class="chip" id="acSs" style="'+btn+'">📱 My sessions</button><button class="chip" id="acEx" style="'+btn+'">📤 Export my account data</button>'
    +'<button class="chip" id="acLo" style="'+btn+'">Log out</button><button class="chip" id="acDe" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my account</button><div id="acN"></div><button class="chip" id="acOk" style="'+btn+'">Close</button>';
   var n=m.querySelector('#acN');m.querySelector('#acOk').onclick=close(m);
   m.querySelector('#acUp').onclick=async function(){var d={};BKK.forEach(function(k){var v=ls(k);if(v!=null)d[k]=v});var cur=await api('data');var r=await api('data-put',{data:JSON.stringify(d),base:cur.j&&cur.j.at||0});
@@ -101,6 +101,9 @@ function loggedIn(m,u){
   m.querySelector('#acLo').onclick=async function(){await api('logout',{});sess(null);loggedOut(m,'login');note(m.querySelector('#acN'),'Logged out.')};
   m.querySelector('#acEx').onclick=async function(){var r=await api('export');if(!r.j.ok)return note(n,r.j.why,true);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.j,null,1)],{type:'application/json'}));a.download='wolf-account-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);note(n,'Saved as a file.')};
   m.querySelector('#acSs').onclick=function(){sessions(m,u)};
+  m.querySelector('#acPw').onclick=function(){S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">🔑</div><b style="font-size:20px">Change password</b><form id="pwF" novalidate style="display:block">'+field('pwO','Current password','password','current-password')+field('pwN','New password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Change password</button></form><div id="acN"></div><button class="chip" id="pwBk" type="button" style="'+btn+'">Back</button>';
+    m.querySelector('#pwBk').onclick=function(){loggedIn(m,u)};m.querySelector('#pwO').focus();
+    m.querySelector('#pwF').onsubmit=async function(ev){ev.preventDefault();var r=await api('password',{old:m.querySelector('#pwO').value,password:m.querySelector('#pwN').value});note(m.querySelector('#acN'),r.j.ok?'Password changed. Your other phones were logged out.':r.j.why,!r.j.ok)}};
   m.querySelector('#acDe').onclick=function(){
     var c=open('<b style="font-size:20px">Delete my account?</b><div style="'+bx+'">Your account, its backup and every login are removed from the WOLF server. Data on this phone stays. This cannot be undone.</div><form id="dlF" novalidate style="display:block">'+field('dlP','Type your password to confirm','password','current-password')+'<button class="chip" type="submit" style="'+btn+';background:var(--dn,#ff7a66);color:#fff">Delete account</button></form><div id="dlN"></div><button class="chip" id="dlNo" type="button" style="'+btn+'">Cancel</button>');
     c.querySelector('#dlNo').onclick=function(){c.remove();account()};
@@ -120,7 +123,7 @@ function fromLink(){
   var h=location.hash.match(/^#(verify|reset)=([A-Za-z0-9_-]{20,80})$/);if(!h)return false;
   try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   var kind=h[1],t=h[2];account(kind).then?0:0;
-  setTimeout(function(){var el=document.querySelector('#acT');if(el)el.value=t;var f=document.querySelector('#acF');if(f&&kind==='verify')f.requestSubmit?f.requestSubmit():0},400);
+  setTimeout(function(){var el=document.querySelector('#acT');if(el){el.value=t;var p=document.querySelector('#acP');if(p)p.focus()}},400);
   return true;
 }
 

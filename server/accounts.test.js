@@ -40,7 +40,8 @@ const call = async (fn, ...a) => fn(...a);
   [c, j] = await A.login(D1, { email: 'ali@example.com', password: 'correct horse 1' }, '2.2.2.2', 'ua'); ok(c === 403 && j.unverified, 'login before verify refused');
   ok((await A.verify({ token: 'nope' }, '3.3.3.3'))[0] === 400, 'wrong verify token refused');
   const vt = tokenOf('verify'); ok(!!vt, 'verify token in mail');
-  ok((await A.verify({ token: vt }, '3.3.3.3'))[0] === 200, 'verify works'); ok((await A.verify({ token: vt }, '3.3.3.3'))[0] === 400, 'verify token works once');
+  ok((await A.verify({ token: vt, password: 'wrong guess password' }, '3.3.3.3'))[0] === 403, 'verify needs the password chosen at sign-up (pre-hijack protection)');
+  ok((await A.verify({ token: vt, password: 'correct horse 1' }, '3.3.3.3'))[0] === 200, 'verify works'); ok((await A.verify({ token: vt, password: 'correct horse 1' }, '3.3.3.3'))[0] === 400, 'verify token works once');
   // ---- login, same message for wrong password and unknown e-mail
   const w1 = await A.login(D1, { email: 'ali@example.com', password: 'wrong wrong 12' }, '4.4.4.4'), w2 = await A.login(D1, { email: 'nobody@example.com', password: 'wrong wrong 12' }, '4.4.4.4');
   ok(w1[0] === 401 && w2[0] === 401 && w1[1].why === w2[1].why, 'wrong password and unknown e-mail look the same');
@@ -49,7 +50,7 @@ const call = async (fn, ...a) => fn(...a);
   ok(A.sessionApi(D1, S1, 'me', {})[0] === 200, 'session works on its phone'); ok(A.sessionApi(D2, S1, 'me', {})[0] === 401, 'same session token on another phone refused');
   ok(A.sessionApi(D1, '', 'me', {})[0] === 401 && A.sessionApi(null, S1, 'me', {})[0] === 401, 'no session / no phone refused');
   // ---- data: private per user
-  [c, j] = await A.signup(D2, { email: 'sara@example.com', password: 'another long pw 9' }, '5.5.5.5'); await A.verify({ token: tokenOf('verify') }, '5.5.5.6');
+  [c, j] = await A.signup(D2, { email: 'sara@example.com', password: 'another long pw 9' }, '5.5.5.5'); await A.verify({ token: tokenOf('verify'), password: 'another long pw 9' }, '5.5.5.6');
   const S2 = (await A.login(D2, { email: 'sara@example.com', password: 'another long pw 9' }, '5.5.5.7', 'ua'))[1].session; ok(!!S2, 'second user logged in');
   [c, j] = A.sessionApi(D1, S1, 'data-put', { data: JSON.stringify({ wt_fav: '["NVDA"]' }), base: 0 }); ok(c === 200, 'user A saves data');
   ok(A.sessionApi(D2, S2, 'data', {})[1].data === null, 'user B sees none of A data');
@@ -68,7 +69,7 @@ const call = async (fn, ...a) => fn(...a);
   const S1c = (await A.login(D1, { email: 'ali@example.com', password: 'correct horse 1' }, '4.4.4.6'))[1].session;
   ok(A.sessionApi(D1, S1, 'revoke-others', {})[0] === 200 && A.sessionApi(D1, S1c, 'me', {})[0] === 401 && A.sessionApi(D1, S1, 'me', {})[0] === 200, 'revoke-others keeps only this one');
   // ---- phone loses access -> account session dead
-  const D3 = mkDev('Phone C'); await A.signup(D3, { email: 'tom@example.com', password: 'tom long password 1' }, '6.6.6.6'); await A.verify({ token: tokenOf('verify') }, '6.6.6.7');
+  const D3 = mkDev('Phone C'); await A.signup(D3, { email: 'tom@example.com', password: 'tom long password 1' }, '6.6.6.6'); await A.verify({ token: tokenOf('verify'), password: 'tom long password 1' }, '6.6.6.7');
   const S3 = (await A.login(D3, { email: 'tom@example.com', password: 'tom long password 1' }, '6.6.6.8'))[1].session; ok(A.sessionApi(D3, S3, 'me', {})[0] === 200, 'tom session ok');
   D3.off = Date.now(); ok(A.sessionApi(D3, S3, 'me', {})[0] === 401, 'phone access taken back => session refused'); D3.off = 0;
   // ---- logout
@@ -86,12 +87,26 @@ const call = async (fn, ...a) => fn(...a);
   ok((await A.login(D1, { email: 'ali@example.com', password: 'correct horse 1' }, '8.8.1.2'))[0] === 401, 'old password no longer works');
   const S1e = (await A.login(D1, { email: 'ali@example.com', password: 'brand new password 5' }, '8.8.1.3'))[1].session; ok(!!S1e, 'new password works');
   // expired tokens
-  await A.forgot({ email: 'ali@example.com' }, '8.8.8.8'); const rt2 = tokenOf('reset'); const fl = JSON.parse(fs.readFileSync(process.env.ACCT_FILE, 'utf8')); fl.users.find(u => u.email === 'ali@example.com').rtok.exp = Date.now() - 1; fs.writeFileSync(process.env.ACCT_FILE, JSON.stringify(fl)); A._reset();
+  A._reset(); await A.forgot({ email: 'ali@example.com' }, '8.8.8.8'); const rt2 = tokenOf('reset'); const fl = JSON.parse(fs.readFileSync(process.env.ACCT_FILE, 'utf8')); fl.users.find(u => u.email === 'ali@example.com').rtok.exp = Date.now() - 1; fs.writeFileSync(process.env.ACCT_FILE, JSON.stringify(fl)); A._reset();
   ok((await A.reset({ token: rt2, password: 'brand new password 7' }, '8.8.8.9'))[0] === 400, 'expired reset link refused');
   // ---- delete
   ok((await A.deleteAccount(D1, S1e, { password: 'wrong' }))[0] === 403, 'delete needs the password'); const dataFile = path.join(tmp, 'acct-data');
   ok((await A.deleteAccount(D1, S1e, { password: 'brand new password 5' }))[0] === 200 && A.sessionApi(D1, S1e, 'me', {})[0] === 401, 'account deleted, session gone');
   ok((await A.login(D1, { email: 'ali@example.com', password: 'brand new password 5' }, '9.1.1.1'))[0] === 401, 'deleted account cannot log in'); ok(fs.readdirSync(dataFile).length === 1, 'deleted user data file removed (only B left)');
+  // ---- pre-hijack: a stranger signs up with Sara's e-mail first; Sara's own sign-up replaces the claim; the stranger's link no longer works
+  await A.signup(D1, { email: 'victim@example.com', password: 'stranger password 1' }, '11.1.1.1'); const strangerTok = tokenOf('verify');
+  await A.signup(D2, { email: 'victim@example.com', password: 'victim own password 2' }, '11.1.1.2'); const victimTok = tokenOf('verify');
+  ok((await A.verify({ token: strangerTok, password: 'stranger password 1' }, '11.1.1.3'))[0] === 400, 'stranger link is dead after the real owner signed up');
+  ok((await A.verify({ token: victimTok, password: 'stranger password 1' }, '11.1.1.3'))[0] === 403, 'the stranger password cannot confirm the real owner link');
+  ok((await A.verify({ token: victimTok, password: 'victim own password 2' }, '11.1.1.3'))[0] === 200 && (await A.login(D1, { email: 'victim@example.com', password: 'stranger password 1' }, '11.1.1.4'))[0] === 401, 'only the owner password works');
+  // ---- mail flood brake: 3 mails an hour per address, same answer
+  const nm = mails.length; for (let i = 0; i < 6; i++) await A.forgot({ email: 'tom@example.com' }, '12.1.1.' + i); ok(mails.length - nm <= 3, 'at most 3 mails an hour to one address (sent ' + (mails.length - nm) + ')');
+  // ---- change password
+  A._reset(); const S3b = (await A.login(D3, { email: 'tom@example.com', password: 'tom long password 1' }, '13.1.1.1'))[1].session, S3c = (await A.login(D3, { email: 'tom@example.com', password: 'tom long password 1' }, '13.1.1.2'))[1].session;
+  ok((await A.changePassword(D3, S3b, { old: 'nope nope nope', password: 'tom changed password 3' }))[0] === 403, 'change password needs the old one');
+  ok((await A.changePassword(D3, S3b, { old: 'tom long password 1', password: 'tom changed password 3' }))[0] === 200 && A.sessionApi(D3, S3c, 'me', {})[0] === 401 && A.sessionApi(D3, S3b, 'me', {})[0] === 200, 'password changed, other sessions logged out, this one stays');
+  // ---- audit trail has events and no secrets
+  const au = fs.readFileSync(path.join(tmp, 'accounts-audit.log'), 'utf8'); ok(/"ev":"login"/.test(au) && /"ev":"reset"/.test(au) && !/"(password|token|email)":|@example/.test(au), 'audit log: events, no passwords, tokens or e-mails');
   // ---- storage hygiene
   const raw = fs.readFileSync(process.env.ACCT_FILE, 'utf8'); ok(!/correct horse|brand new password|another long pw/.test(raw), 'no plain password in the file'); ok(!raw.includes(S2) && !raw.includes(vt), 'no raw tokens in the file');
   ok((fs.statSync(process.env.ACCT_FILE).mode & 0o077) === 0, 'accounts file is private (600)');

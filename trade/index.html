@@ -15,7 +15,7 @@
  --ui:"Inter","Vazirmatn",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
  --sh:none;--hdr:none;--glow:none}
 :root[data-theme=nordic]{color-scheme:light;--bg:#F5F3EE;--bg2:#EFECE5;--card:#FFFFFF;--card2:#F8F6F1;--line:#E4E0D6;--ink:#131722;--mut:#626777;--acc:#A36A17;--up:#13865F;--dn:#C4402A;--onc:#FFFFFF;--ice:#4A6CA8;--dusk:#8A55A6;--halo:#F6ECD6}
-#wcFS{--bg:#0A0D14;--bg2:#0E121B;--card:#121722;--card2:#171D2A;--line:#222A3A;--ink:#EDEAE2;--mut:#8E96AA;--acc:#F4B740;--up:#4FD1A5;--dn:#FF7A66;--onc:#0A0D14;--ice:#8FA8D6;--dusk:#C29BD6;color-scheme:dark}
+:root:not([data-theme=nordic]) #wcFS{--bg:#0A0D14;--bg2:#0E121B;--card:#121722;--card2:#171D2A;--line:#222A3A;--ink:#EDEAE2;--mut:#8E96AA;--acc:#F4B740;--up:#4FD1A5;--dn:#FF7A66;--onc:#0A0D14;--ice:#8FA8D6;--dusk:#C29BD6;color-scheme:dark}
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Vazirmatn";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/vazirmatn-arabic.woff2) format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
@@ -825,7 +825,7 @@ function wcXAt(sv,cx,cy,snap){const r=sv.getBoundingClientRect(),PXw=+sv.dataset
   let k=Math.max(0,Math.min(nn-1,Math.floor((xv-4)/((PXw-4)/nn))));while(k>0&&!(+cl[k]>0))k--;if(!(ts[k]>0))return;
   const v=!snap&&yv>=top&&yv<=top+ph?hi-(yv-top)*(hi-lo)/ph:+cl[k];if(!(v>0))return;window.WCX={s:sv.dataset.wcsvg,f:WCF,ts:ts[k],v};
   const g=sv.querySelector('g.wcxg');if(g)g.innerHTML=wcXG(sv.dataset.wcsvg,ts,nn,PXw,top,ph,hi,lo)}
-function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,W=360,PX=W-46,top=8,PH=big?Math.max(250,Math.min(420,Math.round(window.innerHeight*0.42))):190,VH=big?46:38,RH=big?90:70,MH=big?100:80,gap=14,yV=top+PH+18,yR=yV+VH+gap,yM=yR+RH+gap,H=yM+MH+16;
+function wcSvg(x,t,big){const L=wcLayers(),sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,W=360,PX=W-46,top=8,PH=big?Math.max(250,Math.min(420,Math.round(window.innerHeight*0.42))):190,VH=L.v?(big?46:38):0,RH=L.r?(big?90:70):0,MH=L.m?(big?100:80):0,gap=14,yV=top+PH+18,yR=yV+(L.v?VH+gap:0),yM=yR+(L.r?RH+gap:0),H=yM+MH+16;
   const ln=LINES.filter(l=>l.t===t).map(l=>l.lv),pv=[...x.h,...x.l,...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
   let hi=Math.max(...x.h.filter(v=>v!=null)),lo=Math.min(...x.l.filter(v=>v!=null));const ea=[...(x.e9||[]),...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
   ea.forEach(v=>{if(v<hi+(hi-lo)*0.6&&v>lo-(hi-lo)*0.6){hi=Math.max(hi,v);lo=Math.min(lo,v)}});const pd=(hi-lo)*0.04||hi*0.01;hi+=pd;lo-=pd;
@@ -835,19 +835,19 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
   for(let i=0;i<n;i++){const o=x.o?x.o[i]:x.c[i-1]||x.c[i],c=x.c[i];if(c==null)continue;const up=c>=o,col=up?'var(--up)':'var(--dn)';g+=`<line x1="${X(i)}" x2="${X(i)}" y1="${Y(x.h[i])}" y2="${Y(x.l[i])}" stroke="${col}"/><rect x="${X(i)-bw/2}" y="${Math.min(Y(o),Y(c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(o)-Y(c)))}" fill="${col}"/>`}
   const pl=(a,col,yf,w=1.6)=>{if(!a)return '';let p='',on=false;a.forEach((v,i)=>{if(v==null||!isFinite(v)){on=false;return}p+=(on?'L':'M')+X(i).toFixed(1)+' '+yf(v).toFixed(1);on=true});return `<path d="${p}" fill="none" stroke="${col}" stroke-width="${w}"/>`};
   const clip=v=>Math.max(top,Math.min(top+PH,Y(v)));
-  ['e200','e50','e20','e9'].forEach(k=>g+=pl(x[k],WCC[k],clip,k==='e200'?2:1.6));
+  if(L.e)['e200','e50','e20','e9'].forEach(k=>g+=pl(x[k],WCC[k],clip,k==='e200'?2:1.6));
   ln.forEach(v=>{if(v<lo||v>hi)return;const y=Y(v);g+=`<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="var(--warn)" stroke-dasharray="5 4" stroke-width="1.4"/><text x="${PX+3}" y="${y-3}" fill="var(--warn)" font-size="9" font-weight="700">🔔${N(v)}</text>`});
-  if(x.sr){const q=(v,col,lab)=>{if(v<lo||v>hi)return '';const y=Y(v);return `<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="2 4" stroke-width="1" opacity=".75"/><rect x="${PX+1}" y="${y-6.5}" width="45" height="13" rx="3" fill="var(--bg2)" stroke="${col}" stroke-width=".8"/><text x="${PX+3}" y="${y+3}" fill="${col}" font-size="${String(N(v)).length>8?7.4:8.6}" font-weight="700">${N(v)}</text>`};
+  if(x.sr&&L.s){const q=(v,col,lab)=>{if(v<lo||v>hi)return '';const y=Y(v);return `<line x1="4" x2="${PX}" y1="${y}" y2="${y}" stroke="${col}" stroke-dasharray="2 4" stroke-width="1" opacity=".75"/><rect x="${PX+1}" y="${y-6.5}" width="45" height="13" rx="3" fill="var(--bg2)" stroke="${col}" stroke-width=".8"/><text x="${PX+3}" y="${y+3}" fill="${col}" font-size="${String(N(v)).length>8?7.4:8.6}" font-weight="700">${N(v)}</text>`};
     x.sr.r.forEach(v=>g+=q(v,'var(--dn)','R'));x.sr.s.forEach(v=>g+=q(v,'var(--up)','S'))}
   try{if(window.wtTvMarks)g+=wtTvMarks(t,x,X,Y,nl,lo,hi)}catch(e){}   // owner, 18 Dec 2026: the user's own TradingView alerts (tvlink.js), only if connected
   const lc=x.c[nl];g+=`<line x1="4" x2="${PX}" y1="${Y(lc)}" y2="${Y(lc)}" stroke="var(--mut)" stroke-dasharray="1 3"/><rect x="${PX+1}" y="${Y(lc)-7}" width="45" height="13" rx="3" fill="var(--line)"/><text x="${PX+3}" y="${Y(lc)+3}" fill="var(--ink)" font-size="${String(N(lc)).length>8?7.6:9}" font-weight="700">${N(lc)}</text>`;
-  if(x.v){const vm=Math.max(...x.v.filter(v=>v!=null))||1;for(let i=0;i<n;i++){if(x.v[i]==null)continue;const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'var(--up)':'var(--dn)'}" opacity=".55"/>`}
+  if(!L.v){}else if(x.v){const vm=Math.max(...x.v.filter(v=>v!=null))||1;for(let i=0;i<n;i++){if(x.v[i]==null)continue;const h=VH*x.v[i]/vm,up=x.c[i]>=(x.o?x.o[i]:x.c[i-1]||x.c[i]);g+=`<rect x="${X(i)-bw/2}" y="${yV+VH-h}" width="${bw}" height="${h}" fill="${up?'var(--up)':'var(--dn)'}" opacity=".55"/>`}
     g+=`<text x="6" y="${yV+9}" fill="var(--mut)" font-size="9">Volume</text>`}else g+=`<text x="6" y="${yV+20}" fill="var(--line)" font-size="9">Volume: not available for this timeframe</text>`;
-  if(!sim){const YR=v=>yR+RH*(100-v)/100;g+=`<rect x="4" y="${YR(70)}" width="${PX-4}" height="${YR(30)-YR(70)}" fill="var(--warn)" opacity=".06"/>`+[30,50,70].map(v=>`<line x1="4" x2="${PX}" y1="${YR(v)}" y2="${YR(v)}" stroke="${v===50?'var(--bg2)':'var(--line)'}" stroke-dasharray="3 3"/><text x="${PX+3}" y="${YR(v)+3}" fill="var(--mut)" font-size="9">${v}</text>`).join('')+pl(x.rsi,WCC.rsi,YR,1.4);
-  const lr=x.rsi[nl];g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">${E(String(WCF||"").replace(/^1d$/i,"1D"))} RSI ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}${x.lc?' · last closed candle':''}</text>`;
+  if(!sim){const YR=v=>yR+RH*(100-v)/100;if(L.r)g+=`<rect x="4" y="${YR(70)}" width="${PX-4}" height="${YR(30)-YR(70)}" fill="var(--warn)" opacity=".06"/>`+[30,50,70].map(v=>`<line x1="4" x2="${PX}" y1="${YR(v)}" y2="${YR(v)}" stroke="${v===50?'var(--bg2)':'var(--line)'}" stroke-dasharray="3 3"/><text x="${PX+3}" y="${YR(v)+3}" fill="var(--mut)" font-size="9">${v}</text>`).join('')+pl(x.rsi,WCC.rsi,YR,1.4);
+  const lr=x.rsi[nl];if(L.r)g+=`<text x="6" y="${yR+9}" fill="${WCC.rsi}" font-size="9.5" font-weight="700">${E(String(WCF||"").replace(/^1d$/i,"1D"))} RSI ${lr!=null?lr.toFixed(0):'—'}${lr>=70?' (high)':lr<=30?' (low)':''}${x.lc?' · last closed candle':''}</text>`;
   const mv=[...x.m,...x.ms].filter(v=>v!=null),mx=Math.max(...mv.map(Math.abs))||1,YM=v=>yM+MH/2-(MH/2)*v/mx;
-  for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'var(--up)':'var(--dn)'}" opacity=".6"/>`}
-  g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="var(--line)"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`}
+  if(L.m)for(let i=0;i<n;i++){const h=x.m[i]!=null&&x.ms[i]!=null?x.m[i]-x.ms[i]:null;if(h==null)continue;g+=`<rect x="${X(i)-bw/2}" y="${Math.min(YM(0),YM(h))}" width="${bw}" height="${Math.abs(YM(h)-YM(0))}" fill="${h>=0?'var(--up)':'var(--dn)'}" opacity=".6"/>`}
+  if(L.m)g+=`<line x1="4" x2="${PX}" y1="${YM(0)}" y2="${YM(0)}" stroke="var(--line)"/>`+pl(x.m,WCC.m,YM,1.4)+pl(x.ms,WCC.ms,YM,1.2)+`<text x="6" y="${yM+9}" fill="${WCC.m}" font-size="9.5" font-weight="700">MACD</text><text x="44" y="${yM+9}" fill="${WCC.ms}" font-size="9.5">signal</text>`}
   {// owner 18 Dec 2026: time axis under the candles (date / time of the candle at each tick, Oslo), like the price axis on the right
     // owner 18 Dec: the ticks stick to their candles, so while you drag they slide with the chart (no jumping); about 4 on screen
     const last=Math.max(0,Math.min(n-1,nl)),intra=!['1d','1w','2w','1M'].includes(WCF),dts=[];for(let i=1;i<=last;i++)if(x.t[i]>x.t[i-1])dts.push(x.t[i]-x.t[i-1]);dts.sort((p,q)=>p-q);
@@ -862,20 +862,46 @@ function wcSvg(x,t,big){const sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,
   g+=`<text x="${PX}" y="${H-4}" fill="var(--mut)" font-size="9" text-anchor="end">times: Oslo</text>`;   // owner 18 Dec: dates now on the time axis under the candles (nothing shown twice)
   return `<svg data-wcsvg="${E(t)}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-cl="${x.c.slice(0,n).map(v=>v==null?'':v).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:14px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
 // owner, 15 Dec 2026: every frame from 5 minutes to 1 month (10m is built from the 5m candles by the engine)
-const WTF=['5m','10m','15m','30m','1h','4h','1d','1w','1M'];
-const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(tf[f]||{}).ind;
+const WTF=['5m','10m','15m','30m','1h','2h','3h','4h','1d','1w','1M'];
+// 21 Dec 2026 (Signature 3.1 review): 2h and 3h candles are built here from the engine's 1h candles (US stocks: aligned to the 09:30 ET open, so a day's last candle can be shorter; coins: aligned to UTC).
+// EMA, RSI 14 (Wilder) and MACD 12/26/9 for these two frames are calculated from those candles with the 3.1 method (simple-average start, empty until enough candles). The engine makes no forecast for them.
+const WCA=new WeakMap();
+function emaS(c,n){const o=Array(c.length).fill(null);if(c.length<n)return o;let e=0;for(let i=0;i<n;i++)e+=c[i];e/=n;o[n-1]=e;const k=2/(n+1);for(let i=n;i<c.length;i++){e=c[i]*k+e*(1-k);o[i]=e}return o}
+function wcObs(c){const n=c.length,rsi=Array(n).fill(null),m=Array(n).fill(null),ms=Array(n).fill(null);let g=0,l=0;
+  for(let i=1;i<n;i++){const d=c[i]-c[i-1],a=Math.max(0,d),b=Math.max(0,-d);if(i<=14){g+=a;l+=b;if(i===14){g/=14;l/=14}}else{g=(g*13+a)/14;l=(l*13+b)/14}if(i>=14)rsi[i]=l===0?(g===0?50:100):100-100/(1+g/l)}
+  const e12=emaS(c,12),e26=emaS(c,26),mac=c.map((_,i)=>e12[i]!=null&&e26[i]!=null?e12[i]-e26[i]:null);let f=mac.findIndex(v=>v!=null);
+  if(f>=0){const part=mac.slice(f),sg=emaS(part,9);sg.forEach((v,i)=>{ms[f+i]=v})}mac.forEach((v,i)=>{m[i]=v});return {rsi,m,ms}}
+function wcAgg(ind,f,cr){if(!ind||!ind.t||!ind.c)return null;const h=f==='2h'?2:3;let m=WCA.get(ind);if(!m){m={};WCA.set(ind,m)}const key=f+(cr?'c':'s')+ind.t.length+':'+ind.c[ind.c.length-1];if(m[key])return m[key];
+  const o=[],hi=[],lo=[],c=[],v=[],t=[];let last=null;
+  for(let i=0;i<ind.t.length;i++){const ts=ind.t[i];if(ind.c[i]==null)continue;let k;
+    if(cr)k=Math.floor(ts/(h*3600));else{try{const p=nyParts(new Date(ts*1000)),ds=p.year+'-'+p.month+'-'+p.day,op=nyMs(ds+' 09:30')/1000;k=ds+':'+Math.floor(Math.max(0,ts-op)/(h*3600))}catch(e){k=Math.floor(ts/(h*3600))}}
+    if(k!==last){last=k;t.push(ts);o.push(ind.o[i]);hi.push(ind.h[i]);lo.push(ind.l[i]);c.push(ind.c[i]);v.push(ind.v?ind.v[i]||0:null)}
+    else{const j=c.length-1;hi[j]=Math.max(hi[j],ind.h[i]);lo[j]=Math.min(lo[j],ind.l[i]);c[j]=ind.c[i];if(ind.v)v[j]+=ind.v[i]||0}}
+  const x={t,o,h:hi,l:lo,c,v:ind.v?v:null,derived:f};Object.assign(x,wcObs(c));x.e9=emaS(c,9);x.e20=emaS(c,20);x.e50=emaS(c,50);x.e200=emaS(c,200);return m[key]=x}
+const wcX=(tf,f)=>f==='10m'?(tf['5m']||{}).ind10:(f==='2h'||f==='3h')?wcAgg((tf['1h']||{}).ind,f,CR[window.__wcs]):(tf[f]||{}).ind;
+// chart layers (21 Dec 2026): every layer stays available; the user can hide the ones they do not need, the choice is remembered
+const WCLK=[['e','EMA'],['v','Volume'],['r','RSI'],['m','MACD'],['s','Support / resistance']];
+function wcLayers(){let o=null;try{o=JSON.parse(localStorage.getItem('wt_wcl')||'null')}catch(e){}o=o||{};return {e:o.e!==0,v:o.v!==0,r:o.r!==0,m:o.m!==0,s:o.s!==0}}
+// 21 Dec 2026 (MU review): the official daily close and the last 5-minute candle of a finished session can differ (the 5-minute candle ends at 15:55 ET, the official close comes from the closing auction).
+// A small gap that is explained by that is shown with both numbers. A big gap, an incomplete last candle, or a symbol on the owner's hold list = no new entry (WAIT).
+const WAIT_HOLD={MU:'owner hold: price sources under review'};
+function srcGap(t){try{const it=D.items&&D.items[t];if(!it||!it.tf||CR[t])return null;const a=(it.tf['5m']||{}).ind,d=(it.tf['1d']||{}).ind;if(!a||!d||!a.t||!a.t.length||!d.t||!d.t.length)return null;
+  const k=a.t.length-1,ts=a.t[k],p=nyParts(new Date(ts*1000)),ds=p.year+'-'+p.month+'-'+p.day,closeS=nyMs(nyClose(ds))/1000;if(!(Date.now()/1000>closeS+600))return null;   // session still open (or just closed): nothing to compare yet
+  let dc=null;for(let i=d.t.length-1;i>=0&&i>d.t.length-6;i--){const q=nyParts(new Date((d.t[i]+10800)*1000));if(q.year+'-'+q.month+'-'+q.day===ds){dc=d.c[i];break}}
+  const ac=a.c[k];if(!(dc>0)||!(ac>0))return null;const pct=Math.abs(dc/ac-1)*100,incomplete=ts<closeS-600,hm=new Date(ts*1000).toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
+  return {ds,daily:dc,candle:ac,pct,hm,incomplete,veto:pct>0.25||incomplete}}catch(e){return null}}
 const wcEma=(c,n)=>{const k=2/(n+1);let e=null;return c.map(v=>v==null?e:(e=e==null?v:v*k+e*(1-k)))};
 // review 1358 item 5 (18 Dec 2026): when does the last candle END? From the chart frame and the real US session, never from the gap
 // to the candle before (15:55 yesterday -> 09:30 today is a night, not a candle length). A closed candle never moves. Unknown frame = no move;
 // the live price is shown on its own above the chart.
-const WFS={'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'4h':14400,'1d':86400,'1w':7*86400};
+const WFS={'5m':300,'10m':600,'15m':900,'30m':1800,'1h':3600,'2h':7200,'3h':10800,'4h':14400,'1d':86400,'1w':7*86400};
 function wcEnd(t0,f,sym){const d=WFS[f];if(f==='1M'){const x=new Date(t0*1000);return Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,1)/1000+86400}   // month bars: open until the next month starts (+1 day for time zones)
   if(!d)return null;let e=t0+d;if(CR[sym]||f==='1w')return e;
   try{const p=nyParts(new Date(t0*1000)),ds=p.year+'-'+p.month+'-'+p.day,o=nyMs(ds+' 09:30')/1000,c=nyMs(nyClose(ds))/1000;
     if(f==='1d')return c;if(t0>=o&&t0<c)e=Math.min(e,c)}catch(x){return null}   // an intraday candle that starts in the session ends at the latest at that day's close (13:00 on half days)
   return e}
 function wcLive(x,it,f,sym){// EMA 9 if the engine file is older, and the last candle follows WOLF's live price only while it is open
-  if(!x.e9)x.e9=wcEma(x.c,9);const p=+it.px,k=x.c.length-1;if(!(p>0)||!x.c[k])return x;if(Math.abs(p/x.c[k]-1)>0.15)return x;
+  if(!x.e9)x.e9=wcEma(x.c,9);const p=+it.px,k=x.c.length-1;if(!(p>0)||!x.c[k])return x;if(Math.abs(p/x.c[k]-1)>(/^(5|10|15|30)m$/.test(f)?0.03:0.15))return x;// short frames: a live price far from the last candle is a stale or mismatched source, never stretch the candle to it
   const end=wcEnd(x.t[k],f,sym||it.t);if(!(end>0)||Date.now()/1000>=end)return x;
   const y={...x,c:[...x.c],h:[...x.h],l:[...x.l]};y.c[k]=p;y.h[k]=Math.max(y.h[k],p);y.l[k]=Math.min(y.l[k],p);y.e9=wcEma(y.c,9);
   // the moving averages of the open candle use the same live close (one step from the closed value before it); RSI/MACD keep the last closed candle and say so
@@ -910,11 +936,12 @@ function wcSR(x,y){const L=x.c.length,h=x.h,l=x.l,p=x.c[L-1];if(L<20||!p)return 
   const cl=[];pk.sort((a,b)=>a-b).forEach(v=>{const c=cl[cl.length-1];if(c&&v-c.v/c.n<atr*0.6){c.v+=v;c.n++}else cl.push({v,n:1})});
   const lv=cl.map(c=>({v:c.v/c.n,n:c.n}));return {r:lv.filter(c=>c.v>p*1.001).sort((a,b)=>a.v-b.v).slice(0,2).map(c=>c.v),s:lv.filter(c=>c.v<p*0.999).sort((a,b)=>b.v-a.v).slice(0,2).map(c=>c.v)}}
 const wcNav=()=>`<div style="display:flex;gap:6px;align-items:center;margin:4px 0 2px;flex-wrap:wrap"><button class="chip" data-wcz="in" style="padding:5px 12px;font-weight:700">＋</button><button class="chip" data-wcz="out" style="padding:5px 12px;font-weight:700">－</button><button class="chip" data-wcz="back" style="padding:5px 10px">◀</button><button class="chip" data-wcz="fwd" style="padding:5px 10px">▶</button><button class="chip" data-wcz="now" style="padding:5px 10px;font-size:12px">⟲ Now</button></div>`;
-function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf,f)),f=av.includes(WCF)?WCF:(av.includes('1h')?'1h':av[0]);
+function wcInner(t){window.__wcs=t;const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf,f)),f=av.includes(WCF)?WCF:(av.includes('1h')?'1h':av[0]);
   const mine=LINES.filter(l=>l.t===t),px=it.px;
-  const chips=`<div class="tabs" style="margin:6px 0">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:14px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
+  const chips=`<div class="tabs" role="group" aria-label="Timeframe" style="margin:6px 0;flex-wrap:wrap">${WTF.map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:14px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}</div>`;
   const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin:2px 0 6px">${[['e9','EMA 9'],['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].filter(([k])=>k!=='e9'||true).map(([k,n])=>`<span><i style="display:inline-block;width:14px;height:3px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed var(--warn);vertical-align:middle"></i> my price alert</span><span><i style="display:inline-block;width:14px;border-top:2px dotted var(--dn);vertical-align:middle"></i> resistance</span><span><i style="display:inline-block;width:14px;border-top:2px dotted var(--up);vertical-align:middle"></i> support</span></div>`;
-  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it,f,t),x=wcSlice(xf);WCF=f;body=leg+wcNav()+wcSvg(x,t,big);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
+  const WL=wcLayers(),lay=`<div class="tabs" role="group" aria-label="Chart layers" style="margin:2px 0 6px;flex-wrap:wrap">${WCLK.map(([k,n])=>`<button class="chip ${WL[k]?'on':''}" data-wcl="${k}" aria-pressed="${WL[k]}" style="padding:5px 9px;font-size:12px">${n}</button>`).join('')}</div>`;
+  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it,f,t),x=wcSlice(xf);WCF=f;body=lay+(WL.e?leg:'')+wcNav()+wcSvg(x,t,big)+wcNote(t,f,xf);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
     if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}${x.lc?' <span class="mut">(closed candle)</span>':''}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
   body+=rsiOdds(t,it);
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
@@ -922,6 +949,20 @@ function wcInner(t){const it=D.items[t]||{},tf=it.tf||{},av=WTF.filter(f=>wcX(tf
    <div style="margin-top:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px"><div style="font-weight:700;font-size:14px">🔔 Price alert</div><div class="mut" style="font-size:12px;margin:2px 0 6px">Tap the chart at a price, or type it. You get a notification when ${E(t)} reaches it.</div>
    <div style="display:flex;gap:6px"><input id="wcIn" type="text" inputmode="decimal" autocomplete="off" placeholder="${px?N(px):'price'}" style="flex:1;min-width:0;padding:9px 11px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font-size:16px"><button class="chip on" data-wcadd="${E(t)}" style="padding:9px 14px;font-weight:700">Alert me</button></div>
    <div id="wcMsg" class="mut" style="font-size:12px;margin-top:4px"></div>${rows}</div>`}
+// 21 Dec 2026: timeframes may disagree (1h up, 1D down). WOLF shows each frame's observed state in words and arrows (not only colour) and does not force one answer.
+// State = price against EMA 50 together with EMA 20 against EMA 50, on that frame's own candles. It describes what happened, it is not a forecast.
+function wcTrends(t){const it=D.items[t];if(!it||!it.tf)return [];const out=[];
+  for(const f of ['15m','1h','2h','4h','1d','1w']){const x=wcX(it.tf,f);if(!x||!x.c||x.c.length<5)continue;const k=x.c.length-1,c=x.c[k],e20=lastV(x.e20),e50=lastV(x.e50);if(!(c>0)||e20==null||e50==null)continue;
+    const up=c>e50&&e20>e50,dn=c<e50&&e20<e50;out.push({f,s:up?'up':dn?'down':'mixed'})}return out}
+function wcNote(t,f,xf){let o='';
+  {const tr=wcTrends(t);if(tr.length>=2){const ar={up:'▲ above its average',down:'▼ below its average',mixed:'◆ mixed'},kinds=new Set(tr.map(x=>x.s));
+    o+=`<div style="margin-top:8px;padding:9px 11px;border-radius:14px;border:1px solid var(--line);font-size:13px;line-height:1.55"><b>${kinds.size>1?'Timeframes disagree':'Timeframes agree'}</b><div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px">${tr.map(x=>`<span>${x.f==='1d'?'1D':x.f==='1w'?'1W':x.f}: <b>${ar[x.s]}</b></span>`).join('')}</div><div class="mut" style="font-size:12px;margin-top:4px">${kinds.size>1?'Short and long horizons can point different ways. WOLF shows each one and does not force a single answer: a short bounce inside a longer fall (or the other way round) is normal. ':''}Observed from each frame's own EMA 20 and EMA 50. It describes the past, it is not a forecast.</div></div>`}}
+  
+  if(xf&&xf.derived)o+=`<div class="mut" style="font-size:12px;line-height:1.5;margin-top:6px">ⓘ ${f} candles are built from 1h candles (stocks: from the 09:30 ET open, so a day's last candle can be shorter). EMA, RSI and MACD are calculated here from these candles; the first values stay empty until there are enough candles (EMA 200 needs 200). WOLF makes no price or momentum forecast for ${f}: use 1h or 4h for the forecast lines.</div>`;
+  const g=srcGap(t);if(g&&(g.pct>0.05||g.veto)){const n=x=>N(x);o+=g.veto?`<div style="margin-top:6px;font-size:12px;line-height:1.5;color:var(--warn)">⚫ <b>Price sources differ:</b> official close (daily) ${n(g.daily)} · last 5-minute candle ${n(g.candle)} (${g.hm} ET) · gap ${g.pct.toFixed(2)}%${g.incomplete?' · the last candle is not the closing one':''}. No new entry until they match.</div>`
+    :`<div class="mut" style="font-size:12px;line-height:1.5;margin-top:6px">ⓘ Official close (daily) <b>${n(g.daily)}</b> · last 5-minute candle <b>${n(g.candle)}</b> (${g.hm} ET, before the closing auction). The small gap (${g.pct.toFixed(2)}%) is normal.</div>`}
+  if(WAIT_HOLD[t])o+=`<div style="margin-top:6px;font-size:12px;line-height:1.5;color:var(--warn)">⚫ <b>${E(t)} is on hold:</b> WOLF is reviewing this symbol's price data. No new entry until the review is done.</div>`;
+  return o}
 const wcBtn=t=>`<button class="chip" onclick="wolfChart('${E(t)}')" style="display:block;width:100%;margin:8px 0;padding:12px;font-weight:700;font-size:16px;background:linear-gradient(90deg,var(--warn),var(--warn));color:var(--onc);border:0">📊 WOLF chart full screen · EMA · RSI · MACD · Volume</button>`;
 const wcBox=t=>`<div class="sum" id="wcBox" data-wct="${E(t)}">${wcInner(t)}</div>`;
 function wcFull(t){const old=$('wcBox');if(old)old.id='wcBox0';const o=document.createElement('div');o.id='wcFS';o.style.cssText='color:var(--ink);position:fixed;top:0;left:0;right:0;bottom:0;height:100dvh;min-height:100%;z-index:130;background:var(--bg2);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(10px + env(safe-area-inset-top)) 10px calc(30px + env(safe-area-inset-bottom))';tvLock(true);
@@ -961,7 +1002,8 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
   // iOS: stop the page itself from zooming when two fingers are on the chart
   document.addEventListener('touchmove',e=>{if(svgOf(e)&&((e.touches&&e.touches.length>1)||(st&&st.cross)))e.preventDefault()},{passive:false});
   document.addEventListener('gesturestart',e=>{if(svgOf(e))e.preventDefault()});})();
-document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcf],[data-wcadd],[data-wcdel],[data-wcsvg]');if(!el)return;const box=$('wcBox');const t=box&&box.dataset.wct;if(!t)return;
+document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest('[data-wcf],[data-wcl],[data-wcadd],[data-wcdel],[data-wcsvg]');if(!el)return;const box=$('wcBox');const t=box&&box.dataset.wct;if(!t)return;
+  if(el.dataset.wcl){const Ly=wcLayers();Ly[el.dataset.wcl]=!Ly[el.dataset.wcl];try{localStorage.setItem('wt_wcl',JSON.stringify(Object.fromEntries(Object.entries(Ly).map(([k,v])=>[k,v?1:0]))))}catch(x){};wcRedraw(t);return}
   if(el.dataset.wcf){WCF=el.dataset.wcf;try{localStorage.setItem('wt_wcf',WCF)}catch(x){};wcRedraw(t);return}
   if(el.dataset.wcdel){LINES=LINES.filter(l=>l.id!==el.dataset.wcdel);linesSave();wcRedraw(t);return}
   if(el.hasAttribute('data-wcsvg')){if(Date.now()-WCDRAG<400)return;const sv=el,r=sv.getBoundingClientRect(),H=+sv.dataset.wh,y=(e.clientY-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph;
@@ -1842,6 +1884,7 @@ function decideX(x,lim){const now=Date.now(),t=x[0],pid=x[3];let px=null;try{px=
   const r=(k,why,o)=>Object.assign({k,why,px:px>0?px:null,until:dl>0&&dl<Infinity?dl:null,at:now,pid},o||{});
   if(!(dl>now))return r('EXPIRED','expired');
   if(!dataFresh())return r('DELAYED','nodata',{next:now+5*60e3});
+  {const sg=srcGap(t);if(WAIT_HOLD[t]||(sg&&sg.veto))return r('DELAYED','sources',{sg,hold:!!WAIT_HOLD[t],next:now+5*60e3})}   // 21 Dec 2026: sources disagree or owner hold = WAIT (fail closed)
   const n=tradeNums(pid);if(!(lim>0))lim=n.buy>0?(n.tg?n.buy+0.5*(n.tg-n.buy):n.buy*1.03):null;
   if(!(px>0)||!(n.buy>0)||!(lim>0))return r('DELAYED','noprice',{lim,next:now+60e3});
   if(n.stop&&px<=n.stop)return r('STOP','stop',{lim,stop:n.stop});
@@ -1862,6 +1905,7 @@ function decText(d){const u=d.until?` · entry window ends ${E(hmL(d.until))}`:'
   return d.k==='READY'?`🟢 <b>Still valid.</b> Fresh price inside the buy limit${u}.`
    :d.why==='session'?`🟡 <b>Wait for the US open</b> (${E(usOpenLocal())}). Checked again with the first market-hours price${u}.`
    :d.why==='nodata'?`⚫ <b>Entry paused:</b> WOLF's analysis is older than 3 hours (last ${dataAge()}). No entry until a fresh scan.`
+   :d.why==='sources'?`⚫ <b>Entry paused:</b> ${d.hold?'WOLF is reviewing this symbol\'s price data.':'the official close and the last candle differ'+(d.sg?' ('+d.sg.pct.toFixed(2)+'%)':'')+'.'} No entry until this is resolved.`
    :d.why==='stale'||d.why==='noprice'?`⚫ <b>Entry paused:</b> waiting for a fresh price${u}.`
    :d.k==='STOP'?`⛔ <b>Do not buy.</b> The price is at or under the stop.`
    :d.k==='OUT'?`⛔ <b>Do not buy${d.wait?' at the open':''}.</b> The price is above the buy limit${d.lim?' '+N(d.lim):''}.`
@@ -2491,7 +2535,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:var(--dn)">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK};   // handle for the automatic tests
+window.__wt={WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;

@@ -73,6 +73,10 @@ function newSession(u, dev, ua) {
   const mine = db.sessions.filter(s => s.uid === u.id); if (mine.length > MAX_SESS) { const drop = new Set(mine.slice(0, mine.length - MAX_SESS).map(s => s.id)); db.sessions = db.sessions.filter(s => !drop.has(s.id)); }
   save(); return t;
 }
+// audit trail (append-only, no secrets): what happened, to which user id, from which address (hashed). The owner can delete old lines at any time.
+function audit(ev, uid, ip) { try { fs.mkdirSync(path.dirname(FILE()), { recursive: true }); fs.appendFileSync(path.join(path.dirname(FILE()), 'accounts-audit.log'), JSON.stringify({ t: new Date().toISOString(), ev, u: uid || '', ip: ip ? sha(ip).slice(0, 8) : '' }) + '\n', { mode: 0o600 }); } catch (e) { } }
+const mailTo = new Map();   // at most 3 mails an hour to one address (nobody can use WOLF to flood an inbox); the answer to the caller stays the same
+function mailBraked(email) { const n = brakeCount(mailTo, email, 3600000); if (n >= 3) return true; note(mailTo, email); return false; }
 const pub = u => ({ email: u.email, verified: !!u.verified, made: u.made });
 
 async function mail(to, subject, text) { try { return await mailer.send(to, subject, text); } catch (e) { return 'failed'; } }
@@ -88,21 +92,26 @@ async function signup(dev, b, ip) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }]; note(ipTries, ip);
   const email = normEmail(b.email); if (!okEmail(email)) return [400, { ok: false, why: 'e-mail does not look right' }];
   const bad = pwProblem(b.password, email); if (bad) return [400, { ok: false, why: bad }];
-  load(); let u = db.users.find(x => x.email === email), delivery;
+  const ph = await hashPw(b.password);               // always done, so an existing address costs the same time as a new one
+  load(); let u = db.users.find(x => x.email === email), delivery = 'smtp';
+  if (mailBraked(email)) return [200, { ok: true, check: 'mail', delivery: mailer.mode() === 'smtp' ? 'smtp' : 'outbox' }];
   if (u && u.verified) {   // same answer as a new sign-up: nobody can learn which e-mails exist. The owner of the address is told.
     delivery = await mail(email, 'Your WOLF account', 'Someone used this e-mail to sign up for WOLF, but it already has an account. If it was you, log in or use "Forgot password". If not, ignore this mail.');
   } else {
     if (!u) { u = { id: rid(), email, made: now(), verified: 0 }; db.users.push(u); }
-    u.ph = await hashPw(b.password);            // an unverified claim is replaced by the newest sign-up
-    delivery = await startVerify(u); save();
+    u.ph = ph;            // an unverified claim is replaced by the newest sign-up
+    delivery = await startVerify(u); save(); audit('signup', u.id, ip);
   }
   return [200, { ok: true, check: 'mail', delivery }];
 }
 async function verify(b, ip) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }]; note(ipTries, ip);
+  // The person who opens the link must also type the password they chose. Someone who signed up with another person's e-mail
+  // (to take the name before them) does not know that person's choice, and the real owner does not know the stranger's password: no takeover.
   load(); const h = sha(b.token || ''), u = db.users.find(x => x.vtok && x.vtok.h === h);
   if (!u || u.vtok.exp < now()) return [400, { ok: false, why: 'link is wrong or too old' }];
-  u.verified = now(); delete u.vtok; save(); return [200, { ok: true }];
+  if (!(await checkPw(b.password, u.ph))) { note(ipTries, ip); return [403, { ok: false, why: 'wrong password. Use the password you chose when you signed up. If it was not you, sign up again with your own password.', needPassword: true }]; }
+  u.verified = now(); delete u.vtok; save(); audit('verify', u.id, ip); return [200, { ok: true }];
 }
 async function login(dev, b, ip, ua) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }];
@@ -111,15 +120,15 @@ async function login(dev, b, ip, ua) {
   const u = db.users.find(x => x.email === email);
   if (!DUMMY) DUMMY = await hashPw('dummy-password-for-timing');
   const good = await checkPw(b.password, u ? u.ph : DUMMY) && !!u;
-  if (!good) { note(ipTries, ip); note(mailTries, email); return [401, { ok: false, why: 'wrong e-mail or password' }]; }
+  if (!good) { note(ipTries, ip); note(mailTries, email); audit('login-fail', u && u.id, ip); return [401, { ok: false, why: 'wrong e-mail or password' }]; }
   if (!u.verified) return [403, { ok: false, why: 'confirm your e-mail first (open the link we sent)', unverified: true }];
-  mailTries.delete(email);
+  mailTries.delete(email); audit('login', u.id, ip);
   return [200, { ok: true, session: newSession(u, dev, ua), user: pub(u) }];
 }
 async function forgot(b, ip) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }]; note(ipTries, ip);
   const email = normEmail(b.email); load(); const u = db.users.find(x => x.email === email); let delivery = 'outbox';
-  if (u) { const t = tok(); u.rtok = { h: sha(t), exp: now() + RESET_H * 36e5 }; save();
+  if (u && !mailBraked(email)) { audit('forgot', u.id, ip); const t = tok(); u.rtok = { h: sha(t), exp: now() + RESET_H * 36e5 }; save();
     delivery = await mail(email, 'Reset your WOLF password', 'Open this link to choose a new password (valid ' + RESET_H + ' hour, works once):\n\n' + link('reset', t) + '\n\nIf you did not ask for this, ignore this mail. Your password is unchanged until the link is used.'); }
   return [200, { ok: true, check: 'mail', delivery: mailer.mode() === 'smtp' ? 'smtp' : 'outbox' }];   // same answer for every address
 }
@@ -130,7 +139,7 @@ async function reset(b, ip) {
   const bad = pwProblem(b.password, u.email); if (bad) return [400, { ok: false, why: bad }];
   u.ph = await hashPw(b.password); u.verified = u.verified || now(); delete u.rtok; delete u.vtok;
   db.sessions = db.sessions.filter(s => s.uid !== u.id);          // a reset logs every phone out
-  mailTries.delete(u.email); save(); return [200, { ok: true }];
+  mailTries.delete(u.email); save(); audit('reset', u.id, ip); return [200, { ok: true }];
 }
 
 function blobFile(uid) { return path.join(DATA_DIR(), uid + '.json'); }
@@ -163,11 +172,18 @@ function sessionApi(dev, sTok, op, b, req) {
 async function deleteAccount(dev, sTok, b) {
   const ss = sessionOf(dev, sTok); if (!ss) return [401, { ok: false, why: 'please log in' }];
   if (!(await checkPw(b.password, ss.u.ph))) return [403, { ok: false, why: 'wrong password' }];
-  db.users = db.users.filter(x => x.id !== ss.u.id); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id); save();
+  db.users = db.users.filter(x => x.id !== ss.u.id); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id); save(); audit('delete', ss.u.id, '');
   try { fs.unlinkSync(blobFile(ss.u.id)); } catch (e) { }
   return [200, { ok: true }];
 }
 
+async function changePassword(dev, sTok, b) {
+  const ss = sessionOf(dev, sTok); if (!ss) return [401, { ok: false, why: 'please log in' }];
+  if (!(await checkPw(b.old, ss.u.ph))) return [403, { ok: false, why: 'wrong password' }];
+  const bad = pwProblem(b.password, ss.u.email); if (bad) return [400, { ok: false, why: bad }];
+  ss.u.ph = await hashPw(b.password); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id || x.id === ss.s.id);   // every other phone is logged out
+  save(); audit('password', ss.u.id, ''); return [200, { ok: true }];
+}
 const bearer = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : ''; };
 function readBody(req) {
   return new Promise(res => { let s = ''; req.on('data', c => { s += c; if (s.length > BLOB_MAX + 2048) req.destroy(); }); req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch (e) { res({}); } }); req.on('error', () => res({})); });
@@ -190,14 +206,15 @@ function handle(req, res, u) {
       if (op === 'forgot') return send(await forgot(b, ip));
       if (op === 'reset') return send(await reset(b, ip));
       if (op === 'delete') return send(await deleteAccount(dev, sTok, b));
+      if (op === 'password') return send(await changePassword(dev, sTok, b));
       return send(sessionApi(dev, sTok, op, b, req));
     } catch (e) { send([500, { ok: false, why: 'server error' }]); }
   });
   return true;
 }
 
-module.exports = { handle, signup, verify, login, forgot, reset, sessionApi, deleteAccount, sessionOf, pwProblem,
-  _reset: () => { db = null; dbM = 0; ipTries.clear(); mailTries.clear(); } };
+module.exports = { changePassword, handle, signup, verify, login, forgot, reset, sessionApi, deleteAccount, sessionOf, pwProblem,
+  _reset: () => { db = null; dbM = 0; ipTries.clear(); mailTries.clear(); mailTo.clear(); } };
 
 // command line on the server:  node accounts.js outbox   -> prints mails that could not be sent (no MAIL_URL yet)
 if (require.main === module) {

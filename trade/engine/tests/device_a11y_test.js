@@ -45,7 +45,7 @@ for(const [eng,dn] of profiles){const name=eng+' '+(dn||'desktop');let b;try{b=a
   if(SH)await p.screenshot({path:SH+'/dev-'+tag.replace(/[^a-z0-9]+/gi,'-')+'-signup.png'});
   // a stock page (chart, forecasts) renders on this engine without errors
   await p.evaluate(()=>{const s=document.getElementById('sheet');if(s)s.remove()});
-  const sym=await p.evaluate(()=>{try{return Object.keys(D.items).find(t=>D.items[t])}catch(e){return null}});
+  const sym=await p.evaluate(()=>{try{return Object.keys(__wt.D.items).find(t=>__wt.D.items[t])}catch(e){return null}});
   if(sym){await p.evaluate(t=>open(t),sym);await p.waitForTimeout(1200);ok(await p.locator('svg').count()>0,tag+': stock page '+sym+' draws charts');await axe('stock page');await noOver('stock page');if(SH&&dark)await p.screenshot({path:SH+'/dev-'+tag.replace(/[^a-z0-9]+/gi,'-')+'-stock.png'})}
   ok(errs.length===0,tag+': no page errors '+errs.join('|'));await ctx.close()}
  await b.close()}

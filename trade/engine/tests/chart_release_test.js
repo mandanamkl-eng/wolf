@@ -1,0 +1,70 @@
+// Chart release checks (21 Dec 2026): 2h/3h frames built from 1h (vs the 3.1 reference maths), layer toggles, light + dark, MU hold / close reconciliation / fail-closed.
+// Run: NODE_PATH=... WOLF_TEST_DATA=<snapshot> node -r ./_offline.js chart_release_test.js ../../index.html   (SHOTS=<dir> saves screenshots)
+const pw=require('playwright');const fs=require('fs'),path=require('path');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const SH=process.env.SHOTS;if(SH)fs.mkdirSync(SH,{recursive:true});
+const ref=require('/tmp/s31/release31/technical.cjs').observedIndicators;   // Signature 3.1 reference implementation (extracted copy of the uploaded zip)
+const b=await pw.chromium.launch();const J=o=>({contentType:'application/json',body:JSON.stringify(o)});
+async function mk(w,h,dark,o={}){const ctx=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block',colorScheme:dark?'dark':'light'});const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
+  await wolfReady(p,{px:{},m4:o.m4,clock:true,elc:false});
+  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+  await p.addInitScript(l=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1');localStorage.setItem('wt_look',l)},dark?'dark':'light');
+  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2000);return p}
+// 1 aggregation + indicators vs the 3.1 reference
+let p=await mk(390,844,true);
+const r=await p.evaluate(()=>{const NY=Date.UTC(2026,11,16,14,30)/1000,t=[],o=[],h=[],l=[],c=[],v=[];for(let i=0;i<7;i++){t.push(NY+i*3600);o.push(100+i);h.push(102+i);l.push(99+i);c.push(101+i);v.push(10)}
+  const ind={t,o,h,l,c,v};const a2=wcAgg(ind,'2h',false),a3=wcAgg(ind,'3h',false);return {a2:{t:a2.t.length,c:a2.c,v:a2.v,h:a2.h,l:a2.l,o:a2.o},a3:{t:a3.t.length,c:a3.c,v:a3.v}}});
+ok(r.a2.t===4&&r.a2.v.join()==='20,20,20,10'&&r.a2.o.join()==='100,102,104,106'&&r.a2.c.join()==='102,104,106,107'&&r.a2.h.join()==='103,105,107,108'&&r.a2.l.join()==='99,101,103,105','2h candles from seven 1h candles (09:30..15:30): 2+2+2+1 | '+JSON.stringify(r.a2));
+ok(r.a3.t===3&&r.a3.v.join()==='30,30,10','3h candles: 3+3+1 | '+JSON.stringify(r.a3));
+const closes=[];let v0=100;for(let i=0;i<120;i++){v0+=Math.sin(i/3)*1.7+((i*7)%5-2)*0.4;closes.push(+v0.toFixed(2))}
+const mine=await p.evaluate(c=>wcObs(c),closes),rf=ref(closes);let md=0,rd=0,sd=0;closes.forEach((_,i)=>{if(rf.rsi[i]!=null)rd=Math.max(rd,Math.abs(rf.rsi[i]-mine.rsi[i]));if(rf.macd[i]!=null)md=Math.max(md,Math.abs(rf.macd[i]-mine.m[i]));if(rf.signal[i]!=null)sd=Math.max(sd,Math.abs(rf.signal[i]-mine.ms[i]))});
+ok(rd<1e-9&&md<1e-9&&sd<1e-9,'RSI14 / MACD 12-26-9 / signal equal the Signature 3.1 reference (max diff '+rd+','+md+','+sd+')');
+ok(await p.evaluate(()=>{const e=emaS([1,2,3,4,5,6,7,8,9,10],3);return e[1]===null&&Math.abs(e[2]-2)<1e-12&&Math.abs(e[3]-3)<1e-12})&&true,'EMA starts with a simple average and stays empty until enough candles');
+// 2 chart frames and layers in light and dark, several widths
+for(const [w,h,dark] of [[320,740,true],[390,844,true],[390,844,false],[768,1024,true],[768,1024,false],[1320,900,false]]){const q=await mk(w,h,dark);const tag=w+(dark?' dark':' light');
+  await q.evaluate(async()=>{await ensureCh('NVDA');wolfChart('NVDA')});await q.waitForTimeout(1500);
+  const has=await q.evaluate(()=>!!document.querySelector('[data-wcf="2h"]')&&!!document.querySelector('[data-wcf="3h"]'));ok(has,tag+': 2h and 3h buttons exist');
+  for(const f of ['1h','2h','3h','4h','1d']){await q.evaluate(f=>{const b=document.querySelector('[data-wcf="'+f+'"]');if(b&&!b.disabled)b.click()},f);await q.waitForTimeout(250);
+    const s=await q.evaluate(()=>{const sv=document.querySelector('svg[data-wcsvg]');if(!sv)return null;return {n:+sv.dataset.n,rects:sv.querySelectorAll('rect').length,paths:sv.querySelectorAll('path').length,txt:sv.textContent}});
+    ok(s&&s.n>=15&&s.rects>20&&s.paths>=1,tag+' '+f+': candles and lines drawn '+(s?s.n+' bars':'none'));
+    if(f==='2h'||f==='3h'){ok(/RSI/.test(s.txt)&&/MACD/.test(s.txt),tag+' '+f+': RSI and MACD panels present');ok(/built from 1h candles/.test(await q.locator('#wcBox').innerText()),tag+' '+f+': says the candles are built from 1h and no forecast exists')}}
+  {const tx=await q.locator('#wcBox').innerText();ok(/Timeframes (agree|disagree)/.test(tx)&&/[▲▼◆]/.test(tx)&&/not a forecast/.test(tx),tag+': timeframe note in words and arrows, says it is not a forecast | '+tx.replace(/\s+/g,' ').match(/Timeframes[^.]*\./));}
+  {const vis=await q.evaluate(()=>{const w=innerWidth;return [...document.querySelectorAll('[data-wcf],[data-wcl]')].filter(b=>{const r=b.getBoundingClientRect();return r.right>w+1||r.left<-1}).length});ok(vis===0,tag+': every timeframe and layer button is inside the screen (no hidden ones) '+vis)}
+  // layer toggles
+  await q.evaluate(()=>document.querySelector('[data-wcf="1h"]').click());await q.waitForTimeout(200);
+  const H0=await q.evaluate(()=>+document.querySelector('svg[data-wcsvg]').getAttribute('viewBox').split(' ')[3]);
+  for(const k of ['r','m','v','e','s']){await q.evaluate(k=>document.querySelector('[data-wcl="'+k+'"]').click(),k);await q.waitForTimeout(120)}
+  const H1=await q.evaluate(()=>+document.querySelector('svg[data-wcsvg]').getAttribute('viewBox').split(' ')[3]),t1=await q.evaluate(()=>document.querySelector('svg[data-wcsvg]').textContent);
+  ok(H1<H0&&!/RSI \d|MACD/.test(t1)&&await q.evaluate(()=>document.querySelectorAll('[data-wcl][aria-pressed=false]').length)===5,tag+': all layers can be hidden (height '+H0+' -> '+H1+')');
+  await q.reload({waitUntil:'networkidle'});await q.waitForTimeout(1500);await q.evaluate(async()=>{await ensureCh('NVDA');wolfChart('NVDA')});await q.waitForTimeout(1200);
+  ok(await q.evaluate(()=>document.querySelectorAll('[data-wcl][aria-pressed=false]').length)===5,tag+': layer choice remembered after reload');
+  for(const k of ['r','m','v','e','s'])await q.evaluate(k=>document.querySelector('[data-wcl="'+k+'"]').click(),k);await q.waitForTimeout(150);
+  ok(await q.evaluate(()=>document.querySelectorAll('[data-wcl][aria-pressed=true]').length)===5,tag+': all layers back on');
+  await q.evaluate(()=>document.querySelector('[data-wcf="2h"]').click());await q.waitForTimeout(300);
+  if(SH)await (await q.$('#wcBox')).screenshot({path:SH+'/chart-2h-'+w+(dark?'-dark':'-light')+'.png'});
+  // contrast of chart text/lines against the chart background (>= 3:1 for graphics, 4.5:1 for text)
+  const cr=await q.evaluate(()=>{const cv=document.createElement('canvas');cv.width=cv.height=1;const g=cv.getContext('2d',{willReadFrequently:true});
+    const rgb=v=>{g.clearRect(0,0,1,1);g.fillStyle='#000';g.fillStyle=v;g.fillRect(0,0,1,1);const d=g.getImageData(0,0,1,1).data;return [d[0],d[1],d[2]]};
+    const lum=c=>{const f=v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)};return 0.2126*f(c[0])+0.7152*f(c[1])+0.0722*f(c[2])};
+    const cs=getComputedStyle(document.getElementById('wcFS')||document.documentElement),B=lum(rgb(cs.getPropertyValue('--bg2').trim()));
+    const r=k=>{const L=lum(rgb(cs.getPropertyValue(k).trim()));return (Math.max(L,B)+0.05)/(Math.min(L,B)+0.05)};return {mut:r('--mut'),up:r('--up'),dn:r('--dn'),ice:r('--ice'),dusk:r('--dusk'),ink:r('--ink')}});
+  ok(cr.mut>=4.5&&cr.ink>=7&&cr.up>=3&&cr.dn>=3&&cr.ice>=3&&cr.dusk>=3,tag+': chart colours readable on the chart background '+JSON.stringify(Object.fromEntries(Object.entries(cr).map(([k,v])=>[k,+v.toFixed(1)]))));
+  ok(q.errs.length===0,tag+': no page errors '+q.errs.join('|'));await q.context().close()}
+// 3 MU: reconciliation and fail-closed
+const T=(sym,dc,ac,hm)=>p.evaluate(([sym,dc,ac,hm])=>{const NY=Date.UTC(2026,11,16,hm?20:19,hm?55:50)/1000;__wt.D.items[sym]=__wt.D.items[sym]||{};__wt.D.items[sym].tf={'5m':{ind:{t:[NY],o:[ac],h:[ac],l:[ac],c:[ac]}},'1d':{ind:{t:[Date.UTC(2026,11,16,5)/1000],o:[dc],h:[dc],l:[dc],c:[dc]}}};
+  const clk=Date.now();return JSON.stringify({now:new Date(clk).toISOString(),g:__wt.srcGap(sym)})},[sym,dc,ac,hm]);
+await p.close();p=await mk(390,844,true);await p.clock.setFixedTime(Date.parse('2026-12-17T14:00:00Z'));
+let g=JSON.parse(await T('ZZ1',801.79,800.76,true));ok(g.g&&!g.g.veto&&g.g.pct>0.12&&g.g.pct<0.14&&g.g.hm==='15:55','MU numbers (801.79 vs 800.76, last candle 15:55 ET): gap 0.13% explained, no veto | '+JSON.stringify(g.g));
+g=JSON.parse(await T('ZZ2',810,800.76,true));ok(g.g&&g.g.veto,'a gap above 0.25% = veto');
+g=JSON.parse(await T('ZZ3',801.79,800.76,false));ok(g.g&&g.g.veto&&g.g.incomplete,'last candle earlier than the closing one = veto (incomplete)');
+ok(await p.evaluate(()=>!!__wt.WAIT_HOLD.MU)&&true,'MU is on the owner hold list');
+// MU buy card: a valid-looking BUY for MU never becomes READY
+const M={open:{MU:{kind:'stocks',sig_d:WOLF_SIG_D,px:100,stop:85},ZZT:{kind:'stocks',sig_d:WOLF_SIG_D,px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:WOLF_SIG_D,mkt:{ok:true}};
+const q=await mk(390,1000,true,{m4:M});await q.context().close();
+const ctx=await b.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'});const m=await ctx.newPage();await wolfReady(m,{m4:M,px:{MU:100,ZZT:100}});await m.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+await m.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1');localStorage.setItem('wt_todo','1')});await m.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await m.waitForTimeout(2500);
+const dz=await m.evaluate(([a,c])=>({mu:decide(a),zz:decide(c)}),['MU|m4|'+WOLF_SIG_D,'ZZT|m4|'+WOLF_SIG_D]);
+ok(dz.mu.k!=='READY'&&dz.mu.why==='sources','MU BUY is not READY: '+dz.mu.k+'/'+dz.mu.why);ok(dz.zz.k==='READY','another symbol (ZZT) is still READY: '+dz.zz.k+'/'+dz.zz.why);
+ok(/Entry paused/.test(await m.evaluate(pid=>decText(decide(pid)).replace(/<[^>]+>/g,''),'MU|m4|'+WOLF_SIG_D)),'MU text says entry paused');
+const lv=await m.evaluate(()=>{const f=(px,fr)=>{const x={t:[Math.floor(Date.now()/1000)-60],o:[100],h:[100.5],l:[99.5],c:[100]};return wcLive(x,{px,t:'ZZT'},fr,'ZZT').c[0]};return {far5:f(106,'5m'),near5:f(100.4,'5m'),far1d:f(106,'1d')}});
+ok(lv.far5===100,'5m: a live price 6% away from the last candle is ignored (no stretched candle) | '+JSON.stringify(lv));ok(lv.near5===100||lv.near5===100.4,'5m near price allowed');
+await ctx.close();await b.close();console.log('chart release: '+P+' passed, '+F+' failed');process.exit(F?1:0)})();
