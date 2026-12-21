@@ -300,7 +300,7 @@
         '<p>' + (msg || 'This app works only on devices that got their own access code (phone or computer).') + '</p>' +
         '<p>Ask the person who gave you WOLF for a code. Each code works on one device, once.</p>' +
         '<label for="wgC" style="display:block;text-align:start;margin-top:16px;font-size:14px;color:#cfd6dd">Access code for this device</label>' +
-        '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" aria-describedby="wgE">' +
+        '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX or XXXXXX-XXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" aria-describedby="wgE">' +
         '<button id="wgJ">Unlock this device</button><button id="wgP" class="s">Paste code</button><div class="e" id="wgE" role="alert"></div>' +
         '<details style="text-align:start;margin-top:14px;font-size:14px;color:#9aa6b1"><summary style="cursor:pointer;color:#cfd6dd">Need help? New phone, used code, lost phone</summary>' +
         '<p><b>New phone or computer:</b> each device needs its own new code. Ask the owner for one; the old device keeps working until the owner turns it off.</p>' +
@@ -370,9 +370,10 @@
             (me ? '' : '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' + (x.off ? '<button style="' + B + '" data-a="allow" data-i="' + x.id + '">Give access back</button><button style="' + B + '" data-a="forget" data-i="' + x.id + '">Remove from list</button>' : '<button style="' + B + ';border-color:#ff6b63;color:#ff6b63" data-a="revoke" data-i="' + x.id + '">⛔ Take access</button>') + '<button style="' + B + '" data-a="rename" data-i="' + x.id + '">Rename</button></div>') + '</div>'
         }).join('');
         if (j.invites.length) h += '<div class="mut" style="font-size:12.5px;margin:14px 0 2px">Codes not used yet</div>' + j.invites.map(function (v) {
-          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span>🎟 ' + esc(v.name) + ' <span class="mut" style="font-size:12.5px">· ends ' + new Date(v.exp).toLocaleDateString() + '</span></span><button style="' + B + '" data-a="cancel" data-i="' + v.id + '">Cancel code</button></div>'
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span>🎟 ' + esc(v.name) + ' <span class="mut" style="font-size:12.5px">· ' + (v.perm ? 'permanent · ' + (v.devices || 0) + ' phone(s)' : 'ends ' + new Date(v.exp).toLocaleDateString()) + '</span></span><button style="' + B + '" data-a="cancel" data-i="' + v.id + '">Cancel code</button></div>'
         }).join('');
         h += '<button id="wgN" style="' + B + ';width:100%;margin-top:14px;padding:14px;background:#ffd84a;color:#141414;border:0">＋ New access code for a phone</button><div id="wgCode"></div>' +
+          '<button id="wgP" style="' + B + ';width:100%;margin-top:10px;padding:13px">♾ Permanent code for a person (e.g. family)</button>' +
           '<button id="wgX" style="' + B + ';width:100%;margin-top:10px;padding:13px">Close</button>';
         L.innerHTML = h;
         P.querySelector('#wgX').onclick = function () { bg.remove() };
@@ -384,19 +385,21 @@
             b.disabled = true; api(a, body, d.t).then(function (r) { if (!r.ok) alert(r.why || 'Did not work'); draw() }).catch(function () { alert('No connection'); b.disabled = false })
           }
         });
-        P.querySelector('#wgN').onclick = function () {
-          var n = prompt('Whose phone is this for? (e.g. Ali)'); if (!n) return;
-          api('invite', { name: n }, d.t).then(function (r) {
+        function mkCode(perm) {
+          var n = prompt(perm ? 'Whose permanent code? (e.g. Ali)' : 'Whose phone is this for? (e.g. Ali)'); if (!n) return;
+          api('invite', { name: n, perm: perm }, d.t).then(function (r) {
             if (!r.ok) { alert(r.why || 'Did not work'); return }
-            var msg = 'Your WOLF access code: ' + r.code + '\nOpen ' + location.origin + '/wolf/trade/ and type it in. It works on one phone, once.';
+            var msg = 'Your WOLF access code: ' + r.code + '\nOpen ' + location.origin + '/wolf/trade/ and type it in. ' + (r.perm ? 'It is permanent and works on up to 5 of your phones.' : 'It works on one phone, once.');
             var C = P.querySelector('#wgCode');
-            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #ffd84a;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')</div>' +
+            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #ffd84a;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + (r.perm ? ' (permanent: up to 5 phones, never expires; take it back here any time)' : ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')') + '</div>' +
               '<div style="font-size:28px;font-weight:800;letter-spacing:.12em;margin:6px 0;user-select:all">' + esc(r.code) + '</div>' +
               '<div style="display:flex;gap:6px"><button id="wgCp" style="' + B + ';flex:1">Copy</button>' + (navigator.share ? '<button id="wgSh" style="' + B + ';flex:1">Send…</button>' : '') + '</div></div>';
             C.querySelector('#wgCp').onclick = function () { try { navigator.clipboard.writeText(msg); this.textContent = 'Copied ✓' } catch (e) { } };
             var sh = C.querySelector('#wgSh'); if (sh) sh.onclick = function () { navigator.share({ text: msg }).catch(function () { }) };
           }).catch(function () { alert('No connection to the WOLF server') })
         }
+        P.querySelector('#wgN').onclick = function () { mkCode(false) };
+        P.querySelector('#wgP').onclick = function () { mkCode(true) };
       }).catch(function () { P.querySelector('#wgL').textContent = 'No connection to the WOLF server.' })
     }
     draw()

@@ -64,6 +64,25 @@ const req = (port, p, o = {}) => new Promise((res, rej) => {
   let n429 = 0; for (let i = 0; i < 60; i++) { r = await req(port, '/health'); if (r.s === 429) n429++; }
   ok(n429 >= 15, 'flood is braked: ' + n429 + ' of 60 refused');
   ok(relay.limited('8.8.8.8', 2, 1000) === false && relay.limited('8.8.8.8', 2, 1001) === false && relay.limited('8.8.8.8', 2, 1002) === true && relay.limited('8.8.8.8', 2, 70000) === false, 'brake window resets after a minute');
+  // permanent codes (21 Dec 2026): reusable, several phones, limit, revoke, never owner from the app
+  gate._reset();
+  const pc = gate.makeInvite('Husband', 'user', { perm: true });
+  ok(/^[A-Z0-9]{6}-[A-Z0-9]{6}$/.test(pc.code) && pc.perm, 'permanent code is 12 letters (fits the old code box)');
+  const j1 = gate.join(pc.code, 'phone1', '7.7.7.1'), j2 = gate.join(pc.code, 'phone2', '7.7.7.2');
+  ok(j1[0] === 200 && j2[0] === 200 && j1[1].token !== j2[1].token && j1[1].role === 'user', 'permanent code works again and again, each phone gets its own key');
+  ok(gate.allowed(j1[1].token) && gate.allowed(j2[1].token), 'both phones have access');
+  const more = []; for (let i = 3; i <= 7; i++) more.push(gate.join(pc.code, 'phone' + i, '7.7.7.' + i));
+  ok(more.every(r => r[0] === 200), 'a 6th and 7th join is allowed');
+  ok(!gate.allowed(j1[1].token) && gate.allowed(more[4][1].token), 'at most 5 phones at once: the least recently used one is locked');
+  const og = gate.makeInvite('Owner', 'owner'), [, ow] = gate.join(og.code, 'ownerphone', '7.8.8.8');
+  const lst = gate.ownerApi(gate.deviceByToken(ow.token), 'list', {})[1];
+  const pv = lst.invites.find(v => v.perm);
+  ok(pv && pv.devices === 5, 'owner sees the permanent code with its phone count');
+  const mk = gate.ownerApi(gate.deviceByToken(ow.token), 'invite', { name: 'Ali', perm: true })[1];
+  ok(mk.ok && mk.perm && gate.join(mk.code, 'u', '7.9.9.9')[1].role === 'user', 'owner can make a permanent code from the app (user role only)');
+  gate.ownerApi(gate.deviceByToken(ow.token), 'cancel', { id: pv.id });
+  ok(!gate.allowed(more[4][1].token) && gate.join(pc.code, 'x', '7.7.7.99')[0] === 403, 'revoking the code locks every phone that used it and the code stops working');
+  ok(gate.allowed(ow.token), 'the owner phone stays');
   relay.server.close(); relay.wss.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`server security: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

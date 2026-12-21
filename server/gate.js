@@ -45,11 +45,21 @@ function newCode() {
 const id = () => crypto.randomBytes(6).toString('hex');
 
 // make an access code. role 'owner' only from the server's own command line (installer / wolf-owner-code).
-function makeInvite(name, role = 'user') {
+function makeInvite(name, role = 'user', opts = {}) {
   load();
+  // 21 Dec 2026 (owner): a PERMANENT code for a person (e.g. the spouse): no expiry, not used up, works on several of that person's
+  // phones/browsers (max 5 at a time: a 6th join locks the oldest). Long (12 letters), stored only as a hash, revocable any time
+  // (revoking also locks every phone that joined with it). One-time codes stay as they were.
+  if (opts.perm) {
+    const raw = crypto.randomBytes(12); let c = ''; for (let i = 0; i < 12; i++) c += ABC[raw[i] % ABC.length];
+    const code = c.slice(0, 6) + '-' + c.slice(6);   // 12 letters (about 59 bits), 13 characters: fits the old 14-character code box too
+    db.invites.push({ id: id(), h: sha(normCode(code)), name: String(name || 'Person').slice(0, 40), role, made: now(), exp: 0, used: 0, perm: 1, max: Math.max(1, Math.min(10, +opts.max || 5)) });
+    save();
+    return { code, perm: true };
+  }
   const code = newCode();
   db.invites.push({ id: id(), h: sha(normCode(code)), name: String(name || 'Phone').slice(0, 40), role, made: now(), exp: now() + CODE_DAYS * 864e5, used: 0 });
-  db.invites = db.invites.filter(v => !v.used || now() - v.used < 30 * 864e5).slice(-200);
+  db.invites = db.invites.filter(v => v.perm || !v.used || now() - v.used < 30 * 864e5).slice(-200);
   save();
   return { code, exp: now() + CODE_DAYS * 864e5 };
 }
@@ -104,10 +114,14 @@ function join(code, ua, ip) {
   load();
   const h = sha(normCode(code));
   const inv = db.invites.find(v => v.h === h);
-  if (!inv || inv.used || inv.off || inv.exp < now()) { noteTry(ip); return [403, { ok: false, why: inv && inv.used ? 'code already used' : inv && (inv.off || inv.exp < now()) ? 'code expired' : 'wrong code' }]; }
+  if (!inv || (!inv.perm && inv.used) || inv.off || (!inv.perm && inv.exp < now())) { noteTry(ip); return [403, { ok: false, why: inv && !inv.perm && inv.used ? 'code already used' : inv && (inv.off || (!inv.perm && inv.exp < now())) ? 'code expired' : 'wrong code' }]; }
   const tok = crypto.randomBytes(32).toString('base64url');
   const d = { id: id(), th: sha(tok), name: inv.name, role: inv.role === 'owner' ? 'owner' : 'user', made: now(), seen: now(), ua: String(ua || '').slice(0, 160), off: 0 };
-  inv.used = now(); inv.dev = d.id;
+  if (inv.perm) {
+    d.inv = inv.id; inv.last = now();
+    const mine = db.devices.filter(x => x.inv === inv.id && !x.off).sort((p, q) => (p.seen || 0) - (q.seen || 0));
+    while (mine.length >= (inv.max || 5)) { mine.shift().off = now(); }   // the least recently used phone makes room
+  } else { inv.used = now(); inv.dev = d.id; }
   db.devices.push(d); save();
   return [200, { ok: true, token: tok, role: d.role, name: d.name, id: d.id }];
 }
@@ -124,8 +138,8 @@ function ownerApi(dev, op, b) {
   load();
   if (op === 'list') return [200, { ok: true, me: dev.id,
     devices: db.devices.map(d => ({ id: d.id, name: d.name, role: d.role, made: d.made, seen: d.seen, ua: d.ua, off: d.off || 0 })),
-    invites: db.invites.filter(v => !v.used && !v.off && v.exp > now()).map(v => ({ id: v.id, name: v.name, made: v.made, exp: v.exp })) }];
-  if (op === 'invite') { const r = makeInvite(b.name, 'user'); return [200, { ok: true, ...r }]; }
+    invites: db.invites.filter(v => v.perm ? !v.off : (!v.used && !v.off && v.exp > now())).map(v => ({ id: v.id, name: v.name, made: v.made, exp: v.exp, perm: !!v.perm, devices: v.perm ? db.devices.filter(x => x.inv === v.id && !x.off).length : undefined })) }];
+  if (op === 'invite') { const r = makeInvite(b.name, 'user', { perm: !!b.perm }); return [200, { ok: true, ...r }]; }   // role 'owner' only from the server's command line
   const d = db.devices.find(x => x.id === b.id);
   if (op === 'revoke') {
     if (!d) return [404, { ok: false, why: 'not found' }];
@@ -134,7 +148,7 @@ function ownerApi(dev, op, b) {
   }
   if (op === 'allow') { if (!d) return [404, { ok: false, why: 'not found' }]; d.off = 0; save(); return [200, { ok: true }]; }
   if (op === 'rename') { if (!d) return [404, { ok: false, why: 'not found' }]; d.name = String(b.name || d.name).slice(0, 40); save(); return [200, { ok: true }]; }
-  if (op === 'cancel') { const v = db.invites.find(x => x.id === b.id); if (!v) return [404, { ok: false, why: 'not found' }]; v.off = now(); save(); return [200, { ok: true }]; }
+  if (op === 'cancel') { const v = db.invites.find(x => x.id === b.id); if (!v) return [404, { ok: false, why: 'not found' }]; v.off = now(); if (v.perm) db.devices.forEach(x => { if (x.inv === v.id && x.id !== dev.id) x.off = x.off || now(); }); save(); return [200, { ok: true }]; }
   if (op === 'forget') {
     if (!d || d.id === dev.id) return [400, { ok: false, why: 'not possible' }];
     db.devices = db.devices.filter(x => x !== d); save(); return [200, { ok: true }];
@@ -185,7 +199,10 @@ if (require.main === module) {
   if (cmd === 'owner-code') {
     const r = makeInvite('Owner phone', 'owner');
     console.log('\n  WOLF OWNER CODE:  ' + r.code + '\n  (works once, on one phone, for ' + CODE_DAYS + ' days)\n');
+  } else if (cmd === 'perm-code') {   // node gate.js perm-code "Name" [owner]  -> a permanent code for a person (spouse) or for the owner herself
+    const role = process.argv[4] === 'owner' ? 'owner' : 'user', r = makeInvite(process.argv[3] || (role === 'owner' ? 'Owner' : 'Family'), role, { perm: true });
+    console.log('\n  PERMANENT WOLF CODE (' + role + ', ' + (process.argv[3] || '') + '):  ' + r.code + '\n  Works on up to 5 phones/browsers, never expires. Keep it private (password manager). Revoke it in the app: Settings > Phones & access.\n');
   } else if (cmd === 'status') {
     load(); console.log(JSON.stringify({ owner: hasOwner(), devices: db.devices.map(d => ({ name: d.name, role: d.role, off: !!d.off, seen: new Date(d.seen).toISOString() })) }, null, 1));
-  } else console.log('usage: node gate.js owner-code | status');
+  } else console.log('usage: node gate.js owner-code | perm-code "Name" [owner] | status');
 }
