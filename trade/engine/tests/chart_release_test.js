@@ -67,4 +67,6 @@ ok(dz.mu.k!=='READY'&&dz.mu.why==='sources','MU BUY is not READY: '+dz.mu.k+'/'+
 ok(/Entry paused/.test(await m.evaluate(pid=>decText(decide(pid)).replace(/<[^>]+>/g,''),'MU|m4|'+WOLF_SIG_D)),'MU text says entry paused');
 const lv=await m.evaluate(()=>{const f=(px,fr)=>{const x={t:[Math.floor(Date.now()/1000)-60],o:[100],h:[100.5],l:[99.5],c:[100]};return wcLive(x,{px,t:'ZZT'},fr,'ZZT').c[0]};return {far5:f(106,'5m'),near5:f(100.4,'5m'),far1d:f(106,'1d')}});
 ok(lv.far5===100,'5m: a live price 6% away from the last candle is ignored (no stretched candle) | '+JSON.stringify(lv));ok(lv.near5===100||lv.near5===100.4,'5m near price allowed');
+const tp=await m.evaluate(()=>{const pc=[];let v=100;for(let i=0;i<60;i++){v*=1+(i%2?0.02:-0.02);pc.push(v)}const it={tf:{'1d':{pc}}},now=Date.now();return {m40:turnPx(it,false,new Date(now+40*60000),true,100),h6:turnPx(it,false,new Date(now+6*3600e3),false,100),d5:turnPx(it,false,new Date(now+5*864e5),false,100)}});
+ok(Math.abs(tp.m40/100-1)<0.006,'rough price for a turn 40 minutes away is a small move (not daily-sized) | '+JSON.stringify(tp));ok(tp.h6>100&&tp.d5>tp.h6,'rough price grows with the time to the turn');
 await ctx.close();await b.close();console.log('chart release: '+P+' passed, '+F+' failed');process.exit(F?1:0)})();

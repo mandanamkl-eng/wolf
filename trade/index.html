@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798000000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798000600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -595,7 +595,7 @@ function spark(h){if(!h||h.length<3)return '';const W=100,H=42,lo=Math.min(-3,..
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width=".6" stroke-dasharray="2 2"/><polyline fill="none" stroke="var(--warn)" stroke-width="2.2" points="${h.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/></svg>`}
 
 function ui(){document.documentElement.lang=L;document.documentElement.dir=L==='fa'?'rtl':'ltr';$('sub').textContent=T('sub');$('go').textContent=T('go');$('lang').textContent=L==='fa'?'English':'فارسی';$('mode').textContent=MODE==='simple'?T('m_pro'):T('m_simple');$('mode').onclick=()=>setMode(MODE==='simple'?'pro':'simple');
-  $('foot').innerHTML=`${T('upd')} ${E((D.at||'').replace('T',' ').slice(0,16))} UTC · <a href="#" id="hl">${T('help')}</a> · WOLF Trade · ${T('nfa')} · <span id="ver">version ${E(BUILD.slice(-4))}</span>`;$('hl').onclick=e=>{e.preventDefault();help()};render()}
+  $('foot').innerHTML=`${T('upd')} ${E((D.at||'').replace('T',' ').slice(0,16))} UTC · <a href="#" id="hl">${T('help')}</a> · WOLF Trade · ${T('nfa')} · <span id="ver">version ${E(BUILD)} · ${new Date(+BUILD*1000).toISOString().slice(0,10)}</span>`;$('hl').onclick=e=>{e.preventDefault();help()};render()}
 $('lang').onclick=()=>{L=L==='fa'?'en':'fa';try{localStorage.setItem('wt_lang',L)}catch(e){}ui()};
 function kind(t){return CR[t]?'crypto':IDX.includes(t)?'idx':'stocks'}
 function editor(){nav();const ks=Object.keys(D.items).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
@@ -1740,7 +1740,7 @@ function turnDates(t,it,f){const x=(it.tf||{})[f];if(!x)return null;const cr=kin
 // never on the timeframe. Typical move = 0.82-1.0 x DAILY volatility x sqrt(trading days from now) (same tested sizes as before), up for a top, down for a bottom.
 function dayVol(it){const c=((it.tf||{})['1d']||{}).pc;if(!c||c.length<31)return 0;const r=[];for(let i=c.length-40;i<c.length;i++)if(i>0&&c[i-1]>0)r.push(Math.log(c[i]/c[i-1]));if(r.length<20)return 0;const m=r.reduce((a,b)=>a+b,0)/r.length;return Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/r.length)}
 function turnPx(it,cr,d,grow,p0){const sd=dayVol(it);if(!sd||!(p0>0)||!d)return null;const days=Math.max(0,(d.getTime()-Date.now())/864e5)*(cr?1:5/7);
-  return p0*Math.exp((grow?-(cr?0.9:0.82):(cr?0.87:1.0))*sd*Math.sqrt(Math.max(0.25,days)))}
+  return p0*Math.exp((grow?-(cr?0.9:0.82):(cr?0.87:1.0))*sd*Math.sqrt(Math.max(0.004,days)))}   // 21 Dec 2026: floor 0.004 day (~6 min), was 0.25 day: a 5m turn 40 minutes away got a daily-sized 1.6% move (looked absurd)
 function gdSeq(F){// growth / decline dates, exactly how the Elcaro card is built (verified 7 Dec 2026 on BTC/SOL/NVDA 4h+1d: identical dates): extrema of the Goertzel future wave, wiggles < 2% of the wave's range removed, smallest first
   if(!F||!F.f||!F.f.length)return [];const f=[F.w0!=null?F.w0:F.f[0],...F.f],rng=Math.max(...f)-Math.min(...f)||1;let ex=[];
   for(let t=1;t<f.length-1;t++){if(f[t]<f[t-1]&&f[t]<=f[t+1])ex.push(['G',t,f[t]]);else if(f[t]>f[t-1]&&f[t]>=f[t+1])ex.push(['D',t,f[t]])}
