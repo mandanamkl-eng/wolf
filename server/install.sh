@@ -106,6 +106,7 @@ $HOST {
   encode gzip
   redir /preview /preview/
   handle_path /preview/* {
+    header Cache-Control "no-cache"
     root * /var/www/wolf-preview
     file_server
   }
