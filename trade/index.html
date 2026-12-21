@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798000900';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798001200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1766,15 +1766,20 @@ function phases(t,it){// stocks: only daily / weekly (intraday stock candles dif
   if(done)rows=[done].concat(rows);
   return `<div class="sum"><div style="display:flex;justify-content:space-between;align-items:center"><b>🔮 ${T('ph_h')}</b><span class="mut">Oslo</span></div><div style="font-size:12px;margin:4px 0;color:var(--warn)">⚠️ Rhythm of the cycle line, not a buy or sell signal. In our test the price direction in these windows was right only about half the time. Buy and sell come only from tested alerts.</div>${!cr&&wt?`<div class="mut" style="font-size:12px">${T('ph_sint')}</div>`:''}
    <div class="tabs" style="margin:6px 0">${fs.map(f=>`<button class="chip ${f===PT?'on':''}" data-ph="${f}">${f}</button>`).join('')}</div>
-   ${phAgree(it,fs)}
+   ${phAgree(it,fs,cr)}
    ${rows.map(q=>{const c=q.grow?'var(--up)':'var(--dn)';return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:color-mix(in srgb,${q.grow?'var(--up)':'var(--dn)'} 12%,transparent);border-radius:14px;padding:11px 12px;margin-top:8px;opacity:${q.done?0.6:1}"><div><div style="color:${c};font-weight:700;font-size:14px">${q.grow?'↗ '+T('ph_gro'):'↘ '+T('ph_dec')}</div><div style="color:${c};font-weight:700;font-size:16px">${q.d?phWhen(q.d,PT,wt,!cr):'—'}</div></div><div style="text-align:end">${q.done?`<b style="color:${c}">✓ ${S.en.ph_done}</b>`:q.px?`<b style="font-size:16px;font-variant-numeric:tabular-nums">≈ ${N(q.px)}</b>`:''}</div></div>`}).join('')}
    <div class="mut" style="margin-top:8px">${T('ph_note2')}</div></div>`}
 // 21 Dec 2026 owner rule: the app must tell ONE story. Each timeframe runs its own cycle (its own bars, its own dominant cycle length), so 5m and 15m can point
 // opposite ways. This line says it in plain words. Walk-forward test (14 stocks/coins, real history, 21 Dec 2026): direction of this line was right 46-56% of the
 // time on every timeframe from 5m to weekly (95% range always included 50%), so no timeframe is "the right one"; WOLF's answer comes from the tested rules, not from here.
-function phAgree(it,fs){const r=fs.map(f=>({f,up:!!(it.tf[f].fmp||{}).up}));if(r.length<2)return '';const u=r.filter(q=>q.up).length,all=u===r.length||u===0;
-  const tx=all?`All ${r.length} timeframes rise together`.replace('rise together',u?'rising now':'falling now'):`Not the same story: ${u} of ${r.length} rising now`;
-  return `<div style="margin:6px 0;padding:9px 11px;border-radius:14px;border:1px solid var(--line);font-size:13px;line-height:1.5"><b>${tx}</b> · ${r.map(q=>`${q.f} ${q.up?'<span style="color:var(--up)">↗</span>':'<span style="color:var(--dn)">↘</span>'}`).join(' · ')}<div class="mut" style="font-size:12px">${all?'':'Each timeframe measures its own cycle length (5m: hours, daily: weeks), so they can point opposite ways. '}In our walk-forward test none of them called the direction better than a coin flip (46–56% right on every timeframe), so WOLF does not pick a winner here. The answer at the top comes from the tested rules.</div></div>`}
+function cyLen(f,x,cr){const c=(x.fmp&&x.fmp.cy||[]).slice(0,3).filter(q=>q>0);if(!c.length)return '';const st=(!cr&&f==='8h')?390:(TFM[f]||60),lo=Math.min(...c),hi=Math.max(...c);
+  const dur=b=>{let m=b*st;if(!cr&&st<390)m=b*st;/* session minutes */const h=m/60;if(st>=10080)return Math.round(m/10080)+' wk';if(st>=1440)return Math.round(m/1440)+' d';return h>=24?(h/(cr?24:6.5)).toFixed(1)+' d':Math.round(h)+' h'};
+  return lo===hi?'≈ '+dur(lo):'≈ '+dur(lo)+'–'+dur(hi)}
+function phAgree(it,fs,cr){const r=fs.map(f=>({f,up:!!(it.tf[f].fmp||{}).up,len:cyLen(f,it.tf[f],cr)}));if(r.length<2)return '';const u=r.filter(q=>q.up).length,all=u===r.length||u===0;
+  const head=all?(u?'All timeframes: the cycle is rising now':'All timeframes: the cycle is falling now'):`The timeframes do not agree: ${u} of ${r.length} rising`;
+  return `<div style="margin:6px 0;padding:10px 12px;border-radius:14px;border:1px solid var(--line);font-size:13px;line-height:1.5"><b>${head}</b>
+   <div style="display:grid;grid-template-columns:auto auto 1fr;gap:2px 10px;margin-top:6px;font-variant-numeric:tabular-nums">${r.map(q=>`<b>${q.f}</b><span style="color:var(--${q.up?'up':'dn'})">${q.up?'↗ rising':'↘ falling'}</span><span class="mut">cycle ${q.len||'—'}</span>`).join('')}</div>
+   <div class="mut" style="font-size:12px;margin-top:6px">This shows the phase of each cycle (where the wave is now), not a forecast. ${all?'':'Each line follows its own cycle length (short timeframe = hours, daily = weeks), so they can point opposite ways at the same moment. That is not an error and not a contradiction in the WOLF answer. '}Tested on real history, none of them called the direction better than a coin flip (46–56% right), so WOLF picks no winner. The answer at the top of this page comes from the tested rules; these lines only show timing.</div></div>`}
 // owner 18 Dec 2026 (1h said 17:30, 4h said 21:00 for the same turn): a 4h/8h turn is a whole candle, so show its window, not one exact time
 // review 7600 §4: a stock candle never runs past the real NYSE close (16:00 New York, 13:00 on early-close days such as 24 Dec)
 function phWhen(d,f,wt,stk){const H={'2h':2,'3h':3,'4h':4,'8h':8}[f];if(!wt||!H)return fmt(d,wt);let e=new Date(d.getTime()+H*36e5);
