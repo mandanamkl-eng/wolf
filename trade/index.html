@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798001800';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798002100';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1501,7 +1501,7 @@ function sesMini(it){// tiny session tag next to a list price: PRE / POST with t
   const ch=it.rc?100*(it.px/it.rc-1):null;
   return ` <span style="font-size:12px;font-weight:700;color:var(--mut)">${T(ses==='pre'?'ses_pre_s':'ses_post_s')}</span>${ch!=null?` <span style="font-size:12px;font-weight:700;color:${ch>=0?'var(--up)':'var(--dn)'}">${ch>=0?'+':''}${ch.toFixed(1)}%</span>`:''}`}
 // data review 1.14: the word "live" only while that market trades. A stock after the close says so, even when a late price still ticks in.
-function liveTag(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return cr?'':'<span class="mut" style="font-size:12px" data-nofold>market closed · last price</span>'}
+function liveTag(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return cr?'':'<span class="mut" style="font-size:12px" data-nofold>'+(op?'live feed not connected · last price':'market closed · last price')+'</span>'}
 function sesTag(it){// stocks: live in market hours, and the pre-market / after-hours price with its move from the last regular close
   if(!D.pxat)return '';const age=(Date.now()-new Date(D.pxat))/60000,ses=D.ses||'reg';
   if(ses==='reg')return age<12?`<span class="live"></span>${T('live')}`:'';
@@ -1653,7 +1653,7 @@ setInterval(()=>{try{if(document.hidden||!cur)return;const bx=document.querySele
   const cr=kind(cur)==='crypto';if(!cr&&!mktOpenNow())return;   // stocks: regular US session only (the engine's daily candles have no pre/after-market prices)
   bx.forEach(e=>{const f=e.dataset.c,x=it.tf[f];if(!x||!liveTf(x,px,f,cr))return;const h=boxIn(f,x),bg=SC[ST(x)];if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;e.style.background=bg}})}catch(e){}},1000);
 function tfgOpen(){try{return localStorage.getItem('wt_tfg')!=='0'}catch(e){return true}}
-function boxes(tf){return `<details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
+function boxes(tf){return `<details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span><span style="font-size:12px">no data for this symbol</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer">${boxIn(f,x)}</div>`}).join('')}</div>`+scaleBar()+'</details>'}
 // Cycle Line page: one tap shows or hides each panel (remembered on this phone), so the page stays calm
 const MLS=[['pc','📈 Price cycle'],['mom','〰️ Momentum'],['tf','▲▼ Timeframes'],['lv','🎚 Levels R/S'],['ph','🔮 Phases & history']];
@@ -2935,7 +2935,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0">${TF.filter(f=>tf[f]).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
-   <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span></div>`;
+   <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes 5m – 1M</summary><div class="grid">${TF.filter(f=>tf[f]||f!=='5m').map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span><span style="font-size:12px">no data for this symbol</span></div>`;
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer">${boxIn(f,x)}</div>`}).join('')}</div>
    <div style="margin:8px 0 2px;font-size:14px"><b style="color:var(--up)">${nu} ▲</b> ${T('sum_up')} · <b style="color:var(--mut)">${nf} ◆</b> ${T('k_flat')} · <b style="color:var(--dn)">${vals.length-nu-nf} ▼</b> ${T('sum_dn')} <span class="mut" style="font-size:12px">· Cycle Line direction on the squares above. Information only, not a buy or sell signal.</span></div>
    ${scaleBar()}</details>
