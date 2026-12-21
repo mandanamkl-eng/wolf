@@ -12,7 +12,7 @@ set -euo pipefail
 BRANCH="${WOLF_BRANCH:-claude/project-thread-x8vupq}"; APP=/opt/wolf-server
 [ "$(id -u)" = 0 ] || { echo "Run with sudo"; exit 1; }
 [ -f "$APP/gate.js" ] || { echo "WOLF server is not installed here"; exit 1; }
-T="$(mktemp)"; trap 'rm -f "$T"' EXIT
+T="$(mktemp --suffix=.js)"; trap 'rm -f "$T"' EXIT
 curl -fsSL "https://raw.githubusercontent.com/mandanamkl-eng/wolf/$BRANCH/server/gate.js" -o "$T"
 node --check "$T"
 cp "$APP/gate.js" "$APP/gate.js.bak"; install -m 644 "$T" "$APP/gate.js"
