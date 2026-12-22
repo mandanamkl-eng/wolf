@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v190';
+const C = 'wt-v191';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -8,6 +8,7 @@ self.addEventListener('fetch', e => {
   // the WOLF server's closed data (approved phones only) is kept too, so the app still opens offline with the last data
   const vault = u.origin === 'https://vps-ac631ce1.vps.ovh.net' && u.pathname.startsWith('/data/');
   if (e.request.method !== 'GET' || (u.origin !== location.origin && !vault)) return;
+  if (!vault && e.request.headers.has('Authorization')) return;   // per-user answers (account, rooms, gate) are never kept on the device
   e.respondWith((async () => {
     try {
       const r = await fetch(e.request);
