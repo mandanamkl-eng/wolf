@@ -23,7 +23,7 @@ function welcome(force){
    +'<div class="mut" style="font-size:12px;margin:14px 0 4px">Pick how much you want to see (change any time in ⚙️)</div>'
    +'<button class="chip" id="wlBeg" style="'+btn+'">🌱 Beginner · one clear answer</button>'
    +'<button class="chip" id="wlPro" style="'+btn+'">🎯 Professional · all charts and details</button>'
-   +'<div style="'+bx+';font-size:12px"><b>Guest / demo mode.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. An account is optional (backup and sign-in on an approved phone).</div>'
+   +'<div style="'+bx+';font-size:12px"><b>Use without an account.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. An account is optional (backup and sign-in on an approved phone).</div>'
    +'<button class="chip" id="wlSk" style="'+btn+';font-weight:600">Continue as guest</button>');
   var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l)};
   m.querySelector('#wlBeg').onclick=function(){done('beg')};
@@ -86,7 +86,7 @@ function loggedOut(m,mode){
       note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
     sb.disabled=false};
 }
-var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog'];
+var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj'];
 function loggedIn(m,u){
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
    +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:12px">Logged in on this phone.</span></div>'
@@ -149,7 +149,7 @@ function wipe(){
 function privacy(){
   var n=BKK.filter(function(k){return ls(k)!=null}).length;
   var m=open('<div style="font-size:28px">🔐</div><b style="font-size:20px">Privacy and my data</b>'
-   +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). The export contains these user-data items only, not sign-in, phone access or broker credentials.</div>'
+   +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, decision files, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). The export contains these user-data items only, not sign-in, phone access or broker credentials.</div>'
    +'<div style="'+bx+'"><b>What leaves this device.</b> With an account, your e-mail and a protected password hash are held on the account server; its session is stored on this device. Backups are sent only when requested. Alerts send a push address and alert preferences; Room posts and reactions are sent to the server. Broker connections transmit the supplied broker keys to the broker bridge when used.</div>'
    +'<button class="chip" id="pvEx" style="'+btn+'">📤 Export my data (file)</button>'
    +'<button class="chip" id="pvDel" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my data on this device</button>'

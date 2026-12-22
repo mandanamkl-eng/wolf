@@ -16,7 +16,7 @@ const shot=(p,n)=>SH?p.screenshot({path:SH+'/'+n+'.png'}):0;
 let p=await mk(390,844);
 ok(await p.locator('#sheet #wlBeg').count()===1,'welcome shows on first run');
 let t=await p.locator('#sheet').innerText();
-ok(/No result is promised/.test(t)&&/Guest/.test(t)&&/optional/.test(t),'welcome: no profit promise, guest + account optional');
+ok(/No result is promised/.test(t)&&/guest/i.test(t)&&/optional/.test(t),'welcome: no profit promise, guest + account optional');
 ok(!/profit guaranteed|risk.free|guaranteed/i.test(t.replace(/No result is promised/,'')),'welcome has no guarantee wording');
 await shot(p,'welcome-390-dark');
 await p.click('#wlPro');await p.waitForTimeout(500);

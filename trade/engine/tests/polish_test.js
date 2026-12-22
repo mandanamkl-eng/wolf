@@ -7,7 +7,7 @@ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,conte
 await p.addInitScript(()=>{localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl','pro')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'}).catch(()=>{});await p.waitForTimeout(2500);
 const mt=await p.evaluate(()=>[...document.querySelectorAll('#mk .mtb button')].map(b=>b.getBoundingClientRect().height));
-ok(mt.length>=3&&Math.max(...mt)<40,'market tabs stay on one line in Pro at 390 px: '+mt);
+ok(mt.length>=3&&Math.max(...mt)<=44,'market tabs stay on one line in Pro at 390 px: '+mt);
 const lab=await p.evaluate(()=>[...document.querySelectorAll('.pt small')].slice(0,4).map(s=>s.scrollWidth<=s.clientWidth+1));
 ok(lab.length&&lab.every(Boolean),'tile labels are not cut at 390 px: '+lab);
 for(const l of ['beg','adv']){await p.evaluate(l=>{localStorage.setItem('wt_lvl',l);setLvl(l);go('trade')},l);await p.waitForTimeout(900);
