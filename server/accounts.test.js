@@ -59,6 +59,25 @@ const call = async (fn, ...a) => fn(...a);
   ok(JSON.parse(A.sessionApi(D1, S1, 'data', {})[1].data).wt_fav === '["NVDA"]', 'A data unchanged by B');
   ok(A.sessionApi(D1, S1, 'data-put', { data: '{"a":1}', base: 5 })[0] === 409, 'stale write refused (409)'); ok(A.sessionApi(D1, S1, 'data-put', { data: 'x'.repeat(250000) })[0] === 413, 'huge data refused');
   ok(A.sessionApi(D1, S1, 'data-put', { data: 'not json' })[0] === 400, 'invalid data refused');
+  // ---- backup files are encrypted; a missing or wrong key never empties or overwrites one
+  { const dir = path.join(tmp, 'acct-data'), kf = path.join(tmp, 'acct-key'), files = () => fs.readdirSync(dir).filter(f => f.endsWith('.json')).map(f => path.join(dir, f)), snap = () => files().map(f => fs.readFileSync(f, 'utf8')).join('|');
+    const get = (D, S) => A.sessionApi(D, S, 'data', {}), put = (o) => A.sessionApi(D1, S1, 'data-put', { data: '{"n":2}', force: true, ...o });
+    const fa = files().find(f => !!f && (() => { const t = fs.readFileSync(f, 'utf8'), g = get(D1, S1)[1].at; fs.renameSync(f, f + '.x'); const gone = get(D1, S1)[1].at !== g; fs.renameSync(f + '.x', f); return gone && !!t; })()), fb = files().find(f => f !== fa);
+    ok(!/wt_fav|NVDA|"data"/.test(snap()) && files().length === 2, 'backup files hold no readable text');
+    ok(/^[0-9a-f]{64}\n$/.test(fs.readFileSync(kf, 'utf8')) && (fs.statSync(kf).mode & 0o077) === 0 && !kf.startsWith(dir), 'key: 32 bytes, private file, outside the data folder');
+    const s0 = fs.readFileSync(fa, 'utf8'), s1 = snap(), key = fs.readFileSync(kf, 'utf8');
+    ok(JSON.parse(JSON.parse(JSON.stringify(A.sessionApi(D1, S1, 'export', {})[1])).data.data).wt_fav === '["NVDA"]', 'export still gives readable data');
+    fs.unlinkSync(kf); let r = [get(D1, S1), put(), A.sessionApi(D1, S1, 'export', {})];
+    ok(r.every(x => x[0] === 500 && x[1].ok === false && /Nothing was changed/.test(x[1].why)) && snap() === s1 && !fs.existsSync(kf), 'key missing: clear error, files untouched, no new key made');
+    fs.writeFileSync(kf, 'a'.repeat(64) + '\n'); r = [get(D1, S1), put()]; ok(r.every(x => x[0] === 500) && snap() === s1, 'wrong key: error, files untouched');
+    fs.writeFileSync(kf, 'short'); ok(put()[0] === 500 && snap() === s1, 'broken key file: error, files untouched'); fs.writeFileSync(kf, key);
+    process.env.ACCT_KEY = 'b'.repeat(64); ok(get(D1, S1)[0] === 500, 'ACCT_KEY from the environment is used first'); process.env.ACCT_KEY = key.trim(); ok(get(D1, S1)[0] === 200, 'same key from the environment opens it'); delete process.env.ACCT_KEY;
+    fs.copyFileSync(fb, fa); ok(get(D1, S1)[0] === 500, 'another user\'s file does not open for this user'); fs.writeFileSync(fa, s0.slice(0, 40)); ok(put()[0] === 500 && fs.readFileSync(fa, 'utf8') === s0.slice(0, 40), 'damaged file is not overwritten');
+    const o = JSON.parse(s0); o.ct = 'AAAA' + o.ct.slice(4); fs.writeFileSync(fa, JSON.stringify(o)); ok(get(D1, S1)[0] === 500, 'changed file is refused');
+    fs.writeFileSync(fa, JSON.stringify({ at: 77, data: '{"old":1}' })); r = get(D1, S1); ok(r[1].at === 77 && r[1].data === '{"old":1}', 'file saved before the encryption still opens');
+    ok(A.sessionApi(D1, S1, 'data-put', { data: '{"old":2}', base: 77 })[0] === 200 && !/old/.test(fs.readFileSync(fa, 'utf8')) && get(D1, S1)[1].data === '{"old":2}', 'and is encrypted at the next save');
+    ok(!fs.readdirSync(tmp).some(f => /acct-key\.tmp/.test(f)) && /backup-fail/.test(fs.readFileSync(path.join(tmp, 'accounts-audit.log'), 'utf8')) && !fs.readFileSync(path.join(tmp, 'accounts-audit.log'), 'utf8').includes(key.trim()), 'failures are in the audit log, the key is not');
+  }
   ok(A.sessionApi(D1, S1, 'export', {})[1].user.email === 'ali@example.com' && !JSON.stringify(A.sessionApi(D1, S1, 'export', {})[1]).includes('sara'), 'export has only own data');
   // ---- sessions: list, revoke
   const S1b = (await A.login(D1, { email: 'ali@example.com', password: 'correct horse 1' }, '4.4.4.5', 'Chrome'))[1].session;
