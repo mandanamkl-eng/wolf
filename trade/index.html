@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://*.tradingview.com; img-src 'self' data: blob: https://*.tradingview.com; font-src 'self' data: https://*.tradingview.com; connect-src 'self' https://vps-ac631ce1.vps.ovh.net wss://vps-ac631ce1.vps.ovh.net https://wolf-push.wolf5b66b5.workers.dev https://data-api.binance.vision wss://data-stream.binance.vision wss://streamer.finance.yahoo.com https://raw.githubusercontent.com https://*.tradingview.com wss://*.tradingview.com; frame-src data: https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><script>window.__ERR=[];addEventListener("error",e=>{try{__ERR.push((e.message||"error")+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno)}catch(x){}});addEventListener("unhandledrejection",e=>{try{__ERR.push("promise: "+String(e.reason&&e.reason.message||e.reason).slice(0,120))}catch(x){}})</script><script src="gate.js"></script><script src="wolf.js?v=1798041000"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://*.tradingview.com; img-src 'self' data: blob: https://*.tradingview.com; font-src 'self' data: https://*.tradingview.com; connect-src 'self' https://vps-ac631ce1.vps.ovh.net wss://vps-ac631ce1.vps.ovh.net https://wolf-push.wolf5b66b5.workers.dev https://data-api.binance.vision wss://data-stream.binance.vision wss://streamer.finance.yahoo.com https://raw.githubusercontent.com https://*.tradingview.com wss://*.tradingview.com; frame-src data: https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><script>window.__ERR=[];addEventListener("error",e=>{try{__ERR.push((e.message||"error")+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno)}catch(x){}});addEventListener("unhandledrejection",e=>{try{__ERR.push("promise: "+String(e.reason&&e.reason.message||e.reason).slice(0,120))}catch(x){}})</script><script src="gate.js"></script><script src="wolf.js?v=1798042000"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WOLF Trade</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" type="image/png" sizes="32x32" href="icon32.png"><link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#0A0D14">
@@ -453,7 +453,13 @@ body[data-pg=trade] #mk{order:-10}
 #mth .chev{align-self:center}
 #mth .nxt{font-size:14px;color:var(--acc);margin-top:6px}
 #mth>span:first-child .emi{width:32px;height:32px;color:var(--up)!important}
-:root form#f{margin:0 0 12px;gap:8px}
+:root form#f{margin:0 0 12px;gap:8px;position:relative}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.symmn{all:unset;box-sizing:border-box;position:relative;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 6px;vertical-align:middle;-webkit-tap-highlight-color:transparent}.symmn>span:first-child{display:inline-flex;align-items:center;gap:6px}.symmn:focus-visible{outline:2px solid var(--acc);border-radius:12px}
+.symmn i,#qs .qm i{font:700 15px/1 var(--num,inherit);font-variant-numeric:tabular-nums;color:var(--acc);white-space:nowrap}.symmn i,.symmn u{letter-spacing:0}.symmn u{text-decoration:none;font-size:12px;font-weight:500;color:var(--mut)}
+#qs{position:absolute;inset:calc(100% + 6px) 0 auto;z-index:60;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 40px #0008;overflow:auto;max-height:min(66vh,490px)}#qs[hidden]{display:none}
+:root form#f #qs button{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:56px;padding:8px 14px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--ink)}:root form#f #qs button:is(:hover,:focus-visible){background:var(--card2)}:root form#f #qs button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+#qs .qm{display:flex;align-items:center;gap:8px}#qs .qn b{display:block;font-size:17px}#qs .qn small{display:block;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#qs .qp{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}#qs .qp small{display:block;color:var(--mut);font-size:12px;font-weight:400}#qs p{margin:0;padding:10px 14px;font-size:12px;color:var(--mut)}
 :root form#f input{padding:12px 14px;text-transform:uppercase}
 :root form#f button.go{background:var(--card2);color:var(--ink);border:1px solid var(--line);font-weight:600;padding:0 18px}
 :root #homeMore{padding:14px 16px}
@@ -476,8 +482,8 @@ body[data-lv=pro] .mtb span{display:none}
 .symbar{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20;margin:0 -16px;padding:8px 16px;background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 :root .symbar #bk{position:static;box-shadow:none;background:none!important;border:1px solid var(--line)!important;padding:8px 14px!important;font-size:14px;font-weight:500}
 .symbar #fv{color:var(--mut)}
-:root .det h2{font:500 14px/1.3 var(--disp);letter-spacing:.12em;color:var(--mut);margin:8px 0 12px;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
-:root .det h2 small{font:400 14px/1.3 var(--ui);letter-spacing:0;color:var(--mut);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+:root .det h2{font:500 14px/1.3 var(--disp);letter-spacing:.12em;color:var(--mut);margin:8px 0 12px;display:flex;flex-flow:row wrap;align-items:center;gap:2px 8px}
+:root .det h2 small{flex-basis:100%;font:400 14px/1.3 var(--ui);letter-spacing:0;color:var(--mut);display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 :root .det h2 [data-lp]{font:600 44px/1.05 var(--disp)!important;letter-spacing:-.03em;color:var(--ink)}
 .live{width:8px;height:8px;background:var(--up);animation:none;margin-inline-end:0;align-self:center}
 :root .actcard{background:radial-gradient(120% 90% at 88% 0%,var(--halo) 0%,var(--card) 58%)!important;color:var(--ink);border:1px solid var(--line);border-radius:var(--r3);padding:20px;margin:0 0 12px;box-shadow:none}
@@ -725,13 +731,13 @@ body[data-lv=pro] .mtb span{display:none}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
-<form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" list="sug"><datalist id="sug"></datalist><button class="go" id="go">Go</button></form>
+<form id="f"><input id="q" placeholder="BTC, NVDA, QQQ…" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Search a stock or a coin"><datalist id="sug"></datalist><button class="go" id="go">Go</button><div id="qs" role="group" aria-label="Matches" hidden></div></form>
 <div id="view"></div>
 <button id="tvw" onclick="wolfChart('QQQ')" style="display:none;width:100%;margin:14px 0 4px;padding:15px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;text-align:start;font-weight:700;font-size:16px;cursor:pointer">📊 WOLF chart</button>
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798041000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798042000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2151,7 +2157,7 @@ async function coPage(t){$('view').innerHTML=`<p class="mut">…</p>`;const c=aw
    <form id="cosf" data-nofold style="display:flex;gap:6px;margin:6px 0"><input id="coq" placeholder="Search: Micron, MU, Nvidia…" autocomplete="off" list="cosug" style="flex:1;min-width:0;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit"><datalist id="cosug">${list.map(s=>`<option value="${E(s)}">${E(coName(c,s))}</option>`).join('')}</datalist><button class="chip on" style="padding:10px 14px;font-weight:700">Go</button></form>
    <div id="com" data-nofold class="mut" style="font-size:12px;margin:2px 0 6px">${coRecent().filter(s=>s!==t&&c.co[s]).length?'Recent: '+coRecent().filter(s=>s!==t&&c.co[s]).slice(0,6).map(s=>`<b data-cor="${E(s)}" style="cursor:pointer">${E(s)}</b>`).join(' · '):''}</div>
    <select id="cosel" data-nofold class="sel" aria-label="All symbols">${list.map(s=>`<option ${s===t?'selected':''}>${E(s)}</option>`).join('')}</select>
-   <h2 data-nofold>${E(t)} <small>${E(o.longName||'')}</small> <button class="chip" id="costar" title="Watchlist" aria-label="Watchlist" style="padding:4px 10px;font-size:16px">${FAV.includes(t)?'★':'☆'}</button> <span class="mut" style="font-size:16px" data-lp="${E(t)}">${N(pxNow(t))}</span></h2>
+   <h2 data-nofold>${E(t)} ${symMoon(t,(D.items||{})[t])}<small>${E(o.longName||'')}</small> <button class="chip" id="costar" title="Watchlist" aria-label="Watchlist" style="padding:4px 10px;font-size:16px">${FAV.includes(t)?'★':'☆'}</button> <span class="mut" style="font-size:16px" data-lp="${E(t)}">${N(pxNow(t))}</span></h2>
    <div class="sum"><b>💰 ${T('c_earn')}</b>${x.next?`<div style="margin-top:4px">📅 ${T('c_next')}: <b>${E(x.next)}</b></div>`:''}
     ${(x.eps||[]).length?`<table class="tb"><tr><th>${T('c_q')}</th><th>${T('c_est')}</th><th>${T('c_rep')}</th><th>${T('c_sur')}</th></tr>${x.eps.map(([d,e,r,s])=>`<tr><td>${E(d)}</td><td>${e??'—'}</td><td><b>${r}</b></td><td style="color:${(s||0)>=0?'var(--up)':'var(--dn)'};font-weight:700">${s==null?'—':(s>0?'+':'')+s+'%'}</td></tr>`).join('')}</table>
      <div class="mut">${T('c_beat').replace('{n}',x.eps.filter(e=>(e[3]||0)>0).length).replace('{m}',x.eps.length)}</div>`:`<p class="mut">—</p>`}</div>
@@ -2540,7 +2546,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
   const chips=`<div class="tabs" style="margin:0 0 8px;flex-wrap:wrap">${tfShow(TF.filter(k=>(it.tf||{})[k])).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}${tfMore('c1')}</div>`;
   // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
   $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
+   <h2>${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
    ${ansCard(t,it)}
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
@@ -3723,7 +3729,12 @@ function moonOf(t,s,f){try{const tf=(D.items[t]||{}).tf||{},x=tf[f||'4h']||tf['1
 const MOONTF=['5m','15m','30m','1h','4h','1d','1w','1M'];
 function moonSay(tf){const d=a=>{const v=a.map(k=>tf[k]).filter(Boolean);if(!v.length)return null;const u=v.filter(x=>x.up).length;return u===v.length?'rising':u===0?'falling':u*2>v.length?'mostly rising':u*2<v.length?'mostly falling':'mixed'};
   const s=d(['5m','15m','30m','1h']),b=d(['4h','1d','1w']);return [s?'Short frames '+s:'',b?(s?'4h to 1w ':'4h to 1w ')+b:''].filter(Boolean).join(' · ')}
-function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f),PT=fs.length?(fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0])):(tf['4h']?'4h':tf['1d']?'1d':Object.keys(tf)[0]);const x=tf[PT];if(!x)return '';
+function mnPT(tf){const fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f);return fs.length?(fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0])):(tf['4h']?'4h':tf['1d']?'1d':Object.keys(tf)[0])}
+/* owner 22 Dec 2026: the moon and its sigma beside the name of every stock and coin, on its page and in the search list. Same timeframe and same numbers as the WOLF moon card. */
+function symMoonIn(it,s){const tf=(it&&it.tf)||{},f=mnPT(tf),x=tf[f],p=moonP(x);return p==null?null:{f,say:`Cycle Line ${f}: ${moonWord(p)}, ${sg1(x.z)}`,h:`${moon(p,s)}<i>${sg1(x.z)}</i>`}}
+function symMoon(t,it){try{const m=symMoonIn(it,32);return m?`<button type="button" class="symmn" data-symmn="${E(t)}" title="${E(m.say)}"><span aria-hidden="true">${m.h}<u>${m.f}</u></span><span class="vh">${E(m.say)}</span></button> `:''}catch(e){return ''}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-symmn]');if(!b)return;const c=document.querySelector('.moonc');if(c)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else open(b.dataset.symmn)});
+function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f),PT=mnPT(tf);const x=tf[PT];if(!x)return '';
   const cr=kind(t)==='crypto',wt=PT!=='1d'&&PT!=='1w',p=moonP(x);let nx=[];
   try{if(fs.length){const p0=it.px||0,now=Date.now();nx=gdSeq(x.fmp).slice(0,4).map(([k,t1])=>{const d=gdTime(x,PT,cr,t1-1);return d&&d.getTime()>now?{d,grow:k==='G',px:turnPx(it,cr,d,k==='G',p0,x,t1)}:null}).filter(Boolean).slice(0,3)}}catch(e){}
   const cell=(m,a,b)=>`<div class="mnc">${m}<b>${a}</b><span>${b}</span></div>`;
@@ -3852,7 +3863,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
   const tf=it.tf||{},vals=tfShow(TF).map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
+   <h2>${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
    ${ansCard(t,it)}
    ${moonCard(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0;flex-wrap:wrap">${tfShow(TF.filter(f=>tf[f])).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}${tfMore('c2')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
@@ -3890,7 +3901,18 @@ function symOf(v){const raw=String(v||'').trim(),fa=raw.replace(/\u200c/g,' ').r
   const all=Object.keys(nm).map(t=>[t,String(nm[t]).toUpperCase()]),live=x=>(D.items||{})[x[0]]?0:1,by=(a,b)=>live(a)-live(b)||a[1].length-b[1].length;
   const w=all.filter(x=>x[1]===q||x[1].startsWith(q+' ')||x[1].startsWith(q+',')||x[1].startsWith(q+'.')).sort(by)[0]||all.filter(x=>x[1].startsWith(q)).sort(by)[0]||(q.length>3?all.filter(x=>x[1].includes(' '+q)).sort(by)[0]:null);return w?w[0]:q}
 function symNone(t){const n=Object.keys(D.items||{}).length;$('view').innerHTML=`<div class="sum" id="symNone" role="status"><b>${n?`WOLF did not find “${E(t)}”`:'WOLF data has not arrived yet'}</b><p class="mut" data-nofold>${n?'Type a symbol (NVDA) or a company name (Nvidia).':'The server did not answer. WOLF tries again by itself.'}</p><button class="chip" id="bkN" style="min-height:44px">← Home</button></div>`;$('bkN').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()}}
-$('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(symOf(v));$('q').value='';$('q').blur()}};
+// owner 22 Dec 2026: the list under the search box, each row with its moon and sigma. A symbol outside the live list takes them from the wider stock list.
+function qFind(v){const q=String(v||'').trim().toUpperCase();if(!q)return [];const nm=window.NAMES||{},it=D.items||{},out=[],add=t=>{if(t&&!out.includes(t))out.push(t)},all=[...new Set([...Object.keys(it),...Object.keys(nm)])],by=(a,b)=>(it[a]?0:1)-(it[b]?0:1)||a.length-b.length||(a<b?-1:1),N1=t=>String(nm[t]||'').toUpperCase();
+  const b=symOf(v);if(it[b]||nm[b]||CR[b])add(b);all.filter(t=>t.startsWith(q)).sort(by).forEach(add);if(q.length>1){all.filter(t=>N1(t).startsWith(q)).sort(by).forEach(add);if(q.length>2)all.filter(t=>N1(t).includes(' '+q)).sort(by).forEach(add)}return out.slice(0,7)}
+let QSN=0;async function qDraw(){const v=$('q').value,box=$('qs'),me=++QSN,L=qFind(v);if(!L.length){box.hidden=true;box.innerHTML='';return}
+  const draw=W=>{const rows=L.map(t=>{const x=(D.items||{})[t]||W[t],m=x&&symMoonIn(x,30);return {t,x,m}}),f=[...new Set(rows.map(r=>r.m&&r.m.f).filter(Boolean))];
+    box.innerHTML=rows.map(({t,x,m})=>`<button type="button" data-qs="${E(t)}"><span class="qm" aria-hidden="true">${m?m.h:'<i>'+(W.done?'no moon yet':'…')+'</i>'}</span><span class="qn"><b>${E(t)}</b><small>${E((window.NAMES||{})[t]||(kind(t)==='crypto'?'Coin':''))}</small></span><span class="qp">${x&&x.px?N(x.px):''}${m&&f.length>1?`<small>${m.f}</small>`:''}</span>${m?`<span class="vh">${E(m.say)}</span>`:''}</button>`).join('')+`<p>Moon and σ: Cycle Line${f.length===1?', '+f[0]:''}. Where it is now, not a signal.</p>`;box.hidden=false};
+  const miss=L.filter(t=>!(D.items||{})[t]);draw(miss.length?{}:{done:1});if(!miss.length)return;const W={done:1};for(const t of miss)W[t]=await wideItem(t);if(me===QSN&&!box.hidden)draw(W)}
+const qEnd=()=>{QSN++;$('qs').hidden=true;$('qs').innerHTML=''},qGo=t=>{open(t);$('q').value='';qEnd();$('q').blur()};
+$('q').addEventListener('input',qDraw);$('q').addEventListener('focus',()=>{if($('q').value.trim())qDraw()});
+$('f').addEventListener('keydown',e=>{const B=[...$('qs').querySelectorAll('[data-qs]')],i=B.indexOf(document.activeElement);if(e.key==='Escape'&&!$('qs').hidden){qEnd();$('q').focus();qEnd()}else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&B.length){e.preventDefault();const n=i+(e.key==='ArrowDown'?1:-1);(n<0?$('q'):B[Math.min(n,B.length-1)]).focus()}});
+$('qs').addEventListener('click',e=>{const b=e.target.closest('[data-qs]');if(b)qGo(b.dataset.qs)});document.addEventListener('pointerdown',e=>{if(!$('qs').hidden&&!$('f').contains(e.target))qEnd()});
+$('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v)qGo(symOf(v))};
 // an alert link must land on its card: open any closed folder around it first
 function showAt(id){const c=$(id);if(!c)return;for(let e=c.parentElement;e;e=e.parentElement)if(e.tagName==='DETAILS')e.open=true;c.scrollIntoView({block:'start'})}
 try{const qp=new URLSearchParams(location.search),bp=qp.get('buy');if(qp.get('week')){history.replaceState(null,'',location.pathname);setTimeout(()=>showAt('rsc'),1500)}
