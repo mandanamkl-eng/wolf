@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798013000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798014000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1265,6 +1265,48 @@ function dayHub(keep){try{
   return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
 function dayHubSlot(){setTimeout(dhLoad,0);return dayHub()}
+
+/* ===== WOLF Decision Passport (22 Dec 2026): the evidence file of one symbol. Everything comes from numbers already in WOLF, each line with its source;
+   evidence FOR and AGAINST are both always listed, what WOLF cannot know is named, and every visit is stamped on this phone so the real price change since then is shown later. No invented probability. ===== */
+function ppStamps(t,px,verdict){let a=[];try{a=JSON.parse(localStorage.getItem('wt_pp_'+t)||'[]')}catch(e){}const last=a[a.length-1];
+  if(px>0&&(!last||Date.now()-last.at>6*36e5)){a.push({at:Date.now(),px:+px,v:verdict});a=a.slice(-8);try{localStorage.setItem('wt_pp_'+t,JSON.stringify(a))}catch(e){}}return a}
+function passport(t,it){try{
+  if(!it||!it.px)return '';const x=act(it),a=x.a,cr=kind(t)==='crypto',ft=it.ft||{},px=(window.PXL||{})[t]||it.px,M=(typeof MKV!=='undefined'&&MKV)||null;
+  const ev=[];const add=(k,txt,src)=>ev.push({k,txt,src});
+  // 1 tested 10-day chance (same number as the chance card)
+  let ch=null;try{chance(t,it);if(window.LASTCH&&window.LASTCH.t===t)ch=window.LASTCH}catch(e){}
+  if(ch){const base=cr?46:55;add(ch.up>=base+3?'for':ch.up<=base-5?'against':'info',`Tested chance of a higher price after 10 trading days: <b>${ch.up}%</b> (normal for ${cr?'coins 46':'stocks 55'}%)${ch.why.length?': '+ch.why.join(' · '):''}`,'tested on 134,000 cases, see chance card')}
+  // 2 trend
+  if(ft.d200!=null){const v=100*ft.d200;add(v>0?'for':v<-5?'against':'info',`Price is <b>${Math.abs(v).toFixed(1)}% ${v>=0?'above':'below'}</b> its 200-day average`,'daily candles')}
+  // 3 stretch
+  if(ft.rsi2!=null){add(ft.rsi2<10?'for':ft.rsi2>90?'against':'info',`Short-term stretch: RSI(2) = <b>${ft.rsi2.toFixed(0)}</b> ${ft.rsi2<10?'(washed out, bounces were more likely in the tests)':ft.rsi2>90?'(stretched up, pullbacks were more likely)':'(neutral)'}`,'daily candles')}
+  // 4 market
+  if(M&&M.wx){add(M.wx.up?'for':M.wx.k==='weak'?'against':'info',`Market: <b>${E(M.wx.t||'')}</b>${M.wx.vix!=null?' · VIX '+M.wx.vix:''}`,'movers.json '+(M.at?dhAge(Date.parse(M.at)):''))}
+  // 5 earnings
+  try{const e=earnInfo(t);if(e)add(e.dd<=7?'against':'info',`Earnings <b>${E(e.day)}</b>: the price can jump ±10–20%`,'company.json')}catch(e){}
+  // 6 data quality
+  try{const sg=srcGap(t);if(WAIT_HOLD[t]||(sg&&sg.veto))add('against','Price sources disagree or are under review: WOLF waits (fail closed)','official close vs last candle');else if(!CR[t]&&!dataFresh())add('against','WOLF analysis is older than 3 hours: no entry until a fresh scan','engine file');else add('info','Price data checked: sources agree, feed fresh enough','srcGap')}catch(e){}
+  // 7 phases (timing context, not evidence)
+  try{const fs=['15m','1h','4h','1d','1w'].filter(f=>(it.tf||{})[f]&&(it.tf[f].fmp||{}).f);if(fs.length>=2){const u=fs.filter(f=>!!it.tf[f].fmp.up).length;add('info',`Cycle phases: <b>${u} of ${fs.length}</b> main timeframes rising. Timing context only: tested at coin-flip level, so it is not counted for or against`,'Cycle Line')}}catch(e){}
+  // 8 news
+  try{const n=(((NEWS&&NEWS.sym)||{})[t]||[]).filter(o=>Date.now()-Date.parse(String(o.at||'').replace(' ','T')+'Z')<24*36e5).length;if(NEWS)add('info',`${n} headline${n===1?'':'s'} in the last 24 h. WOLF does not read their direction`,'news.json')}catch(e){}
+  const F=ev.filter(o=>o.k==='for'),A=ev.filter(o=>o.k==='against'),I=ev.filter(o=>o.k==='info');
+  const unk=['Where the price goes next (no method we tested beats a coin flip on direction)','What the news means for this stock','Your own fees, tax and exchange rate'];
+  // record on this symbol
+  let rec='';try{const c=(JR&&JR.closed||[]).filter(q=>q.t===t);rec=c.length?`WOLF's finished signals on ${E(t)}: <b>${c.length}</b>, <b>${c.filter(q=>q.r>0).length}</b> ended in profit (a record, not a forecast)`:`WOLF has no finished signal on ${E(t)} yet`}catch(e){rec=''}
+  const verdict=T('A_'+a)||a.toUpperCase();
+  const st=ppStamps(t,px,verdict),old=st.slice(0,-1).slice(-3).reverse();
+  const stamps=old.length?`<div style="margin-top:8px"><b>Earlier stamps on this phone</b>${old.map(o=>{const ch2=100*(px/o.px-1);return `<div class="mut" style="font-size:13px">${dhTime(o.at)} · ${E(o.v)} at ${N(o.px)} → now ${N(px)} <b style="color:${ch2>=0?'var(--up)':'var(--dn)'}">${ch2>=0?'+':''}${ch2.toFixed(1)}%</b></div>`}).join('')}<div class="mut" style="font-size:12px">Real price change since each stamp. It shows what happened, it does not grade WOLF.</div></div>`:'<div class="mut" style="font-size:12px;margin-top:8px">First stamp today. Come back later to see what happened since.</div>';
+  const col=a==='buy'?'var(--up)':a==='sell'?'var(--dn)':a==='hold'?'var(--acc)':'var(--mut)';
+  const row=o=>`<div style="margin-top:6px;font-size:14px;line-height:1.45">${o.txt}<div class="mut" style="font-size:11.5px">source: ${E(o.src)}</div></div>`;
+  let mn='';try{const x4=(it.tf||{})['4h']||(it.tf||{})['1d'];if(x4&&typeof moon==='function')mn=moon(moonP(x4),34)}catch(e){}
+  return `<details class="sum ppass" data-free open><summary style="cursor:pointer;display:flex;align-items:center;gap:10px"><span style="display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:2px solid ${col};flex:none">${mn||'🐺'}</span><span><b>Decision Passport · ${E(t)}</b><br><span style="color:${col};font-weight:800">${E(verdict)}</span> <span class="mut" style="font-size:13px">· ${F.length} for · ${A.length} against · ${unk.length} unknown</span></span></summary>
+   <div style="margin-top:8px"><b style="color:var(--up)">Evidence for</b>${F.length?F.map(row).join(''):'<div class="mut" style="font-size:14px;margin-top:4px">Nothing among the checks WOLF runs speaks for it right now.</div>'}</div>
+   <div style="margin-top:10px"><b style="color:var(--dn)">Evidence against</b>${A.length?A.map(row).join(''):'<div class="mut" style="font-size:14px;margin-top:4px">No counter-evidence among the checks WOLF runs (trend, stretch, market, earnings, data quality). That is not proof it is safe.</div>'}</div>
+   <div style="margin-top:10px"><b>Context</b>${I.map(row).join('')}</div>
+   <div style="margin-top:10px"><b>What WOLF cannot know</b>${unk.map(u=>`<div class="mut" style="font-size:14px;margin-top:4px">· ${u}</div>`).join('')}</div>
+   <div style="margin-top:10px;font-size:14px">${rec}</div>${stamps}
+   <div class="mut" style="font-size:12px;margin-top:8px">Built only from numbers already in WOLF, each with its source. No invented probability. Information, not advice.</div></details>`}catch(e){return ''}}
 function mornSlot(){if(!FOCD)setTimeout(focLoad,0);return mornHtml()}
 setInterval(()=>{const m=document.getElementById('mornC');if(!m)return;const h=mornHtml();if(m.dataset.h!==String(h.length)+h.slice(-300)){const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;n.dataset.h=String(h.length)+h.slice(-300);m.replaceWith(n);mornBind()}},5000);
 function mornBind(){document.querySelectorAll('.mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
@@ -1707,6 +1749,7 @@ function chance(t,it){// tested chance that price is higher after 10 trading day
     src=T(why.length?(weak?'ch_rule_w':'ch_rule'):'ch_base')}
   // audit W17: the 10-day 'higher' chance and a rule's win rate answer different questions; show both, never swap one for the other
   const rw=(x.a==='buy'||x.a==='hold')&&W[x.f]?`<div style="font-size:12px;margin-top:6px">✅ Active tested rule (${T(RN[x.f])}): <b>${W[x.f]}%</b> of its trades ended in profit with its own sell rule. That is a different question from the 10-day chance above.</div>`:'';
+  window.LASTCH={t,up,why:why.slice(),cr};
   return `<div class="sum"><b>⚖️ ${T('ch_h')}</b> <span class="mut">${T(cr?'ch_h10c':'ch_h10')}</span><div style="display:flex;height:34px;border-radius:10px;overflow:hidden;margin:8px 0 6px;font-weight:700;font-size:16px;color:var(--ink)"><div style="width:${up}%;background:var(--up);display:flex;align-items:center;justify-content:center">▲ ${up}%</div><div style="flex:1;background:var(--dn);display:flex;align-items:center;justify-content:center">▼ ${100-up}%</div></div><div class="mut">${src}${why.length?' '+why.join(' · '):''}</div>${rw}
    <details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('ch_note')}</details></div>`}
 function boxIn(f,x){return `<span class="tf">${f}</span>${AR3(ST(x))}<span class="z">${x.z>=0.005?'+':''}${N(Math.abs(x.z)<0.005?0:x.z,2)}σ</span><span class="zn">${T(x.z>=2?'zw3':x.z>=1?'zw2':x.z>-1?'zw1':x.z>-2?'zw0':'zwm')}</span><span class="bars">${ST(x)==='flat'?T('lnf'):T(x.up?'lnu':'lnd').replace('{n}',x.bars)}</span>`}   // owner 18 Dec: plain words (was '−1σ…+1σ' and 'falling · 5 candles')
@@ -1753,7 +1796,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
-   ${chance(t,it)}
+   ${chance(t,it)}${passport(t,it)}
    <div id="symImp"></div>${earnTag(t)}
    ${mlBar()}
    <div class="sum ${mlOff('pc')}" data-sec="pc"><b>${T('price_h')}</b>${chips}${ch||`<p class="mut">${T('nochart')}</p>`}</div>
@@ -3032,7 +3075,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
      return `<div class="box" data-c="${f}" style="background:${SC[ST(x)]};cursor:pointer">${boxIn(f,x)}</div>`}).join('')}</div>
    <div style="margin:8px 0 2px;font-size:14px"><b style="color:var(--up)">${nu} ▲</b> ${T('sum_up')} · <b style="color:var(--mut)">${nf} ◆</b> ${T('k_flat')} · <b style="color:var(--dn)">${vals.length-nu-nf} ▼</b> ${T('sum_dn')} <span class="mut" style="font-size:12px">· Cycle Line direction on the squares above. Information only, not a buy or sell signal.</span></div>
    ${tfMore()}${scaleBar()}</details>
-   ${phases(t,it)}${levelsCard(it)}${evts(t,it)}${fcast(t,it)}
+   ${passport(t,it)}${phases(t,it)}${levelsCard(it)}${evts(t,it)}${fcast(t,it)}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
    ${prime(tf)}
    ${wcBox(t)}
