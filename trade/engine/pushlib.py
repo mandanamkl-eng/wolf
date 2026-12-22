@@ -100,12 +100,17 @@ def webpush_all(msgs):
     except Exception as e: print('push list fail', type(e).__name__); return
     # Phone lock (security review 3, 19 Dec 2026): an alert goes only to a phone that registered WITH its WOLF access key (the push
     # server keeps that phone's id as "dev") and that still has access now. A phone whose access was taken back gets nothing.
-    # If the WOLF server cannot be asked right now, phones that proved their access when they registered still get their alerts.
-    # A registration without an id (made by an old app version) is skipped, unless PUSH_ALLOW_LEGACY=1 (only for the changeover days).
-    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    # If access cannot be checked right now, no alert content is sent. Phones that proved their access when they registered get one neutral line
+    # when there is a SELL, so a server problem never hides an exit; the full text waits in the app's alert inbox.
+    ids = globals().get('gate_ids', lambda: None)(); skipped = 0
+    if ids is None:
+        print('Web Push: cannot verify current phone access, no content sent')
+        if not any(m.get('kind') == 'sell' for m in msgs): return
+        ids = {s.get('dev') for s in subs if s.get('dev')}
+        msgs = [dict(kind='note', title='WOLF', body='There is a new WOLF alert. Open WOLF to read it.')]
     gone = []
     for s in subs:
-        if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
+        if not s.get('dev') or s['dev'] not in ids: skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:

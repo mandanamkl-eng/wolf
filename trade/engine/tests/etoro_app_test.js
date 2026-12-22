@@ -3,7 +3,9 @@
 // a position already closed by the stop, kroner users, the REAL-money confirm, and 100 random round trips.
 const {chromium}=require('playwright');const fs=require('fs');
 (async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* symbols without candles in the app have no second price source; it is given here. The real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){return {ok:true,fixture:true};');
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));const dlg=[];let dlgAnswer=true;p.on('dialog',d=>{dlg.push(d.message());dlgAnswer?d.accept():d.dismiss()});
 // ---- simulated eToro

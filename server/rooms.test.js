@@ -38,7 +38,7 @@ const call = (u, op, body, q) => new Promise(r => { const rq = http.request({ po
   [s, j] = await call(a, 'post', { room: 'macro', stance: 'bullish', text: 'Buy.' }); ok(s === 400 && /Say why/.test(j.why), 'a side without reasons refused');
   [s, j] = await call(a, 'post', { room: 'nope', text: 'hello there' }); ok(s === 400, 'unknown room refused');
   [s, j] = await call(a, 'post', { room: 'ai', stance: 'bullish', sym: 'NVDA', px: 138.11, text: 'Data-centre demand still outruns supply and the 200-day average is holding, so I lean bullish for weeks.', ev: { verdict: 'HOLD', px: 138.11, for: ['58% chance'], against: ['below 200-day', '<b>x</b>'] } });
-  ok(s === 200 && j.post.by === 'Alice_1' && j.post.px === 138.11 && j.post.ev.against[1] === 'x' && j.post.mine, 'evidence post stored with price at the time, html stripped | ' + JSON.stringify(j).slice(0, 160));
+  ok(s === 200 && j.post.by === 'Alice_1' && j.post.px === null && j.post.ev === null && j.post.memberEvidence.source === 'member_unverified' && j.post.memberEvidence.px === 138.11 && j.post.memberEvidence.ev.against[1] === 'x' && j.post.mine, 'member evidence unverified, legacy verified fields null, html stripped | ' + JSON.stringify(j).slice(0, 160));
   const pid = j.post.id;
   [s, j] = await call(b, 'post', { room: 'ai', stance: 'challenge', parent: pid, text: 'Counter-evidence: capex guidance from two big buyers was trimmed last quarter, which cuts demand.' }); ok(s === 200 && j.post.kind === 'challenge', 'challenge reply');
   [s, j] = await call(b, 'post', { room: 'ai', stance: 'challenge', text: 'Counter-evidence without a post to answer, long enough text here.' }); ok(s === 400, 'challenge needs a post');
@@ -75,6 +75,8 @@ const call = (u, op, body, q) => new Promise(r => { const rq = http.request({ po
   [s, j] = await call(b, 'del', { post: qid }); ok(s === 200, 'author deletes own post'); [s, j] = await call(c, 'del', { post: pid }); ok(s === 403, 'cannot delete someone elses post');
   // account deletion removes posts
   R.purgeUser(require('./accounts').sessionOf(b.d.dev, b.sess).u.id); [s, j] = await call(c, 'feed', null, '?room=ai'); ok(!j.items.some(x => x.by === 'Bob'), 'deleting an account removes its posts');
+  R.purgeUser(A.sessionOf(c.d.dev, c.sess).u.id); [s, j] = await call(a, 'feed', null, '?room=ai');
+  const survivor = j.items.find(x => x.id === pid); ok(survivor && survivor.e === 0 && survivor.u === 0, 'deleting account removes reactions from other posts');
   ok((fs.statSync(process.env.ROOMS_FILE).mode & 0o077) === 0, 'rooms file is private (600)');
   srv.close(); console.log(`rooms: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);
 })();

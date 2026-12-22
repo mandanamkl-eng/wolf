@@ -27,6 +27,6 @@ const r=await p.evaluate(async()=>{await ensureCh('NVDA');const it=__wt.D.items.
 ok(r.sealed&&r.hasP,'stamp sealed with sha-256');
 ok(/unchanged/.test(r.v1||''),'untouched record verifies: '+r.v1);
 ok(/does not match/.test(r.v2||''),'edited record is flagged: '+r.v2);
-ok(/not an outside timestamp/.test(r.txt),'seal says it is not an external timestamp');
+ok(/neither independently signed nor proof/.test(r.txt),'seal says it is not an external timestamp');
 await ctx.close();
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`ideas: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

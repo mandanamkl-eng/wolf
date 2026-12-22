@@ -1,8 +1,7 @@
 /* WOLF Trade · account basics (next-release preview, 21 Dec 2026)
    Welcome / guest, account, privacy + data, help + FAQ, service status.
-   HONEST SCOPE: there is no account server yet. Nothing here creates an identity, sends an email or stores a password.
-   Everything that needs a server is labelled "needs backend/access". Uses sheet(), setLvl() and the BK key list of index.html.
-   No keys, no network calls except read-only fetch of the app's own data files. */
+   Account and private backup use the approved-device account API; guest mode remains local.
+   Uses sheet(), setLvl() and the explicit BK key list of index.html. */
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id)};
@@ -134,8 +133,10 @@ function fromLink(){
 /* ---------- privacy + export / delete ---------- */
 function keys(){var o=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^wt_/.test(k))o.push(k)}}catch(e){}return o}
 function exportAll(){
-  var d={app:'WOLF Trade',kind:'full device export',at:new Date().toISOString(),data:{}};
-  keys().forEach(function(k){if(/^wt_(etk|pin|lock|ek)/.test(k))return;d.data[k]=ls(k)});   /* encrypted key material and PIN hashes are never exported */
+  var d={app:'WOLF Trade',kind:'user data export',at:new Date().toISOString(),data:{}};
+  // Deny by default: neither current nor future authentication, broker, PIN, push or device credentials belong in a portable data file.
+  // Use the same reviewed, explicit user-data set as the backup. Do NOT enumerate the wt_ namespace.
+  BKK.forEach(function(k){var v=ls(k);if(v!=null)d.data[k]=v});
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));
   a.download='wolf-my-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);return Object.keys(d.data).length;
@@ -146,13 +147,13 @@ function wipe(){
   try{if(window.caches)caches.delete('wt-pend')}catch(e){}
 }
 function privacy(){
-  var n=keys().length;
+  var n=BKK.filter(function(k){return ls(k)!=null}).length;
   var m=open('<div style="font-size:28px">🔐</div><b style="font-size:20px">Privacy and my data</b>'
-   +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). No account, no email and no password are stored, because there is no account.</div>'
-   +'<div style="'+bx+'"><b>What leaves this device.</b> Only what you turn on: phone alerts (a push address, so the alert service can reach this phone). Prices and signals are read from WOLF\'s own files. Nothing is sold.</div>'
+   +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). The export contains these user-data items only, not sign-in, phone access or broker credentials.</div>'
+   +'<div style="'+bx+'"><b>What leaves this device.</b> With an account, your e-mail and a protected password hash are held on the account server; its session is stored on this device. Backups are sent only when requested. Alerts send a push address and alert preferences; Room posts and reactions are sent to the server. Broker connections transmit the supplied broker keys to the broker bridge when used.</div>'
    +'<button class="chip" id="pvEx" style="'+btn+'">📤 Export my data (file)</button>'
    +'<button class="chip" id="pvDel" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my data on this device</button>'
-   +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Deleting on this device does not remove an alert registration on the server; use ⚙️ › Alerts › turn off first. Deleting a server-side account '+NB+'</div>'
+   +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Deleting on this device does not remove an alert registration on the server; use ⚙️ › Alerts › turn off first. Use Account › Delete my account to request deletion of your server account and its backup. Device deletion is separate.</div>'
    +'<button class="chip" id="pvOk" style="'+btn+'">Close</button>');
   m.querySelector('#pvOk').onclick=close(m);
   m.querySelector('#pvEx').onclick=function(){var c=exportAll();m.querySelector('#pvEx').textContent='✓ Saved '+c+' items'};

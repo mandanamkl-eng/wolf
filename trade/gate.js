@@ -11,8 +11,8 @@
 //    key store and cannot be exported (so a copy of the storage, a backup or a sync is useless), and, when the app lock has a PIN,
 //    ALSO with a key made from the PIN: then the keys can only be opened after the PIN was typed in this session.
 //    What this cannot do (a web app has no hardware key safe): code that runs inside this page while the keys are open can use them.
-// 3) Real-money orders: a limit per order and per day on this phone, and a confirm sheet that shows exactly what is sent; a bigger
-//    than usual amount or an order without a stop-loss must be confirmed by typing the amount again.
+// 3) Real-money BUYS are blocked (here, and at the broker bridge once it is deployed); selling stays possible. Demo practice remains available.
+//    Local sizing limits are informational only; they are not a durable financial risk limit.
 (function () {
   var W = {}, subtle = window.crypto && window.crypto.subtle;
   var ITER = 600000, LK = 'wt_lock', LF = 'wt_lockf', EK = 'wt_etoro', DAY = 'wt_etday', CAP = 'wt_etcap';
@@ -86,7 +86,7 @@
   var mem = null, state = 'none', meta = null, lastRaw, gen = 0, readyP = Promise.resolve();
   var acctOf = function (K) { var e = K && K.env === 'real' ? 'real' : 'demo', s = e + '|' + String(K && K.usr || ''), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return e + ':' + h.toString(36) };
   function rawGet() { try { return localStorage.getItem(EK) } catch (e) { return null } }
-  function rawSet(rec) { try { if (rec == null) localStorage.removeItem(EK); else localStorage.setItem(EK, JSON.stringify(rec)) } catch (e) { } lastRaw = rawGet() }
+  function rawSet(rec) { var expected = rec == null ? null : JSON.stringify(rec); try { if (rec == null) localStorage.removeItem(EK); else localStorage.setItem(EK, expected) } catch (e) { } lastRaw = rawGet(); return lastRaw === expected }
   function fire() { try { document.dispatchEvent(new CustomEvent('wsec')) } catch (e) { } }
   async function seal(k) {
     var g = gen, inner = { api: k.api, usr: k.usr }, pin = null;
@@ -96,7 +96,7 @@
     else if (pin) { rec.iv = inner.p.iv; rec.ct = inner.p.ct; rec.dk = 0 }   // no key store in this browser: the PIN key alone
     else return false;                                                       // no key store and no PIN: nothing to encrypt with
     if (g !== gen || rawGet() !== lastRaw) return false;                     // the keys were changed or removed meanwhile: do not write old ones back
-    rawSet(rec); meta = rec; return true;
+    if (!rawSet(rec)) return false; meta = rec; return true;
   }
   async function reseal() { sync(); if (state === 'open' && mem) await seal(mem) }
   async function openWithPin() {
@@ -123,7 +123,12 @@
     if (!rec || typeof rec !== 'object' || (rec.v !== 2 && !(rec.api && rec.usr))) { mem = null; state = 'none'; meta = null; return }
     if (rec.v !== 2) {                                          // old plain record: use it now, encrypt it in the background
       mem = { api: rec.api, usr: rec.usr, env: rec.env === 'real' ? 'real' : 'demo' }; state = 'open';
-      if (subtle) { var m = mem; readyP = seal(m).catch(function () { }).then(fire) }
+      // Migrate legacy records once; if secure storage cannot be opened, discard the legacy plaintext rather than keeping it.
+      var m = mem, g0 = gen;
+      readyP = (subtle ? seal(m) : Promise.resolve(false)).catch(function () { return false }).then(function (ok) {
+        if (!ok && g0 === gen && rawGet() === raw) { rawSet(null); mem = null; meta = null; state = 'none' }
+        fire()
+      });
       return;
     }
     mem = null; state = 'wait'; var g = gen;
@@ -153,10 +158,13 @@
     return mem;
   };
   W.keysSave = async function (k) {
-    sync(); gen++; mem = { api: String(k.api), usr: String(k.usr), env: k.env === 'real' ? 'real' : 'demo' }; state = 'open';
+    sync(); gen++; var g = gen; mem = { api: String(k.api), usr: String(k.usr), env: k.env === 'real' ? 'real' : 'demo' }; state = 'open';
     var okSeal = false; try { okSeal = subtle ? await seal(mem) : false } catch (e) { }
-    if (!okSeal && state === 'open' && mem) { meta = { env: mem.env, acct: acctOf(mem) }; rawSet({ api: mem.api, usr: mem.usr, env: mem.env }) }   // a browser without a key store and no PIN: as before
-    fire(); return okSeal;
+    if (!okSeal) {
+      if (g === gen) { mem = null; state = 'none'; meta = null; lastRaw = undefined; sync() }
+      fire(); throw new Error('Secure key storage is unavailable; broker keys were not saved.')
+    }
+    fire(); return true;
   };
   W.keysDrop = function () { gen++; mem = null; meta = null; state = 'none'; rawSet(null); lsSet('wt_etrid', null); fire() };
   W.lockedMsg = function (e) { return e && e.wsec === 'lost' ? 'The saved eToro keys cannot be opened on this device any more. Disconnect eToro and connect it again.' : 'eToro is locked. Enter your PIN to use it.' };
@@ -221,12 +229,7 @@
   W.capCheck = function (o) {
     var usd = +o.usd; if (!(usd > 0)) return { ok: false, msg: 'Enter an amount first.' };
     if (o.env !== 'real') return usd > 100000 ? { ok: false, msg: 'That amount is too large for a practice order (max $100,000).' } : { ok: true, retype: false, why: [] };
-    var L = W.capLimits(o), d = W.capDay(), why = [];
-    if (usd > L.order) return { ok: false, msg: 'Not sent. ' + money(usd) + ' is above your limit of ' + money(L.order) + ' for one real-money order. Check the amount (one zero too many?). You can change the limit under eToro in Settings.' };
-    if (d.usd + usd > L.day) return { ok: false, msg: 'Not sent. With this order you would pass your real-money limit of ' + money(L.day) + ' for one day (' + money(d.usd) + ' already bought today).' };
-    if (usd > L.usual * 1.5) why.push('This is more than your usual amount per trade (' + money(L.usual) + ').');
-    if (!o.stop) why.push('This order has NO stop-loss.');
-    return { ok: true, retype: why.length > 0, why: why, limits: L };
+    return { ok: false, msg: 'Real-money buys are switched off in WOLF for now. Nothing was sent. You can still sell here, or buy in eToro itself.' };
   };
   // the last screen before a real-money order. Resolves true only when the person confirmed (and typed the amount when asked).
   W.confirmReal = function (o) {

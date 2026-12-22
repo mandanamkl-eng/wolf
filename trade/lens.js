@@ -35,6 +35,8 @@ function draw(){var e=document.elementFromPoint(x,y);if(src&&!src.isConnected)sr
 function shut(){clearTimeout(bye);if(box)box.remove();box=src=copy=null}
 function stop(){clearTimeout(t0);t0=0;id=null;H.classList.remove('lnz')}
 document.addEventListener('pointerdown',function(e){if(box)shut();if(id!==null){stop();on=false;return}
+  /* A fresh deliberate tap is not the synthesized click of the previous hold. */
+  mute=0;
   if(e.pointerType==='mouse'||skip(e.target))return;id=e.pointerId;x0=x=e.clientX;y0=y=e.clientY;on=false;H.classList.add('lnz');
   t0=setTimeout(function(){t0=0;if(draw()){on=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(q){}}},HOLD)},{passive:true,capture:true});
 document.addEventListener('pointermove',function(e){if(e.pointerId!==id)return;x=e.clientX;y=e.clientY;if(on){requestAnimationFrame(function(){if(on)draw()});return}if(Math.hypot(x-x0,y-y0)>10)stop()},{passive:true,capture:true});

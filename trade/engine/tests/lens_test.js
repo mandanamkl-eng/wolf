@@ -22,6 +22,11 @@ await Promise.all([['beg','dark'],['adv','light'],['pro','dark']].map(async([lv,
  await T('touchStart',rx,ry);await p.waitForTimeout(1000);t=await L();ok(t.includes(rl)&&/% above the last price/.test(t),n+': resistance read large with its distance: '+t.replace(/\n/g,' | '));ok(await p.evaluate(()=>!!document.querySelector('#lens svg.lzC')&&!document.querySelector('#lens [data-wcsvg]')),n+': the chart itself is magnified');if(SHOT)await p.screenshot({path:SHOT+'/lens-chart-'+lv+'.png'});
  const vb=()=>p.evaluate(()=>document.querySelector('#lens svg').getAttribute('viewBox'));const v1=await vb();for(let i=1;i<=6;i++){await T('touchMove',rx+(lx-rx)*i/6,ry+(ly+2-ry)*i/6);await p.waitForTimeout(30)}t=await L();ok(await vb()!==v1,n+': the glass follows the finger');ok(t.includes(ll),n+': slide to the last price: '+t.replace(/\n/g,' | '));
  await T('touchEnd');await p.waitForTimeout(200);ok(await p.evaluate(()=>!document.getElementById('wcIn')||!document.getElementById('wcIn').value),n+': the hold did not set a price alert');
+ // reading and setting an alert are two different things
+ await p.evaluate(()=>wtLens.shut());await p.waitForTimeout(500);await p.touchscreen.tap(rx-60,ry);await p.waitForTimeout(200);ok(await p.evaluate(()=>!document.getElementById('wcIn').value&&document.activeElement.id!=='wcIn'),n+': a tap on the chart sets no alert price and opens no keyboard');
+ await p.evaluate(()=>document.querySelector('#wcFS [data-wcpick]').click());await p.waitForTimeout(200);const pk=await p.evaluate(()=>{const r=document.querySelector('#wcFS svg[data-wcsvg]').getBoundingClientRect();return [r.left+r.width*.4,r.top+r.height*.25]});
+ await p.touchscreen.tap(...pk);await p.waitForTimeout(300);ok(await p.evaluate(()=>+document.getElementById('wcIn').value>0&&document.querySelector('[data-wcpick]').getAttribute('aria-pressed')==='false'&&document.activeElement.id!=='wcIn'),n+': Pick on chart takes one price, then switches itself off');
+ await p.evaluate(()=>{document.getElementById('wcIn').value=''});
  // the next tap closes it and still works
  const [bx,by]=await mid('#wcFS [data-wcf="1d"]');await T('touchStart',bx,by);await T('touchEnd');await p.waitForTimeout(500);ok(!(await open()),n+': the next tap closes it');
  ok(await p.evaluate(()=>document.documentElement.className.indexOf('lnz')<0),n+': text can be selected again');

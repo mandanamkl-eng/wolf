@@ -1,0 +1,79 @@
+// Offline policy/synthetic fixtures; no networking, no trades, no financial backtest.
+// Run: node trade/engine/tests/science_release_test.js trade/index.html
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(process.argv[2]||'trade/index.html','utf8');
+function between(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return html.slice(i,j)}
+const RealDate=Date;let now=Date.parse('2026-12-22T16:00:00Z');
+class DateMock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
+const ctx={Date:DateMock,Intl,console,CR:{BTC:true},D:{at:'2026-12-22T15:58:00Z',items:{}},window:{PXT:{}},
+  pxNow:()=>100,entryDeadline:()=>now+60000,tradeNums:()=>({buy:100,stop:95,tg:110}),m4Wait:()=>false,
+  kind:t=>t==='BTC'?'crypto':'stocks',TF:['5m','10m','15m','30m','1h','2h','3h','4h','8h','1d','1w','2w','1M'],PTF:'5m',
+  S:{en:{fc_up:'Leaning up',fc_dn:'Leaning down',fc_mx:'Mixed',fc_cyu:'cycle rising',fc_cyd:'cycle falling',fc_mlo:'low momentum',fc_mhi:'high momentum',fc_mmid:'mid momentum',fc_ta:'above trend',fc_tb:'below trend',fc_until:'until'}},
+  gdSeq:()=>[['D',2,1]],fmt:d=>d.toISOString(),N:(x)=>String(x),};
+vm.createContext(ctx);
+const snippets=[
+  between('const nyOff=','function entryDeadline('),
+  between('const NYH=','const DAYN='),
+  between('const TFM=','function regCx('),
+  between('const WAIT_HOLD=','const wcEma='),
+  between('function pxTake(','function pxWhen('),
+  between('function turnR(','const fmtP='),
+  between('function gdTime(','function phases('),
+  between('function fcast(','// ---- My trades:'),
+  between('const ENTRY_MODE=','function decide(pid,')
+];
+// Some top-level source snippets declare unused objects; they do not run browser code.
+vm.runInContext(snippets.join('\n'),ctx);
+const e=(s)=>vm.runInContext(s,ctx);
+const eq=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m);
+const ms=d=>RealDate.parse(d)/60000, asIso=m=>new RealDate(m*60000).toISOString();
+function times(frame,start,k,cr=false){
+  const g={tm:Array.isArray(start)?start.map(ms):[ms(start)],frame,cr,k};Object.assign(ctx,g);return e('futTimes(tm,frame,cr,k)').map(asIso)}
+eq(times('5m','2026-12-23T20:55:00Z',2),['2026-12-24T14:30:00.000Z','2026-12-24T14:35:00.000Z'],'RTH next open');
+eq(times('5m','2026-12-24T17:55:00Z',2),['2026-12-28T14:30:00.000Z','2026-12-28T14:35:00.000Z'],'early close and holiday');
+eq(times('10m','2026-03-06T20:50:00Z',2),['2026-03-09T13:30:00.000Z','2026-03-09T13:40:00.000Z'],'DST local session');
+eq(times('15m','2026-12-24T17:45:00Z',1),['2026-12-28T14:30:00.000Z'],'15m early close');
+eq(times('4h','2026-12-22T18:30:00Z',2),['2026-12-23T14:30:00.000Z','2026-12-23T18:30:00.000Z'],'4h RTH bars');
+eq(times('4h',['2026-12-22T13:00:00Z','2026-12-22T17:00:00Z'],2),['2026-12-22T21:00:00.000Z','2026-12-23T09:00:00.000Z'],'4h extended session grid');
+eq(times('1h','2026-12-23T23:00:00Z',4),['2026-12-24T00:00:00.000Z','2026-12-24T09:00:00.000Z','2026-12-24T10:00:00.000Z','2026-12-24T11:00:00.000Z'],'extended grid continues on the early-close morning');
+eq(times('4h','2026-12-23T21:00:00Z',5),['2026-12-24T09:00:00.000Z','2026-12-24T13:00:00.000Z','2026-12-24T17:00:00.000Z','2026-12-28T09:00:00.000Z','2026-12-28T13:00:00.000Z'],'no candle after the 13:00 close, holiday and weekend skipped');
+const mix=['14','15','16','17'].flatMap(d=>['12:00','14:30','15:30','21:00'].map(h=>`2026-12-${d}T${h}:00Z`));eq(times('1h',mix,5),['2026-12-18T12:00:00.000Z','2026-12-18T14:30:00.000Z','2026-12-18T15:30:00.000Z','2026-12-18T21:00:00.000Z','2026-12-21T12:00:00.000Z'],'mixed vendor grid repeats the times really seen');
+eq(times('1h','2026-12-22T14:15:00Z',2),[],'ambiguous timestamps fail closed');
+eq(times('1d','2026-12-24T14:30:00Z',1),['2026-12-28T14:30:00.000Z'],'daily next exchange day');
+eq(times('1w','2026-12-21T00:00:00Z',1),['2026-12-28T00:00:00.000Z'],'weekly period label');
+eq(times('1M','2026-12-01T00:00:00Z',2,true),['2027-01-01T00:00:00.000Z','2027-02-01T00:00:00.000Z'],'true monthly periods');
+eq(times('5m','2026-12-24T17:55:00Z',2,true),['2026-12-24T18:00:00.000Z','2026-12-24T18:05:00.000Z'],'24/7 crypto');
+assert.equal(e("signalTime('2026-07-08 16:00',false)"),RealDate.parse('2026-07-08T20:00:00Z'),'summer DST');
+assert.equal(e("signalTime('2026-12-24',false)"),RealDate.parse('2026-12-24T18:00:00Z'),'half-day signal');
+assert.equal(e("signalTime('2026-12-22T16:00:30Z',false)"),RealDate.parse('2026-12-22T16:00:30Z'),'explicit offset not reapplied');
+assert(e('dataFresh()'));ctx.D.at='2026-12-22T16:00:01Z';assert(!e('dataFresh()'));ctx.D.at='2026-12-22T15:58:00Z';
+ctx.window.PXT.NVDA={ts:now+1};assert(e("pxStale('NVDA')"),'future quote cannot be fresh');
+ctx.window.PXT.NVDA={ts:now-1200};assert(!e("pxStale('NVDA')"),'fresh RTH quote');
+ctx.window.PXT.NVDA={ts:now-7*60000};assert(e("pxStale('NVDA')"),'old quote');
+ctx.window.PXT.NVDA={ts:now-1200};
+assert.equal(e("sourceCheck('NVDA').why"),'sourceunknown');
+const close=RealDate.parse('2026-12-21T21:00:00Z')/1000, daily=RealDate.parse('2026-12-21T14:30:00Z')/1000;
+ctx.D.items.NVDA={tf:{'5m':{ind:{t:[close-300],c:[99.95]}},'1d':{ind:{t:[daily],c:[100]}}}};
+assert(e("sourceCheck('NVDA').ok"),'previous completed matched close available during next open');
+ctx.D.items.NVDA.tf['5m'].ind.c=[95];assert.equal(e("sourceCheck('NVDA').why"),'sources');
+ctx.D.items.NVDA.tf['5m'].ind.c=[99.95];ctx.D.items.NVDA.tf['5m'].ind.t=[close-600];assert(e("srcGap('NVDA').incomplete"));
+ctx.D.items.NVDA.tf['5m'].ind.t=[close-300];
+assert.equal(e("sourceCheck('MU').why"),'sources','owner hold unaffected');
+assert.deepEqual(JSON.parse(JSON.stringify(e("sourceCheck('BTC')"))),{ok:true,single:true},'a coin has one source and says so');
+const pid=['NVDA','4h',{},'NVDA|4h|s'];ctx.pid=pid;
+assert.equal(e('decideX(pid).k'),'READY'); assert.equal(e('decideX(pid).unproven'),true,'a valid signal is always labelled unproven');assert(html.includes('Test signal: profit after costs is not proven.'));
+ctx.tradeNums=()=>({buy:100,stop:null,tg:110});assert.equal(e('decideX(pid).why'),'riskunverified');
+ctx.tradeNums=()=>({buy:100,stop:105,tg:110});assert.equal(e('decideX(pid).k'),'STOP');
+ctx.tradeNums=()=>({buy:100,stop:95,tg:110});ctx.window.PXT.NVDA={ts:now-10*60000};assert.equal(e('decideX(pid).why'),'stale');ctx.window.PXT.NVDA={ts:now-1};
+ctx.D.items.NVDA.tf['5m'].ind.c=[95];assert.equal(e('decideX(pid).why'),'sources');ctx.D.items.NVDA.tf['5m'].ind.c=[100];
+const pc=Array.from({length:100},(_,i)=>100+Math.sin(i)*.1+i*.01), tm=pc.map((_,i)=>Math.floor(now/60000)-5*(99-i)-5);
+ctx.x={pc,tm,vh:pc.map((_,i)=>Math.sin(i)),sh:pc.map(()=>1),tr:pc.map(()=>100),fmp:{f:[0,1,0]}};ctx.d=new DateMock(now+5*60000);
+const r=e("turnR({},false,d,false,99999,x,2)");assert(r&&r.validated===false);assert.equal(r.origin,pc.at(-1));assert(r.lo<=r.px&&r.px<=r.hi);assert(Math.abs(r.px/r.origin-1)<.01);
+assert.equal(e('turnR({},false,d,false,100,{pc:[100],tm:[tm[0]]},2)'),null,'no daily or tiny-sample fallback');
+ctx.d=new DateMock(now-60000);assert.equal(e('turnR({},false,d,false,100,x,2)'),null,'no past prediction as future');
+ctx.it={tf:{'5m':ctx.x,'4h':ctx.x}};const out=e("fcast('NVDA',it)");assert(out.includes('Cycle research'));assert(out.includes('5m'));assert(!out.includes('4h'));assert(out.includes('not been established'));
+assert.equal(r.tested,false,'no timeframe match: no tested claim');
+ctx.it={tf:{'5m':ctx.x}};ctx.d=new DateMock(now+5*60000);const r2=e("turnR(it,false,d,false,1,x,2)");assert.equal(r2.tested,true);assert(Math.abs(r2.lo*r2.hi/r2.origin**2-1)<1e-9,'the band is centred on the start price, as tested');
+ctx.d=new DateMock(now+5*60000);assert.equal(e("turnR(it,false,d,false,1,x,37)").tested,false,'longer than tested: no claim');
+assert(!html.includes('about 7 in 10'),'unvalidated band probability removed');
+console.log('PASS: 35+ offline assertions on exact source functions; calendar/DST, source gap, stale/future, stop gate and unproven label, forecast anchoring and selected-frame summary. No market performance tested.');

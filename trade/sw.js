@@ -1,7 +1,7 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v187';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
+const C = 'wt-v188';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -26,12 +26,19 @@ self.addEventListener('fetch', e => {
 // Every alert received is noted ('last'), so the app can show when this phone last got one; the same alert twice replaces itself (tag).
 const cfgGet = async () => { try { const r = await (await caches.open('wt-pend')).match('cfg'); return r ? await r.json() : {} } catch (err) { return {} } };
 const note = async (k, v) => { try { const c = await caches.open('wt-pend'); await c.put(k, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } })) } catch (err) {} };
-// true only when the WOLF server clearly says "no access" (401). Offline, slow or an old server = alerts as before.
-const gateOff = async () => { try {
-  let d = {}; try { const r = await (await caches.open('wt-pend')).match('dev'); if (r) d = await r.json() } catch (err) {}
-  const ctl = new AbortController(); setTimeout(() => ctl.abort(), 4000);
-  const r = await fetch((d.srv || 'https://vps-ac631ce1.vps.ovh.net') + '/gate/me', { headers: d.t ? { Authorization: 'Bearer ' + d.t } : {}, cache: 'no-store', signal: ctl.signal });
-  return !!d.t && r.status === 401 } catch (err) { return false } };   // 18 Dec 2026: only a phone that HAD an access code and lost it is switched off (a missing local code never kills alerts)
+// Access must be currently confirmed before displaying sensitive push contents. Unknown != explicitly revoked.
+const pushGate = async () => {
+  let tm;
+  try {
+    let d = {}; try { const r = await (await caches.open('wt-pend')).match('dev'); if (r) d = await r.json() } catch (err) {}
+    if (!d.t) return 'unknown';
+    const ctl = new AbortController(); tm = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch((d.srv || 'https://vps-ac631ce1.vps.ovh.net') + '/gate/me', { headers: { Authorization: 'Bearer ' + d.t }, cache: 'no-store', signal: ctl.signal });
+    if (r.status === 401) return 'revoked';
+    if (r.status === 200) { const j = await r.json(); if (j && j.ok && j.id) return 'allowed' }
+    return 'unknown';
+  } catch (err) { return 'unknown' } finally { if (tm) clearTimeout(tm) }
+};
 // one short line for the lock screen: BUY = what, price, stop, sell-by; SELL = what + result; anything else = its first sentence
 function oneLine(b, kind) {
   const L = String(b || '').split('\n').map(x => x.trim()).filter(x => x && !/^(Not financial advice|X1, not advice|Not advice)/i.test(x));
@@ -49,10 +56,12 @@ self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() } catch (err) { d = { body: e.data && e.data.text() } }
   e.waitUntil((async () => {
     // owner, 17 Dec 2026: a phone whose WOLF access was taken back (or never given) gets no more alerts
-    if (await gateOff()) {
+    const access = await pushGate();
+    if (access === 'revoked') {
       try { const s = await self.registration.pushManager.getSubscription(); if (s) { fetch('https://wolf-push.wolf5b66b5.workers.dev/unsub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: s.endpoint }) }).catch(() => 0); await s.unsubscribe() } } catch (err) {}
       return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.', icon: 'icon.png', tag: 'wgoff' });
     }
+    if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.', icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
     const cfg = await cfgGet();
     let silent = !!d.silent;
     try { if (Array.isArray(cfg.qh)) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date()) % 24, [a, b] = cfg.qh; if (a > b ? (h >= a || h < b) : (h >= a && h < b)) silent = true } } catch (err) {}

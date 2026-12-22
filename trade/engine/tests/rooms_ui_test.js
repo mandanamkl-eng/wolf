@@ -10,7 +10,7 @@ await p.route(/vps-ac631ce1\.vps\.ovh\.net\/rooms\//,async r=>{const u=new URL(r
  if(op==='feed')return j({ok:true,handle,items:posts});
  const b=JSON.parse(r.request().postData()||'{}');sent.push([op,b]);
  if(op==='handle'){handle=b.name;return j({ok:true,handle})}
- if(op==='post'){if(/Bullish|bullish/.test(b.stance)&&b.text.length<40)return j({ok:false,why:'Say why: at least 40 characters'});posts.push({id:'p'+posts.length,room:b.room,at:Date.now(),by:handle,mine:true,text:b.text,hidden:false,stance:b.stance,sym:b.sym||'',px:b.px||null,ev:b.ev||null,parent:b.parent||'',u:0,e:0,my:[]});return j({ok:true})}
+ if(op==='post'){if(/Bullish|bullish/.test(b.stance)&&b.text.length<40)return j({ok:false,why:'Say why: at least 40 characters'});posts.push({id:'p'+posts.length,room:b.room,at:Date.now(),by:handle,mine:true,text:b.text,hidden:false,stance:b.stance,sym:b.sym||'',px:null,ev:null,memberEvidence:b.ev||b.px?{source:'member_unverified',px:b.px||null,ev:b.ev||null}:null,parent:b.parent||'',u:0,e:0,my:[]});return j({ok:true})}
  return j({ok:true})});
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1');localStorage.setItem('wt_sess','s1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
@@ -27,11 +27,11 @@ ok(/Tester/.test(await p.innerText('#rmO'))&&/bullish/.test(await p.innerText('#
 await p.click('[data-reply]');await p.waitForSelector('[data-st="challenge"]');ok(await p.evaluate(()=>document.querySelector('#rmC').innerText.includes('Reply / challenge')),'challenge/reply composer');
 await p.fill('#rmT','Counter-evidence: two big buyers trimmed their capex plans last quarter.');await p.click('#rmSend');await p.waitForFunction(()=>document.querySelectorAll('#rmO [data-del]').length>=2);ok(sent.filter(s=>s[0]==='post').pop()[1].parent==='p0','reply sent with its parent');
 // passport attach
-await p.evaluate(()=>{window.LASTPP={t:'NVDA',verdict:'HOLD',px:138.1,at:Date.now(),for:['58% chance'],against:['below 200-day']};wtRooms.open('$NVDA')});await p.waitForSelector('#rmP');
-await p.fill('#rmT','Holding for the weeks ahead because the tested chance is above normal while the trend is weak.');await p.click('#rmSend');await p.waitForFunction(()=>document.body.innerText.includes('Evidence · NVDA'));
+await p.evaluate(()=>{window.LASTPP={t:'NVDA',verdict:'HOLD',px:138.1,at:Date.now(),for:['58% chance'],against:['below 200-day']};wtRooms.open('$NVDA')});await p.waitForSelector('#rmP');ok(!await p.locator('#rmP').isChecked(),'member evidence is opt-in by default');await p.check('#rmP');
+await p.fill('#rmT','Holding for the weeks ahead because the tested chance is above normal while the trend is weak.');await p.click('#rmSend');await p.waitForFunction(()=>document.body.innerText.includes('Member evidence · unverified'));
 const pe=sent.filter(s=>s[0]==='post').pop()[1];ok(pe.sym==='NVDA'&&pe.px===138.1&&pe.ev.verdict==='HOLD'&&pe.ev.against[0]==='below 200-day','passport evidence attached to the post');
-await p.click('[data-rep]').catch(()=>{});
+ok(!/WOLF said|real price move/.test(await p.innerText('#rmO')),'member evidence not attributed to WOLF');
 ok(!/example\.com|@/.test((await p.innerText('#rmO')).replace(/@.*?\s/g,'')),'no e-mail shown');
-await p.click('#rmX');ok(await p.evaluate(()=>!document.getElementById('rmO')&&document.body.style.overflow===''),'closes and unlocks the page');
+await p.keyboard.press('Escape');ok(await p.evaluate(()=>!document.getElementById('rmO')&&document.body.style.overflow===''),'closes and unlocks the page');
 auth=false;await p.evaluate(()=>wtRooms.open());await p.waitForSelector('#rmA');ok(/Sign in/.test(await p.innerText('#rmO')),'not logged in: asks to sign in');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`rooms ui: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
