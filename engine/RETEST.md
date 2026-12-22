@@ -30,3 +30,21 @@ Run: `python retest_dip.py CACHE_DIR` (pandas, numpy). Result: `retest_dip.json`
 
 Index Snapback (73.5%, +0.62%) and the 22-year daily version of Hermes (82.4%, −0.48%) were re-tested in the private engine repo; only results are kept here.
 Limits: companies that no longer exist are missing, which flatters rules without a stop. Trades of one market fall move together, so count events, not trades.
+
+# The value rule and the crypto rule (22 Dec 2026)
+
+`python engine/retest_value.py CACHE_DIR` writes `retest_value.json`. 882 stocks, filings as they were known on each date, a buy every month from Oct 2010, 0.2% cost.
+
+| Rule | Old claim, 1 year / 3 years | 1 year: middle, won | 3 years: middle, won | More than any stock, 1 / 3 years | Beat the index, 1 / 3 years |
+|---|---|---|---|---|---|
+| Price ≤0.75 of value | +16.5%, 74% / +48.7%, 86% | +15.6%, 70.1% | +44.5%, 82.7% | +4.6 (−1.1 to +11.5) / +9.5 (+1.7 to +15.6) points on average | 48.5% / 44.8% |
+| Any month | +13.6% / +42% | +12.9%, 69.4% | +40.6%, 81.2% | | 47.2% / 44.9% |
+
+| Crypto, 20 coins, 2 years later | Old claim | Every month: middle, won | First signals only |
+|---|---|---|---|
+| Below the 200-week average and 50% under the top | +196%, 73% | +24%, 57% | +23%, 51% |
+| 60% under the top and a year after it | +117%, 79% | +56%, 63% | +75%, 65% |
+| Any month | | +28%, 58% | +19%, 52% |
+
+The value edge is small and the 1-year part could be zero. The old crypto numbers did not hold.
+Limits: only companies and coins that still exist, months overlap, bond yield fixed as in the app.

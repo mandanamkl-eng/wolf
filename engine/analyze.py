@@ -255,7 +255,7 @@ elif mode == 'unclear':
     sell = [round(hi1y, 2)]; sell_note = 'Value unclear: the only sell reference is the 1-year high (not a tested target)'
 elif IS_CRYPTO:
     # Tested on 18 coins 2014-2026: Fibonacci steps alone LOST (26% win after 1y). What worked: price below the 200-week average AND >=50% under ATH
-    # (2y later median +196%, 73% win), better still >=1 year after the ATH (2y +117%, 79% win). Steps: that line, then -60% and -70% from ATH.
+    # (re-test 22 Dec 2026, retest_value.py: 2y later median +24%, 57% win, like any month; >=1 year after the ATH and -60%: +56%, 63%). Steps: that line, then -60% and -70% from ATH.
     days_since_ath = (c.index[-1] - c.idxmax()).days
     s1 = min(ma200w or ath * .5, ath * .5); steps = [s1, min(ath * .40, s1 * .93), min(ath * .30, s1 * .85)]
     crypto_ok = (ma200w is not None and px < ma200w and px <= .5 * ath); crypto_time_ok = days_since_ath >= 365
@@ -285,7 +285,7 @@ alloc_pct = CK.allocation(risk, risk_missing)   # None = not all risk checks cou
 step_split = [0.3, 0.3, 0.4]
 pv = px / V if V else None
 vcode = ('crypto' if mode == 'crypto' else 'unclear' if mode == 'unclear' else 'turn' if mode == 'turnaround' else 'spec' if mode != 'investable' else 'bargain' if pv <= .75 else 'under' if pv <= .9 else 'fair' if pv <= 1.1 else 'exp' if pv <= 1.35 else 'bubble')
-verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels come from price history only and are not a tested signal' % (f'{VRANGE[0]:,.0f}', f'{VRANGE[1]:,.0f}') if VRANGE else 'Value unclear') if mode == 'unclear' else 'Turnaround: profitable most years but losing money now; value on 7-year average earnings — only step-buy far below it' if mode == 'turnaround' else ('Crypto: BELOW the 200-week average and >=50% under ATH -> accumulation zone (tested: 2y median +117..196%, 73-79% win)' if crypto_ok and crypto_time_ok else 'Crypto: below 200-week average, but less than 1 year since the ATH -> first third only, patience' if crypto_ok else 'Crypto: ABOVE the 200-week average or less than 50% under ATH -> not an accumulation zone; wait') if mode == 'crypto' else 'Speculative: no stable earnings; only with fun-money, in steps' if mode != 'investable' else
+verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels come from price history only and are not a tested signal' % (f'{VRANGE[0]:,.0f}', f'{VRANGE[1]:,.0f}') if VRANGE else 'Value unclear') if mode == 'unclear' else 'Turnaround: profitable most years but losing money now; value on 7-year average earnings — only step-buy far below it' if mode == 'turnaround' else ('Crypto: BELOW the 200-week average and >=50% under ATH -> accumulation zone (re-tested 22 Dec 2026: 2y median +24%, 57% win, about like any month)' if crypto_ok and crypto_time_ok else 'Crypto: below 200-week average, but less than 1 year since the ATH -> first third only, patience' if crypto_ok else 'Crypto: ABOVE the 200-week average or less than 50% under ATH -> not an accumulation zone; wait') if mode == 'crypto' else 'Speculative: no stable earnings; only with fun-money, in steps' if mode != 'investable' else
            'Bargain: time to buy in steps' if pv <= .75 else 'Undervalued: good' if pv <= .9 else 'Fair price: wait' if pv <= 1.1 else 'Expensive: don\'t buy' if pv <= 1.35 else 'Bubble: don\'t buy')
 hit = [px <= s for s in steps]
 if rebased: hit[0] = True   # step 1 = today's price
