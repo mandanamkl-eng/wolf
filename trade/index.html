@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798015000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798016000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1262,7 +1262,7 @@ function dayHub(keep){try{
     close:dhRows([an,mvRow,mine,evRow,earnRow,hlRow]),
     prep:dhRows([an,evRow,hlRow,earnRow,mine])}[ph];
   const tip={morning:'Overnight news and today\'s calendar before the US market.',pre:'What moved before the open. Gaps are information, not a buy signal.',open:'What the market is doing now. Prices only count as live when the feed is live.',close:'What happened today and what is next. WOLF does not grade the day with invented numbers.',prep:'US market is closed. Check the calendar and the news for the next session.'}[ph];
-  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
+  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a> <a class="mnS" data-mrv="1" style="min-height:32px">📅 Monthly Review</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
 function dayHubSlot(){setTimeout(dhLoad,0);return dayHub()}
 
@@ -1308,6 +1308,36 @@ function passport(t,it){try{
    <div style="margin-top:10px"><b>What WOLF cannot know</b>${unk.map(u=>`<div class="mut" style="font-size:14px;margin-top:4px">· ${u}</div>`).join('')}</div>
    <div style="margin-top:10px;font-size:14px">${rec}</div>${stamps}
    <div style="margin-top:10px"><button type="button" class="chip" data-rm="$${E(t)}" style="min-height:44px">💬 Discuss ${E(t)} in Rooms (with this evidence)</button></div><div class="mut" style="font-size:12px;margin-top:8px">Built only from numbers already in WOLF, each with its source. No invented probability. Information, not advice.</div></details>`}catch(e){return ''}}
+
+/* ===== Monthly Review (22 Dec 2026): a personal report from the user's OWN data on this phone (finished trades, Decision Passport stamps). Nothing is invented:
+   unknown results are counted as unknown, a month with few trades says "too few to conclude", no promise of profit. Export is plain CSV; the data never leaves the phone. ===== */
+function mrMonth(off){const n=new Date(),a=new Date(n.getFullYear(),n.getMonth()-off,1),b=new Date(n.getFullYear(),n.getMonth()-off+1,1);return {a:a.getTime(),b:b.getTime(),label:a.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}}
+function mrData(off){const m=mrMonth(off),xs=(typeof DONE!=='undefined'?DONE:[]).filter(d=>d.ts>=m.a&&d.ts<m.b),kn=xs.filter(d=>d.pnl!=null&&isFinite(d.pnl)),w=kn.filter(d=>d.r>0),l=kn.filter(d=>d.r<=0);
+  const sum=kn.reduce((a,d)=>a+d.pnl,0),aw=w.length?w.reduce((a,d)=>a+d.r,0)/w.length:null,al=l.length?l.reduce((a,d)=>a+d.r,0)/l.length:null,best=kn.slice().sort((x,y)=>y.r-x.r)[0],worst=kn.slice().sort((x,y)=>x.r-y.r)[0];
+  const st=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wt_pp_/.test(k))continue;const t=k.slice(6),arr=JSON.parse(localStorage.getItem(k)||'[]'),px=((window.PXL||{})[t])||((D.items||{})[t]||{}).px;arr.filter(o=>o.at>=m.a&&o.at<m.b).forEach(o=>{if(px>0&&o.px>0)st.push({t,v:o.v,at:o.at,ch:100*(px/o.px-1)})})}}catch(e){}
+  return {m,xs,kn,w,l,sum,aw,al,best,worst,unk:xs.length-kn.length,st}}
+function mrHtml(off){const d=mrData(off),sg=v=>(v>0?'+':v<0?'−':'')+$$(Math.abs(v)),pc=v=>(v>=0?'+':'−')+Math.abs(100*v).toFixed(1)+'%',col=v=>v>0?'var(--up)':v<0?'var(--dn)':'var(--mut)';
+  const tile=(l,v,sub,c)=>`<div style="padding:10px 6px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:center"><div class="mut" style="font-size:12px">${l}</div><b style="font-size:17px;color:${c||'inherit'}">${v}</b><div class="mut" style="font-size:12px">${sub||''}</div></div>`;
+  const n=d.kn.length,lines=[];
+  if(!d.xs.length)lines.push('No finished trade of yours this month. Nothing to judge, and that is a result too: WOLF does not push you to trade.');
+  else{ if(n<5)lines.push(`Only ${n} finished trade${n===1?'':'s'}: too few to conclude anything about your method. Treat the numbers as a diary, not a verdict.`);
+    if(d.aw!=null&&d.al!=null)lines.push(`Your average win was <b>${pc(d.aw)}</b> and your average loss <b>${pc(d.al)}</b>. ${Math.abs(d.al)>d.aw*1.5?'Losses were much bigger than wins: a tighter stop or a smaller size would have helped.':d.aw>Math.abs(d.al)*1.5?'Wins were clearly bigger than losses.':'Wins and losses were about the same size.'}`);
+    if(d.worst&&d.worst.r<-0.1)lines.push(`Your worst trade lost ${pc(d.worst.r)}. Check that every trade had a stop.`);
+    if(d.unk)lines.push(`${d.unk} trade${d.unk>1?'s':''} had no amount, so the money result is unknown (not counted as 0).`)}
+  const sw=d.st.filter(o=>o.ch!=null),ns=new Set(sw.map(o=>o.t)).size;
+  const stl=sw.length?`<div style="margin-top:10px"><b>What happened after you looked</b><div class="mut" style="font-size:12px">You opened the Decision Passport for ${ns} symbol${ns===1?'':'s'}. Price change since your stamp (a fact, not a grade):</div>${sw.slice(-8).reverse().map(o=>`<div style="font-size:13px;margin-top:3px">${E(o.t)} · ${E(o.v)} · ${dhTime(o.at)} → <b style="color:${col(o.ch)}">${o.ch>=0?'+':''}${o.ch.toFixed(1)}%</b></div>`).join('')}</div>`:'';
+  let jr='';try{const c=(JR&&JR.closed||[]).filter(q=>{const t=Date.parse(String(q.out||q.at||'').replace(' ','T')+'Z');return t>=d.m.a&&t<d.m.b});jr=c.length?`<div style="margin-top:10px;font-size:14px"><b>WOLF's own signals this month</b><br>${c.length} finished, ${c.filter(q=>q.r>0).length} ended in profit. This is WOLF's record, not yours, and not a forecast.</div>`:''}catch(e){}
+  return `<b style="font-size:20px">📅 Monthly Review</b><div class="tabs" style="margin:8px 0"><button class="chip ${off===0?'on':''}" data-mr="0" style="min-height:40px">This month</button><button class="chip ${off===1?'on':''}" data-mr="1" style="min-height:40px">Last month</button><button class="chip ${off===2?'on':''}" data-mr="2" style="min-height:40px">2 months ago</button></div><div class="mut" style="font-size:13px">${d.m.label}</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${tile('Finished',String(d.xs.length),n+' with a known result')}${tile('Won',n?d.w.length+' of '+n:'—',n?Math.round(100*d.w.length/n)+'%':'')}${tile('Result',n?sg(d.sum):'—','on the money you entered',col(d.sum))}</div>
+  <div style="margin-top:10px;font-size:14px;line-height:1.5">${lines.map(x=>`<div style="margin-top:5px">• ${x}</div>`).join('')}</div>${stl}${jr}
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="chip" id="mrCsv" style="min-height:44px">⬇ Export CSV</button><button class="chip" id="mrX" style="min-height:44px">Close</button></div>
+  <div class="mut" style="font-size:12px;margin-top:8px">Built only from your own trades and stamps saved on this phone. Broker fees and tax are not included. No promise of profit. Information, not advice.</div>`}
+function mrOpen(off){off=off||0;sheet(mrHtml(off));const sh=document.getElementById('sheet');if(!sh)return;sh.querySelectorAll('[data-mr]').forEach(b=>b.onclick=()=>mrOpen(+b.dataset.mr));
+  const x=sh.querySelector('#mrX');if(x)x.onclick=()=>sh.remove();
+  const c=sh.querySelector('#mrCsv');if(c)c.onclick=()=>{const d=mrData(off),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['date','symbol','system','amount','return_pct','result']].concat(d.xs.map(x=>[new Date(x.ts).toISOString().slice(0,10),x.t||x.sym||'',x.sys||x.k||'',x.amt==null?'':x.amt,x.r==null?'':(100*x.r).toFixed(2),x.pnl==null?'unknown':x.pnl]));
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'}));a.download='wolf-'+d.m.label.replace(/\s/g,'-')+'.csv';document.body.appendChild(a);a.click();a.remove()}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mrv]');if(b){e.preventDefault();mrOpen(0)}});
+window.mrOpen=mrOpen;
 function mornSlot(){if(!FOCD)setTimeout(focLoad,0);return mornHtml()}
 setInterval(()=>{const m=document.getElementById('mornC');if(!m)return;const h=mornHtml();if(m.dataset.h!==String(h.length)+h.slice(-300)){const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;n.dataset.h=String(h.length)+h.slice(-300);m.replaceWith(n);mornBind()}},5000);
 function mornBind(){document.querySelectorAll('.mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
