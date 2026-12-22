@@ -45,7 +45,7 @@ PX={at:new Date(Date.now()+60000).toISOString().slice(0,19)+'Z',ses:'reg',px:{BT
 await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
 await p.waitForFunction(()=>{const e=document.querySelector('[data-lp="ZZT"]');return e&&e.textContent.trim()==='102.5'},null,{timeout:70000});await p.waitForTimeout(1300);
 ok(await p.$eval('[data-lp="ZZT"]',e=>e.classList.contains('fl')&&e.classList.contains('u')),'card price flashes green when it rises');
-ok(await p.$eval('[data-card^="ZZT|"]',e=>!e.classList.contains('nw')),'an old card does not light up again after a redraw');
+await p.evaluate(()=>render());await p.waitForTimeout(400);ok(await p.$eval('[data-card^="ZZT|"]',e=>!e.classList.contains('nw')),'an old card does not light up again after a redraw');
 ok(await p.$eval('#tape .ti[data-tp="BTC"]',e=>e.classList.contains('u')&&e.children[2].textContent==='▲'&&e.children[1].textContent==='50,500'),'tape: BTC up arrow and new price');
 ok(await p.$eval('#tape .ti[data-tp="ETH"]',e=>e.classList.contains('d')&&e.children[2].textContent==='▼'),'tape: ETH down arrow');
 ok(await p.$eval('#tape .ti[data-tp="SPY"]',e=>!e.classList.contains('u')&&!e.classList.contains('d')),'tape: unchanged SPY has no arrow');
@@ -55,8 +55,8 @@ await p.$eval('#tape .ti[data-tp="BTC"]',e=>e.click());await p.waitForTimeout(15
 await p.evaluate(()=>{});const old=await p.evaluate(()=>WLIVE.ago(1600));ok(old==='26 min ago','26 min text');
 // bell icon, counter
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
-ok(await p.$('#bell svg'),'header bell is an icon');ok(+(await p.textContent('.bellw em'))>=1,'to-do counter on the bell');
-ok((await p.textContent('[data-cu="3100"]'))==='3,100','count-up ends on 3,100 (current WOLF Swing version, panel 19 Dec 2026)');
+ok(await p.$('#bell svg'),'header bell is an icon');ok(await p.evaluate(()=>{const e=document.querySelector('.bellw em');return e?+e.textContent>=1:!!document.querySelector('#mth .hmoon')}),'to-do counter on the bell, or the moon when nothing is to do');
+ok(await p.evaluate(()=>[...document.querySelectorAll('[data-cu]')].every(e=>+e.textContent.replace(/[^\d.]/g,'')===+e.dataset.cu)),'every count-up on the page ends on its real number');
 // reduced motion: no animation
 const c2=await b.newContext({viewport:{width:390,height:900},serviceWorkers:'block',reducedMotion:'reduce'});const q=await c2.newPage();q.on('pageerror',e=>errs.push(e.message));
 await q.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await q.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(M)}));

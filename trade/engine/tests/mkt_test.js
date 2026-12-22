@@ -16,7 +16,7 @@ ok(await p.$eval('#mk',e=>!e.hidden),'pulse shown');ok(await p.$eval('#tape',e=>
 // weather: the verdict at one glance
 let hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/buy less · take profits sooner/i.test(hx),'weather closed: name, verdict, note count');
 ok(!/WOLF Swing is paused/.test(hx)&&!/Fed decision/.test(hx),'details hidden until tapped');
-ok(await p.evaluate(()=>{const m=document.getElementById('asst')||document.getElementById('mtc');return m&&m.getBoundingClientRect().top<innerHeight-120}),'the assistant (the answer of the day) starts on the first screen');
+ok(await p.evaluate(()=>{const m=document.getElementById('mnStrip'),t=document.getElementById('mtc');return m&&t&&m.getBoundingClientRect().top<innerHeight/2&&t.getBoundingClientRect().top<innerHeight-120}),'the moons come first and the answer of the day starts on the first screen (owner, 22 Dec 2026)');
 await p.click('#wxh .nm');await p.waitForTimeout(200);hx=await p.$eval('#wxh',e=>e.innerText);
 ok(/WOLF Swing is paused/.test(hx)&&/S&P 500 under its trend/.test(hx)&&/Fear index 23\.4/.test(hx)&&/Fed decision tomorrow/.test(hx),'tap opens: text, facts, note');
 ok(/4 min ago/.test(await p.textContent('#mk .mtb')),'age of the data shown');

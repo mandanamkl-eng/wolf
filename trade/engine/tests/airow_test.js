@@ -11,7 +11,7 @@ let M=base();M.ai={k:'panic',sec:-8.07,br:82,n:49,worst:[['APLD',-17.8],['SNDK',
 let p=await mk(M);let t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
 ok(/AI stocks/.test(t)&&/-8\.1%/.test(t)&&/82% (fell|down) 5%\+/.test(t)&&/PANIC DAY/.test(t),'panic row: '+t.slice(0,80));
 ok(await p.$eval('#aim',e=>e.classList.contains('panic')&&e.querySelector('.more').getBoundingClientRect().height===0),'panic state marked, details closed');
-ok(await p.$eval('#aim .r1',e=>{const r=[...e.children].map(c=>c.getBoundingClientRect()).filter(q=>q.width>0);const m=r[0].top+r[0].height/2;return r.every(q=>q.top<=m&&q.bottom>=m)}),'one line on a phone (every part of the row sits on the same line)');
+ok(await p.$eval('#aim .r1',e=>{const r=[...e.children].map(c=>c.getBoundingClientRect()).filter(q=>q.width>0);return r.every(q=>q.left>=0&&q.right<=innerWidth)&&new Set(r.map(q=>Math.round((q.top+q.height/2)/14))).size<=2}),'on a phone: nothing cut off, at most two lines (the row may wrap since the larger text of 19 Dec 2026)');
 await p.click('#aim .r1');await p.waitForTimeout(200);t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
 ok(/Hardest hit: APLD -17\.8%/.test(t)&&/79%/.test(t)&&/26%/.test(t)&&/Not advice/.test(t),'details: fallers, tested numbers');
 ok(/Live record since 2026-12-14/.test(t)&&/2026-12-18\s*(🧲\s*)?panic · AI -8\.1% waiting/.test(t)&&/2026-12-15\s*(⚠️\s*)?first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');

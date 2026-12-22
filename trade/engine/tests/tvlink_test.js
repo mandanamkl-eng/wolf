@@ -3,12 +3,13 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const p=await b.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
-const S={linked:false,items:[],calls:[]};const now=Date.now();
+await wolfReady(p,{elc:false});const S={linked:false,items:[],calls:[]};const now=WOLF_T0;
 await p.route(/vps-ac631ce1\.vps\.ovh\.net\/tv\//,r=>{const u=new URL(r.request().url()),op=u.pathname.slice(4);S.calls.push(op+' '+(r.request().headers().authorization||''));
   const j=op==='alerts'?{ok:true,linked:S.linked,last:S.items.length?S.items[S.items.length-1].at:0,items:S.items}:op==='link'?(S.linked=true,{ok:true,secret:'s'.repeat(43)}):op==='unlink'?(S.linked=false,{ok:true}):{ok:true};
   r.fulfill({body:JSON.stringify(j),contentType:'application/json',headers:{'access-control-allow-origin':'*'}})});
 await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro');
   localStorage.setItem('wt_dev',JSON.stringify({t:'devkey-1234567890-abcdefghij',role:'user',name:'T',ok:Date.now()}))});
+await p.route(/vps-ac631ce1\.vps\.ovh\.net\/data\/trade\//,r=>{const f=process.env.WOLF_TEST_DATA+'/trade/data/'+new URL(r.request().url()).pathname.slice(12);return fs.existsSync(f)?r.fulfill({body:fs.readFileSync(f),contentType:'application/json',headers:{'access-control-allow-origin':'*'}}):r.fulfill({status:404,body:'{}'})});   // a phone with a key reads its data from the WOLF server
 const go=async()=>{await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1500)};
 await go();
 // 1. not connected: chart has no TV marks, no /tv/alerts polling
