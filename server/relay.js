@@ -182,6 +182,7 @@ const server = http.createServer((req, res) => {
   if (!u.pathname.startsWith('/vault/') && limited(gate.ipOf(req))) { res.statusCode = 429; res.setHeader('Retry-After', '60'); return res.end('{"ok":false,"why":"too many requests"}'); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname.startsWith('/acct/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return accounts.handle(req, res, u); }
+  if (u.pathname.startsWith('/rooms/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return require('./rooms').handle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });

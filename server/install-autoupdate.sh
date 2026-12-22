@@ -4,7 +4,7 @@
 # What it adds (nothing else changes):
 #   - /usr/local/bin/wolf-update : every 5 minutes it checks the chosen branch; if the server files changed it installs them, restarts
 #     wolf-relay, checks /health and ROLLS BACK by itself if the server is not healthy. Only these files are ever replaced:
-#     relay.js gate.js accounts.js mailer.js vault.js tvhook.js sched.js newsalert.js (never keys, data, Caddy or package.json).
+#     relay.js gate.js accounts.js mailer.js rooms.js vault.js tvhook.js sched.js newsalert.js (never keys, data, Caddy or package.json).
 #   - a systemd timer (wolf-update.timer) and the log /var/lib/wolf/update/update.log
 #   - /etc/wolf/update.conf with REF=<branch> (which branch to follow; after the merge to main change it to REF=main)
 # Stop it any time: put AUTOUPDATE=off in /etc/wolf/update.conf.

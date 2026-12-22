@@ -172,7 +172,7 @@ function sessionApi(dev, sTok, op, b, req) {
 async function deleteAccount(dev, sTok, b) {
   const ss = sessionOf(dev, sTok); if (!ss) return [401, { ok: false, why: 'please log in' }];
   if (!(await checkPw(b.password, ss.u.ph))) return [403, { ok: false, why: 'wrong password' }];
-  db.users = db.users.filter(x => x.id !== ss.u.id); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id); save(); audit('delete', ss.u.id, '');
+  db.users = db.users.filter(x => x.id !== ss.u.id); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id); save(); audit('delete', ss.u.id, ''); try { require('./rooms').purgeUser(ss.u.id); } catch (e) { }
   try { fs.unlinkSync(blobFile(ss.u.id)); } catch (e) { }
   return [200, { ok: true }];
 }

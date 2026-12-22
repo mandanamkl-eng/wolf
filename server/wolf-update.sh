@@ -9,7 +9,7 @@ APP="${APP:-/opt/wolf-server}"; STATE="${STATE:-/var/lib/wolf/update}"; CONF="${
 [ -f "$CONF" ] && . "$CONF"
 REF="${REF:-claude/project-thread-x8vupq}"
 SRC="${SRC:-https://codeload.github.com/mandanamkl-eng/wolf/tar.gz/$REF}"
-FILES="relay.js gate.js accounts.js mailer.js vault.js tvhook.js sched.js newsalert.js"   # nothing else is ever replaced
+FILES="relay.js gate.js accounts.js mailer.js rooms.js vault.js tvhook.js sched.js newsalert.js"   # nothing else is ever replaced
 RESTART="${RESTART:-systemctl restart wolf-relay}"
 HEALTH="${HEALTH:-curl -fsS -m 5 http://127.0.0.1:8080/health}"
 log(){ mkdir -p "$STATE"; echo "$(date -u +%FT%TZ) $*" | tee -a "$STATE/update.log" >&2; }
