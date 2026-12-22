@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- WOLF mark for very small sizes: the W without the moon. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EFD9A2"/><stop offset=".5" stop-color="#C9A45C"/><stop offset="1" stop-color="#8E6D34"/></linearGradient><radialGradient id="b" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="#1B1D23"/><stop offset="1" stop-color="#08090B"/></radialGradient></defs>
-<rect width="1024" height="1024" fill="#0B0C0F"/>
-<path d="M222.0 232.0L384.0 782.0L369.6 987.9L146.9 232.0Z" fill="#DDBE7C" stroke="#DDBE7C" stroke-width="1"/><path d="M222.0 232.0L384.0 782.0L398.4 576.1L297.1 232.0Z" fill="#8E6D34" stroke="#8E6D34" stroke-width="1"/><path d="M384.0 782.0L512.0 500.0L512.0 674.2L369.6 987.9Z" fill="#6A4F24" stroke="#6A4F24" stroke-width="1"/><path d="M384.0 782.0L512.0 500.0L512.0 325.8L398.4 576.1Z" fill="#F0DCA8" stroke="#F0DCA8" stroke-width="1"/><path d="M512.0 500.0L640.0 782.0L654.4 987.9L512.0 674.2Z" fill="#DDBE7C" stroke="#DDBE7C" stroke-width="1"/><path d="M512.0 500.0L640.0 782.0L625.6 576.1L512.0 325.8Z" fill="#8E6D34" stroke="#8E6D34" stroke-width="1"/><path d="M640.0 782.0L802.0 232.0L877.1 232.0L654.4 987.9Z" fill="#6A4F24" stroke="#6A4F24" stroke-width="1"/><path d="M640.0 782.0L802.0 232.0L726.9 232.0L625.6 576.1Z" fill="#F0DCA8" stroke="#F0DCA8" stroke-width="1"/>
-</svg>

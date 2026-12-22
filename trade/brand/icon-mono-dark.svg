@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- WOLF mark, one colour. -->
+<!-- Night hunt mark, direction A, monochrome: night ink on transparent, for light paper. Hand-drawn paths, no fonts, no letters. Colours: night #0A0D14, moonlight #EDEAE2, amber #F4B740. -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EFD9A2"/><stop offset=".5" stop-color="#C9A45C"/><stop offset="1" stop-color="#8E6D34"/></linearGradient><radialGradient id="b" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="#1B1D23"/><stop offset="1" stop-color="#08090B"/></radialGradient></defs>
-<path fill-rule="evenodd" d="M108.0 512.0A404.0 404.0 0 1 1 916.0 512.0A404.0 404.0 0 1 1 108.0 512.0ZM170.0 488.0A366.0 366.0 0 1 0 902.0 488.0A366.0 366.0 0 1 0 170.0 488.0Z" fill="#0B0C0F"/><path d="M252.6 336.0L406.1 813.0L512.0 584.0L617.9 813.0L771.4 336.0L672.6 336.0L602.1 555.0L512.0 360.0L421.9 555.0L351.4 336.0Z" fill="#0B0C0F"/>
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+<circle cx="512" cy="512" r="380" fill="#fff"/>
+<path d="M232 548L240 520L262 508L420 462L462 428L556 356L604 146L664 322L692 336L752 200L806 420L1024 556V1024H440V896L478 770L380 764L440 644L300 606L252 576Z" fill="#000"/>
+<path d="M474 506L552 476L530 512Z" fill="#fff"/>
+</mask>
+<rect width="1024" height="1024" fill="#0A0D14" mask="url(#m)"/>
 </svg>
