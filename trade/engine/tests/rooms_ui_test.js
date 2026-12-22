@@ -24,7 +24,7 @@ await p.click('[data-st="bullish"]');await p.fill('#rmT','Buy.');await p.click('
 await p.fill('#rmT','<img src=x onerror=window.__xss=1> Demand outruns supply and the 200-day average holds, so I lean bullish.');await p.click('#rmSend');await p.waitForFunction(()=>document.querySelectorAll('#rmO [data-del]').length>=1);
 ok(await p.evaluate(()=>!window.__xss&&!document.querySelector('#rmO img')),'post text is escaped (no script, no image)');
 ok(/Tester/.test(await p.innerText('#rmO'))&&/bullish/.test(await p.innerText('#rmO')),'own post appears with stance');
-await p.click('[data-reply]');await p.waitForSelector('[data-st="challenge"]');ok(await p.evaluate(()=>document.querySelector('#rmC').innerText.includes('Reply / challenge')),'challenge/reply composer');
+await p.click('[data-reply]');await p.waitForSelector('[data-st="revise"]');ok(await p.evaluate(()=>document.querySelector('#rmC').innerText.includes('Answer the challenges')&&!document.querySelector('[data-st="challenge"]')),'own post: answer with a revised view, no challenge to yourself');
 await p.fill('#rmT','Counter-evidence: two big buyers trimmed their capex plans last quarter.');await p.click('#rmSend');await p.waitForFunction(()=>document.querySelectorAll('#rmO [data-del]').length>=2);ok(sent.filter(s=>s[0]==='post').pop()[1].parent==='p0','reply sent with its parent');
 // passport attach
 await p.evaluate(()=>{window.LASTPP={t:'NVDA',verdict:'HOLD',px:138.1,at:Date.now(),for:['58% chance'],against:['below 200-day']};wtRooms.open('$NVDA')});await p.waitForSelector('#rmP');ok(!await p.locator('#rmP').isChecked(),'member evidence is opt-in by default');await p.check('#rmP');

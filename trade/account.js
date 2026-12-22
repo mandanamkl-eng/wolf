@@ -25,11 +25,32 @@ function welcome(force){
    +'<button class="chip" id="wlPro" style="'+btn+'">🎯 Professional · all charts and details</button>'
    +'<div style="'+bx+';font-size:12px"><b>Use without an account.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. An account is optional (backup and sign-in on an approved phone).</div>'
    +'<button class="chip" id="wlSk" style="'+btn+';font-weight:600">Continue as guest</button>');
-  var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l)};
+  var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l);if(l==='beg'&&!ls('wt_lesson'))lesson()};
   m.querySelector('#wlBeg').onclick=function(){done('beg')};
   m.querySelector('#wlPro').onclick=function(){done('pro')};
   m.querySelector('#wlSk').onclick=function(){done()};
   m.onclick=null; /* the first-run sheet closes only through a button (Escape too is off while onclick is null) */
+}
+
+/* ---------- a made-up practice example (22 Dec 2026): three questions, nothing to buy, can be skipped. Numbers and company are invented and say so. ---------- */
+var LS=[
+ {q:'What is the status?',t:'“NORTH LAMP” is a made-up company. Price 104, last updated 2 hours ago. The rule gave an entry signal yesterday.',o:['Ready to buy','Wait'],a:1,
+  y:'Right. The price is 2 hours old, so nobody knows what it is now. WOLF says WAIT when the data is old.',n:'Not yet. The price is 2 hours old. A signal on an old price is not a signal you can use, so WOLF says WAIT.'},
+ {q:'Why might you skip it, even with a fresh price?',t:'The price is now fresh: 104. The exit price is 95. The company reports its earnings tomorrow evening.',o:['Earnings can move the price past 95','There is no reason to skip'],a:0,
+  y:'Right. After earnings the market can open far below 95, so the loss can be larger than planned.',n:'There is one. Earnings come tomorrow, and the market can open far below 95. The loss can then be larger than planned.'},
+ {q:'What is still unknown?',t:'In past tests 6 of 10 similar cases ended in profit.',o:['Nothing, 6 of 10 is good','What happens this time'],a:1,
+  y:'Right. A past count says nothing certain about this one trade. Your own costs and tax are not in it either.',n:'The past count cannot tell you what happens this time. 4 of 10 lost, and your own costs and tax are not in it.'}];
+function lesson(){
+  var i=0,m=open('<div id="lsB"></div>'),B=m.querySelector('#lsB'),tag='<div class="mut" style="font-size:13px;margin:4px 0 12px">Practice example. Company and numbers are made up. This is not a price or a signal of today.</div>';
+  function end(){ls('wt_lesson',String(Date.now()));
+    B.innerHTML='<b style="font-size:20px">That is the whole habit</b>'+'<div style="'+bx+'">1. Is the data fresh?<br>2. What speaks against it?<br>3. What is unknown?<br><br>Skipping is always a valid answer.</div><div class="mut" style="font-size:14px;margin-top:12px;line-height:1.5">A good first step without money: pick one company you know and follow it.</div><button class="chip" id="lsW" style="'+btn+'">Choose a symbol to follow</button><button class="chip" id="lsX" style="'+btn+'">Close</button>';
+    B.querySelector('#lsX').onclick=close(m);B.querySelector('#lsW').onclick=function(){m.remove();if(window.WT_WATCH)window.WT_WATCH()};B.querySelector('#lsW').focus()}
+  function step(){var L=LS[i];
+    B.innerHTML='<b style="font-size:20px">'+L.q+'</b>'+tag+'<div style="'+bx+'">'+L.t+'</div>'+L.o.map(function(x,k){return '<button class="chip" data-a="'+k+'" style="'+btn+'">'+x+'</button>'}).join('')+'<div id="lsR" role="status"></div><div class="mut" style="font-size:13px;margin-top:12px">'+(i+1)+' of '+LS.length+'</div><button class="chip" id="lsS" style="'+btn+';font-weight:500">Skip the example</button>';
+    B.querySelector('#lsS').onclick=function(){ls('wt_lesson','skip');m.remove()};
+    B.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var ok=+b.dataset.a===L.a;B.querySelectorAll('[data-a]').forEach(function(q){q.disabled=true});
+      B.querySelector('#lsR').innerHTML='<div style="'+bx+'">'+(ok?L.y:L.n)+'</div><button class="chip" id="lsN" style="'+btn+'">'+(i<LS.length-1?'Next':'Finish')+'</button>';var n=B.querySelector('#lsN');n.onclick=function(){i++;i<LS.length?step():end()};n.focus()}})}
+  step();
 }
 
 /* ---------- account: real sign-up / login on the WOLF server (server/accounts.js) ---------- */
@@ -86,20 +107,24 @@ function loggedOut(m,mode){
       note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
     sb.disabled=false};
 }
-var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj'];
+var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj','wt_cost','wt_less','wt_ho'];
 function loggedIn(m,u){
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
    +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:12px">Logged in on this phone.</span></div>'
+   +'<div style="'+bx+'" id="acBk" role="status"><b>Backup</b><br>Checking the server…</div>'
    +'<button class="chip" id="acUp" style="'+btn+'">☁️ Back up to my account</button><button class="chip" id="acDn" style="'+btn+'">⬇️ Restore from my account</button>'
    +'<button class="chip" id="acPw" style="'+btn+'">🔑 Change password</button><button class="chip" id="acSs" style="'+btn+'">📱 My sessions</button><button class="chip" id="acEx" style="'+btn+'">📤 Export my account data</button>'
    +'<button class="chip" id="acLo" style="'+btn+'">Log out</button><button class="chip" id="acDe" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my account</button><div id="acN"></div><button class="chip" id="acOk" style="'+btn+'">Close</button>';
   var n=m.querySelector('#acN');m.querySelector('#acOk').onclick=close(m);
+  function bk(r){var e=m.querySelector('#acBk');if(!e)return;var ok=r&&r.j&&r.j.ok,at=ok&&r.j.data?r.j.at:0;if(ok)ls('wt_syncat',at?String(at):null);
+    e.innerHTML='<b>Backup</b><br>'+(!ok?'The server did not answer, so the state of your backup is unknown.':at?'Last copy on the server: '+ago(at)+'.':'No copy on the server yet. Your data is only on this phone.')+'<br><span class="mut" style="font-size:12px">Copies are made by hand, never automatically. Anything you change after a copy is only on this phone until you make a new one.</span>'}
+  api('data').then(bk,function(){bk(null)});
   m.querySelector('#acUp').onclick=async function(){var d={};BKK.forEach(function(k){var v=ls(k);if(v!=null)d[k]=v});var cur=await api('data');var r=await api('data-put',{data:JSON.stringify(d),base:cur.j&&cur.j.at||0});
-    if(r.j.ok){ls('wt_syncat',String(r.j.at));note(n,'Saved to your account.')}else note(n,r.j.why,true)};
+    if(!r.j.ok)return note(n,r.j.why,true);var c=await api('data');bk(c);if(c.j&&c.j.ok&&c.j.data===JSON.stringify(d))note(n,'Saved to your account and checked.');else note(n,'The server took the copy, but it could not be read back. Try again before you rely on it.',true)};
   m.querySelector('#acDn').onclick=async function(){var r=await api('data');if(!r.j.ok)return note(n,r.j.why,true);if(!r.j.data)return note(n,'Nothing saved in your account yet.',true);
     var o;try{o=JSON.parse(r.j.data)}catch(e){return note(n,'Saved data is damaged.',true)}
-    var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).length+' items).</div><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
-    c.querySelector('#rsN').onclick=function(){c.remove();account()};
+    var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).length+' items).</div><button class="chip" id="rsF" style="'+btn+'">First save what is on this phone (file)</button><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
+    c.querySelector('#rsF').onclick=function(){if(window.wtBackup)window.wtBackup(true);c.querySelector('#rsF').textContent='File sent to your downloads. Check that it is there.'};c.querySelector('#rsN').onclick=function(){c.remove();account()};
     c.querySelector('#rsY').onclick=function(){BKK.forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl'&&k!=='wt_cur')ls(k,null)});location.reload()}};
   m.querySelector('#acLo').onclick=async function(){await api('logout',{});sess(null);loggedOut(m,'login');note(m.querySelector('#acN'),'Logged out.')};
   m.querySelector('#acEx').onclick=async function(){var r=await api('export');if(!r.j.ok)return note(n,r.j.why,true);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.j,null,1)],{type:'application/json'}));a.download='wolf-account-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);note(n,'Saved as a file.')};
@@ -110,7 +135,7 @@ function loggedIn(m,u){
   m.querySelector('#acDe').onclick=function(){
     var c=open('<b style="font-size:20px">Delete my account?</b><div style="'+bx+'">Your account, its backup and every login are removed from the WOLF server. Data on this phone stays. This cannot be undone.</div><form id="dlF" novalidate style="display:block">'+field('dlP','Type your password to confirm','password','current-password')+'<button class="chip" type="submit" style="'+btn+';background:var(--dn,#ff7a66);color:#fff">Delete account</button></form><div id="dlN"></div><button class="chip" id="dlNo" type="button" style="'+btn+'">Cancel</button>');
     c.querySelector('#dlNo').onclick=function(){c.remove();account()};
-    c.querySelector('#dlF').onsubmit=async function(ev){ev.preventDefault();var r=await api('delete',{password:c.querySelector('#dlP').value});if(r.j.ok){sess(null);c.remove();account()}else note(c.querySelector('#dlN'),r.j.why,true)}};
+    c.querySelector('#dlF').onsubmit=async function(ev){ev.preventDefault();var r=await api('delete',{password:c.querySelector('#dlP').value});if(r.j.ok){sess(null);ls('wt_syncat',null);c.remove();account()}else note(c.querySelector('#dlN'),r.j.why,true)}};
 }
 async function sessions(m,u){
   var r=await api('sessions');if(!r.j.ok){note(m.querySelector('#acN'),r.j.why,true);return}
@@ -150,7 +175,16 @@ function privacy(){
   var n=BKK.filter(function(k){return ls(k)!=null}).length;
   var m=open('<div style="font-size:28px">🔐</div><b style="font-size:20px">Privacy and my data</b>'
    +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, decision files, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). The export contains these user-data items only, not sign-in, phone access or broker credentials.</div>'
-   +'<div style="'+bx+'"><b>What leaves this device.</b> With an account, your e-mail and a protected password hash are held on the account server; its session is stored on this device. Backups are sent only when requested. Alerts send a push address and alert preferences; Room posts and reactions are sent to the server. Broker connections transmit the supplied broker keys to the broker bridge when used.</div>'
+   +'<div style="'+bx+'"><b>Your state now: '+(!sess()?'no account in use':ls('wt_syncat')?'signed in, with a copy on the server':'signed in, no copy on the server')+'.</b> '
+     +(!sess()?'What you write in WOLF is only on this phone. If the phone is lost, it is lost.':ls('wt_syncat')?'The copy was made '+ago(+ls('wt_syncat'))+'. Later changes are only on this phone.':'Being signed in does not copy anything. Use Account › Back up to my account.')+'</div>'
+   +'<div style="'+bx+'"><b>What leaves this phone, and why.</b>'+[
+     ['Access code','a key for this phone, so only approved phones get in. Kept until the owner removes the phone.'],
+     ['Account','your e-mail and a protected form of your password, to sign you in. Kept until you delete the account. A sign-in ends after 30 days, or 14 days without use.'],
+     ['Backup','only when you tap it. One copy, encrypted on the server, replaced by the next one, deleted with the account. The server holds the key, so this is not end-to-end encryption: whoever runs the server could open it.'],
+     ['Alerts','an address of this phone for push messages and your alert choices. Kept until you turn alerts off.'],
+     ['Rooms','your public name and what you post. Others can read it. Deleted when you delete the post or the account.'],
+     ['Broker link','only if you use it: your broker keys go through a bridge to your broker.']].map(function(x){return '<div style="margin-top:8px"><b style="font-weight:600">'+x[0]+':</b> '+x[1]+'</div>'}).join('')+'</div>'
+   +'<div style="'+bx+'"><b>Who can see it.</b> The owner of WOLF runs the server and can see accounts, e-mail addresses and Rooms posts there. Decision files, trades and costs stay on this phone unless you back them up. WOLF contains no advertising and no tracking code. News links, TradingView and price sources are other companies: when they load, they see your internet address.</div>'
    +'<button class="chip" id="pvEx" style="'+btn+'">📤 Export my data (file)</button>'
    +'<button class="chip" id="pvDel" style="'+btn+';color:var(--dn,#ff7a66)">🗑 Delete my data on this device</button>'
    +'<div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Deleting on this device does not remove an alert registration on the server; use ⚙️ › Alerts › turn off first. Use Account › Delete my account to request deletion of your server account and its backup. Device deletion is separate.</div>'
@@ -172,7 +206,8 @@ var FAQ=[
  ['What does “probability” or “N in 100” mean?','How often a similar situation went up in past data, with the number of cases. It is not a promise and not a forecast of this trade.'],
  ['Predict Price and Predict Momentum?','Model estimates drawn on the chart. They can be wrong and have their own timestamp. A candle size (5m, 1h…) is not the same as how far ahead a forecast looks.'],
  ['Can WOLF place orders?','No. WOLF does not trade for you. Any broker link only opens your broker with the details filled in.'],
- ['Where is my data?','On this device only (guest). See 🔐 Privacy and my data. Back up before changing phone.'],
+ ['Where is my data?','On this device only, unless you made a copy yourself. See 🔐 Privacy and my data. Make a copy before changing phone.'],
+ ['Does WOLF tell me when my reason changes?','Yes, if you ask for it. Open a symbol, write your reason in the Decision file and open “Tell me when my thesis changes”. WOLF checks while the app is open and shows before, after, source and time. It is not a push alert.'],
  ['I found a mistake.','Use ⚙️ › Report a problem. No personal data is sent.']
 ];
 function help(){
@@ -180,12 +215,14 @@ function help(){
    +FAQ.map(function(f){return '<details style="margin-top:8px;padding:11px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line)"><summary style="cursor:pointer;font-weight:700;font-size:14px">'+esc(f[0])+'</summary><div class="mut" style="font-size:13px;line-height:1.6;margin-top:6px">'+esc(f[1])+'</div></details>'}).join('')
    +'<button class="chip" id="hpSt" style="'+btn+'">📡 Service status</button>'
    +'<button class="chip" id="hpBug" style="'+btn+'">🐞 Report a problem</button>'
+   +'<button class="chip" id="hpL" style="'+btn+'">📘 Practice example (made up)</button>'
    +'<button class="chip" id="hpW" style="'+btn+'">👋 Show the welcome again</button>'
    +'<div class="mut" style="font-size:12px;margin-top:8px">Live chat / tickets with a person '+NB+'</div>'
    +'<button class="chip" id="hpOk" style="'+btn+'">Close</button>');
   m.querySelector('#hpOk').onclick=close(m);
   m.querySelector('#hpSt').onclick=function(){m.remove();status()};
   m.querySelector('#hpBug').onclick=function(){m.remove();window.wtBug&&window.wtBug()};
+  m.querySelector('#hpL').onclick=function(){m.remove();lesson()};
   m.querySelector('#hpW').onclick=function(){m.remove();welcome(true)};
 }
 
@@ -212,6 +249,6 @@ async function status(){
   window.__wtStatus=rows.map(function(r){return [r[0],r[1].s]});
 }
 
-window.wtAcct={fromLink:fromLink,welcome:welcome,account:account,privacy:privacy,help:help,status:status,exportAll:exportAll,wipe:wipe,ageState:ageState};
+window.wtAcct={lesson:lesson,fromLink:fromLink,welcome:welcome,account:account,privacy:privacy,help:help,status:status,exportAll:exportAll,wipe:wipe,ageState:ageState};
 setTimeout(function(){try{if(!fromLink())welcome(false)}catch(e){}},900);
 })();
