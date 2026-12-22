@@ -283,9 +283,9 @@
   var css = 'html.wg-lock body>*:not(#wgate){display:none!important}html.wg-lock body{overflow:hidden}' +
     '#wgate{position:fixed;inset:0;z-index:2147483000;background:#070b14;color:#eef1f4;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 -apple-system,"Vazirmatn",Segoe UI,Tahoma,sans-serif}' +
     '#wgate .b{width:100%;max-width:360px;text-align:center}#wgate img{width:84px;height:84px;border-radius:20px;box-shadow:0 4px 14px #0009}' +
-    '#wgate h1{margin:14px 0 4px;font-size:22px;color:#ffd84a}#wgate p{margin:6px 0;color:#9aa6b1;font-size:14.5px}' +
+    '#wgate h1{margin:14px 0 4px;font-size:22px;color:#C9A45C}#wgate p{margin:6px 0;color:#9aa6b1;font-size:14.5px}' +
     '#wgate input{width:100%;box-sizing:border-box;margin-top:16px;padding:15px;border-radius:14px;border:1px solid #2b3646;background:#111827;color:#fff;font-size:20px;letter-spacing:.12em;text-align:center;text-transform:uppercase}' +
-    '#wgate button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;background:#ffd84a;color:#141414;font-weight:800;font-size:16px;cursor:pointer}' +
+    '#wgate button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;background:#C9A45C;color:#141414;font-weight:800;font-size:16px;cursor:pointer}' +
     '#wgate button.s{background:transparent;color:#9aa6b1;border:1px solid #2b3646;font-weight:600}#wgate .e{color:#ff8a80;min-height:1.4em;margin-top:8px;font-size:14px}';
   function addCss() { if (document.getElementById('wgcss')) return; var s = document.createElement('style'); s.id = 'wgcss'; s.textContent = css; (document.head || document.documentElement).appendChild(s) }
   function whenBody(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f) }
@@ -416,7 +416,7 @@
         if (j.invites.length) h += '<div class="mut" style="font-size:12.5px;margin:14px 0 2px">Codes not used yet</div>' + j.invites.map(function (v) {
           return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span>🎟 ' + esc(v.name) + ' <span class="mut" style="font-size:12.5px">· ' + (v.perm ? 'permanent · ' + (v.devices || 0) + ' phone(s)' : 'ends ' + new Date(v.exp).toLocaleDateString()) + '</span></span><button style="' + B + '" data-a="cancel" data-i="' + v.id + '">Cancel code</button></div>'
         }).join('');
-        h += '<button id="wgN" style="' + B + ';width:100%;margin-top:14px;padding:14px;background:#ffd84a;color:#141414;border:0">＋ New access code for a phone</button><div id="wgCode"></div>' +
+        h += '<button id="wgN" style="' + B + ';width:100%;margin-top:14px;padding:14px;background:#C9A45C;color:#141414;border:0">＋ New access code for a phone</button><div id="wgCode"></div>' +
           '<button id="wgP" style="' + B + ';width:100%;margin-top:10px;padding:13px">♾ Permanent code for a person (e.g. family)</button>' +
           '<button id="wgX" style="' + B + ';width:100%;margin-top:10px;padding:13px">Close</button>';
         L.innerHTML = h;
@@ -435,7 +435,7 @@
             if (!r.ok) { alert(r.why || 'Did not work'); return }
             var msg = 'Your WOLF access code: ' + r.code + '\nOpen ' + location.origin + '/wolf/trade/ and type it in. ' + (r.perm ? 'It is permanent and works on up to 5 of your phones.' : 'It works on one phone, once.');
             var C = P.querySelector('#wgCode');
-            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #ffd84a;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + (r.perm ? ' (permanent: up to 5 phones, never expires; take it back here any time)' : ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')') + '</div>' +
+            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #C9A45C;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + (r.perm ? ' (permanent: up to 5 phones, never expires; take it back here any time)' : ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')') + '</div>' +
               '<div style="font-size:28px;font-weight:800;letter-spacing:.12em;margin:6px 0;user-select:all">' + esc(r.code) + '</div>' +
               '<div style="display:flex;gap:6px"><button id="wgCp" style="' + B + ';flex:1">Copy</button>' + (navigator.share ? '<button id="wgSh" style="' + B + ';flex:1">Send…</button>' : '') + '</div></div>';
             C.querySelector('#wgCp').onclick = function () { try { navigator.clipboard.writeText(msg); this.textContent = 'Copied ✓' } catch (e) { } };
