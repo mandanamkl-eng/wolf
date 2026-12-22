@@ -187,8 +187,11 @@ function sessionApi(dev, sTok, op, b, req) {
 async function deleteAccount(dev, sTok, b) {
   const ss = sessionOf(dev, sTok); if (!ss) return [401, { ok: false, why: 'please log in' }];
   if (!(await checkPw(b.password, ss.u.ph))) return [403, { ok: false, why: 'wrong password' }];
-  db.users = db.users.filter(x => x.id !== ss.u.id); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id); save(); audit('delete', ss.u.id, ''); try { require('./rooms').purgeUser(ss.u.id); } catch (e) { }
-  try { fs.unlinkSync(blobFile(ss.u.id)); } catch (e) { }
+  // Files first, account last: if anything cannot be removed, say so and keep the login, so the person can try again. Never "deleted" while data is left.
+  const uid = ss.u.id, fail = [500, { ok: false, why: 'your data could not be fully deleted, so your account is still here. Please try again later.' }];
+  try { fs.unlinkSync(blobFile(uid)); } catch (e) { if (e.code !== 'ENOENT') { audit('delete-fail', uid, ''); return fail; } }
+  try { require('./rooms').purgeUser(uid); } catch (e) { if (!(e.code === 'MODULE_NOT_FOUND' && /rooms/.test(e.message))) { audit('delete-fail', uid, ''); return fail; } }
+  db.users = db.users.filter(x => x.id !== uid); db.sessions = db.sessions.filter(x => x.uid !== uid); save(); audit('delete', uid, '');
   return [200, { ok: true }];
 }
 

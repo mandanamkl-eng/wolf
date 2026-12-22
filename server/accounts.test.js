@@ -91,6 +91,8 @@ const call = async (fn, ...a) => fn(...a);
   ok((await A.reset({ token: rt2, password: 'brand new password 7' }, '8.8.8.9'))[0] === 400, 'expired reset link refused');
   // ---- delete
   ok((await A.deleteAccount(D1, S1e, { password: 'wrong' }))[0] === 403, 'delete needs the password'); const dataFile = path.join(tmp, 'acct-data');
+  { const u0 = fs.unlinkSync; fs.unlinkSync = () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); }; const r = await A.deleteAccount(D1, S1e, { password: 'brand new password 5' }); fs.unlinkSync = u0;
+    ok(r[0] === 500 && r[1].ok === false && A.sessionApi(D1, S1e, 'me', {})[0] === 200, 'a file that cannot be removed is reported, the account stays for a new try'); }
   ok((await A.deleteAccount(D1, S1e, { password: 'brand new password 5' }))[0] === 200 && A.sessionApi(D1, S1e, 'me', {})[0] === 401, 'account deleted, session gone');
   ok((await A.login(D1, { email: 'ali@example.com', password: 'brand new password 5' }, '9.1.1.1'))[0] === 401, 'deleted account cannot log in'); ok(fs.readdirSync(dataFile).length === 1, 'deleted user data file removed (only B left)');
   // ---- pre-hijack: a stranger signs up with Sara's e-mail first; Sara's own sign-up replaces the claim; the stranger's link no longer works
