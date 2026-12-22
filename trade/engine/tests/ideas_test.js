@@ -13,11 +13,11 @@ ok(/\d\d:\d\d Oslo/.test(t||''),'wolf hour shows Oslo time');
 let m=await p.evaluate(()=>{const e=document.getElementById('dayHub');return e?e.innerText.replace(/\s+/g,' '):''});
 
 ok(!/σ/.test(m),'no sigma outside Pro');
-const n=await p.evaluate(()=>document.querySelectorAll('#dayHub a[data-ft]').length);ok(n>=1,'moon row has symbols: '+n);
+const n=await p.evaluate(()=>document.querySelectorAll('#mnStrip [data-ft]').length);ok(n>=1,'moon row has symbols: '+n);
 ok(!/undefined|NaN/.test(m),'no undefined/NaN');
 // Pro shows sigma
 await p.evaluate(()=>{setLvl('pro')});await p.waitForTimeout(800);
-m=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=dhMoons();return d.textContent});ok(/σ/.test(m),'Pro moon row shows sigma');
+m=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=mnStrip();return d.textContent});ok(/σ/.test(m),'Pro moon row shows sigma');
 // Sealed passport
 const r=await p.evaluate(async()=>{await ensureCh('NVDA');const it=__wt.D.items.NVDA;localStorage.removeItem('wt_pp_NVDA');const h=passport('NVDA',it);const d=document.createElement('div');d.id='tp';d.innerHTML=h;document.body.appendChild(d);await new Promise(r=>setTimeout(r,600));
  const a=JSON.parse(localStorage.getItem('wt_pp_NVDA')||'[]'),s=a[a.length-1];const d2=document.getElementById('tp');d2.innerHTML=passport('NVDA',it);await new Promise(r=>setTimeout(r,700));
