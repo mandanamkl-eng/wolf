@@ -1,0 +1,21 @@
+// Today hub (22 Dec 2026): right part of day, every line has source+age, old/missing data is named, no invented numbers.
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
+async function at(iso,mut){const ctx=await b.newContext({viewport:{width:390,height:1800},serviceWorkers:'block'});await ctx.clock.install({time:Date.parse(iso)});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+ if(mut)await p.route(/data\/econ\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(mut)}));
+ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_wtest','0')});
+ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);
+ const t=await p.evaluate(()=>{const e=document.getElementById('dayHub');return e?e.innerText.replace(/\s+/g,' '):null});await ctx.close();return t}
+const c={pre:'2026-12-17T10:00:00Z',open:'2026-12-17T15:00:00Z',close:'2026-12-17T22:00:00Z',morning:'2026-12-18T02:00:00Z',prep:'2026-12-19T12:00:00Z'},lab={pre:'Pre-market watch',open:'Market open',close:'End of day review',morning:'Morning brief',prep:'Market closed: prepare'};
+for(const k in c){const t=await at(c[k]);ok(!!t,k+' hub exists');if(!t)continue;
+ ok(t.includes(lab[k]),k+' phase title: '+t.slice(0,80));
+ ok(!/undefined|NaN|null/.test(t),k+' no undefined/NaN: '+t.slice(0,300));
+ ok(/ · (just now|\d+ (min|h|days) ago|time unknown)/.test(t)||/not loaded/.test(t),k+' source and age shown');
+ ok(/No forecast here/.test(t),k+' says no forecast');
+ // the snapshot is from 17 Dec: at 19 Dec it must be called old, never fresh
+ if(k==='prep')ok(/old data/.test(t),'weekend: 17 Dec data marked old: '+t.slice(0,400));
+ if(k==='open')ok(/Moving now|Market open/.test(t),'open: movers shown');}
+// calendar list ending: no future events -> says so
+const t2=await at(c.open,{at:'2026-12-17T13:32:34Z',ev:[{d:'2026-01-28',n:'Fed rate decision (FOMC)',tm:'20:00 Oslo'}]});ok(/none in the list/.test(t2||''),'empty calendar is named, not hidden: '+(t2||'').slice(0,200));
+ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`today: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

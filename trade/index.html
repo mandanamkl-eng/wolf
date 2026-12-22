@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798003600';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798010000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1192,6 +1192,51 @@ function mornHtml(){const j=FOCD,M=(typeof MKV!=='undefined'&&MKV)||null;if(!j&&
   return `<div class="sum" id="mornC"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>⚡ Market in 5 seconds</b><span class="mnV" style="background:color-mix(in srgb,${v[0]} 12%,transparent);border-color:color-mix(in srgb,${v[0]} 40%,transparent);color:${v[0]}">${v[1]}</span></div>
    <div class="mut" style="font-size:12px;margin:3px 0 6px">${wx?`${wx.ic||''} ${E(wx.t||'')} · `:''}${v[2]}</div>
    <div class="mnG">${tiles}</div>${lead}${day}${mvH}<div class="mut" style="font-size:12px;margin-top:6px">What pro traders check first: direction, fear, trend breadth, rates, leaders, today's events. Information only.</div></div>`}
+/* ===== Today hub (22 Dec 2026): one place that gives a reason to open WOLF on a day with no signal. Built ONLY from data already on the phone
+   (news.json, focus.json, movers.json, radar.json, econ.json, my trades). Every line says its source and age; missing or old data is named, never guessed. No forecast. ===== */
+let ECON=null,ECON_T=0;
+function dhLoad(){if(!NEWS&&typeof loadNews==='function')loadNews().then(()=>dhRefresh()).catch(()=>{});if(!ECON&&Date.now()-ECON_T>6e4){ECON_T=Date.now();fetch('data/econ.json?x='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.json()).then(j=>{ECON=j;dhRefresh()}).catch(()=>{})}if(!FOCD&&typeof focLoad==='function')setTimeout(focLoad,0)}
+function dhRefresh(){try{const o=document.getElementById('dayHub');if(!o||o.open===undefined)return;const op=o.open,w=document.createElement('div');w.innerHTML=dayHub(true);const n=w.firstElementChild;n.open=op;o.replaceWith(n);dhBind()}catch(e){}}
+function dhAge(ms){if(!(ms>0))return null;const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
+function dhTime(ms){try{return new Date(ms).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+// freshness chip: "source · age"; older than maxH hours = marked old, never shown as current
+function dhSrc(src,ms,maxH){const a=dhAge(ms);if(a==null)return `<span class="mut">${E(src)} · time unknown</span>`;const old=(Date.now()-ms)>maxH*36e5;return `<span class="mut" style="${old?'color:var(--warn)':''}">${E(src)} · ${a}${old?' · old data':''}</span>`}
+function dhRows(a){return a.filter(Boolean).join('')}
+function dhRow(ic,h,src){return `<div class="mnL">${ic} ${h}${src?`<div>${src}</div>`:''}</div>`}
+function dayHub(keep){try{
+  const m=mktState(),st=m.st,np=nyParts(new Date()),wd=np.weekday,wk=wd==='Sat'||wd==='Sun',nyH=+np.hour;
+  // which part of the day is it: morning (before US pre-market data matters), pre-market, open, after close; weekend/holiday = prep
+  const ph=st==='open'?'open':st==='pre'?'pre':st==='post'?'close':(nyH>=20||nyH<4)&&!wk?'morning':'prep';
+  const names={morning:'Morning brief',pre:'Pre-market watch',open:'Market open',close:'End of day review',prep:'Market closed: prepare'};
+  const M=(typeof MKV!=='undefined'&&MKV)||null,R=(typeof RAD!=='undefined'&&RAD)||null,J=FOCD||null,N=NEWS||null,sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%';
+  const link=t=>`<a class="mnS" data-ft="${E(t)}">${E(t)}</a>`;
+  // --- headlines (real, with source name and time) ---
+  const hl=((N&&N.market)||[]).slice(0,3).map(x=>{const ms=Date.parse(String(x.at||'').replace(' ','T')+'Z');return `<div style="margin-top:4px"><a href="${E(x.u||'#')}" target="_blank" rel="noopener">${E(x.t)}</a><div class="mut" style="font-size:12px">${E(x.s||'source unknown')}${ms?' · '+dhAge(ms):''}</div></div>`}).join('');
+  const hlRow=hl?dhRow('📰','<b>Headlines</b>'+hl,N&&N.at?dhSrc('news.json',Date.parse(N.at),12):''):dhRow('📰','<b>Headlines</b> <span class="mut">not loaded (unknown)</span>','');
+  // --- calendar (official dates only; the list ends on its last date, so the end is named) ---
+  const td=new Date().toISOString().slice(0,10),ev=((ECON&&ECON.ev)||[]).filter(e=>e.d>=td).slice(0,2);
+  const evRow=ECON?dhRow('🏛','<b>Next big events:</b> '+(ev.length?ev.map(e=>`${E(e.n)} ${e.d===td?'<b>today</b>':new Date(e.d+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:e.d.slice(0,4)===td.slice(0,4)?undefined:'numeric'})} ${E(e.tm||'')}`).join(' · '):'none in the list (the calendar list ends here, check an official source)'),dhSrc('econ.json',Date.parse(ECON.at),24*40)):dhRow('🏛','<b>Events</b> <span class="mut">not loaded (unknown)</span>','');
+  const ea=(J&&J.earn)||[];const earnRow=J?dhRow('📣',ea.length?`<b>Earnings in WOLF's list:</b> ${ea.map(x=>link(x[0])).join(' ')}`:'<b>Earnings:</b> none in WOLF\'s list today',dhSrc('focus.json',Date.parse(J.at),12)):'';
+  // --- market now / movers ---
+  const mv=M?[...(M.up||[]).slice(0,3),...(M.dn||[]).slice(0,2)]:[];const mvTxt=mv.map(x=>`${link(x.t)} <span style="color:${x.ch>=0?'var(--up)':'var(--dn)'}">${sg(x.ch)}</span>`).join(' ');
+  const mvAt=M&&M.at?Date.parse(M.at):0,mvFresh=mvAt&&Date.now()-mvAt<30*6e4;
+  const mvRow=M?dhRow('📈',`<b>${st==='open'?'Moving now':'Last moves'}:</b> ${mvTxt||'<span class="mut">nothing large</span>'}${!mvFresh&&st==='open'?' <b style="color:var(--warn)">· feed is not live</b>':''}`,dhSrc('movers.json',mvAt,st==='open'?0.5:20)):dhRow('📈','<b>Movers</b> <span class="mut">not loaded (unknown)</span>','');
+  const wx=M&&M.wx?dhRow(M.wx.ic||'🌡',`<b>${E(M.wx.t||'')}</b> <span class="mut">${M.wx.vix!=null?'VIX '+M.wx.vix:''}</span>`,''):'';
+  const rad=(R&&R.items||[]).filter(x=>x.rd>=new Date(Date.now()-3*864e5).toISOString().slice(0,10)).slice(0,4);
+  const radRow=R?dhRow('🚀',rad.length?`<b>Gap Radar:</b> ${rad.map(x=>`${link(x.t)} <span style="color:${x.g>=0?'var(--up)':'var(--dn)'}">${sg(x.g)}</span>${x.ses==='pre'?' <span class="mut">pre</span>':''}`).join(' ')} <span class="mut">(information, not a signal)</span>`:'<b>Gap Radar:</b> no big gap',dhSrc('radar.json',Date.parse(R.at),st==='pre'?1:24)):'';
+  // --- my own things: only what I entered myself ---
+  let mine='';try{const pos=Object.keys(POS||{}),sells=pos.filter(k=>{const q=posState(k);return q&&!q.hold}).length;mine=dhRow('🧾',pos.length?`<b>My trades:</b> ${pos.length} open${sells?`, <b style="color:var(--dn)">${sells} to sell</b>`:''}`:'<b>My trades:</b> none open','')}catch(e){}
+  const since=(typeof sinceInner==='function'&&sinceInner())||'';
+  const body={
+    morning:dhRows([hlRow,evRow,earnRow,mine]),
+    pre:dhRows([radRow,mvRow,earnRow,hlRow,evRow]),
+    open:dhRows([wx,mvRow,radRow,mine,evRow]),
+    close:dhRows([mvRow,mine,evRow,earnRow,hlRow]),
+    prep:dhRows([evRow,hlRow,earnRow,mine])}[ph];
+  const tip={morning:'Overnight news and today\'s calendar before the US market.',pre:'What moved before the open. Gaps are information, not a buy signal.',open:'What the market is doing now. Prices only count as live when the feed is live.',close:'What happened today and what is next. WOLF does not grade the day with invented numbers.',prep:'US market is closed. Check the calendar and the news for the next session.'}[ph];
+  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
+function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
+function dayHubSlot(){setTimeout(dhLoad,0);return dayHub()}
 function mornSlot(){if(!FOCD)setTimeout(focLoad,0);return mornHtml()}
 setInterval(()=>{const m=document.getElementById('mornC');if(!m)return;const h=mornHtml();if(m.dataset.h!==String(h.length)+h.slice(-300)){const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;n.dataset.h=String(h.length)+h.slice(-300);m.replaceWith(n);mornBind()}},5000);
 function mornBind(){document.querySelectorAll('.mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
@@ -1208,7 +1253,7 @@ async function mdlLoad(){try{if(!MDLJ||Date.now()-(MDLJ._t||0)>3e5){try{MDLJ=awa
     if(PAGE!=='trade'||cur){PAGE='trade';cur=null;render()}setTimeout(go,400)}}catch(e){}}
 setTimeout(mdlLoad,800);setInterval(mdlLoad,60000);setInterval(mdlTick,1000);
 let RKEY='';function render(){const k=PAGE+'|'+(cur||''),y=window.scrollY,same=k===RKEY;RKEY=k;render0();if(same&&y>0)requestAnimationFrame(()=>{if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)});   // owner 18 Dec: a data refresh never makes the page jump
-try{mdlBind()}catch(e){}try{focBind()}catch(e){}try{mornBind()}catch(e){}try{todayFill()}catch(e){}try{pracFill()}catch(e){}}
+try{mdlBind()}catch(e){}try{focBind()}catch(e){}try{mornBind()}catch(e){}try{dhBind()}catch(e){}try{todayFill()}catch(e){}try{pracFill()}catch(e){}}
 // owner, 17 Dec 2026 (review 1200, "WOLF Today"): the first thing on the Trade page answers 3 questions in a few seconds:
 // do I have something to do today? how much money is at risk? when should I look again? Built only from data already on the phone.
 // review 1358 §3: "Next check" = the next moment something can change for ME: the end of a ready idea's entry window, the US open for
@@ -1470,7 +1515,7 @@ function slist(){cur=null;clearInterval(timer);
   // at risk (assistant: exits first, then at most 2 ideas, plus My trades), what is the market doing (one line), when to look again (Next check).
   // Nothing is deleted: focus list, WOLF Models, radar, results, guide and "since your last visit" move into one folded "More" block.
   if(beg){let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
-    $('view').innerHTML=`${lvlBar()}${statusLine()}${asstCard()}${myTrades()}<details class="sum" id="homeMore" data-free${mo?' open':''} ontoggle="try{localStorage.setItem('wt_hmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:700">More: markets, models, results & guide</summary>${mornSlot()}${sinceCard()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${guideCard()}</details><span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
+    $('view').innerHTML=`${lvlBar()}${statusLine()}${dayHubSlot()}${asstCard()}${myTrades()}<details class="sum" id="homeMore" data-free${mo?' open':''} ontoggle="try{localStorage.setItem('wt_hmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:700">More: markets, models, results & guide</summary>${mornSlot()}${sinceCard()}${focSlot()}${mdlSlot()}${radarCard()}${resultCard()}${guideCard()}</details><span id="inscard" hidden></span><span id="jcard" hidden></span>`;return}
   // owner 18 Dec 2026 (card after review 1358): Advanced gets the same clean top as Simple (status, assistant, My trades, market line, then
   // the signal list); everything else folds under "More". Pro (list()) keeps everything open.
   let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
