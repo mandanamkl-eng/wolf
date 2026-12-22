@@ -77,4 +77,21 @@ const ny=await m.evaluate(()=>({a:nyTag(new Date('2026-12-12T01:00:00Z')),b:nyTa
 ok(ny.a==='Fri 20:00 NY'&&ny.b==='Fri 10:35 NY','New York time tag (Sat 02:00 Oslo = Fri 20:00 NY) | '+JSON.stringify(ny));ok(/Fri 20:00 NY/.test(ny.c),'phases card shows NY time for stocks | '+ny.c);
 const pg=await mk(390,844,true);const pm=await pg.evaluate(async()=>{await ensureCh('NVDA');const it=__wt.D.items.NVDA;localStorage.setItem('wt_phall','0');const a=phases('NVDA',it);localStorage.setItem('wt_phall','1');const c=phases('NVDA',it);localStorage.removeItem('wt_phall');const ch=h=>[...h.matchAll(/data-ph="([^"]+)"/g)].map(x=>x[1]);return {main:ch(a),all:ch(c),btn:/data-phall="1"/.test(a),btn2:/data-phall="0"/.test(c)}});
 ok(pm.main.every(f=>['15m','1h','4h','1d','1w'].includes(f))&&pm.main.length>=3&&pm.all.length>pm.main.length&&pm.btn&&pm.btn2,'Growth/decline shows main timeframes by default, others behind a switch | '+JSON.stringify(pm));
+
+// 22 Dec 2026 (owner): timeframe table = 15m,1h,4h,1D,1M by default + "more" switch; turn prices come with a candle-based range and are never absurd
+{const pg2=await mk(390,844,true);const r=await pg2.evaluate(async()=>{await ensureCh('NVDA');const it=__wt.D.items.NVDA;const tf=it.tf;localStorage.removeItem('wt_tfall');const a=boxes(tf);localStorage.setItem('wt_tfall','1');const c=boxes(tf);localStorage.removeItem('wt_tfall');
+  const ch=h=>[...h.matchAll(/class="box"[^>]*data-c="([^"]+)"/g)].map(x=>x[1]);
+  const x=tf['5m']||tf['15m'],f5=tf['5m']?'5m':'15m',cr=false,p0=it.px,out=[];for(const n of [1,3,12,36,78]){const d=new Date(Date.now()+n*5*60e3*(f5==='5m'?1:3));for(const g of [true,false]){const q=turnR(it,cr,d,g,p0,x,n);out.push(q?{n,g,mv:Math.abs(Math.log(q.px/p0)),sh:q.sh,lo:q.lo<q.px&&q.px<q.hi}:null)}}
+  return {main:ch(a),all:ch(c),btn:/data-tfall="1"/.test(a),btn2:/data-tfall="0"/.test(c),out}});
+ok(r.main.every(f=>['15m','1h','4h','1d','1M','4h'].includes(f))&&r.main.length>=3&&r.all.length>r.main.length&&r.btn&&r.btn2,'Cycle Line timeframe table: main timeframes by default, rest behind a switch | '+JSON.stringify([r.main,r.all.length]));
+ok(r.out.every(o=>o&&o.lo&&o.mv<=1.0001*o.sh),'turn price within 1 sigma of that timeframe and inside its range | '+JSON.stringify(r.out.slice(0,4)));
+ok(r.out.filter(o=>o.n<=3).every(o=>o.mv<0.03),'a turn 5-15 minutes away never moves the price more than 3%: '+JSON.stringify(r.out.filter(o=>o.n<=3).map(o=>+o.mv.toFixed(4))));
+await pg2.context().close()}
+
+// 22 Dec 2026 (owner): tapping the RSI / MACD panel of the WOLF chart shows the vertical line with date/time (and the panel value), like the price panel
+{const pg3=await mk(390,844,true);const r=await pg3.evaluate(async()=>{await ensureCh('NVDA');wolfChart('NVDA');await new Promise(r=>setTimeout(r,1500));const sv=document.querySelector('svg[data-wcsvg]');if(!sv)return {err:'no svg'};
+  const rc=sv.getBoundingClientRect(),H=+sv.dataset.wh,o={};for(const [k,y] of [['p',+sv.dataset.wtop+60],['r',+sv.dataset.yr+20],['m',+sv.dataset.ym+20]]){const cx=rc.left+rc.width*0.5,cy=rc.top+rc.height*y/H;wcXAt(sv,cx,cy,false);const g=sv.querySelector('g.wcxg').innerHTML;o[k]={line:/y2="(\d+)/.exec(g)&&+/y2="([\d.]+)/.exec(g)[1],time:/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+ \w+/.test(g),rsi:/RSI \d+/.test(g),pn:window.WCX.pn}}
+  o.H=H;o.yM=+sv.dataset.ym;o.mh=+sv.dataset.mh;return o});
+  ok(!r.err&&r.r.time&&r.r.rsi&&r.r.pn==='r'&&r.m.time&&r.m.pn==='m'&&r.p.time&&r.p.pn==='p'&&r.r.line>r.yM,'RSI/MACD touch shows vertical line + date/time + value | '+JSON.stringify(r));
+  await pg3.context().close()}
 await ctx.close();await b.close();console.log('chart release: '+P+' passed, '+F+' failed');process.exit(F?1:0)})();
