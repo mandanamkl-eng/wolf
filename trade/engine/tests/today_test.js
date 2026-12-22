@@ -11,7 +11,7 @@ const c={pre:'2026-12-17T10:00:00Z',open:'2026-12-17T15:00:00Z',close:'2026-12-1
 for(const k in c){const t=await at(c[k]);ok(!!t,k+' hub exists');if(!t)continue;
  ok(t.includes(lab[k]),k+' phase title: '+t.slice(0,80));
  ok(!/undefined|NaN|null/.test(t),k+' no undefined/NaN: '+t.slice(0,300));
- ok(/ · (just now|\d+ (min|h|days) ago|time unknown)/.test(t)||/not loaded/.test(t),k+' source and age shown');
+ ok(/ · (just now|\d+ (min|h|days) ago|time unknown|future timestamp)/.test(t)||/not loaded/.test(t),k+' source and age shown');
  ok(/No forecast here/.test(t),k+' says no forecast');
  // the snapshot is from 17 Dec: at 19 Dec it must be called old, never fresh
  if(k==='prep')ok(/old data/.test(t),'weekend: 17 Dec data marked old: '+t.slice(0,400));
@@ -19,7 +19,7 @@ for(const k in c){const t=await at(c[k]);ok(!!t,k+' hub exists');if(!t)continue;
 // "Where WOLF was wrong": numbers equal the unedited journal, small, opens a list
 {const J=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/journal.json','utf8')).closed,won=J.filter(q=>q.r>0).length;
  const tt=await at(c.close);ok(new RegExp('Where WOLF was wrong').test(tt)&&tt.includes(won+' of '+J.length+' finished signals ended in profit'),'miss row states the journal numbers ('+won+' of '+J.length+'): '+(tt||'').slice(0,300));
- ok(/30-minute rule, paused on 10 Dec/.test(tt)&&/Nothing is edited out/.test(tt),'miss row is honest about the paused rule')}
+ ok(/30-minute rule was paused on 10 Dec/.test(tt)&&/loaded journal records/.test(tt),'miss row is honest about the paused rule')}
 // calendar list ending: no future events -> says so
 const t2=await at(c.open,{at:'2026-12-17T13:32:34Z',ev:[{d:'2026-01-28',n:'Fed rate decision (FOMC)',tm:'20:00 Oslo'}]});ok(/none in the list/.test(t2||''),'empty calendar is named, not hidden: '+(t2||'').slice(0,200));
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`today: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

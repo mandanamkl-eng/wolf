@@ -113,20 +113,27 @@ async function verify(b, ip) {
   // (to take the name before them) does not know that person's choice, and the real owner does not know the stranger's password: no takeover.
   load(); const h = sha(b.token || ''), u = db.users.find(x => x.vtok && x.vtok.h === h);
   if (!u || u.vtok.exp < now()) return [400, { ok: false, why: 'link is wrong or too old' }];
-  if (!(await checkPw(b.password, u.ph))) { note(ipTries, ip); return [403, { ok: false, why: 'wrong password. Use the password you chose when you signed up. If it was not you, sign up again with your own password.', needPassword: true }]; }
-  u.verified = now(); delete u.vtok; save(); audit('verify', u.id, ip); return [200, { ok: true }];
+  const uid = u.id, priorHash = u.ph;
+  if (!(await checkPw(b.password, priorHash))) { note(ipTries, ip); return [403, { ok: false, why: 'wrong password. Use the password you chose when you signed up. If it was not you, sign up again with your own password.', needPassword: true }]; }
+  // Password verification yields to other requests. Re-check the token and password hash immediately before the synchronous write.
+  load(); const current = db.users.find(x => x.id === uid);
+  if (!current || !current.vtok || current.vtok.h !== h || current.vtok.exp < now() || current.ph !== priorHash) return [400, { ok: false, why: 'link is wrong or too old' }];
+  current.verified = now(); delete current.vtok; save(); audit('verify', uid, ip); return [200, { ok: true }];
 }
 async function login(dev, b, ip, ua) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }];
   const email = normEmail(b.email); load();
   if (brakeCount(mailTries, email, 15 * 60000) >= 5) return [429, { ok: false, why: 'too many wrong passwords, wait 15 minutes' }];
-  const u = db.users.find(x => x.email === email);
+  const u = db.users.find(x => x.email === email), priorHash = u && u.ph, uid = u && u.id;
   if (!DUMMY) DUMMY = await hashPw('dummy-password-for-timing');
-  const good = await checkPw(b.password, u ? u.ph : DUMMY) && !!u;
+  const good = await checkPw(b.password, priorHash || DUMMY) && !!u;
   if (!good) { note(ipTries, ip); note(mailTries, email); audit('login-fail', u && u.id, ip); return [401, { ok: false, why: 'wrong e-mail or password' }]; }
-  if (!u.verified) return [403, { ok: false, why: 'confirm your e-mail first (open the link we sent)', unverified: true }];
-  mailTries.delete(email); audit('login', u.id, ip);
-  return [200, { ok: true, session: newSession(u, dev, ua), user: pub(u) }];
+  // A reset/deletion may race the password check: never issue a new session authenticated with an obsolete password.
+  load(); const current = db.users.find(x => x.id === uid);
+  if (!current || current.ph !== priorHash) return [401, { ok: false, why: 'wrong e-mail or password' }];
+  if (!current.verified) return [403, { ok: false, why: 'confirm your e-mail first (open the link we sent)', unverified: true }];
+  mailTries.delete(email); audit('login', uid, ip);
+  return [200, { ok: true, session: newSession(current, dev, ua), user: pub(current) }];
 }
 async function forgot(b, ip) {
   if (ipBraked(ip)) return [429, { ok: false, why: 'too many tries, wait 15 minutes' }]; note(ipTries, ip);
@@ -140,9 +147,14 @@ async function reset(b, ip) {
   load(); const h = sha(b.token || ''), u = db.users.find(x => x.rtok && x.rtok.h === h);
   if (!u || u.rtok.exp < now()) return [400, { ok: false, why: 'link is wrong or too old' }];
   const bad = pwProblem(b.password, u.email); if (bad) return [400, { ok: false, why: bad }];
-  u.ph = await hashPw(b.password); u.verified = u.verified || now(); delete u.rtok; delete u.vtok;
-  db.sessions = db.sessions.filter(s => s.uid !== u.id);          // a reset logs every phone out
-  mailTries.delete(u.email); save(); audit('reset', u.id, ip); return [200, { ok: true }];
+  const uid = u.id, priorHash = u.ph, ph = await hashPw(b.password);
+  // Atomic within this relay process: token may have been used, replaced, expired, or the account deleted while scrypt ran.
+  // No await between this comparison and the synchronous atomic file replacement. Multi-process deployments require a transactional shared database.
+  load(); const current = db.users.find(x => x.id === uid);
+  if (!current || !current.rtok || current.rtok.h !== h || current.rtok.exp < now() || current.ph !== priorHash) return [400, { ok: false, why: 'link is wrong or too old' }];
+  current.ph = ph; current.verified = current.verified || now(); delete current.rtok; delete current.vtok;
+  db.sessions = db.sessions.filter(s => s.uid !== uid);          // a reset logs every phone out
+  mailTries.delete(current.email); save(); audit('reset', uid, ip); return [200, { ok: true }];
 }
 
 function blobFile(uid) { return path.join(DATA_DIR(), uid + '.json'); }

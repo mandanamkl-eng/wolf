@@ -2,7 +2,9 @@
 // improvements of review 7278 kept as regression checks. Clock and data are fixed; no account, no network, no orders.
 // TEST = WOLF Swing (M4) signal of Thu 17 Dec 2026, reference 100, stop 95, target 105, buy limit 102.5. Times are New York.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(TEST|ZZT|ZZQ)$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const errs=[];
 const ny=s=>{const d=new Date(s+':00Z');const o=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return d.getTime()-(+o[1])*36e5};
 const T0=ny('2026-12-18T09:51');
 const M={open:{TEST:{kind:'stocks',sig_d:'2026-12-17',px:100,stop:95,tg:105}},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{TEST:{px:100}}};
@@ -54,7 +56,7 @@ await p.clock.setSystemTime(ny('2026-12-28T09:45'));ok(await p.evaluate(()=>[mkt
 ok(await p.evaluate(()=>[__wt.nextTd('2026-12-24'),__wt.nyClose('2026-12-24')].join())==='2026-12-28,2026-12-24 13:00','regression 7278: 24 Dec -> 28 Dec, half day 13:00');
 // item 5: a closed candle never moves; frame + real session decide when a candle ends
 await p.clock.setSystemTime(ny('2026-12-18T11:00'));
-const cd=await p.evaluate(()=>{const mk=ts=>({t:ts.map(s=>Date.parse(s)/1000),c:[99,100],h:[99,101],l:[98,99],e20:[99,99],rsi:[50,50]});
+const cd=await p.evaluate(()=>{window.PXT.TEST={ts:Date.now()-2e4,src:'yh',rx:Date.now()};const mk=ts=>({t:ts.map(s=>Date.parse(s)/1000),c:[99,100],h:[99,101],l:[98,99],e20:[99,99],rsi:[50,50]});
   const a=wcLive(mk(['2026-12-17T20:55:00Z','2026-12-18T14:30:00Z']),{px:109},'5m','TEST').c[1],b=wcLive(mk(['2026-12-18T14:30:00Z','2026-12-18T14:35:00Z']),{px:109},'5m','TEST').c[1],
     c=wcLive(mk(['2026-12-18T14:30:00Z','2026-12-18T15:30:00Z']),{px:109},'1h','TEST'),d=wcLive(mk(['2026-12-17T14:30:00Z','2026-12-18T14:30:00Z']),{px:109},'1d','TEST'),e=wcLive(mk(['2026-12-17T14:30:00Z','2026-12-18T14:30:00Z']),{px:109},null,'TEST').c[1];
   return [a,b,c.c[1],!!c.lc,c.e20[1].toFixed(2),d.c[1],e]});

@@ -11,12 +11,14 @@ try: subs = json.load(urllib.request.urlopen(urllib.request.Request(url + '/subs
 except Exception as e: print('own: subs fail', e); sys.exit(0)
 subs = [s for s in subs if s.get('own')]
 # phone lock (security review 3, 19 Dec 2026; same rule as pushlib.webpush_all): only phones that registered with their WOLF access key
-# and still have access. Old registrations without a phone id are skipped unless PUSH_ALLOW_LEGACY=1 (changeover days only).
+# and still have access. Unknown registry access or legacy registrations are never sufficient for personal notifications.
 _ids = None
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import gate_ids; _ids = gate_ids()
 except Exception: pass
-subs = [s for s in subs if (s.get('dev') and (_ids is None or s['dev'] in _ids)) or (not s.get('dev') and os.environ.get('PUSH_ALLOW_LEGACY') == '1')]
+if _ids is None:
+    print('own: skipped: cannot verify current phone access'); sys.exit(0)
+subs = [s for s in subs if s.get('dev') and s['dev'] in _ids]
 if not subs: sys.exit(0)
 # prices: stocks from px.json (pre / regular / after hours), coins live from Binance (24/7)
 px = {}; pxat = {}

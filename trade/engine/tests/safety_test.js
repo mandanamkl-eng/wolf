@@ -1,6 +1,8 @@
 // Safety layer in the app: loss-if-stopped line in the buy sheet, tested plan, too-many-trades warning, market pause note
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(ZZT|ZHF)$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const errs=[];
 const open=async(m4,init)=>{const p=await b.newPage({viewport:{width:390,height:1200},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
   await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
   await wolfReady(p,{m4,px:{ZZT:100,ZHF:10}});   // inside the entry window with a fresh price, so the BUY is still valid

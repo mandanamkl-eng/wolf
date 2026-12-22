@@ -1,9 +1,9 @@
 'use strict';
 // WOLF Intelligence Rooms (owner, 22 Dec 2026): users exchange analysis around EVIDENCE, not hype.
 // Rules built into the server (not only the screen):
-//  - needs an approved phone (gate) AND a logged-in account (accounts); the public name is a chosen handle, never the e-mail;
+//  - approved guests can read; posting/reacting/reporting needs an account; the public name is a chosen handle, never the e-mail;
 //  - a post that takes a side (bullish / bearish) must say why (>= 40 characters) and may attach an evidence snapshot (price, verdict, for/against lines);
-//  - the price at the time of posting is stored, so everyone later sees the REAL change since (no scores, no ranking by likes);
+//  - submitted evidence is unverified member content, never represented as server-verified market history or performance;
 //  - reactions are "useful" and "has evidence" only; a reply can be a "challenge" (counter-evidence), shown with the post;
 //  - promises of profit, "guaranteed", paid-group invites, private-message bait and shortened links are refused;
 //  - 5 posts / 10 min and 40 / day per user, 4 posts per symbol room per day; 3 reports from different people hide a post until the owner decides;
@@ -36,7 +36,7 @@ function who(req) {
   if (!dev || dev.off) return null; const ss = accounts.sessionOf(dev, String(req.headers['x-wolf-session'] || '')); if (!ss) return { dev, nouser: true, uid: '', owner: dev.role === 'owner' };
   return { dev, uid: ss.u.id, owner: dev.role === 'owner', verified: !!ss.u.verified };
 }
-const pubPost = (p, me) => ({ id: p.id, room: p.room, at: p.at, by: db.handles[p.uid] || 'member', mine: !!me && p.uid === me.uid, text: p.hid ? '' : p.text, hidden: !!p.hid, stance: p.stance || '', sym: p.sym || '', px: p.px || null, ev: p.hid ? null : p.ev || null, parent: p.parent || '', kind: p.kind || '', u: (p.rx && p.rx.useful || []).length, e: (p.rx && p.rx.evidence || []).length, my: me ? ['useful', 'evidence'].filter(k => (p.rx && p.rx[k] || []).includes(me.uid)) : [] });
+const pubPost = (p, me) => ({ id: p.id, room: p.room, at: p.at, by: db.handles[p.uid] || 'member', mine: !!me && p.uid === me.uid, text: p.hid ? '' : p.text, hidden: !!p.hid, stance: p.stance || '', sym: p.sym || '', px: null, ev: null, memberEvidence: !p.hid && (p.px || p.ev) ? { source: 'member_unverified', px: p.px || null, ev: p.ev || null } : null, parent: p.parent || '', kind: p.kind || '', u: (p.rx && p.rx.useful || []).length, e: (p.rx && p.rx.evidence || []).length, my: me ? ['useful', 'evidence'].filter(k => (p.rx && p.rx[k] || []).includes(me.uid)) : [] });
 function handleOf(uid) { load(); return db.handles[uid] || ''; }
 function setHandle(me, name) {
   name = String(name || '').trim(); if (!/^[A-Za-z][A-Za-z0-9_]{2,19}$/.test(name)) return [400, { ok: false, why: 'Use 3 to 20 letters, digits or _ (start with a letter).' }];
@@ -76,7 +76,7 @@ function del(me, b) { load(); const i = db.posts.findIndex(x => x.id === b.post)
 function mod(me, b) {
   if (!me.owner) return [403, { ok: false }]; load(); const p = db.posts.find(x => x.id === b.post);
   if (b.act === 'queue') {
-    const row = x => { const rs = db.reports.filter(r => r.post === x.id); return Object.assign(pubPost(x, me), { text: x.text, ev: x.ev || null, reports: rs.length, why: [...new Set(rs.map(r => r.why).filter(Boolean))].slice(0, 5), off: !!db.bans[x.uid] }); };
+    const row = x => { const rs = db.reports.filter(r => r.post === x.id); return Object.assign(pubPost(x, me), { text: x.text, memberEvidence: (x.px || x.ev) ? { source: 'member_unverified', px: x.px || null, ev: x.ev || null } : null, reports: rs.length, why: [...new Set(rs.map(r => r.why).filter(Boolean))].slice(0, 5), off: !!db.bans[x.uid] }); };
     return [200, { ok: true, items: db.posts.filter(x => !x.dec && (x.hid || db.reports.some(r => r.post === x.id))).slice(-50).map(row),
       hidden: db.posts.filter(x => x.hid && x.dec).slice(-50).map(row), bans: Object.keys(db.bans).map(u => ({ by: db.handles[u] || 'member', at: db.bans[u] })) }];
   }
@@ -88,7 +88,13 @@ function mod(me, b) {
   else return [400, { ok: false }];
   save(); return [200, { ok: true }];
 }
-function purgeUser(uid) { load(); const n = db.posts.length; db.posts = db.posts.filter(p => p.uid !== uid); delete db.handles[uid]; db.reports = db.reports.filter(r => r.by !== uid); if (db.posts.length !== n || true) save(); }
+function purgeUser(uid) {
+  load(); const removed = new Set(db.posts.filter(p => p.uid === uid).map(p => p.id));
+  db.posts = db.posts.filter(p => p.uid !== uid);
+  for (const p of db.posts) if (p.rx) for (const k of ['useful', 'evidence']) if (Array.isArray(p.rx[k])) p.rx[k] = p.rx[k].filter(u => u !== uid);
+  delete db.handles[uid]; delete db.bans[uid];
+  db.reports = db.reports.filter(r => r.by !== uid && !removed.has(r.post)); save();
+}
 function handle(req, res, u) {
   res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); const send = ([c, j]) => { res.statusCode = c; res.end(JSON.stringify(j)); };
   const me = who(req); if (!me) { send([401, { ok: false, why: 'no access' }]); return true; }
