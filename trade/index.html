@@ -417,7 +417,7 @@ body[data-pg=trade] #stl{order:-15}
 body[data-pg=trade] .asst.ask{order:-14}
 body[data-pg=trade] #mtc{order:-13}
 body[data-pg=trade] #asst{order:-12}
-body[data-pg=trade] #f{order:-11}body[data-pg=trade] #mnStrip{order:-12}
+body[data-pg=trade] #f{order:-11}body[data-pg=trade] #mnStrip{order:-15}body[data-pg=trade] #whC{order:-12}
 .mnWh{font-size:14px;margin:4px 0 8px}.mnWh .mut{font-size:12px;display:block}.mnWs{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}.mnW{flex:1 0 62px;min-height:88px;background:none;border:0;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;cursor:pointer}.mnW b{font-size:14px}.mnW span{font-size:12px;color:var(--mut)}
 body[data-pg=trade] #mk{order:-10}
 .lvlrow{display:flex;gap:8px;align-items:center;margin:12px 0}
@@ -516,7 +516,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798021000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798022000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1208,7 +1208,7 @@ function mornHtml(){const j=FOCD,M=(typeof MKV!=='undefined'&&MKV)||null;if(!j&&
    (news.json, focus.json, movers.json, radar.json, econ.json, my trades). Every line says its source and age; missing or old data is named, never guessed. No forecast. ===== */
 let ECON=null,ECON_T=0;
 function dhLoad(){if(!NEWS&&typeof loadNews==='function')loadNews().then(()=>dhRefresh()).catch(()=>{});if(!JR&&typeof loadJ==='function')loadJ().then(()=>dhRefresh()).catch(()=>{});if(!ECON&&Date.now()-ECON_T>6e4){ECON_T=Date.now();fetch('data/econ.json?x='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.json()).then(j=>{ECON=j;dhRefresh()}).catch(()=>{})}if(!FOCD&&typeof focLoad==='function')setTimeout(focLoad,0)}
-function dhRefresh(){try{const ms=document.getElementById('mnStrip');if(ms){ms.outerHTML=mnStrip()}}catch(e){}try{const o=document.getElementById('dayHub');if(!o||o.open===undefined)return;const op=o.open,w=document.createElement('div');w.innerHTML=dayHub(true);const n=w.firstElementChild;n.open=op;o.replaceWith(n);dhBind()}catch(e){}}
+function dhRefresh(){try{const ms=document.getElementById('mnStrip');if(ms)ms.outerHTML=mnStrip();const wc=document.getElementById('whC');if(wc)wc.outerHTML=whCard()}catch(e){}try{const o=document.getElementById('dayHub');if(!o||o.open===undefined)return;const op=o.open,w=document.createElement('div');w.innerHTML=dayHub(true);const n=w.firstElementChild;n.open=op;o.replaceWith(n);dhBind()}catch(e){}}
 function dhAge(ms){if(!(ms>0))return null;const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
 function dhTime(ms){try{return new Date(ms).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 // freshness chip: "source · age"; older than maxH hours = marked old, never shown as current
@@ -1246,8 +1246,9 @@ function dhMoons(){try{const own=(FAV||[]).filter(t=>D.items&&D.items[t]),L=own.
     return `<button type="button" class="mnW" data-ft="${E(t)}" aria-label="${E(t)}: ${moonWord(p)}, ${f}">${moon(p,40)}<b>${E(t)}</b><span>${LVL==='pro'?sg1(x.z):moonWord(p).replace('cycle ','').replace('at the ','').replace('near the ','near ')}</span></button>`}).filter(Boolean);
   if(!cells.length)return '';
   return `<div class="mnWh"><b>${own.length?'Your watchlist as moons':'Moons of the main names'}</b> <span class="mut" data-nofold>Full = cycle high, new = low. A phase, not a forecast.</span></div><div class="mnWs">${cells.join('')}</div>${own.length?'':'<div class="mut" data-nofold style="font-size:12px;margin-top:6px">Tap ☆ Watchlist on a stock to see your own names here.</div>'}`}catch(e){return ''}}
-// one card at the top of Home in EVERY level (Simple, Advanced, Pro): the countdown and the moons
-function mnStrip(){const h=dhHour(),m=dhMoons();return `<div id="mnStrip" class="sum" data-nofold${h||m?'':' hidden'}>${m}${h}</div>`}
+// In EVERY level (Simple, Advanced, Pro). Owner 22 Dec 2026: the moons are the very first card of Home; then what to do now; then the Wolf Hour countdown
+function mnStrip(){const m=dhMoons();return `<div id="mnStrip" class="sum" data-nofold${m?'':' hidden'}>${m}</div>`}
+function whCard(){const h=dhHour();return `<div id="whC" class="sum" data-nofold${h?'':' hidden'}>${h}</div>`}
 
 /* ===== Sealed Passport (22 Dec 2026): every Passport stamp is sealed with a SHA-256 fingerprint of its content (symbol, time, price, verdict, evidence). Opening it again re-computes the fingerprint:
    unchanged = tamper-evident on this phone. It is NOT an external timestamp: it proves the phone's copy was not edited, not when it was made to a third party. ===== */
@@ -1264,7 +1265,7 @@ function whNext(){const now=Date.now(),out=[];try{const m=mktState();if(m.sec!=n
   out.sort((a,b)=>a.ms-b.ms);return out.slice(0,3)}
 function whFmt(ms){const s=Math.max(0,Math.ceil((ms-Date.now())/60000)*60),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
 function dhHour(){try{const L=whNext();if(!L.length)return '';const n=L[0],left=Math.max(0,n.ms-Date.now()),fr=1-Math.min(1,left/(8*36e5)),R=34,C=2*Math.PI*R,hm=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'});
-  return `<div id="whH" style="display:flex;align-items:center;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><svg width="64" height="64" style="flex:none" viewBox="0 0 84 84" role="img" aria-label="Wolf Hour: ${E(n.lab)} in ${whFmt(n.ms)}"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="whA" cx="42" cy="42" r="${R}" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-fr)).toFixed(1)}" transform="rotate(-90 42 42)"/><text id="whT" x="42" y="46" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${whFmt(n.ms)}</text></svg>
+  return `<div id="whH" style="display:flex;align-items:center;gap:14px"><svg width="64" height="64" style="flex:none" viewBox="0 0 84 84" role="img" aria-label="Wolf Hour: ${E(n.lab)} in ${whFmt(n.ms)}"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="whA" cx="42" cy="42" r="${R}" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-fr)).toFixed(1)}" transform="rotate(-90 42 42)"/><text id="whT" x="42" y="46" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${whFmt(n.ms)}</text></svg>
    <div style="min-width:0"><div class="mut" style="font-size:11px;letter-spacing:.08em">WOLF HOUR</div><b>${E(n.lab)}</b><div class="mut" style="font-size:13px">${hm(n.ms)} Oslo · ${E(n.sub)}</div>${L.slice(1).map(o=>`<div class="mut" style="font-size:12px">then ${hm(o.ms)} ${E(o.lab)}</div>`).join('')}</div></div>`}catch(e){return ''}}
 setInterval(()=>{try{if(document.hidden)return;const t=document.getElementById('whT');if(!t)return;const L=whNext();if(!L.length)return;const n=L[0];t.textContent=whFmt(n.ms);const a=document.getElementById('whA');if(a){const R=34,C=2*Math.PI*R,fr=1-Math.min(1,Math.max(0,n.ms-Date.now())/(8*36e5));a.setAttribute('stroke-dashoffset',(C*(1-fr)).toFixed(1))}}catch(e){}},20000);
 
@@ -1313,7 +1314,7 @@ function dayHub(keep){try{
   return `<details class="sum" id="dayHub" data-free${(()=>{let v=null;try{v=localStorage.getItem('wt_day_'+LVL)}catch(e){}return v==null?LVL!=='pro':v==='1'})()?' open':''} ontoggle="try{localStorage.setItem('wt_day_'+(localStorage.getItem('wt_lvl')||'beg'),this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a> <a class="mnS" data-mrv="1" style="min-height:32px">📅 Monthly Review</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mnW[data-ft]');if(b)open(b.dataset.ft)});
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
-function dayHubSlot(){setTimeout(dhLoad,0);return mnStrip()+dayHub()}
+function dayHubSlot(){setTimeout(dhLoad,0);return mnStrip()+whCard()+dayHub()}
 
 /* ===== WOLF Decision Passport (22 Dec 2026): the evidence file of one symbol. Everything comes from numbers already in WOLF, each line with its source;
    evidence FOR and AGAINST are both always listed, what WOLF cannot know is named, and every visit is stamped on this phone so the real price change since then is shown later. No invented probability. ===== */
@@ -2224,7 +2225,7 @@ let MOREB=false;document.addEventListener('click',e=>{if(e.target&&e.target.id==
     if(!doneAdd(add)){bt.disabled=false;alert('Could not save on this phone (storage full or blocked). Your open trades were kept.');return}
     okK.forEach(([k,o,rr])=>{cjSell(k,o,rr);delete POS[k]});done();if(bad.length)alert('Saved '+add.length+'. Still open (no valid price): '+bad.join(', '))}},true);
 let TDO=false;try{TDO=localStorage.getItem('wt_todo')==='1'}catch(e){}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mth');if(!b)return;const was=b.classList.contains('open');TDO=!was;if(was)OWNF=false;try{localStorage.setItem('wt_todo',TDO?'1':'0')}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mth');if(!b)return;const was=b.classList.contains('open');TDO=!was;window.TDOU=!was;if(was)OWNF=false;try{localStorage.setItem('wt_todo',TDO?'1':'0')}catch(x){}const y=window.scrollY;render();window.scrollTo(0,y)});
 
 /* ===================== 🚀 Gap Radar: +8% news jumps among ~1,000 stocks (pre-market, market, after hours) ===================== */
 let RAD=null;let RDO=false,RDF=/[?&]radar=1/.test(location.search);try{RDO=localStorage.getItem('wt_rad')==='1'}catch(e){}
@@ -2430,7 +2431,8 @@ function myTrades(){const E2=S.en,NT=['4h','4hb','8h','tps'],nb=[];   // 30m pau
   const nReady=nb.nReady||0,nWait=nb.length-nReady,nSellN=hs.filter(isSell).length;
   const todo=nSellN||nReady;
   const nT=nSellN+nReady;
-  const nH=hs.filter(k=>!isSell(k)).length+os.length,op=TDO||OWNF,nS=3;   // the trade form opens the folder; SELLs are shown above it anyway
+  const nH=hs.filter(k=>!isSell(k)).length+os.length,op=(TDO&&(todo||nH||window.TDOU||!nb.length))||OWNF,nS=3;   // 22 Dec 2026 (owner): when ideas only WAIT, the card starts closed (one line says which); it opens by a tap, or by itself when there is something to sell, buy or hold
+    // the trade form opens the folder; SELLs are shown above it anyway
   const sub=[(nSellN||nb.length)?`${nSellN} to sell · ${nReady} ready · ${nWait} waiting`:'',nH?nH+' open trade'+(nH>1?'s':''):''].filter(Boolean).join(' · ');
   const nSell=nSellN;const pv=!op&&(nb.length||nSell)?`<div class="pv">${nSell?`<span style="color:var(--dn)">${nSell} to sell</span>`:''}${nb.map((x,i)=>`<span${i<nReady?'':' class="m"'}>${i<nReady?'BUY':'WAIT'} ${E(x[0])}</span>`).join('')}</div>`:'';
   return `<div class="sum" id="mtc"><button type="button" class="mth${op?' open':''}" id="mth" aria-expanded="${op}">${todo?`<span class="bellw">${ICO.bell}<em>${nT}</em></span>`:`<span class="hmoon" title="Market cycle: S&P 500, daily">${moonOf('SPY',44,'1d')||'✅'}</span>`}<div style="min-width:0"><b style="font-size:20px">${todo?E2.mt_todo:E2.mt_nothing}</b><div class="mut" style="font-size:12px">${sub||(todo?'':gateWhy())}</div>${todo?'':nextLine()}${pv}</div><span class="chev">▾</span></button>
