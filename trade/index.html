@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798014000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798015000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1262,7 +1262,7 @@ function dayHub(keep){try{
     close:dhRows([an,mvRow,mine,evRow,earnRow,hlRow]),
     prep:dhRows([an,evRow,hlRow,earnRow,mine])}[ph];
   const tip={morning:'Overnight news and today\'s calendar before the US market.',pre:'What moved before the open. Gaps are information, not a buy signal.',open:'What the market is doing now. Prices only count as live when the feed is live.',close:'What happened today and what is next. WOLF does not grade the day with invented numbers.',prep:'US market is closed. Check the calendar and the news for the next session.'}[ph];
-  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
+  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
 function dayHubSlot(){setTimeout(dhLoad,0);return dayHub()}
 
@@ -1295,6 +1295,7 @@ function passport(t,it){try{
   // record on this symbol
   let rec='';try{const c=(JR&&JR.closed||[]).filter(q=>q.t===t);rec=c.length?`WOLF's finished signals on ${E(t)}: <b>${c.length}</b>, <b>${c.filter(q=>q.r>0).length}</b> ended in profit (a record, not a forecast)`:`WOLF has no finished signal on ${E(t)} yet`}catch(e){rec=''}
   const verdict=T('A_'+a)||a.toUpperCase();
+  const tx=h=>String(h).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&');window.LASTPP={t,verdict,px:+px,at:Date.now(),for:F.map(o=>tx(o.txt)),against:A.map(o=>tx(o.txt))};
   const st=ppStamps(t,px,verdict),old=st.slice(0,-1).slice(-3).reverse();
   const stamps=old.length?`<div style="margin-top:8px"><b>Earlier stamps on this phone</b>${old.map(o=>{const ch2=100*(px/o.px-1);return `<div class="mut" style="font-size:13px">${dhTime(o.at)} · ${E(o.v)} at ${N(o.px)} → now ${N(px)} <b style="color:${ch2>=0?'var(--up)':'var(--dn)'}">${ch2>=0?'+':''}${ch2.toFixed(1)}%</b></div>`}).join('')}<div class="mut" style="font-size:12px">Real price change since each stamp. It shows what happened, it does not grade WOLF.</div></div>`:'<div class="mut" style="font-size:12px;margin-top:8px">First stamp today. Come back later to see what happened since.</div>';
   const col=a==='buy'?'var(--up)':a==='sell'?'var(--dn)':a==='hold'?'var(--acc)':'var(--mut)';
@@ -1306,7 +1307,7 @@ function passport(t,it){try{
    <div style="margin-top:10px"><b>Context</b>${I.map(row).join('')}</div>
    <div style="margin-top:10px"><b>What WOLF cannot know</b>${unk.map(u=>`<div class="mut" style="font-size:14px;margin-top:4px">· ${u}</div>`).join('')}</div>
    <div style="margin-top:10px;font-size:14px">${rec}</div>${stamps}
-   <div class="mut" style="font-size:12px;margin-top:8px">Built only from numbers already in WOLF, each with its source. No invented probability. Information, not advice.</div></details>`}catch(e){return ''}}
+   <div style="margin-top:10px"><button type="button" class="chip" data-rm="$${E(t)}" style="min-height:44px">💬 Discuss ${E(t)} in Rooms (with this evidence)</button></div><div class="mut" style="font-size:12px;margin-top:8px">Built only from numbers already in WOLF, each with its source. No invented probability. Information, not advice.</div></details>`}catch(e){return ''}}
 function mornSlot(){if(!FOCD)setTimeout(focLoad,0);return mornHtml()}
 setInterval(()=>{const m=document.getElementById('mornC');if(!m)return;const h=mornHtml();if(m.dataset.h!==String(h.length)+h.slice(-300)){const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;n.dataset.h=String(h.length)+h.slice(-300);m.replaceWith(n);mornBind()}},5000);
 function mornBind(){document.querySelectorAll('.mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
@@ -3391,4 +3392,4 @@ function emSwap(root){if(!root||localStorage.getItem('wt_emoji')==='1')return;co
   while(n=w.nextNode()){EMR.lastIndex=0;if(EMR.test(n.nodeValue)){let p=n.parentNode,ok=true;while(p&&p!==document.body){if(EMSKIP.test(p.nodeName)||p.isContentEditable){ok=false;break}p=p.parentNode}if(ok)L.push(n)}}
   L.forEach(t=>{const sp=document.createElement('span');sp.className='emw';EMR.lastIndex=0;sp.innerHTML=emEsc(t.nodeValue).replace(EMR,(m,k)=>emSvg(k));if(t.parentNode)t.parentNode.replaceChild(sp,t)})}
 try{emSwap(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')emSwap(m.target);else m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)emSwap(x)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
-</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>
+</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='rooms.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>
