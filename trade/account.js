@@ -48,6 +48,7 @@ function lesson(){
   function step(){var L=LS[i];
     B.innerHTML='<b style="font-size:20px">'+L.q+'</b>'+tag+'<div style="'+bx+'">'+L.t+'</div>'+L.o.map(function(x,k){return '<button class="chip" data-a="'+k+'" style="'+btn+'">'+x+'</button>'}).join('')+'<div id="lsR" role="status"></div><div class="mut" style="font-size:13px;margin-top:12px">'+(i+1)+' of '+LS.length+'</div><button class="chip" id="lsS" style="'+btn+';font-weight:500">Skip the example</button>';
     B.querySelector('#lsS').onclick=function(){ls('wt_lesson','skip');m.remove()};
+    m.firstElementChild.setAttribute('aria-label','Practice example');try{B.querySelector('[data-a]').focus({preventScroll:true})}catch(x){}   // keyboard starts inside the example, and Escape closes it
     B.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var ok=+b.dataset.a===L.a;B.querySelectorAll('[data-a]').forEach(function(q){q.disabled=true});
       B.querySelector('#lsR').innerHTML='<div style="'+bx+'">'+(ok?L.y:L.n)+'</div><button class="chip" id="lsN" style="'+btn+'">'+(i<LS.length-1?'Next':'Finish')+'</button>';var n=B.querySelector('#lsN');n.onclick=function(){i++;i<LS.length?step():end()};n.focus()}})}
   step();

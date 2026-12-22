@@ -28,7 +28,8 @@ for(const [eng,dn] of profiles){const name=eng+' '+(dn||'desktop');let b;try{b=a
   const axe=async(label,ctxSel)=>{await p.addScriptTag({content:axeSrc}).catch(()=>{});const r=await p.evaluate(async sel=>{const res=await axe.run(sel?document.querySelector(sel):document,{runOnly:['wcag2a','wcag2aa','wcag21aa','best-practice'],resultTypes:['violations']});return res.violations.map(v=>({id:v.id,impact:v.impact,n:v.nodes.length,help:v.help,ex:v.nodes[0]&&v.nodes[0].target.join(' ').slice(0,80)}))},ctxSel||null);
     for(const v of r){const k=v.id;(AXE[k]=AXE[k]||{impact:v.impact,help:v.help,where:new Set(),ex:v.ex,n:0}).where.add(label+' @'+tag);AXE[k].n+=v.n}return r};
   await axe('welcome','#sheet');
-  await tap('#wlBeg');await p.waitForTimeout(600);ok(await p.locator('#sheet').count()===0,tag+': tap Beginner closes welcome');
+  await tap('#wlBeg');await p.waitForTimeout(600);ok(await p.locator('#wlBeg').count()===0,tag+': tap Beginner closes welcome');
+  ok(await p.locator('#sheet #lsB').count()===1,tag+': the practice example opens after Beginner');await axe('practice example','#sheet');await p.keyboard.press('Escape');await p.waitForTimeout(400);ok(await p.locator('#sheet').count()===0,tag+': the example closes');
   ok(await p.evaluate(()=>localStorage.getItem('wt_lvl'))==='beg',tag+': level saved by touch/click');await noOver('home');
   await axe('home');
   if(SH)await p.screenshot({path:SH+'/dev-'+tag.replace(/[^a-z0-9]+/gi,'-')+'-home.png'});
