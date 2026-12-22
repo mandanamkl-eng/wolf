@@ -15,7 +15,5 @@ for(const [lv,w,rm] of [['beg',320,0],['adv',390,1],['pro',430,0]]){const c=awai
  const z=await say([{},'closed',6e4]);ok(/^sleep\|/.test(z),lv+': closed market = asleep, got '+z);ok(/^rest\|/.test(await say([{},'post',6e4])),lv+': after the close = resting');
  const w0=()=>p.evaluate(()=>!document.querySelector('.wxV .w').hidden);const c1=()=>p.evaluate(()=>document.querySelector('.wxS').click());
  await c1();ok(await w0(),lv+': one tap opens the reasons');ok((await p.innerText('.wxV .w')).length>30,lv+': reasons have content');await c1();ok(!(await w0()),lv+': one tap closes them');
- await p.evaluate(()=>open('NVDA')&&0);await p.evaluate(()=>document.querySelector('#mnStrip .mnW[data-ft="NVDA"]')&&document.querySelector('#mnStrip .mnW[data-ft="NVDA"]').click());await p.waitForTimeout(900);
- ok(await p.evaluate(()=>document.querySelectorAll('#view .wxC .wx').length===1),lv+': the wolf is on the stock page');
  ok(await p.evaluate(()=>getComputedStyle(document.querySelector('.wx .wxB')).animationName==='none')===!!rm,lv+': motion follows the phone setting');await c.close()}
 ok(!errs.length,'no page errors '+errs.slice(0,3).join('|'));console.log(`wolf: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

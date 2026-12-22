@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://*.tradingview.com; img-src 'self' data: blob: https://*.tradingview.com; font-src 'self' data: https://*.tradingview.com; connect-src 'self' https://vps-ac631ce1.vps.ovh.net wss://vps-ac631ce1.vps.ovh.net https://wolf-push.wolf5b66b5.workers.dev https://data-api.binance.vision wss://data-stream.binance.vision wss://streamer.finance.yahoo.com https://raw.githubusercontent.com https://*.tradingview.com wss://*.tradingview.com; frame-src data: https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><script>window.__ERR=[];addEventListener("error",e=>{try{__ERR.push((e.message||"error")+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno)}catch(x){}});addEventListener("unhandledrejection",e=>{try{__ERR.push("promise: "+String(e.reason&&e.reason.message||e.reason).slice(0,120))}catch(x){}})</script><script src="gate.js"></script><script src="wolf.js?v=1798028000"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://*.tradingview.com; style-src 'self' 'unsafe-inline' https://*.tradingview.com; img-src 'self' data: blob: https://*.tradingview.com; font-src 'self' data: https://*.tradingview.com; connect-src 'self' https://vps-ac631ce1.vps.ovh.net wss://vps-ac631ce1.vps.ovh.net https://wolf-push.wolf5b66b5.workers.dev https://data-api.binance.vision wss://data-stream.binance.vision wss://streamer.finance.yahoo.com https://raw.githubusercontent.com https://*.tradingview.com wss://*.tradingview.com; frame-src data: https://*.tradingview.com https://*.tradingview-widget.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><script>window.__ERR=[];addEventListener("error",e=>{try{__ERR.push((e.message||"error")+" @"+String(e.filename||"").split("/").pop()+":"+e.lineno)}catch(x){}});addEventListener("unhandledrejection",e=>{try{__ERR.push("promise: "+String(e.reason&&e.reason.message||e.reason).slice(0,120))}catch(x){}})</script><script src="gate.js"></script><script src="wolf.js?v=1798029000"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>WOLF Trade</title>
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" sizes="180x180" href="icon180.png"><link rel="icon" type="image/png" sizes="32x32" href="icon32.png"><link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="WOLF Trade"><meta name="theme-color" content="#0A0D14">
@@ -485,6 +485,7 @@ body[data-lv=pro] .mtb span{display:none}
 :root .actcard .mut2{opacity:1;font-size:12px;font-weight:500;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin:0}
 :root .actcard .big1{font:600 28px/1.1 var(--disp);letter-spacing:-.02em;margin:12px 0 0;text-transform:lowercase}
 :root .actcard .big1::first-letter{text-transform:uppercase}
+.wwS{display:block;color:var(--ink);font-size:15px;line-height:1.4;margin:4px 0 12px}:root .actcard .wwH{font-size:12px;color:var(--mut);margin-bottom:4px}.wwR{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.wwR i{font-style:normal;font-weight:700;color:var(--mut);width:16px;flex:none}.wwR.ok i{color:var(--up)}.wwR b{display:block;color:var(--ink);font-weight:600;font-size:14px}.wwR small{font-size:12px;color:var(--mut)}:root .actcard .wwL{font-size:12px;padding-top:8px;border-top:1px solid var(--line)}:root .actcard .wwL+.wwL{border:0;padding-top:2px}
 .actcard.a-buy .big1{color:var(--up)}.actcard.a-sell .big1{color:var(--dn)}
 :root .actcard .big2{font:600 20px/1.2 var(--disp);margin:6px 0 2px}
 .actcard.a-hold .big2{color:var(--up)}
@@ -547,7 +548,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798028000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798029000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1982,20 +1983,46 @@ function mlOff(k){return mlHid().includes(k)?'mloff':''}
 function mlBar(){const h=mlHid();return `<div class="mlbar"><b>Cycle Line</b><div class="tabs" style="margin:6px 0 2px;flex-wrap:wrap">${MLS.map(([k,l])=>`<button class="chip ${h.includes(k)?'':'on'}" data-mlt="${k}">${l}</button>`).join('')}</div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mlt]');if(!b)return;const k=b.dataset.mlt;let h=mlHid();h=h.includes(k)?h.filter(x=>x!==k):[...h,k];try{localStorage.setItem('wt_mlh',JSON.stringify(h))}catch(x){}
   b.classList.toggle('on',!h.includes(k));document.querySelectorAll('[data-sec="'+k+'"]').forEach(x=>x.classList.toggle('mloff',h.includes(k)))});
-function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
+// owner 22 Dec 2026 ("I tap Bitcoin and it gives me no signal"): WAIT must say what WOLF is waiting for. Same rule and same finished daily candles as engine/m4.py
+// (EMA 50 / 200, 60-day swing pullback, RSI(2), MACD). It explains the rule, it never makes a signal: only the engine does.
+const M4COINS=['BTC','ETH','SOL','XRP','BNB','ADA','DOGE','AVAX','LINK','LTC','DOT','TRX','BCH','XLM','NEAR'];
+const NOM4=new Set('AAOI IREN APLD ASTS HIMS MOD MARA DUOL DKNG ROKU MDB TTD OKLO RGTI SOUN QQQ SPY VIX IWM SMH TQQQ SOXL GLD SLV IBIT RIOT CLSK CIFR SMR ENPH PLUG ELF COTY NUS IPAR LUNR PL RDW SPCE BKSY IRDM SATS KTOS AI BBAI CORZ PATH GTLB NIO XPEV AAL WBD EA LYFT LCID AMC QBTS ACHR JOBY CELH WULF HUT GLXY BMNR DIA XLE XLF XLK TLT ARKK GDX URA ETHA EEM'.split(' '));   // app symbols the daily rule does not scan (wait_test.js compares with m4_symbols.txt)
+function waitCalc(d,cr){if(!d||!d.c||!d.t||!d.e200||!d.e50)return null;let n=d.c.length;
+  const ds=ms=>{if(cr)return new Date(ms).toISOString().slice(0,10);const p=nyParts(new Date(ms));return p.year+'-'+p.month+'-'+p.day},td=ds(Date.now()),lt=new Date(d.t[n-1]*1000).toISOString().slice(0,10);
+  if(lt===td&&(cr||mktState().st==='open'||mktState().st==='pre'))n--;if(n<130)return null;   // the running candle is not finished
+  const c=d.c.slice(0,n),h=d.h.slice(0,n),l=d.l.slice(0,n),i=n-1;if([...c,...h,...l].some(v=>!(v>0)))return null;
+  let g=0,b=0;for(let k=1;k<n;k++){const q=c[k]-c[k-1];g=k===1?Math.max(q,0):g/2+Math.max(q,0)/2;b=k===1?Math.max(-q,0):b/2+Math.max(-q,0)/2}
+  let jh=n-60;for(let k=n-60;k<n;k++)if(h[k]>h[jh])jh=k;const sl=Math.min(...l.slice(Math.max(0,jh-60),jh+1)),sh=h[jh];
+  const e2=d.e200[i],e5=d.e50[i];if(!(e2>0&&e5>0&&sh>sl))return null;
+  return {day:new Date(d.t[i]*1000).toISOString().slice(0,10),c:c[i],e200:e2,e50:e5,trend:c[i]>e2&&e5>e2,over:c[i]>e2,r2:b>0?100-100/(1+g/b):100,fib:(sh-c[i])/(sh-sl),macd:d.m&&d.ms&&d.m[i]!=null&&d.ms[i]!=null?d.m[i]<d.ms[i]:null}}
+function waitHtml(t){const cr=kind(t)==='crypto';
+  if(cr&&!M4COINS.includes(t))return `<b>WOLF has no tested buy rule for ${E(t)}.</b> This page is information only, so do not wait for a signal here.`;
+  if(!cr&&NOM4.has(t))return '';const w=(WH[t]||{}).w,B=t==='BTC'?w:(WH.BTC||{}).w;if(!w||cr&&!B)return '';
+  const up=q=>`last close ${N(+q.c.toPrecision(5))}, EMA 200 is ${N(+q.e200.toPrecision(5))}`,rows=[];
+  if(cr)rows.push([B.over,'Bitcoin is above its EMA 200',up(B)]);
+  rows.push([w.trend,'It is in an uptrend',w.over?(w.trend?'price and EMA 50 are above EMA 200':'EMA 50 is still under EMA 200'):`price is ${(100*(1-w.c/w.e200)).toFixed(0)}% under EMA 200`]);
+  rows.push([w.fib>=.382,'It fell back enough from its last rise',w.fib>1?'the whole last rise is given back':`${Math.max(0,100*w.fib).toFixed(0)}% of it given back, needs 38%`]);
+  rows.push([w.r2<10&&w.macd!==false,'It is oversold for the short term',`RSI(2) is ${w.r2.toFixed(0)}, needs under 10`+(w.r2<10&&w.macd===false?', and MACD must be falling':'')]);
+  const ok=rows.filter(r=>r[0]).length,say=cr&&!B.over?`WOLF buys no coin while Bitcoin is under its EMA 200. Bitcoin must rise about ${Math.max(1,100*(B.e200/(pxNow('BTC')||B.c)-1)).toFixed(0)}% first.`:!w.trend?`WOLF does not buy ${E(t)} in a downtrend.`:ok===rows.length?'Every condition was met at the last close. WOLF takes only the best one of the day.':`The trend is good. WOLF waits for a cheaper moment.`;
+  let last='';try{const z=(M4.closed||[]).filter(x=>x.t===t&&x.entry_d&&x.exit_d).sort((a,b)=>a.exit_d<b.exit_d?1:-1)[0];if(z)last=`<div class="wwL">Last ${z.past?'test trade':'WOLF trade'}: bought ${E(z.entry_d)} at ${N(z.entry)}, sold ${E(z.exit_d)} at ${N(z.exit)}, <b style="color:var(--${z.r>0?'up':'dn'})">${z.r>0?'+':''}${z.r}%</b></div>`}catch(e){}
+  return `<b class="wwS">${say}</b><div class="wwH">What must be true for a BUY · ${ok} of ${rows.length} now</div>${rows.map(r=>`<div class="wwR${r[0]?' ok':''}"><i aria-hidden="true">${r[0]?'✓':'✕'}</i><span><b>${r[1]}</b><small>${r[0]?'yes':'not yet'} · ${r[2]}</small></span></div>`).join('')}<div class="wwL">Checked once a day, at the daily close. Last check: close of ${E(new Date(w.day+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}.</div>${last}`}
+function waitFill(){const b=$('wwait');if(!b)return;const h=waitHtml(b.dataset.t);if(h&&b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;b.hidden=false;const p=b.previousElementSibling;if(p&&!p.classList.contains('big1'))p.hidden=true}}
+function ansCard(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soon(t,it)?'soon':x.a,s=x.s,f=x.f;
   let lines='';
   if(a==='buy')lines=`<div class="big2">${T('b_line').replace('{p}',N(s.px)).replace('{s}',N(s.stop))}</div><div>${T(HOLD[f])} · ${T('b_sell')}</div>`;
   else if(a==='hold')lines=`<div class="big2">${s.pnl>0?'+':''}${N(s.pnl,2)}%</div><div>${T('h_line').replace('{e}',N(s.entry)).replace('{d}',E((s.since||'').slice(5,16)))}</div><div>${T('stop')} ${N(s.stop)} · ${T('b_sell')}</div>`;
   else if(a==='sell')lines=`<div class="big2">${s.last&&s.last.r!=null?(s.last.r>0?'+':'')+s.last.r+'%':''}</div><div>${T('s_line').replace('{p}',N(s.last?s.last.px:s.px))}</div>`;
-  else {const r=turnDates(t,it,'4h');lines=`<div>${a==='soon'?T('soon_d'):T('w_line')}</div>${r?`<div style="margin-top:6px">🔮 ${T('ph_gro')}: <b>${fmt(r.G[0],r.wt)}</b> · ${T('ph_dec')}: <b>${fmt(r.D[0],r.wt)}</b></div>`:''}`}
+  else {const r=turnDates(t,it,'4h');lines=`<div>${a==='soon'?T('soon_d'):T('w_line')}</div><div id="wwait" data-nofold data-t="${E(t)}" hidden></div>${r?`<div style="margin-top:6px">🔮 ${T('ph_gro')}: <b>${fmt(r.G[0],r.wt)}</b> · ${T('ph_dec')}: <b>${fmt(r.D[0],r.wt)}</b></div>`:''}`}
   const rule=s&&s.n?`<div class="mut" style="margin-top:8px">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%${s.n<30?' (too few trades to mean anything)':''} · ${T('tested_'+({'8h':'c','30m':'s','4h':'w','4hb':'w2','30mb':'s1',wc:'wc'}[f]||'w'))}</div>`:`<div class="mut" style="margin-top:8px">${T('tested_'+({'8h':'c','30m':'s','4h':'w','4hb':'w2','30mb':'s1',wc:'wc'}[f]||'w'))}</div>`;
+  return `<div class="actcard a-${a}"><div class="ws-top"><span class="ws-l">WOLF says</span></div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>`}
+function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
   const bf=f==='wc'?'4h':f.replace('b','');if(SYMTF!==t){SYMTF=t;CTF=(it.tf||{})[bf]?bf:'4h'}
   LVX=it.lv||null;LVR=LVM==='4h'?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it);const ch=sigChart((it.tf||{})[CTF],CTF===bf?s:null,CTF);
   const chips=`<div class="tabs" style="margin:0 0 8px;flex-wrap:wrap">${tfShow(TF.filter(k=>(it.tf||{})[k])).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}${tfMore('c1')}</div>`;
   // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
   $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
-   <div class="actcard a-${a}">${wolfPal(t,a)}<div class="ws-top"><span class="ws-l">WOLF says</span></div><div class="big1">${T('A_'+a)}</div>${lines}${rule}</div>
+   ${ansCard(t,it)}
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
@@ -2014,7 +2041,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',a=x.a==='wait'&&soo
   $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();sdetail(t,it)};
   $('more').onclick=()=>{PROD=true;detail(t,it)};$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;sdetail(t,it)});phChipShow();$('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;sdetail(t,it)})}
-window.WT={items:()=>D.items,show:(s,l,m)=>{L=l;MODE=m;PROD=false;cur=s;s?detail(s):list()}};
+window.WT={wait:waitCalc,noM4:NOM4,m4c:M4COINS,ww:waitHtml,items:()=>D.items,show:(s,l,m)=>{L=l;MODE=m;PROD=false;cur=s;s?detail(s):list()}};
 function setMode(m){MODE=m;PROD=false;try{localStorage.setItem('wt_mode',m)}catch(e){};ui()}
 
 function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE==='simple')return slist();const ks=Object.keys(D.items).filter(t=>tab==='all'||(tab==='fav'?FAV.includes(t):kind(t)===tab)).sort((a,b)=>{const o={crypto:0,idx:1,stocks:2};return (o[kind(a)]-o[kind(b)])||a.localeCompare(b)});
@@ -3202,9 +3229,9 @@ const NIMP=/\b(earnings|results|guidance|outlook|forecast|downgrade[sd]?|upgrade
 const nAge=a=>{const d=(Date.now()-Date.parse(String(a||'').replace(' ','T')+'Z'))/36e5;return isNaN(d)?1e9:d};
 // owner 17 Dec 2026: "where is it now" at the bottom of every stock / crypto page: 1-year, 3-month, 10-day range + averages, live price.
 const WH={};
-function whereFill(t){const it=(D.items||{})[t]||{};const go=c=>{try{const d=(c['1d']||{}).ind,w=(c['1w']||{}).ind;if(!d||!d.c||!d.c.length)return;const L=a=>a[a.length-1],mx=a=>Math.max(...a.filter(x=>x>0)),mn=a=>Math.min(...a.filter(x=>x>0));
+function whereFill(t){const it=(D.items||{})[t]||{};if(kind(t)==='crypto'){waitFill();if(t!=='BTC'&&!(WH.BTC||{}).w&&(D.items||{}).BTC)ensureCh('BTC').then(b=>{const d=b&&((b.tf||{})['1d']||{}).ind;if(d){WH.BTC=Object.assign(WH.BTC||{},{w:waitCalc(d,true)});waitFill()}}).catch(()=>{})}const go=c=>{try{const d=(c['1d']||{}).ind,w=(c['1w']||{}).ind;if(!d||!d.c||!d.c.length)return;const L=a=>a[a.length-1],mx=a=>Math.max(...a.filter(x=>x>0)),mn=a=>Math.min(...a.filter(x=>x>0));
     const wh=w&&w.h&&w.h.length>=40?w.h.slice(-52):d.h.slice(-252),wl=w&&w.l&&w.l.length>=40?w.l.slice(-52):d.l.slice(-252),wc=w&&w.c&&w.c.length>=40?w.c.slice(-52):d.c.slice(-252);
-    WH[t]={y:[mn(wl),mx(wh)],m:[mn(d.l.slice(-63)),mx(d.h.slice(-63))],d:[mn(d.l.slice(-10)),mx(d.h.slice(-10))],e20:L(d.e20||[]),e50:L(d.e50||[]),e200:L(d.e200||[]),avg:wc.reduce((q,x)=>q+x,0)/wc.length,c:d.c.slice(-30),e2:(d.e200||[]).slice(-30),v:(d.v||[]).slice(-21)};whereTick()}catch(e){}};
+    WH[t]={y:[mn(wl),mx(wh)],m:[mn(d.l.slice(-63)),mx(d.h.slice(-63))],d:[mn(d.l.slice(-10)),mx(d.h.slice(-10))],e20:L(d.e20||[]),e50:L(d.e50||[]),e200:L(d.e200||[]),avg:wc.reduce((q,x)=>q+x,0)/wc.length,c:d.c.slice(-30),e2:(d.e200||[]).slice(-30),v:(d.v||[]).slice(-21),w:waitCalc(d,kind(t)==='crypto')};whereTick();waitFill()}catch(e){}};
   if(it.tf&&it.tf['1d']&&it.tf['1d'].ind)return go(it.tf);
   fetch((it.wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json').then(r=>r.json()).then(go).catch(()=>{const b=$('symWhere');if(b)b.remove()})}
 function whereHtml(t,px){const w=WH[t];if(!w||!(px>0))return '';const pc=(a,b)=>100*(a/b-1),sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%';
@@ -3305,7 +3332,8 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
   const tf=it.tf||{},vals=tfShow(TF).map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   ${wolfPal(t,act(it).a)}<h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
+   <h2>${E(t)} <small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${earnTag(t)}
+   ${ansCard(t,it)}
    ${moonCard(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0;flex-wrap:wrap">${tfShow(TF.filter(f=>tf[f])).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}${tfMore('c2')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes</summary><div class="grid">${tfShow(TF.filter(f=>tf[f]||f!=='5m')).map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span><span style="font-size:12px">no data for this symbol</span></div>`;
