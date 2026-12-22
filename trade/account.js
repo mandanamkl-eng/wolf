@@ -57,10 +57,12 @@ async function account(mode){
   if(me&&me.j&&me.j.ok)return loggedIn(m,me.j.user);
   loggedOut(m,mode||'login');
 }
+/* came from Rooms to sign in: go straight back to the same room */
+function back(m){var q=window.WT_RMBACK;if(q===undefined||!window.wtRooms)return false;delete window.WT_RMBACK;m.remove();wtRooms.open(q);return true}
 function loggedOut(m,mode){
   var tabs='<div role="tablist" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px"><button class="chip'+(mode==='login'?' on':'')+'" role="tab" aria-selected="'+(mode==='login')+'" data-t="login" style="padding:11px;font-weight:700">Log in</button><button class="chip'+(mode==='signup'?' on':'')+'" role="tab" aria-selected="'+(mode==='signup')+'" data-t="signup" style="padding:11px;font-weight:700">Sign up</button></div>';
   var body=mode==='signup'
-   ?'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+field('acP','Password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Create account</button></form><div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">We send a link to confirm your e-mail. Your trades stay on this phone unless you choose “Back up to my account”.</div>'
+   ?'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+field('acP','Password (at least 10 characters)','password','new-password','minlength="10"')+'<button class="chip" type="submit" style="'+btn+'">Create account</button></form><div class="mut" style="font-size:12px;margin-top:8px;line-height:1.5">Your e-mail is only for signing in; nobody in WOLF sees it except the owner. Your trades stay on this phone unless you choose “Back up to my account”.</div>'
    :mode==='forgot'
    ?'<form id="acF" novalidate style="display:block">'+field('acE','E-mail','email','email')+'<button class="chip" type="submit" style="'+btn+'">Send reset link</button></form>'
    :mode==='reset'
@@ -75,11 +77,13 @@ function loggedOut(m,mode){
   var f=m.querySelector('#acF'),n=m.querySelector('#acN'),first=m.querySelector('input');if(first)first.focus();
   f.onsubmit=async function(ev){ev.preventDefault();var g=function(id){var e=m.querySelector('#'+id);return e?e.value:''};var sb=f.querySelector('button[type=submit]');sb.disabled=true;note(n,'Please wait…');var r;
     try{
-      if(mode==='signup'){r=await api('signup',{email:g('acE'),password:g('acP')});if(r.j.ok){note(n,'Check your e-mail and open the link to confirm it, then log in.'+mailNote(r.j.delivery));sb.disabled=false;return}}
+      if(mode==='signup'){r=await api('signup',{email:g('acE'),password:g('acP')});if(r.j.ok&&r.j.ready){r=await api('login',{email:g('acE'),password:g('acP')});if(r.j.ok){sess(r.j.session);if(back(m))return;loggedIn(m,r.j.user);return}}
+        else if(r.j.ok&&r.j.delivery==='outbox'){note(n,'Your account is made. The WOLF server does not send e-mail yet, so the owner lets you in from their own phone (Rooms › Owner desk). After that, log in here.');sb.disabled=false;return}
+        else if(r.j.ok){note(n,'Check your e-mail and open the link to confirm it, then log in.'+mailNote(r.j.delivery));sb.disabled=false;return}}
       else if(mode==='forgot'){r=await api('forgot',{email:g('acE')});if(r.j.ok){note(n,'If this e-mail has an account, a reset link is on its way.'+mailNote(r.j.delivery));sb.disabled=false;return}}
       else if(mode==='reset'){r=await api('reset',{token:g('acT').trim(),password:g('acP')});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'Password changed. Every phone was logged out. Log in with the new password.');return}}
       else if(mode==='verify'){r=await api('verify',{token:g('acT').trim(),password:g('acP')});if(r.j.ok){loggedOut(m,'login');note(m.querySelector('#acN'),'E-mail confirmed. You can log in now.');return}}
-      else{r=await api('login',{email:g('acE'),password:g('acP')});if(r.j.ok){sess(r.j.session);loggedIn(m,r.j.user);return}if(r.j.unverified){note(n,r.j.why,true);var v=document.createElement('button');v.className='chip';v.type='button';v.textContent='Enter the confirm code';v.style.marginTop='8px';v.onclick=function(){loggedOut(m,'verify')};n.appendChild(v);sb.disabled=false;return}}
+      else{r=await api('login',{email:g('acE'),password:g('acP')});if(r.j.ok){sess(r.j.session);if(back(m))return;loggedIn(m,r.j.user);return}if(r.j.unverified){note(n,r.j.why,true);var v=document.createElement('button');v.className='chip';v.type='button';v.textContent='Enter the confirm code';v.style.marginTop='8px';v.onclick=function(){loggedOut(m,'verify')};n.appendChild(v);sb.disabled=false;return}}
       note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
     sb.disabled=false};
 }

@@ -100,6 +100,9 @@ async function signup(dev, b, ip) {
   } else {
     if (!u) { u = { id: rid(), email, made: now(), verified: 0 }; db.users.push(u); }
     u.ph = ph;            // an unverified claim is replaced by the newest sign-up
+    u.dev = dev.id;
+    // While no mail provider is set up, the owner's own approved phone needs no confirm link. Everyone else waits for the link or for the owner (pending/confirm).
+    if (dev.role === 'owner' && mailer.mode() !== 'smtp') { u.verified = now(); u.by = 'owner'; delete u.vtok; save(); audit('signup-owner', u.id, ip); return [200, { ok: true, ready: true }]; }
     delivery = await startVerify(u); save(); audit('signup', u.id, ip);
   }
   return [200, { ok: true, check: 'mail', delivery }];
@@ -184,6 +187,19 @@ async function changePassword(dev, sTok, b) {
   ss.u.ph = await hashPw(b.password); db.sessions = db.sessions.filter(x => x.uid !== ss.u.id || x.id === ss.s.id);   // every other phone is logged out
   save(); audit('password', ss.u.id, ''); return [200, { ok: true }];
 }
+// Owner's phone only, and only while no mail provider is set up: people who signed up on an approved phone and wait to be let in.
+// The owner knows them (she gave that phone its code), so her yes replaces the confirm link. The password stays unknown to her.
+function pending(dev) {
+  if (dev.role !== 'owner') return [403, { ok: false, why: 'owner only' }]; if (mailer.mode() === 'smtp') return [200, { ok: true, items: [] }];
+  const names = new Map(); try { for (const d of (gate.listDevices ? gate.listDevices() : [])) names.set(d.id, d.name); } catch (e) { }
+  load(); return [200, { ok: true, items: db.users.filter(u => !u.verified).slice(-50).map(u => ({ id: u.id, email: u.email, phone: names.get(u.dev) || '', at: u.made })) }];
+}
+function confirm(dev, b, ip) {
+  if (dev.role !== 'owner') return [403, { ok: false, why: 'owner only' }]; if (mailer.mode() === 'smtp') return [400, { ok: false, why: 'e-mail links are switched on, so the person confirms it themselves' }];
+  load(); const u = db.users.find(x => x.id === b.id && !x.verified); if (!u) return [404, { ok: false, why: 'not found' }];
+  if (b.no) { db.users = db.users.filter(x => x !== u); save(); audit('owner-refused', u.id, ip); return [200, { ok: true }]; }
+  u.verified = now(); u.by = 'owner'; delete u.vtok; save(); audit('owner-confirmed', u.id, ip); return [200, { ok: true }];
+}
 const bearer = req => { const a = req.headers.authorization || ''; return a.startsWith('Bearer ') ? a.slice(7).trim() : ''; };
 function readBody(req) {
   return new Promise(res => { let s = ''; req.on('data', c => { s += c; if (s.length > BLOB_MAX + 2048) req.destroy(); }); req.on('end', () => { try { res(JSON.parse(s || '{}')); } catch (e) { res({}); } }); req.on('error', () => res({})); });
@@ -201,6 +217,8 @@ function handle(req, res, u) {
   readBody(req).then(async b => {
     try {
       if (op === 'signup') return send(await signup(dev, b, ip));
+      if (op === 'pending') return send(pending(dev));
+      if (op === 'confirm') return send(confirm(dev, b, ip));
       if (op === 'verify') return send(await verify(b, ip));
       if (op === 'login') return send(await login(dev, b, ip, ua));
       if (op === 'forgot') return send(await forgot(b, ip));
@@ -213,7 +231,7 @@ function handle(req, res, u) {
   return true;
 }
 
-module.exports = { changePassword, handle, signup, verify, login, forgot, reset, sessionApi, deleteAccount, sessionOf, pwProblem,
+module.exports = { pending, confirm, changePassword, handle, signup, verify, login, forgot, reset, sessionApi, deleteAccount, sessionOf, pwProblem,
   _reset: () => { db = null; dbM = 0; ipTries.clear(); mailTries.clear(); mailTo.clear(); } };
 
 // command line on the server:  node accounts.js outbox   -> prints mails that could not be sent (no MAIL_URL yet)

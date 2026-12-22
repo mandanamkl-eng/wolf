@@ -33,7 +33,7 @@ const brake = new Map();
 function braked(uid) { const t = now(), a = (brake.get(uid) || []).filter(x => t - x < 864e5); brake.set(uid, a); if (brake.size > 20000) brake.clear(); return { n10: a.filter(x => t - x < 600e3).length, nd: a.length, push: () => a.push(t) }; }
 function who(req) {
   const a = req.headers.authorization || '', tokn = a.startsWith('Bearer ') ? a.slice(7).trim() : '', dev = gate.deviceByToken(tokn);
-  if (!dev || dev.off) return null; const ss = accounts.sessionOf(dev, String(req.headers['x-wolf-session'] || '')); if (!ss) return { dev, nouser: true };
+  if (!dev || dev.off) return null; const ss = accounts.sessionOf(dev, String(req.headers['x-wolf-session'] || '')); if (!ss) return { dev, nouser: true, uid: '', owner: dev.role === 'owner' };
   return { dev, uid: ss.u.id, owner: dev.role === 'owner', verified: !!ss.u.verified };
 }
 const pubPost = (p, me) => ({ id: p.id, room: p.room, at: p.at, by: db.handles[p.uid] || 'member', mine: !!me && p.uid === me.uid, text: p.hid ? '' : p.text, hidden: !!p.hid, stance: p.stance || '', sym: p.sym || '', px: p.px || null, ev: p.hid ? null : p.ev || null, parent: p.parent || '', kind: p.kind || '', u: (p.rx && p.rx.useful || []).length, e: (p.rx && p.rx.evidence || []).length, my: me ? ['useful', 'evidence'].filter(k => (p.rx && p.rx[k] || []).includes(me.uid)) : [] });
@@ -66,18 +66,35 @@ function post(me, b) {
 function feed(me, q) {
   load(); const room = String(q.get('room') || ''); if (!roomOk(room)) return [400, { ok: false, why: 'Unknown room.' }];
   const since = +q.get('since') || 0, all = db.posts.filter(p => p.room === room && p.at > since && !(db.bans[p.uid] && !me.owner)).slice(-200);
-  return [200, { ok: true, handle: db.handles[me.uid] || '', items: all.map(p => pubPost(p, me)) }];
+  return [200, { ok: true, guest: !!me.nouser, handle: db.handles[me.uid] || '', items: all.map(p => pubPost(p, me)) }];
 }
-function list(me) { load(); const t = now(); return [200, { ok: true, handle: db.handles[me.uid] || '', rooms: ROOMS.map(r => { const ps = db.posts.filter(p => p.room === r.id && !p.hid); return Object.assign({}, r, { n: ps.length, last: ps.length ? ps[ps.length - 1].at : 0 }) }), hot: [...new Set(db.posts.filter(p => symRoom(p.room) && !p.hid && t - p.at < 3 * 864e5).map(p => p.room))].slice(-8) }]; }
+function list(me) { load(); const t = now(); return [200, { ok: true, guest: !!me.nouser, owner: !!me.owner, todo: me.owner ? db.posts.filter(x => !x.dec && (x.hid || db.reports.some(r => r.post === x.id))).length : 0, handle: db.handles[me.uid] || '', rooms: ROOMS.map(r => { const ps = db.posts.filter(p => p.room === r.id && !p.hid); return Object.assign({}, r, { n: ps.length, n7: ps.filter(p => t - p.at < 7 * 864e5).length, last: ps.length ? ps[ps.length - 1].at : 0 }) }), hot: [...new Set(db.posts.filter(p => symRoom(p.room) && !p.hid && t - p.at < 3 * 864e5).map(p => p.room))].slice(-8) }]; }
 function react(me, b) { load(); const p = db.posts.find(x => x.id === b.post); if (!p || p.uid === me.uid || !['useful', 'evidence'].includes(b.k)) return [400, { ok: false }]; p.rx = p.rx || {}; const a = p.rx[b.k] = p.rx[b.k] || []; const i = a.indexOf(me.uid); if (i >= 0) a.splice(i, 1); else a.push(me.uid); save(); return [200, { ok: true }]; }
 function report(me, b) { load(); const p = db.posts.find(x => x.id === b.post); if (!p || p.uid === me.uid) return [400, { ok: false }]; if (db.reports.some(r => r.post === p.id && r.by === me.uid)) return [200, { ok: true }]; db.reports.push({ post: p.id, by: me.uid, why: String(b.why || '').slice(0, 120), at: now() }); if (new Set(db.reports.filter(r => r.post === p.id).map(r => r.by)).size >= 3) p.hid = 1; save(); return [200, { ok: true }]; }
 function del(me, b) { load(); const i = db.posts.findIndex(x => x.id === b.post); if (i < 0) return [404, { ok: false }]; const p = db.posts[i]; if (p.uid !== me.uid && !me.owner) return [403, { ok: false }]; db.posts = db.posts.filter(x => x.id !== p.id && x.parent !== p.id); save(); return [200, { ok: true }]; }
-function mod(me, b) { if (!me.owner) return [403, { ok: false }]; load(); const p = db.posts.find(x => x.id === b.post); if (b.act === 'hide' && p) p.hid = 1; else if (b.act === 'unhide' && p) { delete p.hid; db.reports = db.reports.filter(r => r.post !== p.id) } else if (b.act === 'ban' && p) db.bans[p.uid] = now(); else if (b.act === 'queue') return [200, { ok: true, items: db.posts.filter(x => x.hid).slice(-50).map(x => Object.assign(pubPost(x, me), { text: x.text, reports: db.reports.filter(r => r.post === x.id).length })) }]; else return [400, { ok: false }]; save(); return [200, { ok: true }]; }
+// owner only: what people reported and nobody has decided yet, what is hidden, who is switched off
+function mod(me, b) {
+  if (!me.owner) return [403, { ok: false }]; load(); const p = db.posts.find(x => x.id === b.post);
+  if (b.act === 'queue') {
+    const row = x => { const rs = db.reports.filter(r => r.post === x.id); return Object.assign(pubPost(x, me), { text: x.text, ev: x.ev || null, reports: rs.length, why: [...new Set(rs.map(r => r.why).filter(Boolean))].slice(0, 5), off: !!db.bans[x.uid] }); };
+    return [200, { ok: true, items: db.posts.filter(x => !x.dec && (x.hid || db.reports.some(r => r.post === x.id))).slice(-50).map(row),
+      hidden: db.posts.filter(x => x.hid && x.dec).slice(-50).map(row), bans: Object.keys(db.bans).map(u => ({ by: db.handles[u] || 'member', at: db.bans[u] })) }];
+  }
+  if (b.act === 'unban') { const n = String(b.name || ''), k = Object.keys(db.bans).find(u => (db.handles[u] || 'member') === n); if (!k) return [404, { ok: false }]; delete db.bans[k]; save(); return [200, { ok: true }]; }
+  if (!p) return [400, { ok: false }];
+  if (b.act === 'hide') { p.hid = 1; p.dec = now(); }
+  else if (b.act === 'unhide') { delete p.hid; delete p.dec; db.reports = db.reports.filter(r => r.post !== p.id); }
+  else if (b.act === 'ban') { if (p.uid === me.uid) return [400, { ok: false, why: 'That is your own post.' }]; db.bans[p.uid] = now(); p.hid = 1; p.dec = now(); }
+  else return [400, { ok: false }];
+  save(); return [200, { ok: true }];
+}
 function purgeUser(uid) { load(); const n = db.posts.length; db.posts = db.posts.filter(p => p.uid !== uid); delete db.handles[uid]; db.reports = db.reports.filter(r => r.by !== uid); if (db.posts.length !== n || true) save(); }
 function handle(req, res, u) {
   res.setHeader('Content-Type', 'application/json'); res.setHeader('Cache-Control', 'no-store'); const send = ([c, j]) => { res.statusCode = c; res.end(JSON.stringify(j)); };
-  const me = who(req); if (!me) { send([401, { ok: false, why: 'no access' }]); return true; } if (me.nouser) { send([401, { ok: false, why: 'please log in' }]); return true; }
+  const me = who(req); if (!me) { send([401, { ok: false, why: 'no access' }]); return true; }
   const op = u.pathname.slice(7);
+  // an approved phone may READ without an account; writing needs one. The owner's phone may also moderate without logging in.
+  if (me.nouser && req.method !== 'GET' && !(me.owner && (op === 'mod' || op === 'del'))) { req.resume(); send([401, { ok: false, why: 'please log in' }]); return true; }
   if (req.method === 'GET') { send(op === 'list' ? list(me) : op === 'feed' ? feed(me, u.searchParams) : [404, { ok: false }]); return true; }
   if (req.method !== 'POST') { send([405, { ok: false }]); return true; }
   let s = ''; req.on('data', c => { s += c; if (s.length > 12000) req.destroy(); }); req.on('error', () => { }); req.on('end', () => { let b = {}; try { b = JSON.parse(s || '{}'); } catch (e) { }

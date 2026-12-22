@@ -186,7 +186,7 @@ function roomsHandle(req, res, u) {
 const failReq = (req, res, e) => { log('request failed', String(req.url || '').split('?')[0], e && e.message); try { if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); } res.end('{"ok":false,"why":"server error"}'); } catch (x) { } };
 const server = http.createServer((req, res) => { try { const r = route(req, res); if (r && typeof r.catch === 'function') r.catch(e => failReq(req, res, e)); } catch (e) { failReq(req, res, e); } });
 function route(req, res) {
-  res.setHeader('X-Wolf-Relay', '20261222');   // which server file is running (no private information)
+  res.setHeader('X-Wolf-Relay', '20261222b');   // which server file is running (no private information)
   secHeaders(res); cors(req, res);
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.statusCode = 400; return res.end('bad request\n'); }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }

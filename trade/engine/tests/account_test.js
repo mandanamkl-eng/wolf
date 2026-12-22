@@ -81,7 +81,7 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[1320,900]])for(const dark of
  await fill(a,'#acE','mandana@example.com');await fill(a,'#acP','short');await a.click('#acF button[type=submit]');await a.waitForTimeout(500);
  ok(/at least 10/.test(await a.locator('#acN').innerText()),'sign-up: weak password message from server');
  await fill(a,'#acP','a good long password');await a.click('#acF button[type=submit]');await a.waitForTimeout(800);t=await a.locator('#acN').innerText();
- ok(/Check your e-mail/.test(t)&&/not set up/.test(t),'sign-up: honest note that e-mail sending is not configured | '+t.replace(/\s+/g,' '));
+ ok(/account is made/.test(t)&&/does not send e-mail yet/.test(t)&&/owner lets you in/.test(t),'sign-up: honest note that e-mail sending is not configured | '+t.replace(/\s+/g,' '));
  await a.click('[data-t=login]');await a.waitForTimeout(150);await fill(a,'#acE','mandana@example.com');await fill(a,'#acP','a good long password');await a.click('#acF button[type=submit]');await a.waitForTimeout(800);
  ok(/confirm your e-mail first/.test(await a.locator('#acN').innerText()),'login before confirming e-mail is refused');
  // the e-mail link: #verify=token opens and confirms

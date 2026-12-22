@@ -19,7 +19,9 @@ const call = (u, op, body, q) => new Promise(r => { const rq = http.request({ po
   const a = await user('a@example.com'), b = await user('b@example.com'), c = await user('c@example.com'), d = await user('d@example.com'), un = await user('u@example.com', false);
   const own = mkDev('Owner', 'owner'); const ownU = await (async () => { await A.signup(own.dev, { email: 'o@example.com', password: 'correct horse 1' }, '1.2.3.4'); const ob = fs.readFileSync(path.join(tmp, 'outbox.log'), 'utf8'), m = [...ob.matchAll(/#verify=([A-Za-z0-9_-]+)/g)].pop(); await A.verify({ token: m[1], password: 'correct horse 1' }, '2.2.2.' + Math.floor(Math.random() * 200)); const [, j] = await A.login(own.dev, { email: 'o@example.com', password: 'correct horse 1' }, '3.3.3.9', 'ua'); return { d: own, sess: j.session || j.token } })();
   // access
-  let [s, j] = await call({ d: a.d, sess: '' }, 'list'); ok(s === 401, 'no account session: refused');
+  let [s, j] = await call({ d: a.d, sess: '' }, 'list'); ok(s === 200 && j.guest === true && j.handle === '', 'approved phone without an account may read');
+  [s, j] = await call({ d: a.d, sess: '' }, 'feed', null, '?room=macro'); ok(s === 200 && j.guest, 'guest reads a room');
+  for (const op of ['post', 'handle', 'react', 'report', 'del', 'mod']) { [s] = await call({ d: a.d, sess: '' }, op, { room: 'macro', text: 'hello there', name: 'Ghost', act: 'queue' }); ok(s === 401, 'guest cannot ' + op); }
   [s, j] = await call({ d: { token: 'x' }, sess: '' }, 'list'); ok(s === 401, 'unknown phone: refused');
   [s, j] = await call(a, 'list'); ok(s === 200 && j.rooms.length >= 5 && j.handle === '', 'list works, no handle yet');
   // handle
@@ -54,9 +56,22 @@ const call = (u, op, body, q) => new Promise(r => { const rq = http.request({ po
   for (const u of [a, c, d]) await call(u, 'report', { post: qid, why: 'spam' });
   [s, j] = await call(a, 'feed', null, '?room=begin'); ok(j.items[0].hidden && j.items[0].text === '', 'three different reporters hide a post');
   [s, j] = await call(a, 'mod', { act: 'queue' }); ok(s === 403, 'only the owner moderates');
-  [s, j] = await call(ownU, 'mod', { act: 'queue' }); ok(s === 200 && j.items.length === 1 && j.items[0].reports === 3, 'owner sees the queue');
+  [s, j] = await call(ownU, 'mod', { act: 'queue' }); ok(s === 200 && j.items.length === 1 && j.items[0].reports === 3 && j.items[0].why[0] === 'spam', 'owner sees the queue');
+  [s, j] = await call({ d: own, sess: '' }, 'mod', { act: 'queue' }); ok(s === 200 && j.items.length === 1, 'owner phone moderates without logging in'); [s, j] = await call({ d: own, sess: '' }, 'list'); ok(j.owner && j.todo === 1, 'list tells the owner how many to decide'); [s, j] = await call(a, 'list'); ok(!j.owner && !j.todo, 'others do not see that');
+  [s, j] = await call({ d: own, sess: '' }, 'post', { room: 'macro', text: 'hello there' }); ok(s === 401, 'owner phone without account cannot post');
   [s, j] = await call(ownU, 'mod', { act: 'unhide', post: qid }); [s, j] = await call(a, 'feed', null, '?room=begin'); ok(!j.items[0].hidden, 'owner can restore');
   [s, j] = await call(ownU, 'mod', { act: 'ban', post: pid }); [s, j] = await call(a, 'post', { room: 'macro', text: 'after the ban I write again' }); ok(s === 403, 'banned account cannot post');
+  [s, j] = await call(ownU, 'mod', { act: 'queue' }); ok(j.items.length === 0 && j.hidden.length === 1 && j.bans.length === 1 && j.bans[0].by === 'Alice_1', 'decided posts leave the queue; hidden and stopped are listed');
+  [s, j] = await call(b, 'report', { post: pid, why: 'again' }); [s, j] = await call(ownU, 'mod', { act: 'queue' }); ok(j.items.length === 0, 'a decided post does not come back');
+  [s, j] = await call(a, 'mod', { act: 'unban', name: 'Alice_1' }); ok(s === 403, 'a stopped member cannot switch themselves on');
+  [s, j] = await call(ownU, 'mod', { act: 'unban', name: 'Alice_1' }); ok(s === 200, 'owner lets the member post again'); [s, j] = await call(ownU, 'mod', { act: 'unhide', post: pid }); [s, j] = await call(ownU, 'mod', { act: 'queue' }); ok(!j.hidden.length && !j.bans.length, 'and shows the post again');
+  // no mail provider: the owner's phone needs no link; others wait for the owner
+  { const A2 = A, o2 = mkDev('Owner2', 'owner'), h = mkDev('Partner phone'), pw = 'correct horse 1'; let r = await A2.signup(o2.dev, { email: 'own2@example.com', password: pw }, '7.7.7.1'); ok(r[1].ready === true, 'owner sign-up is ready at once'); r = await A2.login(o2.dev, { email: 'own2@example.com', password: pw }, '7.7.7.2', 'ua'); ok(r[0] === 200, 'owner logs in');
+    r = await A2.signup(h.dev, { email: 'partner@example.com', password: pw }, '7.7.7.3'); ok(!r[1].ready, 'a user sign-up is not ready'); r = await A2.login(h.dev, { email: 'partner@example.com', password: pw }, '7.7.7.4', 'ua'); ok(r[0] === 403, 'and cannot log in yet');
+    ok(A2.pending(h.dev)[0] === 403 && A2.confirm(h.dev, { id: 'x' }, '')[0] === 403, 'a user cannot see or confirm sign-ups'); const w = A2.pending(o2.dev)[1].items, me = w.find(x => x.email === 'partner@example.com'); ok(me && me.phone === 'Partner phone', 'owner sees who waits and on which phone');
+    ok(A2.confirm(o2.dev, { id: me.id }, '')[0] === 200, 'owner lets them in'); r = await A2.login(h.dev, { email: 'partner@example.com', password: pw }, '7.7.7.5', 'ua'); ok(r[0] === 200, 'now they log in');
+    await A2.signup(h.dev, { email: 'no@example.com', password: pw }, '7.7.7.6'); const n = A2.pending(o2.dev)[1].items.find(x => x.email === 'no@example.com'); A2.confirm(o2.dev, { id: n.id, no: 1 }, ''); r = await A2.login(h.dev, { email: 'no@example.com', password: pw }, '7.7.7.7', 'ua'); ok(r[0] === 401, 'a refused sign-up is gone');
+    process.env.MAIL_URL = 'smtp://127.0.0.1:1'; ok(A2.confirm(o2.dev, { id: me.id }, '')[0] === 400 && !A2.pending(o2.dev)[1].items.length, 'with a mail provider only the link counts'); r = await A2.signup(mkDev('Owner3', 'owner').dev, { email: 'own3@example.com', password: pw }, '7.7.7.8'); ok(!r[1].ready, 'also for the owner'); delete process.env.MAIL_URL; }
   [s, j] = await call(b, 'del', { post: qid }); ok(s === 200, 'author deletes own post'); [s, j] = await call(c, 'del', { post: pid }); ok(s === 403, 'cannot delete someone elses post');
   // account deletion removes posts
   R.purgeUser(require('./accounts').sessionOf(b.d.dev, b.sess).u.id); [s, j] = await call(c, 'feed', null, '?room=ai'); ok(!j.items.some(x => x.by === 'Bob'), 'deleting an account removes its posts');
