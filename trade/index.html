@@ -515,7 +515,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798010000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798011000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1203,6 +1203,22 @@ function dhTime(ms){try{return new Date(ms).toLocaleString('en-GB',{timeZone:'Eu
 function dhSrc(src,ms,maxH){const a=dhAge(ms);if(a==null)return `<span class="mut">${E(src)} · time unknown</span>`;const old=(Date.now()-ms)>maxH*36e5;return `<span class="mut" style="${old?'color:var(--warn)':''}">${E(src)} · ${a}${old?' · old data':''}</span>`}
 function dhRows(a){return a.filter(Boolean).join('')}
 function dhRow(ic,h,src){return `<div class="mnL">${ic} ${h}${src?`<div>${src}</div>`:''}</div>`}
+
+// Analysis lines for Today: computed from the feeds above, each states its numbers and says "unknown" when it cannot know (no invented reasons, no forecast)
+function dhAnalysis(M,J,N,R){const out=[],sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1)+'%',nws=t=>(((N&&N.sym)||{})[t]||[]).map(x=>({x,ms:Date.parse(String(x.at||'').replace(' ','T')+'Z')})).filter(o=>o.ms>0).sort((a,b)=>b.ms-a.ms);
+  const hlk=o=>`<a href="${E(o.x.u||'#')}" target="_blank" rel="noopener">${E(o.x.t)}</a> <span class="mut">(${E(o.x.s||'?')}, ${dhAge(o.ms)})</span>`;
+  try{const sec=(J&&J.sec)||[],br=J&&J.br&&J.br[1]?Math.round(100*J.br[0]/J.br[1]):null,vix=M&&M.wx&&M.wx.vix;
+    if(sec.length>=3||br!=null){const up=sec.filter(x=>x[1]>0).length,parts=[];
+      if(sec.length>=3)parts.push(`${up} of ${sec.length} groups rose over 5 days: ${E(sec[0][0])} ${sg(sec[0][1])} leads, ${E(sec[sec.length-1][0])} ${sg(sec[sec.length-1][1])} lags`);
+      if(br!=null)parts.push(`${br}% of stocks are above their 200-day average`);if(vix!=null)parts.push(`VIX ${vix}`);
+      const tone=br!=null&&sec.length>=3?(up<=sec.length/3&&br<40?'Narrow and defensive over the last 5 days: most groups fell.':up>=sec.length*2/3&&br>=60?'Broad strength over the last 5 days.':'Mixed over the last 5 days: no clear side.'):'';
+      out.push(dhRow('🧭',`<b>Read of the market:</b> ${tone} ${parts.join(' · ')}.`,J?dhSrc('focus.json',Date.parse(J.at),12):''))}}catch(e){}
+  try{const mv=M?[...(M.up||[]).slice(0,3),...(M.dn||[]).slice(0,2)]:[];if(mv.length){const rows=mv.map(x=>{const n=nws(x.t).filter(o=>Date.now()-o.ms<36*36e5)[0];return `<div style="margin-top:4px">${`<a class="mnS" data-ft="${E(x.t)}">${E(x.t)}</a>`} <span style="color:${x.ch>=0?'var(--up)':'var(--dn)'}">${sg(x.ch)}</span> · ${n?hlk(n):'<span class="mut">no headline found in the last 36 h: reason unknown</span>'}</div>`}).join('');out.push(dhRow('🔎','<b>Why the big movers moved</b> <span class="mut">(headline found, not proof of cause)</span>'+rows,M.at?dhSrc('movers.json + news.json',Date.parse(M.at),20):''))}}catch(e){}
+  try{const since=(typeof LV0!=='undefined'&&LV0&&Date.now()-LV0>30*6e4)?LV0:Date.now()-24*36e5,lab=since===LV0?'since your last visit':'in the last 24 h';
+    const wl=(FAV||[]).map(t=>({t,n:nws(t).filter(o=>o.ms>since),g:((R&&R.items)||[]).find(x=>x.t===t&&x.rd>=new Date(Date.now()-3*864e5).toISOString().slice(0,10)),e:((J&&J.earn)||[]).some(x=>x[0]===t)})).filter(o=>o.n.length||o.g||o.e);
+    if((FAV||[]).length)out.push(dhRow('⭐',`<b>Your watchlist ${lab}:</b>`+(wl.length?wl.slice(0,6).map(o=>`<div style="margin-top:4px"><a class="mnS" data-ft="${E(o.t)}">${E(o.t)}</a>${o.e?' 📣 earnings':''}${o.g?` gap <span style="color:${o.g.g>=0?'var(--up)':'var(--dn)'}">${sg(o.g.g)}</span>`:''}${o.n.length?` · ${o.n.length} new headline${o.n.length>1?'s':''}: ${hlk(o.n[0])}`:''}</div>`).join(''):' <span class="mut">nothing new</span>'),N&&N.at?dhSrc('news.json',Date.parse(N.at),12):''));
+    else out.push(dhRow('⭐','<b>Your watchlist:</b> <span class="mut">empty. Add stocks (☆) and Today shows what changed for them.</span>',''))}catch(e){}
+  return out.join('')}
 function dayHub(keep){try{
   const m=mktState(),st=m.st,np=nyParts(new Date()),wd=np.weekday,wk=wd==='Sat'||wd==='Sun',nyH=+np.hour;
   // which part of the day is it: morning (before US pre-market data matters), pre-market, open, after close; weekend/holiday = prep
@@ -1227,12 +1243,13 @@ function dayHub(keep){try{
   // --- my own things: only what I entered myself ---
   let mine='';try{const pos=Object.keys(POS||{}),sells=pos.filter(k=>{const q=posState(k);return q&&!q.hold}).length;mine=dhRow('🧾',pos.length?`<b>My trades:</b> ${pos.length} open${sells?`, <b style="color:var(--dn)">${sells} to sell</b>`:''}`:'<b>My trades:</b> none open','')}catch(e){}
   const since=(typeof sinceInner==='function'&&sinceInner())||'';
+  const an=dhAnalysis(M,J,N,R);
   const body={
-    morning:dhRows([hlRow,evRow,earnRow,mine]),
-    pre:dhRows([radRow,mvRow,earnRow,hlRow,evRow]),
-    open:dhRows([wx,mvRow,radRow,mine,evRow]),
-    close:dhRows([mvRow,mine,evRow,earnRow,hlRow]),
-    prep:dhRows([evRow,hlRow,earnRow,mine])}[ph];
+    morning:dhRows([an,hlRow,evRow,earnRow,mine]),
+    pre:dhRows([an,radRow,mvRow,earnRow,hlRow,evRow]),
+    open:dhRows([an,wx,mvRow,radRow,mine,evRow]),
+    close:dhRows([an,mvRow,mine,evRow,earnRow,hlRow]),
+    prep:dhRows([an,evRow,hlRow,earnRow,mine])}[ph];
   const tip={morning:'Overnight news and today\'s calendar before the US market.',pre:'What moved before the open. Gaps are information, not a buy signal.',open:'What the market is doing now. Prices only count as live when the feed is live.',close:'What happened today and what is next. WOLF does not grade the day with invented numbers.',prep:'US market is closed. Check the calendar and the news for the next session.'}[ph];
   return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
