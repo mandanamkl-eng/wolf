@@ -527,6 +527,44 @@ body[data-lv=pro] .mtb span{display:none}
 :root #mtc{position:relative}#mth .chev{position:absolute;right:18px;top:24px}#mth .hmoon{margin-top:0!important}
 .hmoon{flex:none;display:flex;align-self:flex-start}.hmoon .moon{width:34px;height:34px}
 .tfall{margin-top:12px}.tfall>summary{cursor:pointer;color:var(--mut);font-size:14px;padding:8px 0}
+/* ===================== PRIVATE DESK (22 Dec 2026): one self-contained layer. Delete this block (or git revert its commit) and the previous Night Hunt look returns unchanged.
+   Brief from owner: heavy, credible, a 60-year-old professional behind it, no toy wolves. Brass instead of neon amber, hairline rules instead of glowing cards, small caps labels, serif verdict, steady numbers. Chart colours are NOT touched (#wcFS keeps its own tokens). ===================== */
+:root:not([data-theme=nordic]){--bg:#07090D;--bg2:#0B0E14;--card:#0E1218;--card2:#10151C;--line:#1C2330;--ink:#E8E6DF;--mut:#8791A3;--acc:#C9A45C;--onc:#07090D;--r1:4px;--r2:6px;--r3:8px;--r:8px;--halo:#17130A;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Charter",Georgia,serif}
+:root[data-theme=nordic]{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Charter",Georgia,serif;--acc:#8A6420}
+:root:not([data-theme=nordic]) #wcFS{--acc:#F4B740}
+:root .sum,:root .asst,:root .row,:root [data-theme] .sum{background:var(--card);background-image:none;border:1px solid var(--line);border-radius:var(--r3);box-shadow:none}
+:root .sum{padding:14px 16px}
+/* labels: small caps, wide tracking, the way a statement is set */
+.skyT b,.pkT b,.skyH .k,.mk .k,#den b,.sum>summary,.hd{font-family:var(--ui)}
+.skyH .k,.mk .k,.pkS.mut,.skyN,.lvb .mc{font-variant-caps:all-small-caps;letter-spacing:.12em}
+.skyT b,.pkT b{font:600 11px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.skyT span,.pkT span.mut{font-size:12px;color:var(--mut)}
+/* no drawings: wolves and mountains out, the numbers stay */
+.skyW,.skyR,.denW,.pk svg,.hdr img+*>svg.wf{display:none!important}
+.skyH{padding:12px 6px 12px 0;min-height:0}
+.skyN{padding:0 0 10px}
+.sky{background:var(--card)!important;background-image:none!important}
+#mnStrip .skyM{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:4px 0 8px;padding:10px 0}
+.skyH .v b{font-family:var(--serif);font-weight:500;color:var(--acc);letter-spacing:.01em}
+/* the pack: market groups as a ruled table, not icons */
+.pkR{margin:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pk{padding:8px 0;gap:3px;border-inline-start:1px solid var(--line)}.pk:first-child{border-inline-start:0}
+.pk b{font:600 14px/1 var(--disp)}.pk span{font-size:11px;letter-spacing:.04em;color:var(--mut)}
+/* the den: a plain row with an arrow */
+#den{min-height:56px}#den::after{content:"›";margin-inline-start:auto;font-size:22px;color:var(--mut)}
+#den b{font:600 11px/1.2 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}#den>span:last-of-type{font-size:14px}
+/* the verdict: serif, quiet */
+.asst h2,.asst .big,.asst .vd,.asst [class*=ttl]{font-family:var(--serif);font-weight:500;letter-spacing:0}
+.hdr h1{font-family:var(--serif);font-weight:600;letter-spacing:.32em;font-size:18px}
+.hdr img{border-radius:6px!important}
+/* controls: squarer, thinner */
+:root .chip,:root button.go,:root .tabs .chip{border-radius:6px}
+:root .chip.on,:root button.go{background:var(--ink);color:var(--bg)}
+:root .bnav{background:color-mix(in srgb,var(--bg) 94%,transparent);border-top:1px solid var(--line)}
+.bnav button,.bnav a{letter-spacing:.06em;font-size:11px;text-transform:uppercase}
+.lvb{border-bottom:1px solid var(--line)}
+/* tap targets: at least 44 px on every control a finger meets */
+:root button:not(.mnW):not([class*=tf]),:root .chip,:root summary{min-height:44px}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
