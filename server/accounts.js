@@ -158,9 +158,51 @@ async function reset(b, ip) {
 }
 
 function blobFile(uid) { return path.join(DATA_DIR(), uid + '.json'); }
-function readBlob(uid) { try { return JSON.parse(fs.readFileSync(blobFile(uid), 'utf8')); } catch (e) { return null; } }
+// ---- backup files are encrypted (22 Dec 2026): AES-256-GCM, bound to the user id, so a copied or swapped file opens for nobody.
+// The key is ACCT_KEY (64 hex characters, in /etc/wolf/wolf.env) or, without it, the file acct-key NEXT TO the data folder, made once by this server.
+// It protects copies of the data folder, not a server that is fully taken over. Without the key the backups cannot be opened by anyone.
+// Rule: a file that cannot be opened is an error. It is never treated as empty and never overwritten.
+const KEY_FILE = () => process.env.ACCT_KEY_FILE || path.join(path.dirname(FILE()), 'acct-key');
+class BlobError extends Error { }
+const hexKey = (t, from) => { t = String(t).trim(); if (!/^[0-9a-f]{64}$/i.test(t)) throw new BlobError('bad key in ' + from); return Buffer.from(t, 'hex'); };
+const parseBlob = t => { let j; try { j = JSON.parse(t); } catch (e) { throw new BlobError('damaged file'); } if (!j || typeof j !== 'object') throw new BlobError('damaged file'); return j; };
+function anyEncrypted() {
+  let l; try { l = fs.readdirSync(DATA_DIR()); } catch (e) { if (e.code === 'ENOENT') return false; throw new BlobError('data folder not readable'); }
+  return l.filter(f => f.endsWith('.json')).some(f => { let t; try { t = fs.readFileSync(path.join(DATA_DIR(), f), 'utf8'); } catch (e) { return e.code !== 'ENOENT'; } return !/^\{"at":/.test(t); });
+}
+function blobKey(make) {
+  if (process.env.ACCT_KEY) return hexKey(process.env.ACCT_KEY, 'ACCT_KEY');
+  try { return hexKey(fs.readFileSync(KEY_FILE(), 'utf8'), 'key file'); } catch (e) { if (e instanceof BlobError || e.code !== 'ENOENT') throw e instanceof BlobError ? e : new BlobError('key file not readable'); }
+  if (!make || anyEncrypted()) throw new BlobError('key is missing');       // a new key would lock the old backups for good
+  const k = crypto.randomBytes(32), t = KEY_FILE() + '.tmp' + process.pid, fd = fs.openSync(t, 'w', 0o600); try { fs.writeSync(fd, k.toString('hex') + '\n'); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  try { fs.linkSync(t, KEY_FILE()); } finally { fs.unlinkSync(t); }         // appears whole or not at all, and never replaces a key that is there
+  audit('backup-key-made', '', ''); return k;
+}
+function sealBlob(uid, o) {
+  const k = blobKey(true), iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', k, iv); c.setAAD(Buffer.from('wolf-blob:' + uid));
+  const ct = Buffer.concat([c.update(JSON.stringify(o), 'utf8'), c.final()]);
+  return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+}
+function readBlob(uid) {
+  let t; try { t = fs.readFileSync(blobFile(uid), 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw new BlobError('file not readable'); }
+  const j = parseBlob(t);
+  if (j.v === undefined && typeof j.data === 'string') return { at: +j.at || 0, data: j.data };   // saved before the encryption: still opens, sealed at the next save
+  if (j.v !== 1) throw new BlobError('unknown file version');
+  const k = blobKey(false);
+  try {
+    const d = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(j.iv, 'base64'), { authTagLength: 16 }); d.setAAD(Buffer.from('wolf-blob:' + uid)); d.setAuthTag(Buffer.from(j.tag, 'base64'));
+    return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
+  } catch (e) { throw new BlobError('wrong key or damaged file'); }
+}
 
 function sessionApi(dev, sTok, op, b, req) {
+  try { return sessionOps(dev, sTok, op, b, req); } catch (e) {
+    if (!(e instanceof BlobError)) throw e;
+    const ss = sessionOf(dev, sTok); audit('backup-fail', ss ? ss.u.id : '', ''); console.error('accounts backup: ' + e.message);
+    return [500, { ok: false, why: 'your saved backup could not be opened on the server. Nothing was changed or deleted. Your data on this phone is safe.' }];
+  }
+}
+function sessionOps(dev, sTok, op, b, req) {
   const ss = sessionOf(dev, sTok); if (!ss) return [401, { ok: false, why: 'please log in' }];
   const { s, u } = ss;
   if (op === 'me') return [200, { ok: true, user: pub(u), session: { id: s.id, exp: s.exp } }];
@@ -179,7 +221,7 @@ function sessionApi(dev, sTok, op, b, req) {
     const bl = readBlob(u.id);
     if (bl && !b.force && +b.base !== bl.at) return [409, { ok: false, why: 'newer data exists', at: bl.at }];
     fs.mkdirSync(DATA_DIR(), { recursive: true, mode: 0o700 }); const at = Math.max(now(), (bl ? bl.at : 0) + 1);
-    const tmp = blobFile(u.id) + '.tmp' + process.pid; fs.writeFileSync(tmp, JSON.stringify({ at, data: d }), { mode: 0o600 }); fs.renameSync(tmp, blobFile(u.id));
+    const sealed = sealBlob(u.id, { at, data: d }), tmp = blobFile(u.id) + '.tmp' + process.pid; fs.writeFileSync(tmp, sealed, { mode: 0o600 }); fs.renameSync(tmp, blobFile(u.id));
     return [200, { ok: true, at }];
   }
   return [404, { ok: false, why: 'unknown' }];
