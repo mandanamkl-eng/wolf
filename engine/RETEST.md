@@ -14,3 +14,19 @@ Run: `python retest_dip.py CACHE_DIR` (pandas, numpy). Result: `retest_dip.json`
 - The worst trade was −38%: a gap jumps past a 10% stop.
 - The old published count (18,937) used another, smaller stock list, so the counts differ.
 - Not proof of an edge: companies that disappeared are missing, the popular list was picked today, prices are free daily data, and the 2018 split is a stability check, not an untouched sample, because the rule was chosen with this history known.
+
+# The rare, high-win rules (22 Dec 2026)
+
+`python engine/retest_rare.py CACHE_DIR` writes `retest_rare.json`. Signal at the close, buy at the next open, gaps fill at the open. 983 stocks, 2005 to 22 Dec 2026.
+
+| Rule | Old claim | Won | Average at 0.2% / 0.5% / 1% cost | Trades | Separate events |
+|---|---|---|---|---|---|
+| Intense Buy (QQQ) | 90% | 90.0% | +8.07 / +7.77 / +7.27 | 10 | 10 |
+| WOLF 90 (4 funds) | 81 to 86% | 83.7% | +1.00 / +0.70 / +0.20 | 1,359 | 275 |
+| Fear Swing | 79% | 78.9% | +0.23 / −0.07 / −0.57 | 67,402 | 66 |
+| Panic Buy | 74 to 78% | 68.5% | +3.15 / +2.85 / +2.35 | 3,923 | 62 |
+| Step Ladder (not rare) | 91% | 90.3% | +5.49 / +5.19 / +4.69 | 67,542 | |
+| Quick +2% (not rare) | 81% | 80.2% | +0.19 / −0.11 / −0.61 | 43,700 | |
+
+Index Snapback (73.5%, +0.62%) and the 22-year daily version of Hermes (82.4%, −0.48%) were re-tested in the private engine repo; only results are kept here.
+Limits: companies that no longer exist are missing, which flatters rules without a stop. Trades of one market fall move together, so count events, not trades.

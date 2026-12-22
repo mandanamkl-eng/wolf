@@ -425,9 +425,9 @@ try:
     step_lv = [round(hi20 * (1 - x), 2) for x in (.08, .15, .22)]
     TR = dict(hi20=fa(hi20), hi1y=fa(hi1y_), from_hi20=round((px / hi20 - 1) * 100, 1), from_hi1y=round((px / hi1y_ - 1) * 100, 1),
               rsi2=fa(rsi2, 1), atr=fa(atr), atr_pct=fa(100 * atr / px, 1), ma50=fa(ma50), ma200=fa(ma200), ret1=fa(ret1, 1), ret5=fa(ret5, 1), vix=vix, qqq_1d=qqq, vol_ratio=vol_ratio,
-              step=dict(levels=step_lv, hit=[px <= x for x in step_lv], sell_pct=8, max_days=120, win=90, avg=5.5),
+              step=dict(levels=step_lv, hit=[px <= x for x in step_lv], sell_pct=8, max_days=120, win=90.3, avg=5.5),
               swing=dict(ok=(vix is not None and vix >= 20 and rsi2 < 5 and not IS_CRYPTO), need_vix=20, need_rsi=5, buy=fa(px - .5 * atr), sell=fa(px + .5 * atr), max_days=5, win=72, avg=0.3),
-              panic=dict(ok=(qqq is not None and qqq <= -3 and ret1 <= -8 and px / hi1y_ - 1 <= -.35 and not IS_CRYPTO), buy=fa(px), sell=fa(px * 1.15), max_days=30, win=78, avg=6.2),
+              panic=dict(ok=(qqq is not None and qqq <= -3 and ret1 <= -8 and px / hi1y_ - 1 <= -.35 and not IS_CRYPTO), buy=fa(px), sell=fa(px * 1.15), max_days=30, win=68.5, avg=3.15),
               high_risk=(risk >= 50 or bool(risk_missing)),
               quick=dict(ok=bool((not IS_CRYPTO) and ma200 is not None and px > ma200 and px <= 0.92 * float(cl.iloc[-21:-1].max()) and rsi2 < 10),
                          buy=fa(px), sell2=fa(px * 1.02), sell3=fa(px * 1.03), sell4=fa(px * 1.04), stop=fa(px * 0.90), max_days=10,
