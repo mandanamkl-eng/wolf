@@ -584,6 +584,98 @@ body[data-lv=pro] .mtb span{display:none}
 :root .lvlrow button,:root .seg button,:root .bnav button{min-height:44px}
 :root .bnav button{justify-content:center}
 :root #rmO .chip{min-height:44px}
+/* PRIVATE DESK ROUND 2 */
+/* type: nothing under 12px, no all-small-caps sentences */
+.skyT b,.pkT b,.drT b,#den b{font-size:12px;letter-spacing:.1em}
+.skyH .k,.mk .k,.pkS.mut,.skyN,.lvb .mc{font-variant-caps:normal;letter-spacing:0}
+.skyH .k{letter-spacing:.1em}
+:root .skyN,:root .pkS.mut{font-size:12px;line-height:1.5}
+:root .mnz{font-size:12px}
+:root .mnp svg text{font-size:12px}
+:root .bnav button{font-size:12px;letter-spacing:.02em}
+:root .phL .mut,:root .det .mut{font-size:12px}
+.det .mnc,.det .scale{font-size:12px}
+
+/* contrast */
+.earnB .mut,.earnB.hot .mut,#symImp .mut,:root .phL .mut{color:var(--ink)}
+:root[data-theme=nordic]{--mut:#565b6b}
+:root[data-theme=nordic] .det .scale div{color:#fff}
+:root:not([data-theme=nordic]) .det .scale div{color:#07090D}
+:root .det .mut>span,:root .det div>.mut{font-size:12px!important}
+:root:not([data-theme=nordic]) .det div[style*="width:"][style*="var(--up)"],:root:not([data-theme=nordic]) .det div[style*="flex:1"][style*="var(--dn)"]{color:#07090D}
+:root[data-theme=nordic] .det div[style*="width:"][style*="var(--up)"],:root[data-theme=nordic] .det div[style*="flex:1"][style*="var(--dn)"]{color:#fff}
+:root[data-theme=nordic] .symbar #bk,:root[data-theme=nordic] .symbar #fv{color:var(--ink)}
+
+/* rhythm: one 12px step between cards, 16px inside */
+:root #view .sum{margin-top:0;margin-bottom:12px}
+:root #view .lvlrow,:root .lvlrow{display:flex;flex-wrap:nowrap;gap:8px;align-items:center;margin:12px 0}
+:root .lvlrow .seg{flex:1 1 auto;min-width:0;margin:0}
+:root .lvlrow .lvgb{flex:0 0 auto}
+
+/* collapsed cards: no dead space, title sits in the middle */
+:root details.sum:not([open]){padding-top:8px;padding-bottom:8px}
+:root details.sum:not([open])>summary,:root details.mdL:not([open])>summary{align-content:center;margin-top:0;margin-bottom:0}
+:root details.fold2:not([open])>summary{align-content:normal;align-items:center}
+/* the info mark keeps a 44px target without drawing a tall capsule */
+:root button.nfoT{min-width:44px;width:44px;height:44px;border:0;background:none;font-size:14px;padding:0;margin:0}
+
+/* the den strip: crest beside the words, moons set closer */
+:root #mnStrip{border-color:var(--line)!important;display:grid;grid-template-columns:104px minmax(0,1fr);column-gap:12px;align-items:center;padding:16px 16px 4px!important}
+:root #mnStrip>*{grid-column:1/-1;min-width:0}
+:root #mnStrip .skyT{padding:0}
+:root #mnStrip .skyM{height:132px;margin:8px 0;padding:8px 0}
+:root #mnStrip .mnW{padding-top:calc(2px + 36px*var(--h))}
+:root #mnStrip .mnW svg{filter:none}
+:root #mnStrip button.wxS{grid-column:1;height:104px;margin:4px 0}
+:root #mnStrip .wxS .disc{width:88px;height:88px;margin-left:-44px;top:4px;box-shadow:none}
+:root #mnStrip .wxS .wx{width:108px;height:108px;margin-left:-54px;bottom:0}
+:root #mnStrip .wxS .ring{width:92px;height:92px;margin:-46px;top:50px}
+:root #mnStrip .wxV{grid-column:2;margin:4px 0;padding:12px 0 12px 16px;border:0;border-inline-start:1px solid var(--line);border-radius:0;background:none}
+:root #mnStrip .wxV:before{display:none}
+:root #mnStrip .wxV .t{font:500 18px/1.35 var(--serif)}
+:root #mnStrip .wxV .h{font-size:13px}
+:root #mnStrip .skyH{border-top:1px solid var(--line);margin-top:8px;padding:12px 0 4px}
+:root #mnStrip .skyN{padding:4px 0 12px;margin:0}
+:root[data-theme=nordic] #mnStrip{--ink:#131722;--mut:#565b6b;--acc:#8b5b15;--line:#d6d2c7;--card:#fff;--card2:#f8f6f1;--halo:#f6ecd6}
+
+:root .drT{flex-wrap:wrap;row-gap:4px}
+
+/* the pack: four to a row on a phone, so no two names ever touch */
+:root .pkR{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:0;margin:12px 0}
+:root .pkR .pk{padding:10px 2px;gap:4px;border-inline-start:1px solid var(--line)}
+:root .pkR .pk:nth-child(4n+1){border-inline-start:0}
+:root .pkR .pk:nth-child(n+5){border-top:1px solid var(--line)}
+:root .pkR .pk b{font-size:16px}
+:root .pkR .pk span{font-size:12px;letter-spacing:0;white-space:nowrap}
+:root .pkS{font-size:14px;line-height:1.5}
+@media (min-width:600px){
+ :root .pkR{grid-template-columns:repeat(7,minmax(0,1fr))}
+ :root .pkR .pk:nth-child(n){border-top:0;border-inline-start:1px solid var(--line)}
+ :root .pkR .pk:first-child{border-inline-start:0}
+}
+
+/* symbol page: price first, then the verdict in the statement face */
+:root .det>h2{margin:16px 0 12px;font-variant-numeric:tabular-nums}
+:root .det .actcard .big1{font:500 36px/1.1 var(--serif)}
+:root .det .actcard .big2{font:600 16px/1.4 var(--ui)}
+:root .det>.sum,:root .det>details,:root .det>.actcard,:root .det>.earnB,:root .det>#symImp{margin-top:0;margin-bottom:12px}
+@media (max-width:599px){:root .det>.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* narrow phones */
+@media (max-width:359px){
+ :root .lvlrow .seg button{padding:8px 0;font-size:12px}
+ :root .lvlrow .lvgb{padding-inline:8px}
+ :root .lvb{flex-wrap:wrap;white-space:normal}
+ :root .lvb .mc{overflow:visible}
+ :root #mnStrip{grid-template-columns:84px minmax(0,1fr);column-gap:8px}
+ :root #mnStrip .wxS .disc{width:72px;height:72px;margin-left:-36px;top:12px}
+ :root #mnStrip .wxS .wx{width:88px;height:88px;margin-left:-44px}
+ :root #mnStrip .wxS .ring{width:76px;height:76px;margin:-38px}
+ :root #mnStrip .wxV .t{font-size:16px}
+ :root #mnStrip .mnW b{font-size:12px}
+}
+/* dimmed history rows stay readable */
+:root .det [style*="opacity"] .mut,:root .det [style*="opacity"] .mut>span{color:var(--ink)}
 </style></head><body><div class="wrap">
 <div class="hdr"><img src="icon180.png" alt=""><div><h1>WOLF <b>Trade</b></h1><small id="sub">Cycle Line · every timeframe</small></div><span class="sp"></span><button class="chip" id="bell" title="Notifications" style="font-size:16px;padding:6px 11px"><svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button> <button class="chip" id="inbox" title="All alerts" style="font-size:16px;padding:6px 10px;position:relative">📬<span id="inboxN" style="display:none;position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--dn);color:var(--onc);font-size:12px;font-weight:700;line-height:18px;text-align:center"></span></button> <button class="chip" id="gear" title="Settings" style="font-size:16px;padding:6px 10px">⚙️</button> <button class="chip" id="mode" style="display:none"></button> <button class="chip" id="lang" hidden style="display:none">فارسی</button></div>
 <div class="lvb" id="lvb" aria-live="off"></div><div class="tape" id="tape"></div><div class="mk" id="mk" hidden></div>
