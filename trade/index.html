@@ -417,7 +417,8 @@ body[data-pg=trade] #stl{order:-15}
 body[data-pg=trade] .asst.ask{order:-14}
 body[data-pg=trade] #mtc{order:-13}
 body[data-pg=trade] #asst{order:-12}
-body[data-pg=trade] #f{order:-11}
+body[data-pg=trade] #f{order:-11}body[data-pg=trade] #mnStrip{order:-12}
+.mnWh{font-size:14px;margin:4px 0 8px}.mnWh .mut{font-size:12px;display:block}.mnWs{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch}.mnW{flex:1 0 62px;min-height:88px;background:none;border:0;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;cursor:pointer}.mnW b{font-size:14px}.mnW span{font-size:12px;color:var(--mut)}
 body[data-pg=trade] #mk{order:-10}
 .lvlrow{display:flex;gap:8px;align-items:center;margin:12px 0}
 .lvlrow .seg{flex:1;margin:0}
@@ -515,7 +516,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798020000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798021000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1207,7 +1208,7 @@ function mornHtml(){const j=FOCD,M=(typeof MKV!=='undefined'&&MKV)||null;if(!j&&
    (news.json, focus.json, movers.json, radar.json, econ.json, my trades). Every line says its source and age; missing or old data is named, never guessed. No forecast. ===== */
 let ECON=null,ECON_T=0;
 function dhLoad(){if(!NEWS&&typeof loadNews==='function')loadNews().then(()=>dhRefresh()).catch(()=>{});if(!JR&&typeof loadJ==='function')loadJ().then(()=>dhRefresh()).catch(()=>{});if(!ECON&&Date.now()-ECON_T>6e4){ECON_T=Date.now();fetch('data/econ.json?x='+Math.floor(Date.now()/36e5),{cache:'no-cache'}).then(r=>r.json()).then(j=>{ECON=j;dhRefresh()}).catch(()=>{})}if(!FOCD&&typeof focLoad==='function')setTimeout(focLoad,0)}
-function dhRefresh(){try{const o=document.getElementById('dayHub');if(!o||o.open===undefined)return;const op=o.open,w=document.createElement('div');w.innerHTML=dayHub(true);const n=w.firstElementChild;n.open=op;o.replaceWith(n);dhBind()}catch(e){}}
+function dhRefresh(){try{const ms=document.getElementById('mnStrip');if(ms){ms.outerHTML=mnStrip()}}catch(e){}try{const o=document.getElementById('dayHub');if(!o||o.open===undefined)return;const op=o.open,w=document.createElement('div');w.innerHTML=dayHub(true);const n=w.firstElementChild;n.open=op;o.replaceWith(n);dhBind()}catch(e){}}
 function dhAge(ms){if(!(ms>0))return null;const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<2880?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'}
 function dhTime(ms){try{return new Date(ms).toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
 // freshness chip: "source · age"; older than maxH hours = marked old, never shown as current
@@ -1240,11 +1241,13 @@ function dhMissOpen(){const d=dhMissData();if(!d)return;sheet(`<b style="font-si
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-miss]');if(b){e.preventDefault();dhMissOpen()}});
 
 /* ===== Moon row (22 Dec 2026): the watchlist as moons. Phase of the Cycle Line per symbol (4h, else 1d / 1h), never a forecast. Pro also sees the exact sigma. ===== */
-function dhMoons(){try{const fav=(FAV||[]).filter(t=>D.items&&D.items[t]);if(!fav.length)return '';
-  const cells=fav.slice(0,10).map(t=>{const tf=D.items[t].tf||{},f=tf['4h']?'4h':tf['1d']?'1d':tf['1h']?'1h':null,x=f?tf[f]:null,p=x?moonP(x):null;if(p==null)return '';
-    return `<a class="mnS" data-ft="${E(t)}" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px 4px 6px" aria-label="${E(t)}: ${moonWord(p)}, ${f}">${moon(p,30,null,null)}<span><b>${E(t)}</b><span class="mut" data-nofold style="display:block;font-size:11px;line-height:1.1">${moonWord(p)}${LVL==='pro'&&isFinite(x.z)?' · '+sg1(x.z):''}</span></span></a>`}).filter(Boolean);
+function dhMoons(){try{const own=(FAV||[]).filter(t=>D.items&&D.items[t]),L=own.length?own.slice(0,10):['SPY','QQQ','NVDA','MU','AAPL','BTC'].filter(t=>D.items&&D.items[t]);
+  const cells=L.map(t=>{const tf=D.items[t].tf||{},f=tf['4h']?'4h':tf['1d']?'1d':tf['1h']?'1h':null,x=f?tf[f]:null,p=x?moonP(x):null;if(p==null)return '';
+    return `<button type="button" class="mnW" data-ft="${E(t)}" aria-label="${E(t)}: ${moonWord(p)}, ${f}">${moon(p,40)}<b>${E(t)}</b><span>${LVL==='pro'?sg1(x.z):moonWord(p).replace('cycle ','').replace('at the ','').replace('near the ','near ')}</span></button>`}).filter(Boolean);
   if(!cells.length)return '';
-  return dhRow('🌙',`<b>Your watchlist as moons</b> <span class="mut" data-nofold style="font-size:12px">(new moon = cycle low, full moon = high; a phase, not a forecast)</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${cells.join('')}</div>`,'')}catch(e){return ''}}
+  return `<div class="mnWh"><b>${own.length?'Your watchlist as moons':'Moons of the main names'}</b> <span class="mut" data-nofold>Full = cycle high, new = low. A phase, not a forecast.</span></div><div class="mnWs">${cells.join('')}</div>${own.length?'':'<div class="mut" data-nofold style="font-size:12px;margin-top:6px">Tap ☆ Watchlist on a stock to see your own names here.</div>'}`}catch(e){return ''}}
+// one card at the top of Home in EVERY level (Simple, Advanced, Pro): the countdown and the moons
+function mnStrip(){const h=dhHour(),m=dhMoons();return `<div id="mnStrip" class="sum" data-nofold${h||m?'':' hidden'}>${m}${h}</div>`}
 
 /* ===== Sealed Passport (22 Dec 2026): every Passport stamp is sealed with a SHA-256 fingerprint of its content (symbol, time, price, verdict, evidence). Opening it again re-computes the fingerprint:
    unchanged = tamper-evident on this phone. It is NOT an external timestamp: it proves the phone's copy was not edited, not when it was made to a third party. ===== */
@@ -1261,7 +1264,7 @@ function whNext(){const now=Date.now(),out=[];try{const m=mktState();if(m.sec!=n
   out.sort((a,b)=>a.ms-b.ms);return out.slice(0,3)}
 function whFmt(ms){const s=Math.max(0,Math.ceil((ms-Date.now())/60000)*60),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
 function dhHour(){try{const L=whNext();if(!L.length)return '';const n=L[0],left=Math.max(0,n.ms-Date.now()),fr=1-Math.min(1,left/(8*36e5)),R=34,C=2*Math.PI*R,hm=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'});
-  return `<div id="whH" style="display:flex;align-items:center;gap:14px;margin:8px 0;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line)"><svg width="84" height="84" viewBox="0 0 84 84" role="img" aria-label="Wolf Hour: ${E(n.lab)} in ${whFmt(n.ms)}"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="whA" cx="42" cy="42" r="${R}" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-fr)).toFixed(1)}" transform="rotate(-90 42 42)"/><text id="whT" x="42" y="46" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${whFmt(n.ms)}</text></svg>
+  return `<div id="whH" style="display:flex;align-items:center;gap:14px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><svg width="64" height="64" style="flex:none" viewBox="0 0 84 84" role="img" aria-label="Wolf Hour: ${E(n.lab)} in ${whFmt(n.ms)}"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="whA" cx="42" cy="42" r="${R}" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C*(1-fr)).toFixed(1)}" transform="rotate(-90 42 42)"/><text id="whT" x="42" y="46" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)" style="font-variant-numeric:tabular-nums">${whFmt(n.ms)}</text></svg>
    <div style="min-width:0"><div class="mut" style="font-size:11px;letter-spacing:.08em">WOLF HOUR</div><b>${E(n.lab)}</b><div class="mut" style="font-size:13px">${hm(n.ms)} Oslo · ${E(n.sub)}</div>${L.slice(1).map(o=>`<div class="mut" style="font-size:12px">then ${hm(o.ms)} ${E(o.lab)}</div>`).join('')}</div></div>`}catch(e){return ''}}
 setInterval(()=>{try{if(document.hidden)return;const t=document.getElementById('whT');if(!t)return;const L=whNext();if(!L.length)return;const n=L[0];t.textContent=whFmt(n.ms);const a=document.getElementById('whA');if(a){const R=34,C=2*Math.PI*R,fr=1-Math.min(1,Math.max(0,n.ms-Date.now())/(8*36e5));a.setAttribute('stroke-dashoffset',(C*(1-fr)).toFixed(1))}}catch(e){}},20000);
 
@@ -1299,17 +1302,18 @@ function dayHub(keep){try{
   // --- my own things: only what I entered myself ---
   let mine='';try{const pos=Object.keys(POS||{}),sells=pos.filter(k=>{const q=posState(k);return q&&!q.hold}).length;mine=dhRow('🧾',pos.length?`<b>My trades:</b> ${pos.length} open${sells?`, <b style="color:var(--dn)">${sells} to sell</b>`:''}`:'<b>My trades:</b> none open','')}catch(e){}
   const since=(typeof sinceInner==='function'&&sinceInner())||'';
-  const an=dhAnalysis(M,J,N,R),miss=dhMissRow(),hr=dhHour(),mo=dhMoons();
+  const an=dhAnalysis(M,J,N,R),miss=dhMissRow();
   const body={
-    morning:dhRows([hr,an,hlRow,evRow,earnRow,mine,mo,miss]),
-    pre:dhRows([hr,an,radRow,mvRow,earnRow,hlRow,evRow,mo,miss]),
-    open:dhRows([hr,an,wx,mvRow,radRow,mine,evRow,mo,miss]),
-    close:dhRows([hr,an,mvRow,mine,evRow,earnRow,hlRow,mo,miss]),
-    prep:dhRows([hr,an,evRow,hlRow,earnRow,mine,mo,miss])}[ph];
+    morning:dhRows([an,hlRow,evRow,earnRow,mine,miss]),
+    pre:dhRows([an,radRow,mvRow,earnRow,hlRow,evRow,miss]),
+    open:dhRows([an,wx,mvRow,radRow,mine,evRow,miss]),
+    close:dhRows([an,mvRow,mine,evRow,earnRow,hlRow,miss]),
+    prep:dhRows([an,evRow,hlRow,earnRow,mine,miss])}[ph];
   const tip={morning:'Overnight news and today\'s calendar before the US market.',pre:'What moved before the open. Gaps are information, not a buy signal.',open:'What the market is doing now. Prices only count as live when the feed is live.',close:'What happened today and what is next. WOLF does not grade the day with invented numbers.',prep:'US market is closed. Check the calendar and the news for the next session.'}[ph];
-  return `<details class="sum" id="dayHub" data-free open><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a> <a class="mnS" data-mrv="1" style="min-height:32px">📅 Monthly Review</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
+  return `<details class="sum" id="dayHub" data-free${(()=>{let v=null;try{v=localStorage.getItem('wt_day_'+LVL)}catch(e){}return v==null?LVL!=='pro':v==='1'})()?' open':''} ontoggle="try{localStorage.setItem('wt_day_'+(localStorage.getItem('wt_lvl')||'beg'),this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:700">🗓 Today · ${names[ph]}</summary><div style="margin:4px 0"><a class="mnS" data-rm="" style="min-height:32px">💬 Intelligence Rooms</a> <a class="mnS" data-mrv="1" style="min-height:32px">📅 Monthly Review</a></div><div class="mut" style="font-size:12px;margin:4px 0">${tip}</div>${since}${body}<div class="mut" style="font-size:12px;margin-top:6px">Each line shows its source and age. Old or missing data is named. No forecast here. Not financial advice.</div></details>`}catch(e){return ''}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.mnW[data-ft]');if(b)open(b.dataset.ft)});
 function dhBind(){document.querySelectorAll('#dayHub .mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
-function dayHubSlot(){setTimeout(dhLoad,0);return dayHub()}
+function dayHubSlot(){setTimeout(dhLoad,0);return mnStrip()+dayHub()}
 
 /* ===== WOLF Decision Passport (22 Dec 2026): the evidence file of one symbol. Everything comes from numbers already in WOLF, each line with its source;
    evidence FOR and AGAINST are both always listed, what WOLF cannot know is named, and every visit is stamped on this phone so the real price change since then is shown later. No invented probability. ===== */
@@ -1666,7 +1670,7 @@ function slist(){cur=null;clearInterval(timer);
   // the signal list); everything else folds under "More". Pro (list()) keeps everything open.
   let mo=false;try{mo=localStorage.getItem('wt_hmore')==='1'}catch(e){}
   $('view').innerHTML=`${lvlBar()}${statusLine()}${none?`<div class="sum" style="text-align:center;padding:18px"><div style="font-size:28px">⏸</div><b style="font-size:20px">${T('calm_h')}</b><p class="mut" style="margin:6px 0 0">${T('calm_p')}</p></div>`:''}
-   ${asstCard()}${myTrades()}
+   ${dayHubSlot()}${asstCard()}${myTrades()}
    ${beg?(()=>{const st=OP.filter(o=>!o.wait&&TIER[o.k].st>=2);return `<h3 class="sh hero">📈 ${T('wp_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('wp_sub')}</p><div class="list">${st.map(optCard).join('')||`<div class="sum" style="text-align:center;padding:16px"><div style="font-size:28px">🔔</div><b>${T('wp_none')}</b><p class="mut" style="margin:6px 0 0">${T('wp_nonep')}</p></div>`}</div>`})()
    :`<h3 class="sh hero">${T('o_h')}</h3><p class="mut" style="margin:0 4px 6px">${T('o_sub')}</p>
    <div class="tabs">${[['all',T('all')],['3','⭐⭐⭐ '+T('t_strong')],['2','⭐⭐ '+T('t_risk')],['1','⚡ '+T('t_short')]].map(([k,l])=>`<button class="chip ${TF2===k?'on':''}" data-tf2="${k}">${l}</button>`).join('')}</div>
@@ -1903,7 +1907,7 @@ function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE===
   // 'since your last visit' card move into one folded "More" (nothing is removed, one tap away).
   let pmo=false;try{pmo=localStorage.getItem('wt_pmore')==='1'}catch(e){}
   const proMore=`<details class="sum" id="homeMore" data-free${pmo?' open':''} ontoggle="try{localStorage.setItem('wt_pmore',this.open?'1':'0')}catch(e){}"><summary style="cursor:pointer;font-weight:700">More: market, focus, radar, results</summary>${mornSlot()}${focSlot()}${radarCard()}${resultCard()}${sinceCard()}${asstCard()}</details>`;
-  const top=lvlBar()+myTrades()+`<details class="sum fold2" data-f2="sig" ${F2('sig')}><summary class="f2s"><b>${T('sig_h')}</b> <span class="mut">(${ev.length})</span><span class="f2a"></span></summary>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
+  const top=lvlBar()+dayHubSlot()+myTrades()+`<details class="sum fold2" data-f2="sig" ${F2('sig')}><summary class="f2s"><b>${T('sig_h')}</b> <span class="mut">(${ev.length})</span><span class="f2a"></span></summary>${ev.length?`<div class="list" style="margin-top:6px">${ev.map(sigRow).join('')}</div>`:`<p class="mut" style="margin:4px 0">${T('sig_none')}</p>`}
    ${ho.length?`<details style="margin-top:6px"><summary><b>${T('hold_h')}</b> (${ho.length})</summary><div class="list" style="margin-top:6px">${ho.sort((a,b)=>(b[2].pnl||0)-(a[2].pnl||0)).map(sigRow).join('')}</div></details>`:''}
    <p class="mut" style="margin:6px 0 0">${T('rule')}</p></details>`;
   $('view').innerHTML=top+mdlSlot()+proMore+`<details class="sum fold2" data-f2="all" ${F2('all')}><summary class="f2s"><b>📋 ${T('all')} · ${T('fav').replace('★ ','★')} · ${T('crypto')} · ${T('stocks')} · ${T('idx')}</b><span class="f2a"></span></summary><div class="tabs">${['all','fav','crypto','stocks','idx'].map(k=>`<button class="chip ${k===tab?'on':''}" data-k="${k}">${T(k)}</button>`).join('')}</div>
@@ -3168,12 +3172,21 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
 async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();cur=t;clearInterval(timer);history.replaceState(null,'','#'+t);detail(t);window.scrollTo(0,0);
   // owner, 15 Dec 2026: every stock and coin. Not in the live list: try the wider stock list (~1,000 stocks, refreshed hourly), then any coin on Binance.
   if(!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)){const w=await wideItem(t);if(w){D.items[t]=w;if(cur===t)detail(t)}else if(/^[A-Z0-9]{2,10}$/.test(t)){CR[t]=t+'USDT';const r=await liveCrypto(t).catch(()=>null);if(r&&r.tf&&Object.keys(r.tf).length){D.items[t]=Object.assign({sym:t+'-USD',src:'binance'},r,{tf:r.tf,lv:r.LVL||{}});if(cur===t)detail(t)}else delete CR[t]}}
+  if(cur===t&&!D.items[t]&&!CR[t]){symNone(t);return}
   if(D.items[t]&&!D.items[t].ch){try{const ch=await (await fetch((D.items[t].wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json',{cache:'no-cache'})).json();const it=D.items[t];it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)});if(cur===t)detail(t)}catch(e){}}
   if(CR[t]){const go=async()=>{const r=await liveCrypto(t);if(r&&cur===t){const o=D.items[t]||{};D.items[t]=Object.assign({},o,r,{tf:Object.assign({},o.tf||{},r.tf),lv:Object.assign({},o.lv||{},r.LVL||{})});detail(t)}};go();timer=setInterval(go,60000)}}
 const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';let WIDEJ=null;
 async function wideItem(t){try{if(!WIDEJ)WIDEJ=await (await fetch(WIDE+'elc.json?x='+Math.floor(Date.now()/6e5))).json();const it=WIDEJ&&WIDEJ.items&&WIDEJ.items[t];if(!it)return null;const o=JSON.parse(JSON.stringify(it));o.wide=1;const p=(window.PXL||{})[t];if(p)o.px=p;return o}catch(e){return null}}
 function help(){cur=null;$('view').innerHTML=`<div class="help sum">${T('h')}${scaleBar()}<p><button class="chip" id="bk2">${T('back')}</button></p></div>`;$('bk2').onclick=list}
-$('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(v);$('q').value=''}};
+// 22 Dec 2026 (owner: "I type Nvidia and nothing comes"): the box takes a symbol OR a company name (also the common Persian ones)
+const SYMFA={'انویدیا':'NVDA','نویدیا':'NVDA','اپل':'AAPL','تسلا':'TSLA','مایکرون':'MU','مایکروسافت':'MSFT','آمازون':'AMZN','امازون':'AMZN','گوگل':'GOOGL','متا':'META','فیسبوک':'META','نتفلیکس':'NFLX','اینتل':'INTC','بیت کوین':'BTC','بیتکوین':'BTC','اتریوم':'ETH','اتر':'ETH','سولانا':'SOL','طلا':'GLD'};
+const SYMEN={GOOGLE:'GOOGL',ALPHABET:'GOOGL',FACEBOOK:'META',BITCOIN:'BTC',ETHEREUM:'ETH',SOLANA:'SOL',GOLD:'GLD','S&P 500':'SPY','S&P':'SPY',NASDAQ:'QQQ'};
+function symOf(v){const raw=String(v||'').trim(),fa=raw.replace(/\u200c/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\s+/g,' ');if(SYMFA[fa])return SYMFA[fa];
+  const q=raw.toUpperCase().replace(/^\$/,'').replace(/-USD$/,'').replace(/^\^/,'');if(!q)return '';if((D.items||{})[q]||CR[q])return q;if(SYMEN[q])return SYMEN[q];const nm=window.NAMES||{};if(nm[q])return q;if(q.length<3)return q;
+  const all=Object.keys(nm).map(t=>[t,String(nm[t]).toUpperCase()]),live=x=>(D.items||{})[x[0]]?0:1,by=(a,b)=>live(a)-live(b)||a[1].length-b[1].length;
+  const w=all.filter(x=>x[1]===q||x[1].startsWith(q+' ')||x[1].startsWith(q+',')||x[1].startsWith(q+'.')).sort(by)[0]||all.filter(x=>x[1].startsWith(q)).sort(by)[0]||(q.length>3?all.filter(x=>x[1].includes(' '+q)).sort(by)[0]:null);return w?w[0]:q}
+function symNone(t){const n=Object.keys(D.items||{}).length;$('view').innerHTML=`<div class="sum" id="symNone" role="status"><b>${n?`WOLF did not find “${E(t)}”`:'WOLF data has not arrived yet'}</b><p class="mut" data-nofold>${n?'Type a symbol (NVDA) or a company name (Nvidia).':'The server did not answer. WOLF tries again by itself.'}</p><button class="chip" id="bkN" style="min-height:44px">← Home</button></div>`;$('bkN').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()}}
+$('f').onsubmit=e=>{e.preventDefault();const v=$('q').value.trim();if(v){open(symOf(v));$('q').value='';$('q').blur()}};
 try{const qp=new URLSearchParams(location.search),bp=qp.get('buy');if(qp.get('week')){history.replaceState(null,'',location.pathname);setTimeout(()=>{const c=$('rsc');if(c)c.scrollIntoView({behavior:'smooth'})},1500)}
 const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathname);if(bp)askBought(bp);else{const w=n=>{if(POS[sp]&&(D.at||n>10))askSold(sp);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}}}catch(e){}
 // ---- an alert was tapped while the app was already open (or iOS opened the app without the link): the service worker
@@ -3187,7 +3200,7 @@ async function deepPend(){try{if(!('caches' in window))return;const c=await cach
   if(!j||!j.u||Date.now()-j.ts>15*60*1000)return;if(DEEP&&!window.__dp1){window.__dp1=1;try{sessionStorage.setItem('wt_dts',j.ts)}catch(e){}return}deepOpen(j.u,j.ts)}catch(e){}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.wolfOpen){deepOpen(d.wolfOpen,d.ts);deepPend()}})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(deepPend,300)});setTimeout(deepPend,1200);window.addEventListener('focus',()=>setTimeout(deepPend,300));
-(async()=>{try{D=await (await fetch('data/elc.json',{cache:'no-cache'})).json()}catch(e){}
+(async()=>{try{const j0=await (await fetch('data/elc.json',{cache:'no-cache'})).json();if(j0&&j0.items)D=j0}catch(e){}
   loadM4().then(()=>{try{if(!cur)render()}catch(e){}});
   try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
   const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';{const pt=Date.parse(P.at)||null;window.PXL=window.PXL||{};Object.entries(P.px||{}).forEach(([t,v])=>{if(pxTake(t,v,pt,'f5'))window.PXL[t]=v})}let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;v=window.PXL[t]||v;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
@@ -3201,6 +3214,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       if(ch&&!cur&&!$('sheet')&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   try{loadJ().then(()=>{if(!cur&&!$('sheet')){const y=window.scrollY;render();window.scrollTo(0,y)}})}catch(e){}
   window.wtRetry=async()=>{await sigPoll();if(!cur&&!$('sheet')){const y=window.scrollY;render();window.scrollTo(0,y)}};
+  if(!Object.keys(D.items||{}).length)[4000,10000,20000,40000].forEach(ms=>setTimeout(()=>{if(!Object.keys(D.items||{}).length)window.wtRetry().then(()=>{const n=Object.keys(D.items||{});if(n.length&&!$('sug').children.length)$('sug').innerHTML=n.map(t=>`<option value="${E(t)}">`).join('')})},ms));
   setInterval(sigPoll,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sigPoll()});
   const radPoll=async()=>{if(!(await loadRad())||cur||$('sheet'))return;const c=$('radc');if(c&&c.querySelector('details[open]'))return;   // only the radar card is redrawn, the rest of the page stays as it is
     const h=radarCard();if(c)c.outerHTML=h;else{const m=$('mtc');if(m)m.insertAdjacentHTML('afterend',h)}};

@@ -175,14 +175,25 @@ function limited(ip, n = RATE_PER_MIN, t = Date.now()) {
 }
 const pack = syms => { const d = {}; for (const s of syms) { const o = px.get(s); if (o) d[s] = o.pc ? [o.p, o.ts, o.pc] : [o.p, o.ts]; } return d; };
 
-const server = http.createServer((req, res) => {
+// 22 Dec 2026: rooms.js was not on the server yet (the installed updater did not know the new file) and the first /rooms/ request threw inside
+// this handler, which ended the process: no data for any phone until the restart. Now a route that throws or rejects answers 500 / 503 for
+// that request only; every other route keeps working.
+let roomsMod = null;
+function roomsHandle(req, res, u) {
+  if (!roomsMod) { try { roomsMod = require('./rooms'); } catch (e) { log('rooms not available', e.code || e.message); res.statusCode = 503; res.setHeader('Content-Type', 'application/json'); return res.end('{"ok":false,"why":"Rooms are not switched on yet. Everything else in WOLF works."}'); } }
+  return roomsMod.handle(req, res, u);
+}
+const failReq = (req, res, e) => { log('request failed', String(req.url || '').split('?')[0], e && e.message); try { if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); } res.end('{"ok":false,"why":"server error"}'); } catch (x) { } };
+const server = http.createServer((req, res) => { try { const r = route(req, res); if (r && typeof r.catch === 'function') r.catch(e => failReq(req, res, e)); } catch (e) { failReq(req, res, e); } });
+function route(req, res) {
+  res.setHeader('X-Wolf-Relay', '20261222');   // which server file is running (no private information)
   secHeaders(res); cors(req, res);
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.statusCode = 400; return res.end('bad request\n'); }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   if (!u.pathname.startsWith('/vault/') && limited(gate.ipOf(req))) { res.statusCode = 429; res.setHeader('Retry-After', '60'); return res.end('{"ok":false,"why":"too many requests"}'); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname.startsWith('/acct/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return accounts.handle(req, res, u); }
-  if (u.pathname.startsWith('/rooms/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return require('./rooms').handle(req, res, u); }
+  if (u.pathname.startsWith('/rooms/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return roomsHandle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
@@ -206,7 +217,7 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify({ t: Date.now(), d: pack(syms) }));
   }
   res.statusCode = u.pathname === '/' ? 200 : 404; res.end(u.pathname === '/' ? 'ok\n' : 'not found\n');
-});
+}
 server.headersTimeout = 20000; server.requestTimeout = 330000;   // slow or stuck callers are dropped (a data upload from the GitHub job may take minutes)
 const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
 server.on('upgrade', (req, sock, head) => {

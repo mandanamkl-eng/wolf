@@ -1,0 +1,31 @@
+// End to end, as a real person opens the preview (22 Dec 2026, after the owner and her husband met a broken page): the REAL lock (gate.js), the REAL
+// server code and an access code; a fresh phone with nothing saved. Only the host name is redirected to this machine.
+// Run: WOLF_TEST_DATA=<snapshot> node preview_e2e_test.js   (no _offline.js: nothing in the app is replaced)
+const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),os=require('os'),http=require('http'),cp=require('child_process');
+const ROOT=path.resolve(__dirname,'../../..'),H='https://vps-ac631ce1.vps.ovh.net',PORT=19000+process.pid%900,SHOT=process.env.SHOT||'';let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const d=fs.mkdtempSync(path.join(os.tmpdir(),'we-')),snap=path.join(process.env.WOLF_TEST_DATA||'','trade/data');fs.mkdirSync(d+'/s');fs.mkdirSync(d+'/data');fs.symlinkSync(snap,d+'/data/trade');
+for(const f of fs.readdirSync(ROOT+'/server'))if(/\.js$/.test(f)&&!/test\.js$/.test(f)&&f!=='rooms.js')fs.copyFileSync(ROOT+'/server/'+f,d+'/s/'+f);   // like the server today: rooms.js not installed yet
+const env={...process.env,PORT,DATA_DIR:d+'/data',GATE_FILE:d+'/g.json',ACCT_FILE:d+'/a.json',ALLOW_ORIGINS:H};process.env.GATE_FILE=env.GATE_FILE;const gate=require(ROOT+'/server/gate.js');
+let ch,died=0;const start=()=>new Promise(r=>{const c=ch=cp.spawn('node',['relay.js'],{cwd:d+'/s',env});c.stdout.on('data',x=>/relay on/.test(x)&&r());c.on('exit',()=>{if(!c.q)died++})}),stop=()=>{ch.q=1;ch.kill()};
+const T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
+(async()=>{const b=await chromium.launch(),errs=[];
+async function phone(code){const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:SHOT?2:1,serviceWorkers:'block'});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('dialog',x=>x.dismiss());
+ await ctx.route('**/*',async r=>{const q=r.request(),u=new URL(q.url());if(u.origin!==H)return r.abort();
+  if(u.pathname.startsWith('/preview/')){const f=path.join(ROOT,'trade',u.pathname.slice(9)||'index.html');return fs.existsSync(f)&&!f.includes('/data/')?r.fulfill({body:fs.readFileSync(f),contentType:T[path.extname(f)]||'text/plain'}):r.fulfill({status:404,body:''})}
+  const hd=await q.allHeaders();const o=http.request({host:'127.0.0.1',port:PORT,path:u.pathname+u.search,method:q.method(),headers:{...hd,host:'x'}},x=>{const c=[];x.on('data',y=>c.push(y));x.on('end',()=>{const h={...x.headers};delete h['content-length'];r.fulfill({status:x.statusCode,headers:h,body:Buffer.concat(c)}).catch(()=>{})})});
+  o.on('error',()=>r.fulfill({status:502,body:''}).catch(()=>{}));const pd=q.postDataBuffer();if(pd)o.write(pd);o.end()});
+ await p.goto(H+'/preview/');await p.waitForSelector('#wgC');await p.fill('#wgC',code);await p.click('#wgJ');await p.waitForFunction(()=>document.querySelector('#mnStrip svg'),null,{timeout:15000}).catch(()=>{});await p.waitForTimeout(700);return p}
+const shot=(p,n)=>SHOT?p.screenshot({path:SHOT+'/'+n+'.png'}):0;
+await start();
+await Promise.all([['beg','Simple'],['adv','Advanced'],['pro','Pro']].map(async([l,nm])=>{const p=await phone(gate.makeInvite(nm,'user').code);if(l!=='beg'){await p.evaluate(x=>setLvl(x),l);await p.waitForTimeout(700)}
+ const s=await p.evaluate(()=>{const e=document.getElementById('mnStrip'),r=e&&e.getBoundingClientRect();return {moons:document.querySelectorAll('#mnStrip .mnW svg').length,h:!!document.getElementById('whH'),fold:document.querySelectorAll('#mnStrip details').length,day:!!document.getElementById('dayHub'),top:r?Math.round(r.top):-1,txt:e?e.innerText:'',wide:document.documentElement.scrollWidth}});
+ ok(s.moons>=5,nm+': moons on Home, got '+s.moons);ok(s.h,nm+': Wolf Hour');ok(/as moons|Moons of/.test(s.txt)&&!s.fold,nm+': the moon card keeps its title');ok(s.day,nm+': Today');ok(s.top>0&&s.top<844,nm+': moons on the first screen without scrolling, top='+s.top);ok(s.wide<=390,nm+': no sideways scroll '+s.wide);ok(/σ/.test(s.txt)===(l==='pro'),nm+': sigma only in Pro');await shot(p,'home-'+l);
+ await p.click('#mnStrip .mnW[data-ft="NVDA"]');await p.waitForTimeout(1200);const t=await p.evaluate(()=>document.getElementById('view').innerText);ok(/NVDA/.test(t)&&t.length>400,nm+': a tap on a moon opens the stock');ok(/Decision Passport/.test(t),nm+': Passport on the stock page');await shot(p,'nvda-'+l);
+ if(l!=='beg'){for(const [q,w] of [['NVDA','NVDA'],['nvidia','NVDA'],['انویدیا','NVDA'],['Micron','MU'],['btc','BTC'],['بیت کوین','BTC'],['tesla','TSLA']]){await p.evaluate(()=>{history.replaceState(null,'',location.pathname);document.getElementById('f').scrollIntoView()});await p.fill('#q',q);await p.press('#q','Enter');await p.waitForTimeout(700);const r=await p.evaluate(()=>[location.hash,document.getElementById('view').innerText.length]);ok(r[0]==='#'+w&&r[1]>400,nm+': search "'+q+'" opens '+w+', got '+r)}
+  await p.fill('#q','zzqqxx');await p.press('#q','Enter');await p.waitForSelector('#symNone',{timeout:15000}).catch(()=>{});ok(await p.$('#symNone'),nm+': an unknown name says so, never a blank page')}
+ await p.evaluate(()=>{window.wtRooms.open('')});await p.waitForTimeout(900);const rm=await p.evaluate(()=>(document.getElementById('rmO')||{innerText:''}).innerText);ok(/not switched on yet/.test(rm),nm+': Rooms without its server part says so: '+rm.slice(0,90));
+ await p.context().close()}));
+ok(died===0,'the server never stopped');
+// server away at the first load, back a moment later: the app fills itself
+{const p=await phone(gate.makeInvite('Late','user').code);stop();await new Promise(r=>setTimeout(r,300));await p.reload();await p.waitForTimeout(1500);await start();const g=await p.waitForFunction(()=>document.querySelectorAll('#mnStrip .mnW svg').length>=5,null,{timeout:25000}).then(()=>1,()=>0);ok(g,'data arrives by itself within 25 s after a server break')}
+ok(!errs.length,'no page errors: '+errs.slice(0,3).join(' | '));stop();await b.close();fs.rmSync(d,{recursive:true,force:true});console.log(`preview e2e: ${P} passed, ${F} failed`);process.exit(F?1:0)})().catch(e=>{console.log('FAIL',e.message);if(ch)ch.kill();process.exit(1)});

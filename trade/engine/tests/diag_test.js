@@ -5,5 +5,5 @@ await wolfReady(p,{px:{},clock:true,elc:false});await p.route(/\/wolf\/trade\/(i
 await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_wtest','0')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/#diag',{waitUntil:'networkidle'});await p.waitForTimeout(4500);
 await p.evaluate(()=>{location.hash='#diag'});await p.waitForTimeout(3000);const t=await p.evaluate(()=>{const e=document.getElementById('wtDiag');return e?e.innerText:null});
-ok(t&&/WOLF self-check/.test(t)&&/Build 1798020000/.test(t)&&/Symbols loaded/.test(t)&&/focus\.json/.test(t),'diag panel: '+t);ok(errs.length===0,'no errors '+errs);
+ok(t&&/WOLF self-check/.test(t)&&/Build \d+/.test(t)&&/Symbols loaded/.test(t)&&/focus\.json/.test(t),'diag panel: '+t);ok(errs.length===0,'no errors '+errs);
 console.log(`diag: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
