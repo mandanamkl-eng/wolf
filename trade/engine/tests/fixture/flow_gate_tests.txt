@@ -1,0 +1,2 @@
+# Tests that get the buy-flow copy of the page (fixture/flow_rules.js). Every test NOT named here runs on the real page.
+# One file per line, then why it needs a buying signal as its example.

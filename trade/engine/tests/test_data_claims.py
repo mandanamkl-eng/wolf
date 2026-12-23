@@ -25,6 +25,16 @@ with tempfile.TemporaryDirectory() as t:
     ok('✅' not in txt and 'verified' not in txt.lower() and 'proven' not in txt.lower() and 'strongest' not in txt and 'elcaro' not in txt.lower(), 'no check marks, never "verified", no private names')
     for k, m in M.items():
         tt = m['test']; ok(all(a in tt for a in ('period', 'n', 'win', 'avg', 'worst', 'small', 'n_known', 'caveats')) and 'live' in m and all(a in m['live'] for a in ('n', 'n_open', 'enough', 'note')) and m['line'] and 'no_stop' in m, f'{k}: test period, sample size, win, average, worst, tag, live counts')
+    # owner 23 Dec 2026: the bar for BUY NOW is written out in claims.py and decides every rule
+    ok([k for k, m in M.items() if m.get('buy')] == ['tps'], 'only WOLF 90 passes the whole bar: ' + str([k for k, m in M.items() if m.get('buy')]))
+    ok(M['swing']['why'] == 'It did not clearly beat buying on any day.' and M['crypto']['why'] == M['swing']['why'], 'Swing and Crypto: no clear edge over any-day buying')
+    ok(M['4h']['why'] == 'It is tested on 2.7 years only.' and M['4hb']['why'] == M['4h']['why'], 'both 4h rules are held by the same condition (years), whatever their stars')
+    ok(M['intense']['why'] == 'Its test has too few trades to judge.' and M['tps']['why'] is None, 'too few trades / passes')
+    import claims as CL
+    b = dict(tag='tested', test=dict(n=500, avg=1.0, base=dict(avg=0.2), years=10, episodes=200)); ok(CL.can_buy(b), 'a rule that meets every condition may buy')
+    for k, v, w in (('avg', 0.4, 'beat'), ('years', 4, 'years only'), ('episodes', 90, 'separate periods'), ('n', 20, 'too few trades')):
+        x = dict(tag='tested', test=dict(b['test'], **{k: v})); ok(not CL.can_buy(x) and w in CL.why_watch(x), 'fails on ' + k + ': ' + str(CL.why_watch(x)))
+    ok(not CL.can_buy(dict(b, tag='too_few')) and not CL.can_buy(dict(tag='tested', test=dict(n=500, avg=1.0, years=10, episodes=200))), 'not tagged tested, or never compared with any-day buying: no buy')
     ok(M['snap']['test']['win'] == 70 and M['snap']['test']['avg'] == 0.57 and M['snap']['tag'] == 'too_few' and M['snap']['test']['n_days'] == 74, 'Snapback: re-test numbers (70%, +0.57%, 74 signal days), not the old 80% / +1.1%')
     ok(M['flush']['tag'] == 'shadow' and M['flush']['alerts'] is False and M['flush']['test']['avg'] == 0.06, 'Flush: shadow only, about zero')
     h = M['hermes']; ok(h['tag_text'] == '3-year test only' and h['test']['period'] == '2024–2026' and h['test']['n_indep'] == 10 and h['test']['small'] is True and any('bankrupt or were delisted' in x for x in h['test']['caveats']) and any('20-year daily version' in x for x in h['test']['caveats']), 'Hermes: 3-year test only, about 10 independent periods, survivorship and crash caveats')
