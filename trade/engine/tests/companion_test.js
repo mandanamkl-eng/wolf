@@ -16,7 +16,7 @@ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(fake[u]){cons
   await p.goto(base+'/companion.html?t=NVDA');
   await p.fill('#amt','2000');await p.click('#look');await p.waitForSelector('#seal');
   let f=await text('#facts');assert(f.includes('$138.11'),'price');assert(f.includes('Since 2005')&&f.includes('than 9%')&&f.includes('$180'),'past fall from past/NVDA.json: '+f);assert(f.includes('2027-02-24'),'earnings');assert(f.includes('not known'),'share unknown with no open trades');
-  const lt=await text('#lt');assert(lt.includes('last 92 weeks')&&lt.includes('reached within 4 weeks 4 times')&&lt.includes('selling had been better 4 times'),'line test counted: '+lt);
+  const lt=await text('#lt');assert(lt.includes('each of 92 weeks')&&lt.includes('4 times')&&lt.includes('itself went −15%')&&lt.includes('Worse 4 times, at worst')&&lt.includes('−$141')&&lt.includes('Not a reason to skip your stop'),'line test with sizes: (85-92.03)/100*2000 = -$141: '+lt);
   await p.click('#live');await p.waitForSelector('#s1',{timeout:9000});assert((await text('#val'))==='$1,841','money at the line: 2000*(127.1/138.11): '+await text('#val'));await shot('2-live-line');
   await p.click('#s2');await p.waitForSelector('#bk',{timeout:9000});const e1=await text('#act');assert(e1.includes('$1,700')&&e1.includes('$1,841')&&e1.includes('This was'),'reveal, both ways: '+e1);await shot('3-live-end');await p.click('#bk');
   assert(await p.evaluate(()=>!localStorage.getItem('wt_word')),'living a fall saves nothing');
