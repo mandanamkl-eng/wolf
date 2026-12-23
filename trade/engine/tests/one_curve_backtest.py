@@ -1,5 +1,5 @@
 """One price for one date on every timeframe (23 Dec 2026, owner: "one logical price that agrees in all timeframes; never up here and down there").
-Each timeframe gives its own path (line_price_backtest.py: three quarters of a normal move per step, stop at R / S). The app shows the SUM of these paths, so a date has the same price wherever you look:
+Each timeframe gives its own path (line_price_backtest.py: three quarters of a normal move per step, stop at R / S). The app shows the SUM of these paths, fitted to every frame's turns (mode "fit"), so a date has the same price wherever you look:
 the short lines make the small waves of the next days, the long lines the big ones. At every start only the candles until then are used. Frames: 1h, 4h, 1d, 1w (2 years) and also 5m, 15m (last 60 days).
   reached   touched by that date (closes)      error   how far off, against keeping the start price      own_way   the step goes the way the line of that timeframe goes
 Run:  python3 one_curve_backtest.py <folder with the candles of line_price_backtest.py>   (about 1 minute)"""
@@ -38,11 +38,44 @@ def run(a):
                 z.append((E[k][e], P - lh[i], up))
             if z: Z[k] = z
         at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
-        for mode in ('own', 'sum'):
+        # "fit" = what the app shows: the sum, with every turn of every frame moved until the line rises after each growth start and falls after each decline start
+        N, node, edges, up_of = {}, [], [], {None: []}      # N: moment -> node; node: [moment, price, frames]
+        def reach(x, y):
+            todo, seen = [x], {x}
+            while todo:
+                v = todo.pop()
+                if v == y: return True
+                for w in up_of[v]:
+                    if w not in seen: seen.add(w); todo.append(w)
+            return False
+        for k in list(Z)[::-1]:      # the longer timeframe first: where two say the opposite it wins
+            a, pu = None, 0.
+            for e, y, up in Z[k]:
+                n = N.get(e)
+                if n is None:
+                    near = [(abs(v[0] - e), i) for i, v in enumerate(node) if abs(v[0] - e) <= 3600 and k not in v[2]]
+                    if near: n = min(near)[1]
+                    else: n = len(node); node.append([e, sum(at(q, e) for q in Z.values()), set()]); up_of[n] = []
+                    N[e] = n
+                node[n][2].add(k)
+                if n != a:
+                    lo, hi = (a, n) if up > 0 else (n, a)
+                    if not reach(hi, lo): up_of[lo].append(hi); edges.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
+                a, pu = n, y
+        for _ in range(3000):
+            bad = False
+            for a, b, g, d in edges:
+                need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
+                if need > d * .02:
+                    bad = True
+                    if a is None: node[b][1] += g * need
+                    else: node[a][1] -= g * need / 2; node[b][1] += g * need / 2
+            if not bad: break
+        for mode in ('own', 'sum', 'fit'):
             for k, z in Z.items():
                 pv = 0.
                 for o, (e, y, up) in enumerate(z):
-                    v = y if mode == 'own' else sum(at(q, e) for q in Z.values()); b = np.searchsorted(H, e, 'right')
+                    v = y if mode == 'own' else node[N[e]][1] if mode == 'fit' else sum(at(q, e) for q in Z.values()); b = np.searchsorted(H, e, 'right')
                     if b <= i + 1 or b >= len(H): break
                     seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))))); pv = v
     return out
