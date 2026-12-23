@@ -13,7 +13,7 @@ for rnd in range(10):
     for i in range(50):
         r = random.random()
         pos = None if r < 0.2 else random.sample(trades, random.randint(0, 6))
-        subs.append(dict(id=f's:{i}', sub={'endpoint': f'e{i}'}, pos=pos))
+        subs.append(dict(id=f's:{i}', dev=f'd{i}', sub={'endpoint': f'e{i}'}, pos=pos))
     msgs = []
     for pid in random.sample(trades, 8):
         t = pid.split('|')[0]; kind = random.choice(['buy', 'sell'])
@@ -21,8 +21,9 @@ for rnd in range(10):
     sent = []
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1')   # these registrations have no phone id (old app); the phone-lock rule has its own test (push_gate_test.py); os.environ.pop('PUSH_FAV_ONLY', None)
-    g = {'json': json, 'os': os, 'urllib': urllib}; exec(fn, g); g['webpush_all'](msgs)
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p')   # the phone-lock rule has its own test (push_gate_test.py)
+    os.environ.pop('PUSH_FAV_ONLY', None)
+    g = {'json': json, 'os': os, 'urllib': urllib, 'gate_ids': lambda: {f'd{i}' for i in range(50)}}; exec(fn, g); g['webpush_all'](msgs)
     got = {(e, d['pid'], d['kind']) for e, d in sent}
     for s in subs:
         for mm in msgs:

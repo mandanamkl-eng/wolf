@@ -35,11 +35,16 @@ def webpush_all(msgs):
         rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
         subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
     except Exception as e: print('push list fail', type(e).__name__); return
-    # phone lock (same rule as pushlib.webpush_all): only phones that registered with their WOLF access key and still have access
-    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    # phone lock: the same rule as pushlib.webpush_all, word for word (23 Dec 2026: this copy had missed the 22 Dec fix; push_gate_test.py now runs both)
+    ids = globals().get('gate_ids', lambda: None)(); skipped = 0
+    if ids is None:
+        print('Web Push: cannot verify current phone access, no content sent')
+        if not any(m.get('kind') == 'sell' for m in msgs): return
+        ids = {s.get('dev') for s in subs if s.get('dev')}
+        msgs = [dict(kind='note', title='WOLF', body='There is a new WOLF alert. Open WOLF to read it.')]
     gone = []
     for s in subs:
-        if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
+        if not s.get('dev') or s['dev'] not in ids: skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:

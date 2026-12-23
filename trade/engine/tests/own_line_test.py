@@ -1,5 +1,6 @@
 """owncheck.py tests: 400 random trades on real symbols / real prices + edge cases, expected results computed independently."""
 import types, sys, json, io, os, random, urllib.request
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 DD = sys.argv[1]; random.seed(7)
 PX = json.load(open(os.path.join(DD, 'px.json')))['px']
 syms = [t for t in PX if os.path.exists(os.path.join(DD, 'c', t + '.json'))]
@@ -11,6 +12,8 @@ def exit_now(t):   # independent re-implementation of the 4h WOLF exit
         return False, None
     except Exception: return False, None
 def run(subs, binance=None):
+    for s in subs: s.setdefault('dev', 'd' + s['id'])
+    import pushlib; pushlib.gate_ids = lambda: {s['dev'] for s in subs}   # all these phones have access; the phone-lock rule has its own tests
     sent, posted = [], []
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); sys.modules['pywebpush'] = m
     def fake(rq, *a, **k):
@@ -20,8 +23,8 @@ def run(subs, binance=None):
         if 'binance' in u: return io.BytesIO(json.dumps([{'symbol': k + 'USDT', 'price': str(v)} for k, v in (binance or {}).items()]).encode())
         raise Exception('net')
     urllib.request.urlopen = fake
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); sys.argv = ['x', DD]
-    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck'})
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); sys.argv = ['x', DD]
+    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck', '__file__': os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')})
     except SystemExit: pass
     return sent, posted
 P = F = 0

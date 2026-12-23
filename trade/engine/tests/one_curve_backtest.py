@@ -48,7 +48,12 @@ def run(a):
                 for w in up_of[v]:
                     if w not in seen: seen.add(w); todo.append(w)
             return False
-        for k in list(Z)[::-1]:      # the longer timeframe first: where two say the opposite it wins
+        cons, raw = [], lambda n: 0. if n is None else sum(at(q, node[n][0]) for q in Z.values())
+        def link(a, b, g, d):
+            lo, hi = (a, b) if g > 0 else (b, a)
+            if reach(hi, lo): return False
+            up_of[lo].append(hi); edges.append((a, b, g, d)); return True
+        for k in list(Z)[::-1]:      # the longer timeframe first
             a, pu = None, 0.
             for e, y, up in Z[k]:
                 n = N.get(e)
@@ -58,15 +63,25 @@ def run(a):
                     else: n = len(node); node.append([e, sum(at(q, e) for q in Z.values()), set()]); up_of[n] = []
                     N[e] = n
                 node[n][2].add(k)
-                if n != a:
-                    lo, hi = (a, n) if up > 0 else (n, a)
-                    if not reach(hi, lo): up_of[lo].append(hi); edges.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
+                if n != a: cons.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
                 a, pu = n, y
+        # as in the app: first what the sum already says (and no invented dip inside such a step), only then the other labels where that bends nothing
+        rest = []
+        for a, b, g, d in cons:
+            if g * (raw(b) - raw(a)) > 0: link(a, b, g, d)
+            else: rest.append((a, b, g, d))
+        for a, b, g, d in list(edges):
+            ta = t0 if a is None else node[a][0]
+            for y in range(len(node)):
+                if ta < node[y][0] < node[b][0]:
+                    if g * (raw(y) - raw(a)) >= 0: link(a, y, g, 0)
+                    if g * (raw(b) - raw(y)) >= 0: link(y, b, g, 0)
+        for c in rest: link(*c)
         for _ in range(3000):
             bad = False
             for a, b, g, d in edges:
                 need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
-                if need > d * .02:
+                if need > max(d * .02, 1e-5):
                     bad = True
                     if a is None: node[b][1] += g * need
                     else: node[a][1] -= g * need / 2; node[b][1] += g * need / 2

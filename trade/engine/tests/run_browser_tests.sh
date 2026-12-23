@@ -1,5 +1,11 @@
 #!/bin/sh
-# Runs every browser test against one index.html with local data and no network.  sh run_browser_tests.sh ../../index.html [out.txt]
-cd "$(dirname "$0")"; IDX="$1"; OUT="${2:-/dev/stdout}"; : > "$OUT"
-for t in *_test.js; do [ "$t" = trust_unit_test.js ] && continue
-  r=$(timeout 240 node -r ./_offline.js "$t" "$IDX" 2>&1 | grep -E "passed|failed|Error" | tail -1); echo "$t | $r" >> "$OUT"; done
+# Runs the browser tests against one index.html, no network. Ends with exit code 1 when one fails.
+#   sh run_browser_tests.sh ../../index.html                              invented data (fixture/build.py): the tests in fixture/needs_real_data.txt are listed as not run
+#   WOLF_TEST_DATA=<snapshot> sh run_browser_tests.sh ../../index.html    private snapshot: every test
+cd "$(dirname "$0")" || exit 2; IDX="${1:-../../index.html}"; OUT="$(mktemp -d)"; export IDX OUT
+ALL="$(ls *_test.js)"; SKIP=""
+if [ -z "$WOLF_TEST_DATA" ]; then WOLF_TEST_DATA="$OUT/data"; export WOLF_TEST_DATA; python3 fixture/build.py "$WOLF_TEST_DATA" || exit 2; SKIP="$(grep -v '^#' fixture/needs_real_data.txt)"; ALL="$(ls *_test.js | grep -vxF "$SKIP")"; fi
+echo "$ALL" | xargs -P "${JOBS:-3}" -I{} sh -c 'timeout 480 node -r ./_offline.js {} "$IDX" > "$OUT/{}.txt" 2>&1; r=$?; echo "$r {} | $(grep -E "passed|failed|PASS|Error" "$OUT/{}.txt" | tail -1 | cut -c1-140)" >> "$OUT/all"; [ $r = 0 ] || grep -E "FAIL|Error" "$OUT/{}.txt" | head -8 | sed "s/^/   {}: /" >> "$OUT/bad"'
+sort -k2 "$OUT/all"; echo; echo "$(grep -c '^0 ' "$OUT/all") test files passed, $(grep -vc '^0 ' "$OUT/all") failed"
+[ -z "$SKIP" ] || { echo "not run here (need the private snapshot):" $SKIP; }
+if [ -f "$OUT/bad" ]; then cat "$OUT/bad"; exit 1; fi

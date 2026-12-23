@@ -59,15 +59,19 @@ await p.close();p=await mk(390,844,true);await p.clock.setFixedTime(Date.parse('
 let g=JSON.parse(await T('ZZ1',801.79,800.76,true));ok(g.g&&!g.g.veto&&g.g.pct>0.12&&g.g.pct<0.14&&g.g.hm==='15:55','MU numbers (801.79 vs 800.76, last candle 15:55 ET): gap 0.13% explained, no veto | '+JSON.stringify(g.g));
 g=JSON.parse(await T('ZZ2',810,800.76,true));ok(g.g&&g.g.veto,'a gap above 0.25% = veto');
 g=JSON.parse(await T('ZZ3',801.79,800.76,false));ok(g.g&&g.g.veto&&g.g.incomplete,'last candle earlier than the closing one = veto (incomplete)');
-ok(await p.evaluate(()=>!!__wt.WAIT_HOLD.MU)&&true,'MU is on the owner hold list');
+// 23 Dec 2026, owner: the hand-written MU hold is lifted. MU follows the same measured 0.25% rule as every stock (close_gap_check.py); the hold itself still works for a symbol that is put on the list.
+ok(await p.evaluate(()=>Object.keys(__wt.WAIT_HOLD).length===0),'no symbol is held by hand');
 // MU buy card: a valid-looking BUY for MU never becomes READY
 const M={open:{MU:{kind:'stocks',sig_d:WOLF_SIG_D,px:100,stop:85},ZZT:{kind:'stocks',sig_d:WOLF_SIG_D,px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:WOLF_SIG_D,mkt:{ok:true}};
 const q=await mk(390,1000,true,{m4:M});await q.context().close();
 const ctx=await b.newContext({viewport:{width:390,height:1000},serviceWorkers:'block'});const m=await ctx.newPage();await wolfReady(m,{m4:M,px:{MU:100,ZZT:100}});await m.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await m.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1');localStorage.setItem('wt_todo','1')});await m.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await m.waitForTimeout(2500);
+const free=await m.evaluate(a=>decide(a),'MU|m4|'+WOLF_SIG_D);ok(free.k==='READY','MU with equal closes is READY like any stock: '+free.k+'/'+free.why);
+const gap=await m.evaluate(a=>{const c=__wt.D.items.MU.tf['1d'].ind.c,o=c[c.length-1];c[c.length-1]=o*1.004;const d=decide(a);c[c.length-1]=o;return d},'MU|m4|'+WOLF_SIG_D);ok(gap.k!=='READY'&&gap.why==='sources','MU with closes 0.4% apart still stops: '+gap.k+'/'+gap.why);
+await m.evaluate(()=>{__wt.WAIT_HOLD.MU=1});
 const dz=await m.evaluate(([a,c])=>({mu:decide(a),zz:decide(c)}),['MU|m4|'+WOLF_SIG_D,'ZZT|m4|'+WOLF_SIG_D]);
-ok(dz.mu.k!=='READY'&&dz.mu.why==='sources','MU BUY is not READY: '+dz.mu.k+'/'+dz.mu.why);ok(dz.zz.k==='READY','another symbol (ZZT) is still READY: '+dz.zz.k+'/'+dz.zz.why);
-ok(/Entry paused/.test(await m.evaluate(pid=>decText(decide(pid)).replace(/<[^>]+>/g,''),'MU|m4|'+WOLF_SIG_D)),'MU text says entry paused');
+ok(dz.mu.k!=='READY'&&dz.mu.why==='sources','a held symbol is not READY: '+dz.mu.k+'/'+dz.mu.why);ok(dz.zz.k==='READY','another symbol (ZZT) is still READY: '+dz.zz.k+'/'+dz.zz.why);
+ok(/Entry paused/.test(await m.evaluate(pid=>decText(decide(pid)).replace(/<[^>]+>/g,''),'MU|m4|'+WOLF_SIG_D)),'a held symbol says entry paused');
 const lv=await m.evaluate(()=>{const f=(px,fr)=>{const x={t:[Math.floor(Date.now()/1000)-60],o:[100],h:[100.5],l:[99.5],c:[100]};return wcLive(x,{px,t:'ZZT'},fr,'ZZT').c[0]};return {far5:f(106,'5m'),near5:f(100.4,'5m'),far1d:f(106,'1d')}});
 ok(lv.far5===100,'5m: a live price 6% away from the last candle is ignored (no stretched candle) | '+JSON.stringify(lv));ok(lv.near5===100||lv.near5===100.4,'5m near price allowed');
 const tp=await m.evaluate(()=>{const pc=[];let v=100;for(let i=0;i<60;i++){v*=1+(i%2?0.02:-0.02);pc.push(v)}const now=Date.now(),x5={pc,tm:pc.map((_,i)=>Math.floor(now/60000)-5*(60-i))},small={pc:pc.map(v=>100+(v-100)/10),tm:x5.tm},dly={pc:pc.concat(pc),tm:pc.concat(pc).map((_,i)=>Math.floor(now/60000)-1440*(122-i))},it={tf:{'5m':small,'1d':dly}},p1=small.pc[59],R=(n,g)=>100*turnR('ZZT',it,false,new Date(now+n*5*60000),'5m').hi/p1;return {m40:R(8,true),h6:R(72,false),d5:R(390,false)}});
