@@ -2,7 +2,21 @@
 // Needs the private snapshot of 17 Dec 2026 (WOLF_TEST_DATA). The clock is 20:45Z, the US market is open; newer file times are moved back like in the judge's own walk.
 const {chromium}=require('playwright');const fs=require('fs');let P=0,F=0;const ok=(c,m)=>{c?P++:(F++,console.log('FAIL',m))};
 const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trade/data/';
-(async()=>{const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8'),b=await chromium.launch(),errs=[];
+(async()=>{const H0=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8'),b=await chromium.launch(),errs=[];
+// ---- item 1: only a rule that passed its test may say BUY NOW. On this day every fresh signal is from the two-star 4h rule (test too thin): nothing may be offered.
+{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true});await c.clock.install({time:CL});await c.addInitScript(()=>{try{localStorage.setItem('wt_lvl','beg');localStorage.setItem('wt_inst','1')}catch(e){}});
+ const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H0,contentType:'text/html'}));
+ await p.route(/data\/(px|radar|movers|live)\.json/,r=>{const d=JSON.parse(fs.readFileSync(TD+/data\/(\w+)\.json/.exec(r.request().url())[1]+'.json','utf8'));if(Date.parse(d.at)>CL)d.at=new Date(CL-90e3).toISOString().slice(0,19)+'Z';r.fulfill({contentType:'application/json',body:JSON.stringify(d)})});
+ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/index.html');await p.waitForTimeout(600);await p.clock.runFor(6000);await p.waitForTimeout(600);
+ const G=await p.evaluate(()=>{const T=__wt.todoNow(),R=(t,k)=>__wt.rulePass([t,k,{},'x']);return {ready:T.ready.length,wait:T.wait.length,watch:T.watch.map(x=>x[0]).sort(),dec:T.watch.map(x=>{const d=__wt.decide(x[3]);return d.k+'/'+d.why}),raw:T.watch.map(x=>__wt.decide(x[3],null,true).k),bc:document.querySelectorAll('.bc[data-card]').length,ib:window.__ibAct().filter(x=>x[0]==='buy').length,
+   pass:[R('NVDA','M4'),R('BTC','M4'),R('QQQ','tps'),R('PFE','4h')],fail:[R('PFE','4hb'),R('BTC','8h'),R('QQQ','🔥 INTENSE'),R('PFE','30m')],btn:[...document.querySelectorAll('#view button')].filter(b=>/^(Buy now|BUY NOW)/.test(b.innerText.trim())&&b.offsetParent).length}});
+ ok(G.pass.every(Boolean)&&G.fail.every(x=>!x),'the tested rules pass (Swing, Crypto, WOLF 90, Trend 4h three stars), the thin ones do not | '+JSON.stringify([G.pass,G.fail]));
+ ok(G.watch.join()==='GD,PFE,ZTS'&&G.ready===0&&G.wait===0,'the three two-star signals are watched, none is ready | '+JSON.stringify(G));ok(G.dec.every(d=>d==='WAIT/watch')&&G.raw.every(k=>k!=='READY'),'the one decision says watching, also for a real order');
+ ok(G.bc===0&&G.ib===0&&G.btn===0,'no buy card on Home, no buy in the inbox, no buy button | '+G.bc+' '+G.ib+' '+G.btn);
+ await p.locator('#nav button',{hasText:'Signals'}).click();await p.clock.runFor(1500);await p.waitForTimeout(300);const sg=await p.evaluate(()=>{document.querySelectorAll('#sgTodo details').forEach(d=>d.open=true);return document.getElementById('sgTodo').innerText});
+ ok(/Nothing to do now/.test(sg)&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));await c.close()}
+// ---- the checks below need a buy that is ready. The two-star rule is marked "tested" in the page under test, as if it had passed: this exercises the one list, not the rule.
+const H=H0.replace('"4hb":{"name":"Trend 4h","tag":"too_few"','"4hb":{"name":"Trend 4h","tag":"tested"');ok(H!==H0,'the built-in claims table has the two-star rule as "too_few"');
 for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true});await c.clock.install({time:CL});
  await c.addInitScript(l=>{try{if(!localStorage.getItem('j_i')){localStorage.setItem('j_i','1');localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_look','dark');localStorage.setItem('wt_inst','1')}}catch(e){}},lv);
  const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -45,5 +59,12 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  ok(/coin rule is off now/.test(B.a)&&!/must rise about/.test(B.a),lv+': says plainly that the coin rule is off');
  const r2=[...B.all.matchAll(new RegExp(RS+' (?:is|=) (\\d+)','g'))].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:EMA 200|200-day EMA|200-day average)/g)].map(m=>+m[1]);
  ok(r2.length>=2&&new Set(r2).size===1,lv+': one RSI(2) on the page | '+r2);ok(em.length>=2&&new Set(em).size===1,lv+': one distance to EMA 200 on the page | '+em);
+ // ---- item 12: a 24-hour move for every coin, from the ticker that also gives its price
+ const c24=await p.evaluate(()=>{const px=__wt.pxNow('ETH');const none=__wt.coin24('ETH');__wt.c24Take('ETH',{o:px/1.05,c:px,E:Date.now()});const q=__wt.coin24('ETH');__wt.c24Take('SOL',{o:10,c:11,E:Date.now()-11*60e3});return {none,ch:q&&q.ch,v:q&&q.v,px,old:__wt.coin24('SOL')}});
+ ok(c24.none===null&&Math.abs(c24.ch-5)<1e-6&&c24.v===c24.px&&c24.old===null,lv+': coin 24 h move = shown price against the price 24 h ago, and none when the stream is silent or old | '+JSON.stringify(c24));
+ // ---- item 13: the example on the buy card is the reader's own amount, or says that none is set
+ await p.evaluate(()=>localStorage.removeItem('wt_page'));await open();await W(2500);const rk0=await p.evaluate(()=>(document.querySelector('.bc .rsk')||{}).innerText||'');
+ await p.evaluate(()=>localStorage.setItem('wt_amt','250'));await open();await W(2500);const rk1=await p.evaluate(()=>(document.querySelector('.bc .rsk')||{}).innerText||'');await p.evaluate(()=>localStorage.removeItem('wt_amt'));
+ ok(/You have set no amount yet\. Example with \$1,000:/.test(rk0)||/With the suggested \$/.test(rk0),lv+': without an amount the card says so | '+rk0.slice(0,90));ok(/With your amount per trade, \$250:/.test(rk1)||/With the suggested \$/.test(rk1),lv+': with an amount the card uses it | '+rk1.slice(0,90));
  await c.close()}
 ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));console.log(`judge_one: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

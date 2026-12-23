@@ -63,6 +63,8 @@ ctx.D.items.NVDA.tf['5m'].ind.t=[close-300];
 assert.equal(e("sourceCheck('MU').why"),'sourceunknown','MU has no hand-written hold any more: same rule as every stock');e("WAIT_HOLD.MU=1");assert.equal(e("sourceCheck('MU').why"),'sources','a held symbol stays held');e("delete WAIT_HOLD.MU");
 assert.deepEqual(JSON.parse(JSON.stringify(e("sourceCheck('BTC')"))),{ok:true,single:true},'a coin has one source and says so');
 const pid=['NVDA','4h',{},'NVDA|4h|s'];ctx.pid=pid;
+// judge 23 Dec 2026 (1): only a rule tagged "tested" in the claims table may be READY; any other is WAIT / watch
+ctx.clm=k=>({tag:k==='4h'?'tested':'too_few'});ctx.pid2=['NVDA','4hb',{},'NVDA|4hb|s'];assert.equal(e('decideX(pid2).k')+'/'+e('decideX(pid2).why'),'WAIT/watch','a rule whose test is too thin never says READY');
 assert.equal(e('decideX(pid).k'),'READY'); assert.equal(e('decideX(pid).unproven'),true,'a valid signal is always labelled unproven');assert(html.includes('Test signal: profit after costs is not proven.'));
 ctx.tradeNums=()=>({buy:100,stop:null,tg:110});assert.equal(e('decideX(pid).why'),'riskunverified');
 ctx.tradeNums=()=>({buy:100,stop:105,tg:110});assert.equal(e('decideX(pid).k'),'STOP');

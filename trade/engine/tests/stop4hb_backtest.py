@@ -11,7 +11,7 @@ def vol_line():
     import elcaro
     return elcaro.vol_of
 
-def walk(h4, vol_of, stop, nxt):
+def walk(h4, vol_of, stop, nxt, mk=None):
     c = h4['Close']; P = c.values; L = h4['Low'].values; O = h4['Open'].values; n = len(P)
     v = vol_of(c).values; sd = pd.Series(v).rolling(100).std(ddof=0).values; z = v / sd
     ins = False; out = []; e = eb = None
@@ -24,7 +24,7 @@ def walk(h4, vol_of, stop, nxt):
                 px = min(O[i], e * (1 - stop)) if why == 'stop' else (O[i + 1] if nxt else P[i])
                 out.append((c.index[eb], px / e - 1 - 0.002, why, float(L[eb:i + 1].min() / e - 1))); ins = False
                 continue
-        if not ins and tu and z[i - 1] <= -2.0:
+        if not ins and tu and z[i - 1] <= -2.0 and (mk is None or mk[i] <= -1.5):   # mk = SPY's own line on the same candles: the three-star rule buys only while the market is washed out too
             ins = True; e = O[i + 1] if nxt else P[i]; eb = i + 1 if nxt else i
     return out
 
