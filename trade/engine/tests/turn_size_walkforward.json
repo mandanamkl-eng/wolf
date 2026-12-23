@@ -13,6 +13,7 @@
   "all": {
    "n": 17967,
    "in_range": 71.0,
+   "in_half_range": 52.0,
    "step_smaller_than_shown": 53.7,
    "step_shown_pct": 1.28,
    "step_real_pct": 1.05,
@@ -23,6 +24,7 @@
    "15m": {
     "n": 5163,
     "in_range": 69.1,
+    "in_half_range": 49.8,
     "step_smaller_than_shown": 55.5,
     "step_shown_pct": 1.28,
     "step_real_pct": 1.1,
@@ -32,6 +34,7 @@
    "1d": {
     "n": 481,
     "in_range": 69.4,
+    "in_half_range": 52.0,
     "step_smaller_than_shown": 52.0,
     "step_shown_pct": 2.78,
     "step_real_pct": 2.55,
@@ -41,6 +44,7 @@
    "1h": {
     "n": 4988,
     "in_range": 72.5,
+    "in_half_range": 53.6,
     "step_smaller_than_shown": 53.3,
     "step_shown_pct": 1.55,
     "step_real_pct": 1.37,
@@ -50,6 +54,7 @@
    "4h": {
     "n": 2175,
     "in_range": 73.6,
+    "in_half_range": 54.4,
     "step_smaller_than_shown": 53.1,
     "step_shown_pct": 2.32,
     "step_real_pct": 2.04,
@@ -59,6 +64,7 @@
    "5m": {
     "n": 5160,
     "in_range": 70.5,
+    "in_half_range": 51.5,
     "step_smaller_than_shown": 52.6,
     "step_shown_pct": 0.59,
     "step_real_pct": 0.55,
@@ -70,6 +76,7 @@
    "<1h": {
     "n": 1117,
     "in_range": 73.9,
+    "in_half_range": 55.1,
     "step_smaller_than_shown": 55.2,
     "step_shown_pct": 0.27,
     "step_real_pct": 0.24,
@@ -79,6 +86,7 @@
    "1-3h": {
     "n": 2929,
     "in_range": 71.6,
+    "in_half_range": 51.7,
     "step_smaller_than_shown": 54.3,
     "step_shown_pct": 0.44,
     "step_real_pct": 0.41,
@@ -88,6 +96,7 @@
    "3-8h": {
     "n": 1354,
     "in_range": 69.6,
+    "in_half_range": 50.6,
     "step_smaller_than_shown": 53.7,
     "step_shown_pct": 0.69,
     "step_real_pct": 0.65,
@@ -97,6 +106,7 @@
    "8-24h": {
     "n": 4246,
     "in_range": 71.2,
+    "in_half_range": 52.5,
     "step_smaller_than_shown": 55.3,
     "step_shown_pct": 1.25,
     "step_real_pct": 1.18,
@@ -106,6 +116,7 @@
    "1-3d": {
     "n": 4386,
     "in_range": 70.6,
+    "in_half_range": 51.5,
     "step_smaller_than_shown": 52.4,
     "step_shown_pct": 1.61,
     "step_real_pct": 1.55,
@@ -115,6 +126,7 @@
    "3-14d": {
     "n": 3935,
     "in_range": 70.5,
+    "in_half_range": 51.6,
     "step_smaller_than_shown": 52.6,
     "step_shown_pct": 2.39,
     "step_real_pct": 2.19,
@@ -127,6 +139,7 @@
   "<1h": {
    "n": 33,
    "in_range": 69.7,
+   "in_half_range": 54.5,
    "step_smaller_than_shown": 63.6,
    "step_shown_pct": 0.73,
    "step_real_pct": 0.4,
@@ -136,6 +149,7 @@
   "1-3h": {
    "n": 81,
    "in_range": 76.5,
+   "in_half_range": 58.0,
    "step_smaller_than_shown": 63.0,
    "step_shown_pct": 1.27,
    "step_real_pct": 0.91,
@@ -145,6 +159,7 @@
   "3-8h": {
    "n": 43,
    "in_range": 74.4,
+   "in_half_range": 53.5,
    "step_smaller_than_shown": 46.5,
    "step_shown_pct": 2.09,
    "step_real_pct": 2.3,
@@ -154,6 +169,7 @@
   "8-24h": {
    "n": 108,
    "in_range": 76.9,
+   "in_half_range": 51.9,
    "step_smaller_than_shown": 53.7,
    "step_shown_pct": 3.75,
    "step_real_pct": 3.78,
@@ -163,6 +179,7 @@
   "1-3d": {
    "n": 128,
    "in_range": 80.5,
+   "in_half_range": 57.0,
    "step_smaller_than_shown": 60.9,
    "step_shown_pct": 4.46,
    "step_real_pct": 3.57,
@@ -172,6 +189,7 @@
   "3-14d": {
    "n": 115,
    "in_range": 69.6,
+   "in_half_range": 51.3,
    "step_smaller_than_shown": 47.8,
    "step_shown_pct": 6.07,
    "step_real_pct": 5.69,
@@ -183,6 +201,7 @@
   "<1h": {
    "n": 35,
    "in_range": 80.0,
+   "in_half_range": 48.6,
    "step_smaller_than_shown": 48.6,
    "step_shown_pct": 0.19,
    "step_real_pct": 0.23,
@@ -192,6 +211,7 @@
   "1-3h": {
    "n": 81,
    "in_range": 80.2,
+   "in_half_range": 54.3,
    "step_smaller_than_shown": 38.3,
    "step_shown_pct": 0.32,
    "step_real_pct": 0.39,
@@ -201,6 +221,7 @@
   "3-8h": {
    "n": 30,
    "in_range": 60.0,
+   "in_half_range": 50.0,
    "step_smaller_than_shown": 53.3,
    "step_shown_pct": 0.53,
    "step_real_pct": 0.61,
@@ -210,6 +231,7 @@
   "8-24h": {
    "n": 93,
    "in_range": 71.0,
+   "in_half_range": 49.5,
    "step_smaller_than_shown": 46.2,
    "step_shown_pct": 0.97,
    "step_real_pct": 1.08,
@@ -219,6 +241,7 @@
   "1-3d": {
    "n": 115,
    "in_range": 67.8,
+   "in_half_range": 48.7,
    "step_smaller_than_shown": 49.6,
    "step_shown_pct": 1.22,
    "step_real_pct": 1.24,
@@ -228,6 +251,7 @@
   "3-14d": {
    "n": 115,
    "in_range": 69.6,
+   "in_half_range": 53.0,
    "step_smaller_than_shown": 55.7,
    "step_shown_pct": 1.78,
    "step_real_pct": 1.36,
@@ -247,6 +271,7 @@
   "all": {
    "n": 2809,
    "in_range": 67.6,
+   "in_half_range": 47.8,
    "step_smaller_than_shown": 48.7,
    "step_shown_pct": 1.09,
    "step_real_pct": 1.11,
@@ -257,6 +282,7 @@
    "15m": {
     "n": 698,
     "in_range": 67.5,
+    "in_half_range": 47.9,
     "step_smaller_than_shown": 44.6,
     "step_shown_pct": 0.83,
     "step_real_pct": 0.94,
@@ -266,6 +292,7 @@
    "1d": {
     "n": 93,
     "in_range": 67.7,
+    "in_half_range": 41.9,
     "step_smaller_than_shown": 41.9,
     "step_shown_pct": 5.09,
     "step_real_pct": 6.06,
@@ -275,6 +302,7 @@
    "1h": {
     "n": 724,
     "in_range": 67.0,
+    "in_half_range": 49.6,
     "step_smaller_than_shown": 48.6,
     "step_shown_pct": 1.51,
     "step_real_pct": 1.52,
@@ -284,6 +312,7 @@
    "4h": {
     "n": 580,
     "in_range": 73.6,
+    "in_half_range": 54.0,
     "step_smaller_than_shown": 54.5,
     "step_shown_pct": 2.66,
     "step_real_pct": 2.24,
@@ -293,6 +322,7 @@
    "5m": {
     "n": 714,
     "in_range": 63.4,
+    "in_half_range": 41.9,
     "step_smaller_than_shown": 48.9,
     "step_shown_pct": 0.51,
     "step_real_pct": 0.52,
@@ -304,6 +334,7 @@
    "<1h": {
     "n": 204,
     "in_range": 68.6,
+    "in_half_range": 45.6,
     "step_smaller_than_shown": 55.9,
     "step_shown_pct": 0.34,
     "step_real_pct": 0.28,
@@ -313,6 +344,7 @@
    "1-3h": {
     "n": 563,
     "in_range": 65.7,
+    "in_half_range": 44.8,
     "step_smaller_than_shown": 47.4,
     "step_shown_pct": 0.54,
     "step_real_pct": 0.56,
@@ -322,6 +354,7 @@
    "3-8h": {
     "n": 557,
     "in_range": 62.7,
+    "in_half_range": 42.9,
     "step_smaller_than_shown": 43.1,
     "step_shown_pct": 0.82,
     "step_real_pct": 1.03,
@@ -331,6 +364,7 @@
    "8-24h": {
     "n": 546,
     "in_range": 67.2,
+    "in_half_range": 49.1,
     "step_smaller_than_shown": 47.3,
     "step_shown_pct": 1.32,
     "step_real_pct": 1.47,
@@ -340,6 +374,7 @@
    "1-3d": {
     "n": 601,
     "in_range": 71.5,
+    "in_half_range": 51.9,
     "step_smaller_than_shown": 51.2,
     "step_shown_pct": 2.09,
     "step_real_pct": 1.96,
@@ -349,6 +384,7 @@
    "3-14d": {
     "n": 338,
     "in_range": 71.9,
+    "in_half_range": 53.3,
     "step_smaller_than_shown": 53.3,
     "step_shown_pct": 3.58,
     "step_real_pct": 3.37,

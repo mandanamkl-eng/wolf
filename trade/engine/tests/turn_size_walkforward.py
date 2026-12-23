@@ -88,7 +88,7 @@ if __name__ == '__main__':
     for cr, nm, C in ((False, 'stocks', (.76, 1.18)), (True, 'coins', (.67, 1.10))):
         G = T[T.cr == cr]; z = (G.r.abs() / G.n0); f = {'fitted_half': round(float(z[G.fit].quantile(.5)), 3), 'fitted_range': round(float(z[G.fit].quantile(.7)), 3), 'used': C}; G = G[~G.fit]
         H = pd.cut(G.dh, [0, 1, 3, 8, 24, 72, 400], labels=['<1h', '1-3h', '3-8h', '8-24h', '1-3d', '3-14d'])
-        stat = lambda g: dict(n=len(g), in_range=pc((g.r.abs() <= C[1] * g.n0).mean()), step_smaller_than_shown=pc((g.dr.abs() <= C[0] * g.n1).mean()), step_shown_pct=round(100 * float((C[0] * g.n1).median()), 2),
+        stat = lambda g: dict(n=len(g), in_range=pc((g.r.abs() <= C[1] * g.n0).mean()), in_half_range=pc((g.r.abs() <= C[0] * g.n0).mean()), step_smaller_than_shown=pc((g.dr.abs() <= C[0] * g.n1).mean()), step_shown_pct=round(100 * float((C[0] * g.n1).median()), 2),
                               step_real_pct=round(100 * float(g.dr.abs().median()), 2), step_shown_before_pct=round(100 * float(g.ostep.abs().median()), 2), direction_right=pc((np.sign(g.dr) == g.up).mean()))
         res[nm] = {'constants': f, 'all': stat(G), 'by_timeframe': {k: stat(g) for k, g in G.groupby('tf')}, 'by_length_of_step': {str(k): stat(g) for k, g in G.groupby(H, observed=True)}}
         if not cr: res['MU'], res['MO'] = ({str(k): stat(g) for k, g in G[G.s == q].groupby(H[G.s == q], observed=True)} for q in ('MU', 'MO'))

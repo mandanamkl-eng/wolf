@@ -1,9 +1,9 @@
-"""The box "Normal move: 7 in 10 were smaller" (sizeLad in trade/index.html): how many real moves of 5 minutes, 1 hour, 4 hours, 1 day and 1 week were smaller than the number shown?
+"""The box "Normal move: about half were smaller" (sizeLad in trade/index.html): how many real moves of 5 minutes, 1 hour, 4 hours, 1 day and 1 week were smaller than the number shown?
 Candles of turn_size_walkforward.py; intraday inside the regular session only (coins: all day).   python3 ladder_backtest.py <folder>"""
 import sys, numpy as np, turn_size_walkforward as W
 R = {}
 for s in W.SYMS:
-    cr = s.endswith('-USD'); a = W.load(sys.argv[1], s, '1d'); r = np.diff(np.log(a.values)); dd = np.array([x.toordinal() for x in a.index.date[1:]]); b = 1.10 if cr else 1.18
+    cr = s.endswith('-USD'); a = W.load(sys.argv[1], s, '1d'); r = np.diff(np.log(a.values)); dd = np.array([x.toordinal() for x in a.index.date[1:]]); b = .67 if cr else .76
     size = {int(dd[j]): W.day_size(r[:j]) for j in range(200, len(r))}; K = lambda k: ('coins' if cr else 'stocks', k)
     for k, h, u in (('1D', 1, .9 if cr else 1), ('1W', 7 if cr else 5, 6.3 if cr else 5)): R.setdefault(K(k), []).append(np.array([abs(r[j:j + h].sum()) <= b * size[int(dd[j])] * np.sqrt(u) for j in range(200, len(r) - h)]))
     x = W.load(sys.argv[1], s, '5m'); d = np.array([t.toordinal() for t in x.index.date]); m = (x.index.hour * 60 + x.index.minute).values; v = np.log(x.values); ts = x.index.as_unit('s').asi8

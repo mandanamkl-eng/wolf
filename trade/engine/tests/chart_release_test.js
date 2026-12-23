@@ -87,7 +87,7 @@ ok(pm.main.every(f=>['15m','1h','4h','1d','1w','1M'].includes(f))&&pm.main.lengt
   const x=tf['5m']||tf['15m'],f5=tf['5m']?'5m':'15m',cr=false,p0=it.px,out=[];for(const n of [1,3,12,36,78]){const d=new Date(Date.now()+n*5*60e3*(f5==='5m'?1:3));const q=turnR('NVDA',it,cr,d,f5);out.push(q?{n,mv:Math.log(q.hi/q.origin),sh:q.sh,lo:q.lo<q.origin&&q.origin<q.hi}:null)}
   return {main:ch(a),all:ch(c),btn:/data-tfed="tb"/.test(a),btn2:/data-tfed="tb"/.test(c),out}});
 ok(r.main.every(f=>['15m','1h','4h','1d','1w','1M'].includes(f))&&r.main.length>=3&&r.all.length>r.main.length&&r.btn&&r.btn2,'Cycle Line timeframe table: main timeframes by default, rest behind a switch | '+JSON.stringify([r.main,r.all.length]));
-ok(r.out.every(o=>o&&o.lo&&Math.abs(o.mv/o.sh-1.18)<1e-6),'range = 1.18 normal moves for that time, the tested size | '+JSON.stringify(r.out.slice(0,4)));
+ok(r.out.every(o=>o&&o.lo&&Math.abs(o.mv/o.sh-.76)<1e-6),'range = 0.76 normal moves for that time, the tested size | '+JSON.stringify(r.out.slice(0,4)));
 ok(r.out.filter(o=>o.n<=3).every(o=>o.mv<0.03),'a turn 5-15 minutes away never moves the price more than 3%: '+JSON.stringify(r.out.filter(o=>o.n<=3).map(o=>+o.mv.toFixed(4))));
 await pg2.context().close()}
 
