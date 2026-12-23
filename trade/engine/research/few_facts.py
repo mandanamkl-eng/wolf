@@ -1,5 +1,6 @@
 """WOLF "the few that matter": which plain facts about a stock changed what followed, 2005 to today, per stock (not index).
 Run: python3 few_facts.py d1.pkl out.json      d1.pkl = {symbol: daily OHLCV frame, Yahoo auto-adjusted}, must hold SPY and ^VIX.
+The 200-day average is the app's own: EMA 200 of the close (engine ind()).
 Point in time: a fact uses only data up to that day's close. What followed is counted from the NEXT open, over 10 trading days:
   ret  = open(t+1) -> open(t+11), per cent (no cost: these are descriptions, not trades)
   up   = share of cases with ret > 0
@@ -29,7 +30,7 @@ def rsi(c, n):
     return 100 - 100 / (1 + u / l)
 
 def facts(O, Hh, L, C, V, spy, vix):
-    F = {}; r1 = C.pct_change(fill_method=None); s200 = C.rolling(200).mean(); s50 = C.rolling(50).mean(); d200 = C / s200 - 1
+    F = {}; r1 = C.pct_change(fill_method=None); s200 = C.ewm(span=200, adjust=False, min_periods=200).mean(); s50 = C.rolling(50).mean(); d200 = C / s200 - 1
     hi252 = C.rolling(252).max(); off = C / hi252 - 1; R14 = rsi(C, 14); R2 = rsi(C, 2); v20 = V.rolling(20).mean().shift(1)
     vol20 = r1.rolling(20).std(); volrank = vol20.rolling(252).rank(pct=True)
     mk = lambda s: pd.DataFrame(np.repeat(s.values[:, None], C.shape[1], 1), index=C.index, columns=C.columns) & C.notna()
