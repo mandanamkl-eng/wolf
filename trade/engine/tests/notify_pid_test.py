@@ -11,13 +11,13 @@ def run(items, sentf, subs):
     sent = []
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
-    d = tempfile.mkdtemp(); ef = os.path.join(d, 'e.json'); json.dump({'items': items}, open(ef, 'w'))
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='')
+    d = tempfile.mkdtemp(); ef = os.path.join(d, 'e.json'); json.dump({'items': items}, open(ef, 'w')); json.dump({'models': {'4h': {'buy': True}, 'tps': {'buy': True}}}, open(os.path.join(d, 'claims.json'), 'w'))   # this test is about routing; the claims file of the run lets its example rule send a BUY
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4h,tps', NTFY_TOPIC='')
     sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__', '__file__': NB})
     return sent
 sf = os.path.join(tempfile.mkdtemp(), 'sent.json')
 for i, t in enumerate(['NVDA', 'KO', 'PDD', 'SONY', 'BTC', 'DXCM', 'AAPL', 'TSLA', 'MU', 'AMD']):
-    tf = '8h' if t == 'BTC' else '4hb'; at = f'2026-12-0{i % 8 + 1} 09:30'
+    tf = '4h'; at = f'2026-12-0{i % 8 + 1} 09:30'   # 23 Dec 2026: only rules whose test passed send a BUY (4hb and 8h are watching only)
     buy = {t: {'sig': {tf: {'state': 'buy', 'px': 100, 'stop': 80, 'last': {'ev': 'buy', 'at': at, 'px': 100, 'z': -2.5}}}}}
     subs = [{'id': 's:a', 'dev': 'da', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', 'dev': 'db', 'sub': {'endpoint': 'other'}, 'pos': []}]
     s1 = run(buy, sf, subs)

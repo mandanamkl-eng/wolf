@@ -5,7 +5,10 @@
 @font-face{font-family:"Marcellus";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0020-002F,U+003A-00FF,U+2013-2014,U+2018-201D}  /* digits stay in Inter: easier to read */
 html.ml:not(#x){--serif:"Marcellus","Inter","Vazirmatn",Palatino,Georgia,serif;--disp:"Inter","Vazirmatn",-apple-system,"Segoe UI",Roboto,sans-serif;--edge:color-mix(in srgb,var(--ink) 10%,transparent);--gold:#E3BE73;--moon-off:#1B2130}
 html.ml:not(#x):not([data-theme=nordic]){--bg:#070A12;--card:#0D121D;--card2:#121826}
-html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#2A3040}
+/* light look (owner, 23 Dec 2026): the page is milky, towards nude, never pure white; the moon stays gold and its unlit part is soft paper, not a heavy dark half */
+html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#E7DDC9;--bg:#F2EADC;--bg2:#EBE2D2;--card:#FAF4E9;--card2:#F4ECDD;--line:#D9CEBA;--halo:#F3E6C8}
+html.ml:not(#x)[data-theme=nordic] .mlMoon>circle:first-child{stroke:#B48C3C;stroke-width:1.2}
+html.ml:not(#x)[data-theme=nordic] .mlMoon g[filter]{fill:#6F6A60;opacity:.38}
 html.ml:not(#x) body{background:var(--bg)!important}
 /* no boxes: sections are separated by air and one hairline. Only a card inside a card keeps a soft ground */
 html.ml:not(#x) .sum{border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:18px 0!important;margin:0!important}
@@ -189,6 +192,7 @@ html.ml:not(#x) #view .sum>b[data-fd]:not(.sh){display:flex!important;flex-wrap:
 html.ml:not(#x) #view .sum>b[data-fd]:has(>details[open]){flex-wrap:wrap!important}
 /* Company: the one thing to tap. Chart: the chart itself first */
 html.ml:not(#x) #view #cotrade{background:var(--gold)!important;color:#14100A!important;border:0!important;border-radius:999px!important;min-height:48px;font-weight:600}
+/* the candle chart leads the Chart tab (the look the owner approved on 23 Dec 2026); her Cycle and Momentum charts follow it, open as before */
 @media(max-width:899px){.mlDet>#wcBox{order:-4}html.ml:not(#x) .mlDet>#wcBox{border-top:0!important}}
 html.ml:not(#x) #sheet h2,html.ml:not(#x) #sheet h3{font-family:var(--serif)!important;font-weight:400!important}
 /* ideas under the answer: green only when you can act. A waiting idea is quiet and short */
@@ -249,7 +253,7 @@ html.ml:not(#x) body.beg .wrap #f{display:flex!important}
 html.ml:not(#x) .wrap{max-width:1280px!important;padding-left:40px!important;padding-right:40px!important}
 html.ml:not(#x) #view,html.ml:not(#x) #view>.det{column-count:auto!important;columns:auto!important}
 html.ml:not(#x) #view>*,html.ml:not(#x) #view>.det>*{column-span:none!important}
-html.ml:not(#x) #view>.det.mlDet{display:grid!important;grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr);column-gap:56px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) #view>.det.mlDet{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
 html.ml:not(#x) .det.mlDet>.mlTabs{grid-column:2!important}
 html.ml:not(#x) .det.mlDet>*{grid-column:2}
 html.ml:not(#x) .det.mlDet>.symbar{grid-column:1/-1;grid-row:1}
@@ -288,3 +292,114 @@ html.ml:not(#x) #view a.chip[style*="display:block"]{display:flex}
 html.ml:not(#x) .bc.mlRdy>[data-nums]>div:first-child:has([data-lp]){display:none!important}
 html.ml:not(#x) #dayHub a,html.ml:not(#x) #hl{display:inline-flex!important;align-items:center;min-height:44px!important}
 html.ml:not(#x) #view [data-fd]{min-height:44px}
+/* judge round 2: a closed line carries its answer in a few words */
+.mlH{font:400 14px/1.45 var(--ui);color:var(--mut);margin:2px 40px 0 0}
+html.ml:not(#x) .mlShut>.mlH{display:block!important}
+html.ml:not(#x) .mlFold:not(.mlShut)>.mlH,html.ml:not(#x) b[data-fd]:not(.fdo)+.mlH{display:none!important}
+/* Company: the same head as a stock page */
+html.ml:not(#x) body[data-pg=company] #view h2:has(.symmn){display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;font:500 16px/1.2 var(--ui);letter-spacing:.14em;color:var(--mut);min-height:124px;align-content:center;padding-right:128px!important}
+html.ml:not(#x) body[data-pg=company] #view h2>small{order:3;flex-basis:100%;font:400 14px/1.3 var(--ui);letter-spacing:0;color:var(--mut)}
+html.ml:not(#x) body[data-pg=company] #view h2>[data-lp]{order:4;flex-basis:100%;font:500 44px/1 var(--ui)!important;letter-spacing:-.045em;color:var(--ink)!important}
+html.ml:not(#x) body[data-pg=company] #view h2>#costar{order:2;border:0!important;background:none!important;min-width:44px}
+html.ml:not(#x) body[data-pg=company] #view h2 .symmn svg{width:104px!important;height:104px!important;margin-bottom:6px}
+html.ml:not(#x) body[data-pg=company] #view h2 .symmn>span[aria-hidden]{display:flex!important;flex-direction:column;align-items:center}
+/* Watchlist: a moon one can read, the answer, today's move; what needs you first */
+html.ml:not(#x) body[data-pg=watch] #view .list{display:flex;flex-direction:column}
+html.ml:not(#x) body[data-pg=watch] #view .row.srow{width:100%;grid-template-columns:52px minmax(0,1.1fr) minmax(0,1fr) 44px!important;text-align:left}
+html.ml:not(#x) body[data-pg=watch] .row.srow .rmn svg{width:48px;height:48px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--gold) 26%,transparent))}
+html.ml:not(#x) body[data-pg=watch] .row.a-sell{order:-4}html.ml:not(#x) body[data-pg=watch] .row.a-buy{order:-3}html.ml:not(#x) body[data-pg=watch] .row.a-soon{order:-2}html.ml:not(#x) body[data-pg=watch] .row.a-hold{order:-1}
+.mlMv{display:block;font:500 13px/1.4 var(--ui)}
+/* News: the groups are in sight */
+html.ml:not(#x) body[data-pg=news] #view>.tabs{display:flex!important}
+.mlSub{font:500 12px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:26px 0 4px}
+@media(min-width:1100px){
+/* a desk: the pages are named at the top, beside WOLF; nothing floats at the bottom */
+html.ml:not(#x) body{padding-bottom:32px!important}
+html.ml:not(#x) #nav{position:absolute!important;top:max(10px,env(safe-area-inset-top));bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:auto!important;max-width:none!important;margin:0!important;display:flex!important;gap:4px;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;border-radius:0!important;z-index:30}
+html.ml:not(#x) #nav button{flex-direction:row!important;gap:8px!important;min-height:44px;padding:0 14px!important;font:500 14px/1 var(--ui)!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap}
+html.ml:not(#x) .det.mlDet>#wcBox{max-height:calc(100vh - 16px)}
+/* Home: the answer and today on the left, the market on the right */
+html.ml:not(#x) #view[data-ml-cur=today]>#mtc{grid-row:3}
+html.ml:not(#x) #view[data-ml-cur=today]>#dayHub{grid-column:1;grid-row:4}
+html.ml:not(#x) #view[data-ml-cur=today]>#mlAsk,html.ml:not(#x) #view[data-ml-cur=today]>#asst{grid-column:1;grid-row:5}
+html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{grid-row:3/span 3}
+}
+@media(min-width:1100px){html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip .skyT{border-top:0!important;padding-top:0!important}html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{padding-top:18px!important}}
+@media(min-width:1100px){html.ml:not(#x) #view>.mlTabs{border-bottom:0!important;margin-bottom:10px}}
+/* only the headline is large: a bold word inside the reason under it keeps the reason's size */
+html.ml:not(#x) #mth.mlHero .mut b{font:inherit!important;font-weight:600!important;letter-spacing:0!important}
+@media(max-height:620px){html.ml:not(#x) #mth.mlHero .mut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}html.ml:not(#x) #mth.mlHero .hmoon::after{display:none}}
+/* a day in a Company table stays on one line */
+html.ml:not(#x) body[data-pg=company] #view table td:first-child{white-space:nowrap}
+html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:4px;padding-right:4px}
+@media(max-width:360px){html.ml:not(#x) body[data-pg=company] #view table{font-size:12px!important}html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:2px;padding-right:2px;font-size:12px!important}}
+html.ml:not(#x) .tfE .mlTfN{flex-basis:100%;font-size:13px;color:var(--mut,#9aa3b2);margin-top:6px;line-height:1.4}
+/* the open timeframe editor takes its own full line under the row (it was squeezed into the row outside the candle chart) */
+html.ml:not(#x) .tabs:has(.tfE){flex-wrap:wrap!important;overflow:visible}
+html.ml:not(#x) .tabs .tfE .chip{flex:0 0 auto;border:1px solid var(--line)!important}
+/* one thin icon family in place of coloured emoji */
+.mlI{display:inline-flex;vertical-align:-.16em;width:1.08em;height:1.08em;margin:0 .12em 0 0;position:relative;flex:0 0 auto}
+.mlI>svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.mlI>i,.mlDot>i{position:absolute;font-size:0;width:0;height:0;overflow:hidden}
+.mlDot{display:inline-block;width:.56em;height:.56em;border-radius:50%;vertical-align:.08em;margin:0 .32em 0 .1em;position:relative}
+.mlE{filter:grayscale(1) contrast(.9);opacity:.8;font-size:.92em}
+/* quiet moments: a section arrives calmly when its tab is chosen (never for people who asked for less motion) */
+@media(prefers-reduced-motion:no-preference){.mlIn{animation:mlIn .26s cubic-bezier(.2,.7,.2,1) both}@keyframes mlIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+/* an empty watchlist says what belongs here, in the same voice as Home */
+.mlEmpty{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:34px 12px 22px}
+.mlEmpty svg{width:64px;height:64px;fill:none;stroke:var(--gold);stroke-width:1.2;stroke-linecap:round;opacity:.9}
+.mlEmpty b{font:400 26px/1.15 var(--serif);color:var(--ink);letter-spacing:.01em}
+.mlEmpty span{font:400 15px/1.45 var(--ui);color:var(--mut);max-width:30ch}
+html.ml:not(#x) body[data-pg=watch] #view:has(.mlEmpty) p.mut{display:none}
+/* the lock: the same night and gold as the rest */
+html.ml #wtLock{background:var(--bg)!important;gap:18px!important}
+html.ml #wtLock>div:first-child{font-size:54px!important;color:var(--gold)}
+html.ml #wtLock>b{font:400 28px/1.15 var(--serif)!important;letter-spacing:.01em}
+html.ml #wtLock #lkF{background:var(--gold)!important;color:#1B1407!important;border-radius:999px!important;padding:14px 26px!important;font:600 16px/1 var(--ui)!important;min-height:48px}
+html.ml #wtLock #lkP{background:var(--card)!important;border-color:var(--line)!important;min-height:48px;border-radius:14px!important}
+html.ml #wtLock #lkG{min-height:48px;min-width:56px;border-radius:14px!important;background:none!important;border-color:color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important}
+/* a running trade at a glance */
+html.ml:not(#x) [data-ml-tr]{background:none!important;border-radius:0!important;border-top:1px solid var(--edge);padding:16px 0 14px!important;margin-top:0!important;grid-template-columns:1fr!important;position:relative}
+html.ml:not(#x) [data-ml-tr] .mlTkO{display:none}
+html.ml:not(#x) [data-ml-tr]>div:first-child>b[data-t]{font:600 18px/1.2 var(--ui);letter-spacing:.02em}
+html.ml:not(#x) [data-ml-tr]>div:first-child>b[data-t] .mlI{color:var(--gold);width:.9em;height:.9em}
+.mlTk{display:block;margin-top:10px;position:relative}
+.mlTkP{position:absolute;right:0;top:-38px;font:500 22px/1 var(--ui);font-variant-numeric:tabular-nums}
+.mlTkP.u,.mlTkL u.u{color:var(--up)}.mlTkP.d,.mlTkL u.d{color:var(--dn)}
+.mlTkL{position:relative;height:18px;margin:6px 6px 4px}
+.mlTkL::before{content:"";position:absolute;left:0;right:0;top:8.5px;height:1px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.mlTkL s{position:absolute;top:7.5px;height:3px;border-radius:2px;opacity:.75}.mlTkL s.u{background:var(--up)}.mlTkL s.d{background:var(--dn)}
+.mlTkL i{position:absolute;top:3px;width:1px;height:12px;background:var(--mut);transform:translateX(-.5px)}
+.mlTkL i.sp{background:var(--dn);width:2px;height:14px;top:2px}
+.mlTkL u{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;background:currentColor;transform:translateX(-6px);box-shadow:0 0 0 3px var(--bg)}
+.mlTkT{display:flex;justify-content:space-between;gap:8px;font:400 12.5px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
+html.ml:not(#x) [data-ml-tr]>[data-bought].chip{position:absolute;right:0;bottom:4px;min-height:44px;min-width:44px;opacity:1!important;font:500 13px/1 var(--ui)!important;padding:0 12px!important;color:var(--gold)!important;border-color:color-mix(in srgb,var(--gold) 40%,transparent)!important;background:none!important}
+html.ml:not(#x) [data-ml-tr]:has(>[data-bought]) .mlTkT{margin-right:var(--mlB,92px);min-height:34px;align-items:flex-start}
+html.ml:not(#x) [data-ml-tr]>span.mut{position:absolute;right:0;bottom:12px}
+html.ml:not(#x) #sgTodo .mlDup{display:none}
+html.ml:not(#x) [data-ml-tr].mlTrW>[data-bought].chip{position:static;justify-self:start;margin-top:6px}
+html.ml:not(#x) [data-ml-tr].mlTrW .mlTkT{margin-right:0;min-height:0}
+/* said once */
+html.ml:not(#x) .mlGone{display:none!important}
+html.ml:not(#x) #foot #ver{display:none}
+.mlVer{font-size:12px;margin:16px 0 0;text-align:center}
+.mlSbN{font:400 14px/1.45 var(--ui);color:var(--mut);padding:10px 0 4px}
+html.ml:not(#x) .mlSbE{grid-template-columns:22px 1fr!important}
+.mlSeal{margin-top:6px}.mlSeal>summary{font:500 13px/1 var(--ui);color:var(--mut);cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}.mlSeal>summary::-webkit-details-marker{display:none}.mlSeal>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:10px;opacity:.7}
+/* the switches for what shows on the Chart tab sit quietly at its end, not above the charts */
+html.ml:not(#x) .det.mlDet>.mlbar{order:30;border-top:1px solid var(--edge);padding-top:14px;margin-top:8px}
+html.ml:not(#x) .det.mlDet>.mlbar>b{font:500 13px/1.2 var(--ui)!important;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+/* a small moon must show its phase at a glance (judge, 23 Dec 2026): a clear rim round the whole disc, lighter craters, no glow over the edge */
+html.ml:not(#x) .row svg.mlMoon{filter:none!important;box-shadow:none!important}
+html.ml:not(#x) .row svg.mlMoon>circle:first-child{stroke:color-mix(in srgb,var(--gold) 80%,transparent);stroke-width:1.5}
+html.ml:not(#x) .row svg.mlMoon g[filter]{opacity:.14}
+html.ml:not(#x):not([data-theme=nordic]) .row svg.mlMoon>circle:first-child{fill:#161C2B}
+html.ml:not(#x)[data-theme=nordic] .row svg.mlMoon>circle:first-child{fill:#B5A88E}
+/* the hold-to-enlarge glass */
+html.ml #lens{left:auto;right:auto;margin:0;width:max-content;max-width:min(88vw,420px);padding:12px 18px 13px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:22px;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 16px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10);max-height:44vh}
+html.ml[data-theme=nordic] #lens{box-shadow:0 14px 36px rgba(90,70,30,.22),inset 0 1px 0 rgba(255,255,255,.6)}
+html.ml #lens:has(svg.lzC){width:min(88vw,380px)}
+html.ml #lens svg.lzC{height:150px;border-radius:14px;background:var(--bg);margin-bottom:8px}
+html.ml #lens .lzT{font-family:var(--ui);font-weight:600;letter-spacing:-.01em}
+html.ml #lens .lzS{font-size:17px;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){html.ml #lens{animation:mlLz .18s cubic-bezier(.2,.7,.2,1)}@keyframes mlLz{from{opacity:0;transform:translateY(6px) scale(.97)}}}

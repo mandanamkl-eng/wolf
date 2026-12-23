@@ -20,11 +20,12 @@ const snippets=[
   between('const NYF=','\n'),
   between('const TSZ=','const fmtP='),
   between('function gdTime(','function phases('),
+  between('function dirOne(','function phAgree('),   // the price row of Cycle research reads the one price line
   between('function fcast(','// ---- My trades:'),
   between('const ENTRY_MODE=','function decide(pid,')
 ];
 // Some top-level source snippets declare unused objects; they do not run browser code.
-vm.runInContext(snippets.join('\n'),ctx);
+ctx.LVL='pro';vm.runInContext(snippets.join('\n'),ctx);
 const e=(s)=>vm.runInContext(s,ctx);
 const eq=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m);
 const ms=d=>RealDate.parse(d)/60000, asIso=m=>new RealDate(m*60000).toISOString();
@@ -62,6 +63,10 @@ ctx.D.items.NVDA.tf['5m'].ind.t=[close-300];
 assert.equal(e("sourceCheck('MU').why"),'sourceunknown','MU has no hand-written hold any more: same rule as every stock');e("WAIT_HOLD.MU=1");assert.equal(e("sourceCheck('MU').why"),'sources','a held symbol stays held');e("delete WAIT_HOLD.MU");
 assert.deepEqual(JSON.parse(JSON.stringify(e("sourceCheck('BTC')"))),{ok:true,single:true},'a coin has one source and says so');
 const pid=['NVDA','4h',{},'NVDA|4h|s'];ctx.pid=pid;
+// judge 23 Dec 2026 (1): only a rule tagged "tested" in the claims table may be READY; any other is WAIT / watch
+ctx.clm=k=>({tag:k==='4hb'?'too_few':'tested',buy:k==='4h'});ctx.pid2=['NVDA','4hb',{},'NVDA|4hb|s'];ctx.pid3=['NVDA','tps',{},'NVDA|tps|s'];
+// owner 23 Dec 2026: tested is not enough, the rule must clearly beat buying on any day (claims field "buy")
+assert.equal(e('decideX(pid3).k')+'/'+e('decideX(pid3).why')+'/'+e('decideX(pid3).rk'),'WAIT/watch/tps','a tested rule without that edge is watched, not bought');assert.equal(e('decideX(pid2).k')+'/'+e('decideX(pid2).why'),'WAIT/watch','a rule whose test is too thin never says READY');
 assert.equal(e('decideX(pid).k'),'READY'); assert.equal(e('decideX(pid).unproven'),true,'a valid signal is always labelled unproven');assert(html.includes('Test signal: profit after costs is not proven.'));
 ctx.tradeNums=()=>({buy:100,stop:null,tg:110});assert.equal(e('decideX(pid).why'),'riskunverified');
 ctx.tradeNums=()=>({buy:100,stop:105,tg:110});assert.equal(e('decideX(pid).k'),'STOP');

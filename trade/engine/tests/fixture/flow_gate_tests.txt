@@ -1,0 +1,20 @@
+# Tests that get the buy-flow copy of the page (fixture/flow_rules.js). Every test NOT named here runs on the real page.
+# One file per line, then why it needs a buying signal as its example.
+alert_tap_test.js      opens the app from a BUY alert and checks the question that follows
+asst_test.js           reads the buy card of an example signal
+broker_test.js         order ticket for a ready buy
+chart_release_test.js  price-source checks: "READY like any stock" needs a rule that can be READY
+etoro_app_test.js      order flow for a ready buy
+fold_test.js           folding of the buy card and its text
+leave_test.js          leaving the app from a buy card
+live_layer_test.js     live price layer on a buy card
+onestate_test.js       one state per signal: ready, waits for the open, stop bigger than target
+pause30_test.js        a 4h BUY card stays while 30m is paused
+practice_test.js       practice trade from a ready buy
+retest1358_test.js     buy decision checks from review 1358
+retest7278_test.js     stop and price-age checks need a READY baseline
+retest9200_test.js     freshness checks need a READY baseline
+review1200_test.js     risk calculator on a buy card
+safety_test.js         money-safety checks of a real order
+tradecard_test.js      the trade card of a ready buy
+update_test.js         app update while a BUY alert is open
