@@ -14,7 +14,18 @@ const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trad
  ok(G.watch.join()==='GD,PFE,ZTS'&&G.ready===0&&G.wait===0,'the three two-star signals are watched, none is ready | '+JSON.stringify(G));ok(G.dec.every(d=>d==='WAIT/watch')&&G.raw.every(k=>k!=='READY'),'the one decision says watching, also for a real order');
  ok(G.bc===0&&G.ib===0&&G.btn===0,'no buy card on Home, no buy in the inbox, no buy button | '+G.bc+' '+G.ib+' '+G.btn);
  await p.locator('#nav button',{hasText:'Signals'}).click();await p.clock.runFor(1500);await p.waitForTimeout(300);const sg=await p.evaluate(()=>{document.querySelectorAll('#sgTodo details').forEach(d=>d.open=true);return document.getElementById('sgTodo').innerText});
- ok(/Nothing to do now/.test(sg)&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));await c.close()}
+ ok(/Nothing to do now/.test(sg)&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));
+ // ---- judge round 2 (23 Dec 2026), A: Home said "Waiting for the US open" for the names Signals called "Watching only"
+ await p.locator('#nav button').first().click();await p.clock.runFor(1500);await p.waitForTimeout(300);const hm=await p.evaluate(()=>document.getElementById('view').innerText);
+ ok(/Watching only: PFE, ZTS, GD/.test(hm)&&!/Waiting for the US open/.test(hm),'A: Home says watching, and promises no open time | '+(hm.match(/[^\n]*(Watching only|Waiting for the US)[^\n]*/)||[''])[0].slice(0,120));
+ // ---- E: the amount line of the buy card can be read without marking a rule
+ const am=await p.evaluate(()=>{const tx=h=>h.replace(/<[^>]+>/g,' ');localStorage.setItem('wt_amt','2500');const a=tx(__wt.riskRow({buy:100,stop:85,tg:106},100,null));localStorage.removeItem('wt_amt');return [a,tx(__wt.riskRow({buy:100,stop:85,tg:106},100,null))]});
+ ok(/With your amount per trade, \$2,500:\s+at the stop\s+−\$375/.test(am[0])&&/You have set no amount yet\. Example with \$1,000:\s+at the stop\s+−\$150/.test(am[1]),'E: her own amount on the buy card, or the plain example | '+am[0].slice(0,70)+' | '+am[1].slice(0,70));
+ // ---- G: no "HOLD" on any list for a name the reader does not own
+ await p.evaluate(()=>localStorage.setItem('wt_fav',JSON.stringify(['NVDA','BTC','ETH','SOL','SPY'])));await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(500);await p.clock.runFor(3000);await p.waitForTimeout(300);
+ for(const pg of ['watch','sig','trade']){await p.evaluate(g=>{const x=document.querySelector('#nav [data-pg="'+g+'"]');x&&x.click()},pg);await p.clock.runFor(1200);await p.waitForTimeout(250);const v=await p.evaluate(()=>document.getElementById('view').innerText);
+  ok(!/\bHOLD\b/.test(v),'G: no HOLD on '+pg+' | '+(v.match(/[^\n]*\bHOLD\b[^\n]*/)||[''])[0].slice(0,80));if(pg==='watch')ok(/NVDA[\s\S]{0,60}WAIT\s+no buy now/.test(v),'G: Watchlist row of NVDA says the same as its page (wait, no buy now) | '+(v.match(/NVDA[^\n]*(\n[^\n]*){0,4}/)||[''])[0].replace(/\n+/g,' / ').slice(0,90))}
+ await c.close()}
 // ---- the checks below need a buy that is ready. The two-star rule is marked "tested" in the page under test, as if it had passed: this exercises the one list, not the rule.
 const H=H0.replace('"4hb":{"name":"Trend 4h","tag":"too_few"','"4hb":{"name":"Trend 4h","tag":"tested"');ok(H!==H0,'the built-in claims table has the two-star rule as "too_few"');
 for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true});await c.clock.install({time:CL});

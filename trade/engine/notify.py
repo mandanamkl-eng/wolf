@@ -11,13 +11,13 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '65% win, about +2% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '62% win, about +1.5% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
-EXPN = {'30m': (60, None), '4h': (65, 2.0), '4hb': (57, 1.1), '8h': (54, 5.0)}
+EXPN = {'30m': (60, None), '4h': (62, 1.55), '4hb': (57, 1.1), '8h': (54, 5.0)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
 # data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
-TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 1,025 trades', '4hb': 'about 2 years of data, sample size not recorded', '8h': 'experimental, sample size not recorded'}
+TESTP = {'30m': '60 days of data only', '4h': 'about 2.7 years of data, 1,258 trades on 72 buy days', '4hb': 'about 2 years of data, sample size not recorded', '8h': 'experimental, sample size not recorded'}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
@@ -63,6 +63,13 @@ def webpush_all(msgs):
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass
+# judge 23 Dec 2026 (item 1, F): the app says BUY NOW only for rules whose test passed (claims tag "tested") and "Watching only" for the others.
+# The alert must say the same, so a rule that is only watched sends no BUY. SELL alerts are untouched (someone may hold the trade).
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM
+    PASS = {k for k, v in _CLM.items() if v.get('tag') == 'tested'}
+except Exception as e:
+    print('claims not readable, BUY gate off:', type(e).__name__); PASS = None
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
@@ -102,7 +109,7 @@ for k, t, tf, s in new:
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
         sent.append(k); print('sent', k)
         continue
-    if s['state'] == 'buy' and tf in PAUSE:
+    if s['state'] == 'buy' and (tf in PAUSE or (PASS is not None and tf not in PASS)):   # paused, or watching only: no BUY alert, recorded as seen
         sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
         title = f"🟢 BUY {t} · {nm}"
