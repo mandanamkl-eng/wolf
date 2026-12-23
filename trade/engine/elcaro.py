@@ -7,6 +7,7 @@ import os
 import numpy as np, pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolfdata as WD
+from fillday import fill_days
 
 def wma(x, n):
     w = np.arange(1, n + 1, dtype=float)
@@ -381,6 +382,9 @@ def one_yf(sym):
         h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
+        if not cr:   # Yahoo sometimes has no daily candle for a finished session (22 Dec 2026: none for all stocks): built from that day's 15-minute candles
+            d1, fd_ = fill_days(d1, m15)
+            if fd_: print('day filled', sym, fd_)
         notrade = not WD.instrument(sym.replace('^', ''), sym)['tradable']   # VIX, yields, index levels: a chart, never a trade signal (data-QA review 20)
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
         try:
