@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory() as t:
     l = M['30m']['live']; ok(l['n'] == 41 and M['30mb']['live']['n'] == 1 and l['enough'] is True and l['vs_test'] == 'lower' and 'lower than the test' in l['note'], 'a big live record that is worse than the test says so: ' + l['note'])
     ok(M['swing']['live']['n'] == 0 and M['swing']['live']['n_open'] == 1, 'test rows (past=true) are never counted as live trades; a signal not yet bought is not an open trade')
     ok(M['intense']['test']['n'] == 10 and M['intense']['test']['win'] == 90 and M['intense']['test']['worst'] == -2.25 and M['intense']['test']['small'] is True and M['intense']['tag'] == 'too_few', 'INTENSE BUY: counted from its 10 test rows, small sample')
-    ok(M['4hb']['test']['n'] is None and M['4hb']['test']['n_known'] is False and 'sample size not recorded' in M['4hb']['line'], 'unknown sample size is said, not hidden')
+    ok(M['8h']['test']['n'] is None and M['8h']['test']['n_known'] is False and 'sample size not recorded' in M['8h']['line'] and M['4hb']['test']['n'] == 3895, 'unknown sample size is said, not hidden')
     ok(c['gap_radar']['n'] == 3024 and c['gap_radar']['ai']['n'] == 317 and c['min_live'] == 30, 'gap radar numbers with sample sizes')
     i = json.load(open(os.path.join(D, 'instruments.json')))['items']
     ok(i['TQQQ']['type'] == 'lev_etf' and i['SOXL']['lev'] == 3 and i['BTC']['type'] == 'crypto' and i['VIX']['tradable'] is False and i['SPY']['index'] == 'GSPC' and 'NVDA' not in i, 'instrument flags: leveraged funds, coins, index levels, index funds')
