@@ -5,7 +5,10 @@
 @font-face{font-family:"Marcellus";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0020-002F,U+003A-00FF,U+2013-2014,U+2018-201D}  /* digits stay in Inter: easier to read */
 html.ml:not(#x){--serif:"Marcellus","Inter","Vazirmatn",Palatino,Georgia,serif;--disp:"Inter","Vazirmatn",-apple-system,"Segoe UI",Roboto,sans-serif;--edge:color-mix(in srgb,var(--ink) 10%,transparent);--gold:#E3BE73;--moon-off:#1B2130}
 html.ml:not(#x):not([data-theme=nordic]){--bg:#070A12;--card:#0D121D;--card2:#121826}
-html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#2A3040}
+/* light look (owner, 23 Dec 2026): the page is milky, towards nude, never pure white; the moon stays gold and its unlit part is soft paper, not a heavy dark half */
+html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#E7DDC9;--bg:#F2EADC;--bg2:#EBE2D2;--card:#FAF4E9;--card2:#F4ECDD;--line:#D9CEBA;--halo:#F3E6C8}
+html.ml:not(#x)[data-theme=nordic] .mlMoon>circle:first-child{stroke:#B48C3C;stroke-width:1.2}
+html.ml:not(#x)[data-theme=nordic] .mlMoon g[filter]{fill:#6F6A60;opacity:.38}
 html.ml:not(#x) body{background:var(--bg)!important}
 /* no boxes: sections are separated by air and one hairline. Only a card inside a card keeps a soft ground */
 html.ml:not(#x) .sum{border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:18px 0!important;margin:0!important}
