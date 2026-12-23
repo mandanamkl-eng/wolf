@@ -240,3 +240,47 @@ html.ml:not(#x) .bc.mlRdy>.mlCta{white-space:normal;text-align:center;padding:10
 html.ml:not(#x) .bc.mlRdy>:first-child>div>b{order:-1}
 /* sigma belongs to Pro only (owner, 22 Dec) */
 body:not([data-lv=pro]) .symmn i:empty,body[data-lv=adv] .symmn i{display:none!important}
+/* Simple also finds a stock from every page: the same search icon (the field stays out of the way until asked) */
+html.ml:not(#x) body.beg .wrap #f{display:flex!important}
+.mlAns{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:2px 0 22px}
+.mlAns b{font:400 26px/1.2 var(--serif);color:var(--acc)}.mlAns span{font:400 15px/1.5 var(--ui);color:var(--mut)}
+/* a computer screen: the width is used. One stock = its chart large on the left, the answer beside it. Home = the answer left, the market right */
+@media(min-width:1100px){
+html.ml:not(#x) .wrap{max-width:1280px!important;padding-left:40px!important;padding-right:40px!important}
+html.ml:not(#x) #view,html.ml:not(#x) #view>.det{column-count:auto!important;columns:auto!important}
+html.ml:not(#x) #view>*,html.ml:not(#x) #view>.det>*{column-span:none!important}
+html.ml:not(#x) #view>.det.mlDet{display:grid!important;grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr);column-gap:56px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) .det.mlDet>.mlTabs{grid-column:2!important}
+html.ml:not(#x) .det.mlDet>*{grid-column:2}
+html.ml:not(#x) .det.mlDet>.symbar{grid-column:1/-1;grid-row:1}
+html.ml:not(#x) .det.mlDet>#wcBox{grid-column:1;grid-row:2/-1;position:sticky;top:8px;border-top:0!important;padding-top:6px!important;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin}
+html.ml:not(#x) .det .mlTabs{top:0}
+html.ml:not(#x) body[data-pg=trade] #view:has(>.mlTabs){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) body[data-pg=trade] #view>.lvlrow{grid-column:1/-1;grid-row:1}
+html.ml:not(#x) body[data-pg=trade] #view>.mlTabs{grid-column:1/-1;grid-row:2}
+html.ml:not(#x) #view[data-ml-cur=today]>*{grid-column:2}
+html.ml:not(#x) #view[data-ml-cur=today]>#mtc{grid-column:1;grid-row:3/-1}
+html.ml:not(#x) #view[data-ml-cur=today]>.lvlrow{grid-column:1/-1;grid-row:1}
+html.ml:not(#x) #view[data-ml-cur=today]>.mlTabs{grid-column:1/-1;grid-row:2}
+html.ml:not(#x) [data-mz-off]{grid-column:auto!important;grid-row:auto!important}
+html.ml:not(#x) #mth.mlHero .hmoon svg{width:168px!important;height:168px!important}
+html.ml:not(#x) #mth.mlHero b{font-size:44px!important}
+/* list pages: a readable column in the middle; Signals: the answer left, the lists right */
+html.ml:not(#x) body:not([data-pg=trade]):not([data-pg=sym]) #view{max-width:860px;margin:0 auto;width:100%}
+html.ml:not(#x) body[data-pg=sig] #view{max-width:none;display:grid!important;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);column-gap:72px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) body[data-pg=sig] #view>*{grid-column:2}
+html.ml:not(#x) body[data-pg=sig] #view>.lvlrow{grid-column:1/-1;grid-row:1}
+html.ml:not(#x) body[data-pg=sig] #view>.mlTitle{grid-column:1;grid-row:2}
+html.ml:not(#x) body[data-pg=sig] #view>.mlAns{grid-column:1;grid-row:2/-1;margin-top:76px}
+}
+.mlAns .mlCta{margin-top:10px}
+/* running signals: lines, not boxes; the action that matters is on Home */
+html.ml:not(#x) body[data-pg=sig] details[data-fold=open]>div[style*="grid"]{background:none!important;border-radius:0!important;border-top:1px solid var(--edge);padding:14px 0!important;margin:0!important}
+html.ml:not(#x) body[data-pg=sig] details[data-fold=open] [data-bought]{background:none!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:999px!important;min-height:44px;opacity:1!important;font-size:14px!important;padding:0 14px!important}
+html.ml:not(#x) #view>.mlAns,html.ml:not(#x) #view .mlLine,html.ml:not(#x) .mlTabs{display:flex!important}
+/* everything you tap is at least 44 px, without moving the words around it */
+html.ml:not(#x) .nfoT,html.ml:not(#x) summary .nfoT,html.ml:not(#x) details.nfo>summary{min-width:44px!important;min-height:44px!important;margin:-8px -6px!important;display:inline-flex!important;align-items:center;justify-content:center}
+html.ml:not(#x) #view .chip,html.ml:not(#x) #sheet .chip,html.ml:not(#x) #view .mnS{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+html.ml:not(#x) #view .chip[style*="width:100%"],html.ml:not(#x) #sheet .chip[style*="width:100%"]{display:flex}
+html.ml:not(#x) #view a.chip[style*="display:block"]{display:flex}
+.mlKey{margin:2px 0 6px;font:400 13px/1.5 var(--ui);color:var(--mut);text-align:center}

@@ -71,7 +71,7 @@ const JARGON=/σ|RSI|EMA|MACD|ivergence/;
 function plain(root){if(ALL||!simple()||!root)return;if(root.nodeType===3){say(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())say(n)}
 function say(n){const d=n.data;if(!JARGON.test(d))return;let t=d;for(const [r,f] of PLAIN)t=t.replace(r,f);
-  t=t.replace(/(^|[.:·]\s+|^\s*\d+[hmDWM]\s+)(momentum (?:score|trend))/g,(m,a,b)=>a+b[0].toUpperCase()+b.slice(1));if(t!==d)n.data=t}
+  t=t.replace(/(^|[.:·]\s+|^\s*\d+[hmDWM]\s+)(momentum (?:score|trend))/g,(m,a,b)=>a+b[0].toUpperCase()+b.slice(1));if(t!==d)n.data=t;const e=n.parentNode;if(e&&e.tagName==='text'&&d==='MACD'){const x=e.nextElementSibling;if(x&&x.textContent==='signal')x.setAttribute('x',104)}}
 // the money question never sits in the middle of Home: one quiet line there, the question itself on a full screen
 let askOpen=false;
 function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask');let r=document.getElementById('mlAsk');
@@ -87,7 +87,14 @@ function cta(){const m=document.getElementById('mth');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
 const TITLES={sig:'Signals'};
 function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementChild&&!v.querySelector(':scope>.mlTitle')){const h=document.createElement('h2');h.className='mlTitle';h.textContent=t;v.prepend(h)}
+  if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);
   v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v)}
+// Signals answers first, from the same list as Home: what there is to do now. Then the running signals, open.
+function sigTop(v){const f=v.querySelector(':scope>details[data-fold=open]'),h=v.querySelector(':scope>.mlTitle');if(!f||!h)return;let S=window.WOLFST;try{if(S&&typeof todayBuys==='function')S=Object.assign({},S,{ready:todayBuys().length})}catch(e){}
+  if(!f.dataset.mlD){f.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_f_open')}catch(e){}if(k==null)f.open=true}
+  let a=v.querySelector(':scope>.mlAns');if(!S){if(a)a.remove();return}const n=S.ready||0,t=S.sell?`${S.sell} to sell now`:n?`${n} to buy now`:'Nothing to buy now',u=S.sell||n?'The plan with price, stop and risk is on Home.':S.wait?`${S.wait===1?'One idea waits':S.wait+' ideas wait'} for the right price or the market open.`:'WOLF waits for a set-up that passed its tests.';
+  const k=t+u;if(a&&a.dataset.k===k)return;if(!a){a=document.createElement('div');a.className='mlAns';h.after(a)}a.dataset.k=k;a.innerHTML=`<b></b><span></span>`;a.firstChild.textContent=t;a.lastChild.textContent=u;
+  if(S.sell||n){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent=S.sell?'See what to sell':n===1?'See the plan':`See the ${n} plans`;b.onclick=()=>{try{window.TDOU=1}catch(e){}window.go&&window.go('trade')};a.appendChild(b)}}
 // headings are words: the small picture in front of them goes, the words stay
 function calm(v){for(const h of v.querySelectorAll('.sum>b[data-fd],.sum>b:first-child,details>summary')){if(h.dataset.mlC)continue;let n=h.firstChild;while(n&&n.nodeType===1&&n.classList.contains('emw'))n=n.firstChild;if(!n)continue;h.dataset.mlC=1;
   if(n.nodeType===1&&n.tagName==='svg'&&!has(n,'moon'))n.classList.add('mlI');else if(n.nodeType===3){const t=n.data.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'');if(t!==n.data&&(t||n.nextSibling))n.data=t;const s=n.nextSibling;if(!t&&s&&s.tagName==='svg')s.classList.add('mlI')}}}
@@ -99,16 +106,17 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   if(!list.length){pages(v);if(bar)bar.remove();document.querySelectorAll('[data-mz-off]').forEach(e=>{e.removeAttribute('data-mz-off');e.inert=false});return}
   if(det){det.classList.add('mlDet');surface(det.querySelector(':scope>h2 .symmn svg'));const p=det.querySelector(':scope>h2 [data-lp]');if(p){const n=p.textContent.length;p.style.setProperty('--px',(n>9?34:n>7?42:54)+'px')}
     const ph=det.querySelector('[data-ph]');wave(ph&&ph.closest('.sum'));const pw=ph&&ph.closest('.det>*');if(pw)pw.classList.add('mlGdW');det.querySelectorAll('.moonc svg.moon,.ppass>summary svg').forEach(surface)}
-  else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const mt=document.getElementById('mth'),bw=mt&&mt.querySelector('.bellw');
+  else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const mg=document.querySelector('#mnStrip .mmG');if(mg&&!ALL&&!(mg.nextElementSibling&&has(mg.nextElementSibling,'mlKey'))){const k=document.createElement('p');k.className='mlKey';k.textContent='The moon shows where each cycle stands, not today\u2019s move: dark = at its bottom, full = at its top.';mg.after(k)}const mt=document.getElementById('mth'),bw=mt&&mt.querySelector('.bellw');
     if(bw&&!ALL&&!mt.querySelector('.hmoon')&&typeof moonOf==='function'){const sv=moonOf('SPY',44,'1d');if(sv){const sp=document.createElement('span');sp.className='hmoon';sp.title='Market cycle: S&P 500, daily';sp.innerHTML=sv;bw.before(sp);mt.classList.add('mlAct')}}
     const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
   const kind=det?'sym':'home',tabs=det?SYM:simple()?HOME2:HOME4,cur=tabs.some(t=>t[0]===pick[kind])?pick[kind]:tabs[0][0];
+  const wide=matchMedia('(min-width:1100px)').matches;v.dataset.mlCur=cur;
   if(bar&&(bar.dataset.k!==kind||bar.children.length!==tabs.length)){bar.remove();bar=null}
   if(!bar){bar=document.createElement('div');bar.id='mlTabs';bar.className='mlTabs';bar.dataset.k=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label','Sections');
     bar.innerHTML=tabs.map(t=>`<button type="button" data-mt="${t[0]}">${t[1].replace('&','&amp;')}</button>`).join('')}
   if(det){const at=det.querySelector(':scope>h2');if(at&&at.nextSibling!==bar)at.after(bar)}else if(bar.parentNode!==v)v.appendChild(bar);
   for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);
-  for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research|Chance:/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
+  for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research|Chance:/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(!det){bar.style.order=ORD.mlTabs;ask();const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v)}

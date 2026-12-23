@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798104000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798105000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1087,14 +1087,16 @@ function wcXG(t,ts,n,PX,top,PH,hi,lo,ex){const C=window.WCX;if(!C||C.s!==t||C.f!
   return vl+`<line x1="4" x2="${PX}" y1="${yy}" y2="${yy}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="3 3"/><circle cx="${xx}" cy="${yy}" r="3.5" fill="var(--warn)"/>`+
     tag(top+PH+1,tl,tw,tx)+`<rect x="${PX+1}" y="${yy-8}" width="${pw}" height="16" rx="5" fill="var(--warn)"/><text x="${PX+5}" y="${yy+4}" font-size="10" font-weight="800" fill="var(--onc)">${pl}</text>`}
 // move the crosshair to a pointer position on a WOLF chart svg (only the small layer is redrawn, so it follows the mouse / finger without lag)
-function wcXAt(sv,cx,cy,snap){const r=sv.getBoundingClientRect(),PXw=+sv.dataset.px,nn=+sv.dataset.n,ts=(sv.dataset.ts||'').split(',').map(Number),cl=(sv.dataset.cl||'').split(','),xv=(cx-r.left)*360/r.width,H=+sv.dataset.wh,yv=(cy-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph,hi=+sv.dataset.hi,lo=+sv.dataset.lo;
+function wcXAt(sv,cx,cy,snap){const r=sv.getBoundingClientRect(),PXw=+sv.dataset.px,nn=+sv.dataset.n,ts=(sv.dataset.ts||'').split(',').map(Number),cl=(sv.dataset.cl||'').split(','),xv=(cx-r.left)*(+sv.dataset.ww||360)/r.width,H=+sv.dataset.wh,yv=(cy-r.top)*H/r.height,top=+sv.dataset.wtop,ph=+sv.dataset.wph,hi=+sv.dataset.hi,lo=+sv.dataset.lo;
   let k=Math.max(0,Math.min(nn-1,Math.floor((xv-4)/((PXw-4)/nn))));while(k>0&&!(+cl[k]>0))k--;if(!(ts[k]>0))return;
   const ex=wcEx(sv),pn=!snap&&ex.RH>0&&yv>=ex.yR&&yv<=ex.yR+ex.RH?'r':!snap&&ex.MH>0&&yv>=ex.yM&&yv<=ex.yM+ex.MH?'m':'p';
   const v=pn==='p'&&!snap&&yv>=top&&yv<=top+ph?hi-(yv-top)*(hi-lo)/ph:+cl[k];if(!(v>0))return;window.WCX={s:sv.dataset.wcsvg,f:WCF,ts:ts[k],v,pn};
   const g=sv.querySelector('g.wcxg');if(g)g.innerHTML=wcXG(sv.dataset.wcsvg,ts,nn,PXw,top,ph,hi,lo,ex)}
 function wcEx(sv){const d=sv.dataset,a=k=>(d[k]||'').split(',');return {H:+d.wh,yR:+d.yr,RH:+d.rh,yM:+d.ym,MH:+d.mh,mx:+d.mx||1,rsi:a('rsi'),m:a('mac'),ms:a('sig')}}
 
-function wcSvg(x,t,big){const L=wcLayers(),sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,W=360,PX=W-46,top=8,PH=big?Math.max(250,Math.min(420,Math.round(window.innerHeight*0.42))):190,VH=L.v?(big?46:38):0,RH=L.r?(big?90:70):0,MH=L.m?(big?100:80):0,gap=14,yV=top+PH+18,yR=yV+(L.v?VH+gap:0),yM=yR+(L.r?RH+gap:0),H=yM+MH+16;
+// 23 Dec 2026: on a computer screen the chart is drawn twice as wide (720 units), so text keeps its size and the candles get the room; phones are unchanged (360)
+const wcWide=()=>window.innerWidth>=1100;
+function wcSvg(x,t,big){const L=wcLayers(),sim=false,n=x.c.length,nl=x.last!=null?x.last:n-1,wide=wcWide(),W=wide?720:360,PX=W-46,top=8,PH=wide?Math.max(300,Math.min(big?520:440,Math.round(window.innerHeight*(big?0.5:0.44)))):big?Math.max(250,Math.min(420,Math.round(window.innerHeight*0.42))):190,VH=L.v?(big?46:38):0,RH=L.r?(big?90:70):0,MH=L.m?(big?100:80):0,gap=14,yV=top+PH+18,yR=yV+(L.v?VH+gap:0),yM=yR+(L.r?RH+gap:0),H=yM+MH+16;
   const ln=LINES.filter(l=>l.t===t).map(l=>l.lv),pv=[...x.h,...x.l,...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
   let hi=Math.max(...x.h.filter(v=>v!=null)),lo=Math.min(...x.l.filter(v=>v!=null));const ea=[...(x.e9||[]),...(x.e20||[]),...(x.e50||[]),...(x.e200||[]),...ln].filter(v=>v!=null&&isFinite(v));
   ea.forEach(v=>{if(v<hi+(hi-lo)*0.6&&v>lo-(hi-lo)*0.6){hi=Math.max(hi,v);lo=Math.min(lo,v)}});const pd=(hi-lo)*0.04||hi*0.01;hi+=pd;lo-=pd;
@@ -1131,7 +1133,7 @@ function wcSvg(x,t,big){const L=wcLayers(),sim=false,n=x.c.length,nl=x.last!=nul
   g+=`<g class="wcxg" pointer-events="none">${wcXG(t,x.t.slice(0,n),n,PX,top,PH,hi,lo,{H,yR,RH,yM,MH,mx:mxO,rsi:x.rsi,m:x.m,ms:x.ms})}</g>`;
   const d0=new Date(x.t[0]*1000),d1=new Date(x.t[Math.max(0,Math.min(n-1,nl))]*1000),   /* review 7278 item 6: the axis ends at the last REAL candle, not the empty space on the right */fd=d=>d.toLocaleString('en-GB',{timeZone:'Europe/Oslo',day:'numeric',month:'short',...(['1d','1w','1M'].includes(WCF)?{year:'2-digit'}:{hour:'2-digit',minute:'2-digit'})});
   g+=`<text x="${PX}" y="${H-4}" fill="var(--mut)" font-size="9" text-anchor="end">times: Oslo</text>`;   // owner 18 Dec: dates now on the time axis under the candles (nothing shown twice)
-  return `<svg data-wcsvg="${E(t)}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-cl="${x.c.slice(0,n).map(v=>v==null?'':v).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" data-yr="${yR}" data-rh="${L.r?RH:0}" data-ym="${yM}" data-mh="${L.m?MH:0}" data-mx="${mxO}" data-rsi="${x.rsi.slice(0,n).map(v=>v==null?'':(+v).toFixed(1)).join(',')}" data-mac="${x.m.slice(0,n).map(v=>v==null?'':+(+v).toPrecision(4)).join(',')}" data-sig="${x.ms.slice(0,n).map(v=>v==null?'':+(+v).toPrecision(4)).join(',')}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:14px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
+  return `<svg data-wcsvg="${E(t)}" data-ww="${W}" data-px="${PX}" data-n="${n}" data-ts="${x.t.slice(0,n).join(',')}" data-cl="${x.c.slice(0,n).map(v=>v==null?'':v).join(',')}" data-hi="${hi}" data-lo="${lo}" data-wtop="${top}" data-wph="${PH}" data-wh="${H}" data-yr="${yR}" data-rh="${L.r?RH:0}" data-ym="${yM}" data-mh="${L.m?MH:0}" data-mx="${mxO}" data-rsi="${x.rsi.slice(0,n).map(v=>v==null?'':(+v).toFixed(1)).join(',')}" data-mac="${x.m.slice(0,n).map(v=>v==null?'':+(+v).toPrecision(4)).join(',')}" data-sig="${x.ms.slice(0,n).map(v=>v==null?'':+(+v).toPrecision(4)).join(',')}" viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;border-radius:14px;touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none">${g}</svg>`}
 // owner, 15 Dec 2026: every frame from 5 minutes to 1 month (10m is built from the 5m candles by the engine)
 const WTF=['5m','10m','15m','30m','1h','2h','3h','4h','1d','1w','1M'];
 // 21 Dec 2026 (Signature 3.1 review): 2h and 3h candles are built here from the engine's 1h candles (US stocks: aligned to the 09:30 ET open, so a day's last candle can be shorter; coins: aligned to UTC).
@@ -1227,7 +1229,7 @@ function wcInner(t){window.__wcs=t;const it=D.items[t]||{},tf=it.tf||{},av=WTF.f
   const chips=`<div class="tabs" role="group" aria-label="Timeframe" style="margin:6px 0;flex-wrap:wrap">${tfShow(WTF,f).map(k=>`<button class="chip ${k===f?'on':''}" data-wcf="${k}" ${av.includes(k)?'':'disabled style="opacity:.4"'} style="padding:6px 9px;font-size:14px">${k==='1d'?'1D':k==='1w'?'1W':k}</button>`).join('')}${tfMore('wc',WTF)}</div>`;
   const leg=`<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12px;margin:2px 0 6px">${[['e9','EMA 9'],['e20','EMA 20'],['e50','EMA 50'],['e200','EMA 200']].filter(([k])=>k!=='e9'||true).map(([k,n])=>`<span><i style="display:inline-block;width:18px;height:4px;border-radius:2px;background:${WCC[k]};vertical-align:middle"></i> ${n}</span>`).join('')}<span><i style="display:inline-block;width:14px;border-top:2px dashed var(--warn);vertical-align:middle"></i> my price alert</span><span><i style="display:inline-block;width:14px;border-top:2px dotted var(--dn);vertical-align:middle"></i> resistance</span><span><i style="display:inline-block;width:14px;border-top:2px dotted var(--up);vertical-align:middle"></i> support</span><span class="mut" data-nofold>🔍 hold a price to enlarge</span></div>`;
   const WL=wcLayers(),lay=`<div class="tabs" role="group" aria-label="Chart layers" style="margin:2px 0 6px;flex-wrap:wrap">${WCLK.map(([k,n])=>`<button class="chip ${WL[k]?'on':''}" data-wcl="${k}" aria-pressed="${WL[k]}" style="padding:5px 9px;font-size:12px">${n}</button>`).join('')}</div>`;
-  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it,f,t),x=wcSlice(xf);WCF=f;body=lay+(WL.e?leg:'')+wcNav()+wcSvg(x,t,big)+wcNote(t,f,xf);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
+  let body;const big=!!document.getElementById('wcFS');if(!f)body=`<p class="mut">${it.ch?'No chart data for this symbol yet.':'Loading…'}</p>`;else{if(WCV.f!==f+t){WCV={n:wcWide()?150:big?100:80,off:-5,f:f+t}}const xf=wcLive(wcX(tf,f),it,f,t),x=wcSlice(xf);WCF=f;body=lay+(WL.e?leg:'')+wcNav()+wcSvg(x,t,big)+wcNote(t,f,xf);const k=x.last!=null?x.last:x.c.length-1,v=a=>a&&a[k]!=null?N(a[k]):'—';
     if(LVL==='pro')body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px 10px;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums"><span style="color:${WCC.e9}">EMA9 ${v(x.e9)}</span><span style="color:${WCC.e20}">EMA20 ${v(x.e20)}</span><span style="color:${WCC.e50}">EMA50 ${v(x.e50)}</span><span style="color:${WCC.e200}">EMA200 ${v(x.e200)}</span><span style="color:${WCC.rsi}">RSI ${x.rsi[k]!=null?x.rsi[k].toFixed(1):'—'}${x.lc?' <span class="mut">(closed candle)</span>':''}</span><span style="color:${WCC.m}">MACD ${x.m[k]!=null?x.m[k].toFixed(3):'—'}</span><span style="color:${WCC.ms}">Signal ${x.ms[k]!=null?x.ms[k].toFixed(3):'—'}</span></div>`}
   body+=rsiOdds(t,it);
   const rows=mine.map(l=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">🔔 ${l.lv>=l.b?'⬆️ rises to':'⬇️ falls to'} <b>${N(l.lv)}</b> <span class="mut" style="font-size:12px">(${px?((l.lv/px-1)*100>=0?'+':'')+((l.lv/px-1)*100).toFixed(1)+'% from now':''})</span></span><button class="chip" data-wcdel="${E(l.id)}" style="padding:5px 10px">✕</button></div>`).join('');
@@ -1279,7 +1281,7 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
   document.addEventListener('pointerdown',e=>{const sv=svgOf(e);if(!sv)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const r=sv.getBoundingClientRect();
     st={w:r.width,n:WCV.n,off:WCV.off,x0:e.clientX,y0:e.clientY,d0:P.size===2?Math.hypot(...(([a,b])=>[a.x-b.x,a.y-b.y])([...P.values()])):0,moved:false,sv};
     // owner 18 Dec 2026: the yellow vertical line can be moved with the finger: a press near it drags the line (time + price follow), not the chart
-    const C=window.WCX;if(e.pointerType!=='mouse'&&C&&P.size===1&&C.s===sv.dataset.wcsvg){const ts=(sv.dataset.ts||'').split(',').map(Number),k=ts.indexOf(C.ts),PXw=+sv.dataset.px,nn=+sv.dataset.n;if(k>=0){const xl=(4+(k+0.5)*(PXw-4)/nn)*r.width/360;if(Math.abs(e.clientX-r.left-xl)<44)st.cross=true}}
+    const C=window.WCX;if(e.pointerType!=='mouse'&&C&&P.size===1&&C.s===sv.dataset.wcsvg){const ts=(sv.dataset.ts||'').split(',').map(Number),k=ts.indexOf(C.ts),PXw=+sv.dataset.px,nn=+sv.dataset.n;if(k>=0){const xl=(4+(k+0.5)*(PXw-4)/nn)*r.width/(+sv.dataset.ww||360);if(Math.abs(e.clientX-r.left-xl)<44)st.cross=true}}
     // touch: hold the finger still ~0.3 s anywhere on the chart -> the line jumps there and follows the finger
     if(e.pointerType!=='mouse'&&!st.cross){const s0=st;s0.lp=setTimeout(()=>{if(st===s0&&!s0.moved&&P.size===1){s0.cross=true;wcXAt(sv,s0.x0,s0.y0,true);try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}}},300)}},{passive:true});
   // mouse (Mac / PC): the yellow line follows the mouse, no click needed (like pro charts); dragging with the button still moves the chart
@@ -1289,7 +1291,7 @@ document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest
     if(st.cross){wcXAt(st.sv,e.clientX,e.clientY,false);st.moved=true;WCDRAG=Date.now();return}
     if(st.lp&&Math.hypot(e.clientX-st.x0,e.clientY-st.y0)>8){clearTimeout(st.lp);st.lp=0}
     const dx=e.clientX-st.x0,dy=e.clientY-st.y0;if(!st.moved&&Math.abs(dx)<8)return;if(!st.moved&&Math.abs(dy)>Math.abs(dx))return;st.moved=true;WCDRAG=Date.now();
-    const pw=st.w*(314/360);WCV.off=st.off+dx/(pw/st.n);wcSoon(1)},{passive:true});
+    const ww=+st.sv.dataset.ww||360,pw=st.w*((ww-46)/ww);WCV.off=st.off+dx/(pw/st.n);wcSoon(1)},{passive:true});
   const up=e=>{P.delete(e.pointerId);if(st&&st.lp){clearTimeout(st.lp);st.lp=0}if(P.size===0){if(st&&st.moved&&!st.cross)setTimeout(()=>wcSoon(),30);st=null}else if(st){st.d0=0}};document.addEventListener('pointerup',up,{passive:true});document.addEventListener('pointercancel',up,{passive:true});
   // iOS: stop the page itself from zooming when two fingers are on the chart
   document.addEventListener('touchmove',e=>{if(svgOf(e)&&((e.touches&&e.touches.length>1)||(st&&st.cross)))e.preventDefault()},{passive:false});
@@ -2982,7 +2984,7 @@ function entryGate(x){const d=decideX(x);if(d.k==='READY')return {ok:true,d};ret
 const buyOpen=(t,tf,s)=>entryDeadline([t,tf,s])>Date.now();
 function pidState(pid){try{const k=decide(pid).k;return k==='READY'?'ok':k==='EXPIRED'?'exp':'wait'}catch(e){return 'exp'}}
 // the words for a decision, used by the card, the inbox, the assistant and the 'entry closed' sheet (one text per state)
-const hmL=ms=>{try{return new Date(ms).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};
+const hmL=ms=>{try{return new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){return ''}};   // 23 Dec 2026: one time format everywhere (24 h), not 09:00 PM in one place and 21:00 in another
 function decText(d){const u=d.until?` · entry window ends ${E(hmL(d.until))}`:'';
   return d.k==='READY'?`🟢 <b>Still valid.</b> Fresh price inside the buy limit${u}. <span class="mut">${UNPROVEN}</span>`
    :d.why==='research'?'🧪 <b>Test only.</b> Profit after costs is not proven, so no new entry.':d.why==='riskunverified'?'⚫ <b>Entry paused.</b> This signal has no stop-loss, and WOLF shows no buy without one.':d.why==='sourceunknown'?'⚫ <b>Entry paused.</b> The second price source is missing, so WOLF cannot check the price.':d.why==='session'?`🟡 <b>Wait for the US open</b> (${E(usOpenLocal())}). Checked again with the first market-hours price${u}.`
@@ -3088,7 +3090,7 @@ async function loadRad(){try{const r=await (await fetch('data/radar.json?x='+Dat
 const SESN={pre:'pre-market',reg:'market',post:'after hours'};
 // review 7278 item 10: after the US open a file that still says pre-market is shown as "last pre-market data HH:MM", never as live
 function mktOpenNow(){try{return mktState().st==='open'}catch(e){return false}}
-function sesLabel(ses,at,reg){if(at&&Date.now()-Date.parse(at)>72e6)reg='last session';if(ses==='pre'&&mktOpenNow()){let hm='';try{hm=new Date(at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){}return 'last pre-market data '+hm}return ses==='pre'?'pre-market':ses==='post'?'after hours':reg}
+function sesLabel(ses,at,reg){if(at&&Date.now()-Date.parse(at)>72e6)reg='last session';if(ses==='pre'&&mktOpenNow()){let hm='';try{hm=new Date(at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){}return 'last pre-market data '+hm}return ses==='pre'?'pre-market':ses==='post'?'after hours':reg}
 function radarCard(){if(!RAD||!/[?&]radar=1/.test(location.search))return '';const cut=new Date(Date.now()-6*864e5).toISOString().slice(0,10);
   const it=(RAD.items||[]).filter(x=>x.rd>=cut).slice().sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,8);
   const row=x=>{const big=x.g>=15,c=x.up?'var(--up)':'var(--warn)',lp=(window.PXL||{})[x.t]||((D.items||{})[x.t]||{}).px||null,stop=(lp||x.px)*0.8;   // audit W09: the jump price is history; "now" only from a fresh live price
@@ -3351,7 +3353,7 @@ const PX_MAX_STK=6*60e3;
 function pxStale(t){const a=pxAge(t);if(a==null)return true;if(CR[t])return a>3*60e3;let st='';try{st=mktState().st}catch(e){}
   if(st!=='open')return true;if(a>PX_MAX_STK)return true;try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day;return window.PXT[t].ts<nyMs(ds+' 09:30')}catch(e){return true}}
 function pxWhen(t){const o=window.PXT[t];if(!o||!o.ts)return o?'time unknown':'';const a=Date.now()-o.ts,ag=a<60e3?Math.max(1,Math.round(a/1e3))+' s ago':a<36e5?Math.round(a/6e4)+' min ago':Math.round(a/36e5)+' h ago';
-  let hm='';try{hm=new Date(o.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}catch(e){}return `${hm} · ${ag} · ${PXSRC[o.src]||o.src}`}
+  let hm='';try{hm=new Date(o.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}catch(e){}return `${hm} · ${ag} · ${PXSRC[o.src]||o.src}`}
 window.PXL=window.PXL||{};const pxNow=t=>window.PXL[t]||((D.items||{})[t]||{}).px||((M4&&M4.view&&M4.view[t])||{}).px||null;   // live 5-min price, also for WOLF Swing picks outside the app list
 const sigPx=pid=>{const [t,k,sd]=pid.split('|');if(/^m4x?$/.test(k)&&M4){const p=k==='m4x'?((M4.intense||{}).open):(M4.open||{})[t];if(p&&p.sig_d===sd)return p.entry||p.px}const s=(((D.items||{})[t]||{}).sig||{})[k];return (s&&s.last&&s.last.px)||null};
 let CUR='$';try{CUR=localStorage.getItem('wt_cur')||'$'}catch(e){}
@@ -3993,7 +3995,7 @@ function buyLim(pid){try{const n=tradeNums(pid);if(!(n.buy>0))return null;return
 // READY = buy now · WAIT = wait for the US open · OUT = price above the buy limit · DELAYED = price too old / missing, no entry
 function usOpenLocal(){try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay(),mn=(+p.hour)*60+(+p.minute);
   const d=(wd>0&&wd<6&&mn<570&&!nyHol(ds))?ds:nextTd(ds),ms=nyMs(d+' 09:30'),lt=new Date(ms),td=new Date();
-  const hm=lt.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return lt.toDateString()===td.toDateString()?hm+' today':lt.toLocaleDateString([],{weekday:'short'})+' '+hm}catch(e){return 'the next US open'}}
+  const hm=lt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});return lt.toDateString()===td.toDateString()?hm+' today':lt.toLocaleDateString([],{weekday:'short'})+' '+hm}catch(e){return 'the next US open'}}
 function oppState(t,pid,sig,lim){const x=oppX(pid);if(x&&x[0]===t)return decideX(x,lim);   // review 1358 item 1: the same decision as everywhere else
   // review 9200 item 1: a signal that left or changed in the scan is EXPIRED, never revived from the price on the card. Only an explicit
   // model trade (WOLF Models list) uses its own window below.
