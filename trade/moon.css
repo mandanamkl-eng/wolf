@@ -7,8 +7,43 @@ html.ml:not(#x){--serif:"Marcellus","Inter","Vazirmatn",Palatino,Georgia,serif;-
 html.ml:not(#x):not([data-theme=nordic]){--bg:#070A12;--card:#0D121D;--card2:#121826}
 html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#2A3040}
 html.ml:not(#x) body{background:var(--bg)!important}
-html.ml:not(#x) .sum,html.ml:not(#x) .wrap>#mk{border:1px solid var(--edge)!important;border-radius:22px!important;background:var(--card)!important;box-shadow:none!important}
-html.ml:not(#x) .sum .sum{border-radius:14px!important;background:var(--card2)!important}
+/* no boxes: sections are separated by air and one hairline. Only a card inside a card keeps a soft ground */
+html.ml:not(#x) .sum{border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:18px 0!important;margin:0!important}
+html.ml:not(#x) .sum .sum{border:0!important;border-radius:14px!important;background:var(--card)!important;padding:14px!important;margin:8px 0!important}
+html.ml:not(#x) #sheet .sum{padding:14px!important;border:0!important;border-radius:14px!important;background:var(--card2)!important;margin:8px 0!important}
+html.ml:not(#x) .sum>b:first-child,html.ml:not(#x) details.sum>summary{font-size:17px!important;font-weight:600}
+/* everything closed looks the same: its title and one small arrow at the right (the button keeps its spoken name) */
+html.ml:not(#x) .f2a,html.ml:not(#x) .fdb{border:0!important;background:none!important;padding:0 6px!important;min-width:44px;min-height:32px;font-size:0!important;margin-inline-start:auto!important;align-self:center;display:inline-flex;align-items:center;justify-content:flex-end}
+html.ml:not(#x) .f2a::after,html.ml:not(#x) .fdb::after,html.ml:not(#x) #view details:not(.nfo)>summary::after{content:""!important;flex:none;display:inline-block;width:8px;height:8px;border:0;border-right:1.6px solid var(--mut)!important;border-bottom:1.6px solid var(--mut)!important;border-radius:0!important;background:none!important;padding:0!important;margin:0 6px;transform:rotate(-135deg)}
+html.ml:not(#x) .fdo .fdb::after,html.ml:not(#x) details:not([open])>summary .f2a::after,html.ml:not(#x) #view details:not(.nfo):not([open])>summary::after{transform:rotate(45deg)}
+html.ml:not(#x) #view details:not(.nfo)>summary{list-style:none!important;display:flex!important;align-items:center;gap:8px;min-height:44px}
+html.ml:not(#x) #view details:not(.nfo)>summary::-webkit-details-marker{display:none}
+html.ml:not(#x) #view details:not(.nfo)>summary::before{content:none!important}
+html.ml:not(#x) #view details:not(.nfo)>summary::after{margin-inline-start:auto!important}
+html.ml:not(#x) #view details>summary:has(.f2a)::after,html.ml:not(#x) #view details>summary>.fdc,html.ml:not(#x) #view details>summary>.chev{display:none!important}
+html.ml:not(#x) .tapB{border:0!important;background:none!important;padding:0!important;border-radius:0!important;border-top:1px solid var(--edge)!important;margin:0!important}
+html.ml:not(#x) .tapB>summary{padding:4px 0!important}
+/* the one thing to tap */
+.mlCta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;margin-top:8px;border-radius:999px;border:0;background:var(--gold);color:#14100A;font:600 16px/1.2 var(--ui);cursor:pointer}
+.actcard .mlCta{margin-top:18px}
+.mlCta:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* the market block belongs to Home > Market and is not repeated on every page */
+body:not([data-pg=trade]) .wrap>#mk{display:none!important}
+html.ml:not(#x) .wrap>#mk{background:none!important;border:0!important;border-top:1px solid var(--edge)!important;padding:14px 0!important;border-radius:0!important}
+html.ml:not(#x) .wxh{background:none!important;border:0!important;padding:0 0 12px!important}
+/* page titles and lists */
+html.ml:not(#x) .sh.hero,html.ml:not(#x) .mlTitle{font:400 34px/1.15 var(--serif)!important;letter-spacing:0!important;margin:18px 0 12px!important;color:var(--ink)}
+html.ml:not(#x) #view .row{background:none!important;border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;padding:16px 0!important;margin:0!important}
+html.ml:not(#x) #view button.go:not(#y),html.ml:not(#x) #view a.go:not(#y),html.ml:not(#x) #view form .chip.on,html.ml:not(#x) #view #wled,html.ml:not(#x) #view>a.chip,html.ml:not(#x) #view .det>a.chip{background:none!important;color:var(--acc)!important;border:1px solid color-mix(in srgb,var(--acc) 55%,transparent)!important;border-radius:14px!important}
+html.ml:not(#x) #view input,html.ml:not(#x) #view select{border-radius:14px!important;border-color:var(--edge)!important}
+/* a closed side note: its title and a small arrow */
+.mlFold{position:relative}
+.mlShut>:not(.mlOpen):not(.mlOpen + *){display:none!important}
+.mlOpen{position:absolute;right:0;top:0;left:0;height:60px;background:none;border:0;cursor:pointer;z-index:1}
+.mlOpen::after{content:"";position:absolute;right:6px;top:22px;width:8px;height:8px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(45deg)}
+.mlOpen[aria-expanded=true]{left:auto;width:60px}.mlOpen[aria-expanded=true]::after{transform:rotate(-135deg);top:27px}
+.mlOpen:focus-visible{outline:2px solid var(--acc);border-radius:10px}
+html.ml:not(#x) .mlShut>.mlOpen + *{padding-right:32px;margin:0!important}
 html.ml:not(#x) .hdr h1{font-family:var(--serif)!important;font-weight:400!important;letter-spacing:.3em!important;font-size:21px!important}
 html.ml:not(#x) .lvb{border-bottom:0!important;padding-bottom:4px!important}
 html.ml:not(#x) .wrap #f{margin:4px 0!important}
@@ -47,7 +82,7 @@ html.ml:not(#x) #mth.mlHero .hmoon::after{content:attr(data-cap);display:block;m
 html.ml:not(#x) #mth.mlHero b{font:400 34px/1.15 var(--serif)!important;letter-spacing:0!important}
 html.ml:not(#x) #mth.mlHero .mut{font-size:15px!important;line-height:1.5}
 html.ml:not(#x) #mth.mlHero>div>*{justify-content:center}
-html.ml:not(#x) #mth.mlHero .chev{position:absolute;right:4px;top:0}
+html.ml:not(#x) #mth.mlHero .chev{display:none}
 
 /* the market: moon, name, today's move. Nothing else until you ask */
 html.ml:not(#x) .wrap #mnStrip{background:none!important;border:0!important;padding:14px 0 0!important;display:block!important}
@@ -118,3 +153,41 @@ html.ml:not(#x) .phR>.phL>b{grid-column:2;grid-row:1;align-self:center;font:600 
 .mlW>svg.moon{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;overflow:visible;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 35%,transparent))}
 @media(max-width:359px){html.ml:not(#x) #mth.mlHero b{font-size:29px!important}html.ml:not(#x) #mth.mlHero .hmoon svg{width:104px!important;height:104px!important}html.ml:not(#x) .phR{padding-left:84px!important}.mlW{width:76px}html.ml:not(#x) .phR>.phL>b{font-size:21px!important}html.ml:not(#x) .det>h2>.symmn svg{width:88px!important;height:88px!important}}
 @media(prefers-reduced-motion:no-preference){.mlW>svg.moon,html.ml .hmoon svg{transition:filter .4s}}
+/* company header: name left, moon right */
+body[data-pg=company] #view h2:has(.symmn){position:relative;padding-right:92px!important}
+body[data-pg=company] #view h2 .symmn{position:absolute!important;right:0;top:0;background:none;border:0}
+svg.mlI{display:none!important}
+/* info signs: one small quiet letter, never a stretched box */
+html.ml:not(#x) .nfoT,html.ml:not(#x) details.nfo>summary{border:0!important;background:none!important;color:var(--mut)!important}
+html.ml:not(#x) .nfoT{width:auto!important;height:auto!important;padding:0 4px!important;flex:none;align-self:center;line-height:1!important}
+html.ml:not(#x) .sh.hero{display:flex;align-items:center;flex-wrap:wrap}
+html.ml:not(#x) .sh.hero .fdb{order:2}
+html.ml:not(#x) .sh.hero.fdo>details.nfo{display:none!important}  /* they open with the title's arrow */
+html.ml:not(#x) .sh.hero details.nfo{order:3;flex-basis:100%;font:400 14px/1.5 var(--ui)}
+/* lists: what you tap is the row; the symbol is a gold word */
+html.ml:not(#x) .nrw .chip{border:0!important;background:none!important;color:var(--acc)!important;padding:0 0 0 12px!important;font-weight:600;min-width:64px;justify-content:flex-end}
+html.ml:not(#x) #view .row.srow{display:grid!important;grid-template-columns:34px minmax(0,1.1fr) minmax(0,1fr) 44px!important;align-items:center;gap:12px}
+html.ml:not(#x) .row.srow b{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+html.ml:not(#x) .row.srow .rmn svg{width:32px;height:32px}
+/* Scalp and Trend: one under the other, like every other closed line */
+@media(max-width:899px){html.ml:not(#x) .mlDet>.grid{display:block!important}
+html.ml:not(#x) .mlDet>.grid .sum{border-radius:0!important;background:none!important;padding:18px 0!important;border-top:1px solid var(--edge)!important}}
+/* Home > Market: numbers in a plain grid */
+html.ml:not(#x) #mk .pt{background:none!important;border:0!important;box-shadow:none!important}
+html.ml:not(#x) #mk .mtb button{border:0!important;background:none!important;color:var(--mut)!important}
+html.ml:not(#x) #mk .mtb button.on{color:var(--ink)!important;background:color-mix(in srgb,var(--ink) 11%,transparent)!important}
+/* chart page */
+html.ml:not(#x) .det>.tfg>summary{border:0!important;background:none!important;padding:0!important;margin:0!important;width:100%;font:600 17px/1.3 var(--ui)!important;border-radius:0!important}
+html.ml:not(#x) .det>.tfg{border-top:1px solid var(--edge);padding:10px 0}
+html.ml:not(#x) .det>.tfg .ar svg{filter:none!important}
+/* sheets: the same quiet list */
+html.ml:not(#x) #sheet .row[data-st]{background:none!important;border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;margin:0!important;padding:14px 0!important}
+html.ml:not(#x) #wcBox .tabs{gap:4px!important}
+html.ml:not(#x) .nfoT{display:inline!important;vertical-align:baseline!important;position:static!important;margin:0!important;transform:none!important;min-width:0!important;min-height:0!important}
+/* a long heading keeps its arrow beside it */
+html.ml:not(#x) #view .sum>b[data-fd]:not(.sh){display:flex!important;flex-wrap:nowrap!important;align-items:center;width:100%;gap:6px}
+html.ml:not(#x) #view .sum>b[data-fd]:has(>details[open]){flex-wrap:wrap!important}
+/* Company: the one thing to tap. Chart: the chart itself first */
+body[data-pg=company] #view>button.chip.on[data-t]{background:var(--gold)!important;color:#14100A!important;border:0!important;border-radius:999px!important;min-height:48px;font-weight:600}
+@media(max-width:899px){.mlDet>#wcBox{order:-4}html.ml:not(#x) .mlDet>#wcBox{border-top:0!important}}
+html.ml:not(#x) #sheet h2,html.ml:not(#x) #sheet h3{font-family:var(--serif)!important;font-weight:400!important}
