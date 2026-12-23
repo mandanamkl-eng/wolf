@@ -253,7 +253,7 @@ html.ml:not(#x) body.beg .wrap #f{display:flex!important}
 html.ml:not(#x) .wrap{max-width:1280px!important;padding-left:40px!important;padding-right:40px!important}
 html.ml:not(#x) #view,html.ml:not(#x) #view>.det{column-count:auto!important;columns:auto!important}
 html.ml:not(#x) #view>*,html.ml:not(#x) #view>.det>*{column-span:none!important}
-html.ml:not(#x) #view>.det.mlDet{display:grid!important;grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr);column-gap:56px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) #view>.det.mlDet{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
 html.ml:not(#x) .det.mlDet>.mlTabs{grid-column:2!important}
 html.ml:not(#x) .det.mlDet>*{grid-column:2}
 html.ml:not(#x) .det.mlDet>.symbar{grid-column:1/-1;grid-row:1}
@@ -395,3 +395,12 @@ html.ml:not(#x) .row svg.mlMoon>circle:first-child{stroke:color-mix(in srgb,var(
 html.ml:not(#x) .row svg.mlMoon g[filter]{opacity:.14}
 html.ml:not(#x):not([data-theme=nordic]) .row svg.mlMoon>circle:first-child{fill:#161C2B}
 html.ml:not(#x)[data-theme=nordic] .row svg.mlMoon>circle:first-child{fill:#B5A88E}
+/* the hold-to-enlarge glass */
+html.ml #lens{left:auto;right:auto;margin:0;width:max-content;max-width:min(88vw,420px);padding:12px 18px 13px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:22px;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 16px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10);max-height:44vh}
+html.ml[data-theme=nordic] #lens{box-shadow:0 14px 36px rgba(90,70,30,.22),inset 0 1px 0 rgba(255,255,255,.6)}
+html.ml #lens:has(svg.lzC){width:min(88vw,380px)}
+html.ml #lens svg.lzC{height:150px;border-radius:14px;background:var(--bg);margin-bottom:8px}
+html.ml #lens .lzT{font-family:var(--ui);font-weight:600;letter-spacing:-.01em}
+html.ml #lens .lzS{font-size:17px;color:var(--mut)}
+html.ml #lens:not(.mlLens){visibility:hidden}
+@media(prefers-reduced-motion:no-preference){html.ml #lens{animation:mlLz .18s cubic-bezier(.2,.7,.2,1)}@keyframes mlLz{from{opacity:0;transform:translateY(6px) scale(.97)}}}
