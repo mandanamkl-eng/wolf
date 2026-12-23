@@ -1,0 +1,94 @@
+/* WOLF "Moonlight" look (23 Dec 2026). Layout and paint only: no number, word or calculation is changed.
+   Undo: delete moon.css, moon.js, fonts/marcellus-latin.woff2 and the one line in index.html that loads moon.js.
+   System: headlines Marcellus, everything else Inter. Gold = the moon and WOLF's voice. Green/coral = direction, always with an arrow or a word.
+   The moon has one meaning everywhere: where the cycle stands (dark = bottom, full = top). */
+@font-face{font-family:"Marcellus";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0020-002F,U+003A-00FF,U+2013-2014,U+2018-201D}  /* digits stay in Inter: easier to read */
+html.ml:not(#x){--serif:"Marcellus","Inter","Vazirmatn",Palatino,Georgia,serif;--disp:"Inter","Vazirmatn",-apple-system,"Segoe UI",Roboto,sans-serif;--edge:color-mix(in srgb,var(--ink) 10%,transparent);--gold:#E3BE73;--moon-off:#1B2130}
+html.ml:not(#x):not([data-theme=nordic]){--bg:#070A12;--card:#0D121D;--card2:#121826}
+html.ml:not(#x)[data-theme=nordic]{--gold:#DDB45E;--moon-off:#2A3040}
+html.ml:not(#x) body{background:var(--bg)!important}
+html.ml:not(#x) .sum,html.ml:not(#x) .wrap>#mk{border:1px solid var(--edge)!important;border-radius:22px!important;background:var(--card)!important;box-shadow:none!important}
+html.ml:not(#x) .sum .sum{border-radius:14px!important;background:var(--card2)!important}
+html.ml:not(#x) .hdr h1{font-family:var(--serif)!important;font-weight:400!important;letter-spacing:.3em!important;font-size:21px!important}
+html.ml:not(#x) .lvb{border-bottom:0!important;padding-bottom:4px!important}
+html.ml:not(#x) .wrap #f{margin:4px 0!important}
+html.ml:not(#x) #f input,html.ml:not(#x) #f button{border-radius:14px!important;border-color:var(--edge)!important;min-height:46px!important;height:46px}
+
+/* sections: words on one quiet line, a small moon under the open one */
+.mlTabs{display:flex;justify-content:space-between;margin:2px 0 0;background:var(--bg);position:sticky;top:0;z-index:19;border-bottom:1px solid var(--edge)}
+.mlTabs button{flex:0 1 auto;min-width:44px;min-height:48px;border:0;background:none;color:var(--mut);font:500 15px/1.15 var(--ui);white-space:nowrap;padding:0 6px;cursor:pointer;position:relative}
+.mlTabs button[aria-pressed=true]{color:var(--ink);font-weight:600}
+.mlTabs button[aria-pressed=true]::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.mlTabs button:focus-visible{outline:2px solid var(--acc);outline-offset:-4px;border-radius:10px}
+html.ml:not(#x) .det .mlTabs{top:60px}
+@media(max-width:359px){.mlTabs button{font-size:13px;padding:0 3px}}
+/* parked off screen, not display:none, so the app's own measuring (note folding, chart widths) still works */
+html.ml .wrap{position:relative}
+html.ml:not(#x) [data-mz-off]{position:absolute!important;left:-300vw!important;top:0;width:calc(100vw - 32px);max-width:688px;height:0!important;min-height:0!important;margin:0!important;padding-top:0!important;padding-bottom:0!important;border:0!important;overflow:hidden!important}
+
+/* button rows: one line, the choice filled softly */
+html.ml:not(#x) .tabs{flex-wrap:nowrap!important;overflow-x:auto;gap:0!important;scrollbar-width:none}
+html.ml:not(#x) .tabs::-webkit-scrollbar{display:none}
+html.ml:not(#x) .tabs .chip{flex:1 0 auto;border:0!important;border-radius:12px!important;padding:6px 9px!important;min-height:44px!important;background:none!important}
+html.ml:not(#x) .tabs .chip.on{background:color-mix(in srgb,var(--ink) 11%,transparent)!important;color:var(--ink)!important;box-shadow:none!important}
+html.ml:not(#x) #wcBox .tabs{flex-wrap:wrap!important;overflow:visible}
+
+/* moons with a lunar surface */
+html.ml:not(#x) .mlMoon>circle:first-child{fill:var(--moon-off);stroke:color-mix(in srgb,var(--gold) 45%,transparent)}
+html.ml:not(#x) .mlMoon>path{fill:var(--gold)}
+html.ml:not(#x) .hmoon svg,html.ml:not(#x) .symmn svg{filter:drop-shadow(0 0 16px color-mix(in srgb,var(--gold) 34%,transparent))!important;overflow:visible}
+
+/* Home: the market's moon and WOLF's answer come first */
+html.ml:not(#x) .wrap #mtc{background:none!important;border:0!important;padding:18px 0 14px!important;margin:0!important}
+html.ml:not(#x) #mth.mlHero{display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;text-align:center!important;position:relative}
+html.ml:not(#x) #mth.mlHero .hmoon{display:block!important;margin:0 auto!important;align-self:center!important;position:static!important;width:auto!important;height:auto!important;background:none!important;box-shadow:none!important;border:0!important}
+html.ml:not(#x) #mth.mlHero .hmoon svg{width:132px!important;height:132px!important;display:block;margin:0 auto}
+html.ml:not(#x) #mth.mlHero .hmoon::after{content:attr(data-cap);display:block;margin-top:14px;font:500 13px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x) #mth.mlHero b{font:400 34px/1.15 var(--serif)!important;letter-spacing:0!important}
+html.ml:not(#x) #mth.mlHero .mut{font-size:15px!important;line-height:1.5}
+html.ml:not(#x) #mth.mlHero>div>*{justify-content:center}
+html.ml:not(#x) #mth.mlHero .chev{position:absolute;right:4px;top:0}
+
+/* market card: rings without boxes */
+html.ml:not(#x) #mnStrip .mmG>*,html.ml:not(#x) #mnStrip .mmG2>*{border-color:transparent!important;background:none!important}
+html.ml:not(#x) #mnStrip .mmS{font:500 16px/1.45 var(--ui)!important}
+
+/* one stock: name and price beside its own moon, then the answer */
+html.ml:not(#x) .symbar{background:var(--bg)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.ml:not(#x) .symbar .chip{border-color:transparent!important;background:none!important;padding-left:0!important;padding-right:0!important}
+@media(max-width:899px){html.ml:not(#x) .det.mlDet{display:flex;flex-direction:column}
+ html.ml:not(#x) .det.mlDet>*{flex:none}
+ html.ml:not(#x) .det.mlDet>:not(.symbar){max-width:100%}
+ .mlDet>.symbar,.mlDet>h2{order:-10}.mlDet>.mlTabs{order:-9}.mlDet>.actcard{order:-8}.mlDet>#dfGo{order:-7}.mlDet>#symImp{order:-6}.mlDet>.mlGdW{order:-5}}
+html.ml:not(#x) .det>h2{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:10px;margin:16px 0 14px!important;font-size:16px}
+html.ml:not(#x) .det>h2>small{grid-column:1/3;grid-row:2}
+html.ml:not(#x) .det>h2 [data-lp]{font:500 var(--px,54px)/1 var(--ui)!important;letter-spacing:-.045em}
+html.ml:not(#x) .det>h2>.symmn{grid-column:3;grid-row:1/3;display:block;background:none;border:0;padding:0;text-align:center}
+html.ml:not(#x) .symmn>span[aria-hidden]{display:flex!important;flex-direction:column;align-items:center;gap:3px}
+html.ml:not(#x) .det>h2>.symmn svg{width:116px!important;height:116px!important;margin-bottom:6px}
+html.ml:not(#x) .symmn i{font:600 16px/1.1 var(--ui);color:var(--acc);letter-spacing:0}
+html.ml:not(#x) .det>h2>.symmn u{text-decoration:none;font:500 13px/1.2 var(--ui);color:var(--mut);letter-spacing:0;white-space:nowrap}
+html.ml:not(#x) .actcard{background:none!important;border:0!important;box-shadow:none!important;padding:20px 0 18px!important;margin:0!important}
+html.ml:not(#x) .det .actcard .big1{font:400 64px/1.05 var(--serif)!important;letter-spacing:-.01em;margin:8px 0 6px!important}
+html.ml:not(#x) .actcard .ws-top{margin:0!important;padding:0!important}
+html.ml:not(#x) .det>#symImp{margin-bottom:12px}
+html.ml:not(#x) .det>.moonc .mnc:first-child{display:none}  /* the same reading stands large beside the price */
+html.ml:not(#x) .det>.moonc :has(>.mnc){grid-template-columns:1fr 1fr!important}
+
+/* Growth & Decline: the cycle drawn as one line down the page. Dark moon = bottom, growth begins; full moon = top, decline begins */
+html.ml:not(#x) .mlGd{display:flex;flex-direction:column;background:none!important;border:0!important;padding:8px 0!important}
+html.ml:not(#x) .mlGd>*{flex:none}
+html.ml:not(#x) .mlGd>.tapB{order:2}
+html.ml:not(#x) .phR{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;min-height:112px;background:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:14px 0 14px 104px!important;box-sizing:border-box;align-content:center}
+html.ml:not(#x) .phR>.phL{display:contents}
+html.ml:not(#x) .phR>.phL>span{grid-column:1;font-size:14px;line-height:1.45;text-align:left}
+html.ml:not(#x) .phR>.phL:first-child>span:first-child{font-size:17px;font-weight:600}
+html.ml:not(#x) .phR>.phL:first-child>span:last-child,html.ml:not(#x) .phR>.phL:nth-child(2)>span{grid-column:1/3}
+html.ml:not(#x) .phR>.phL:first-child>span:last-child{color:var(--ink);font-weight:500;font-size:15px}
+html.ml:not(#x) .phR>.phL>b{grid-column:2;grid-row:1;align-self:center;font:600 25px/1.1 var(--ui)!important;letter-spacing:-.03em;color:var(--ink)}
+.mlW{position:absolute;left:0;top:0;width:92px;height:100%;pointer-events:none}
+.mlW>svg.w{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mlW>svg.w path{fill:none;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.mlW>svg.moon{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;overflow:visible;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 35%,transparent))}
+@media(max-width:359px){html.ml:not(#x) #mth.mlHero b{font-size:29px!important}html.ml:not(#x) #mth.mlHero .hmoon svg{width:104px!important;height:104px!important}html.ml:not(#x) .phR{padding-left:84px!important}.mlW{width:76px}html.ml:not(#x) .phR>.phL>b{font-size:21px!important}html.ml:not(#x) .det>h2>.symmn svg{width:88px!important;height:88px!important}}
+@media(prefers-reduced-motion:no-preference){.mlW>svg.moon,html.ml .hmoon svg{transition:filter .4s}}
