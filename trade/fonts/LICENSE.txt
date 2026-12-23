@@ -1,5 +1,6 @@
-Fonts in this folder are self-hosted copies (variable woff2, taken from the @fontsource-variable npm packages):
+Fonts in this folder are self-hosted copies (woff2, taken from the @fontsource-variable npm packages):
 - Inter (latin)            Copyright The Inter Project Authors            SIL Open Font License 1.1
 - Space Grotesk (latin)    Copyright The Space Grotesk Project Authors    SIL Open Font License 1.1
 - Vazirmatn (arabic)       Copyright The Vazirmatn Project Authors        SIL Open Font License 1.1
+- Marcellus (latin)        Copyright (c) 2012 Brian J. Bonislawsky DBA Astigmatic      SIL Open Font License 1.1
 License text: https://openfontlicense.org
