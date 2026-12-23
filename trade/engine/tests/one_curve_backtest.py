@@ -77,11 +77,11 @@ def run(a):
                 for o, (e, y, up) in enumerate(z):
                     v = y if mode == 'own' else node[N[e]][1] if mode == 'fit' else sum(at(q, e) for q in Z.values()); b = np.searchsorted(H, e, 'right')
                     if b <= i + 1 or b >= len(H): break
-                    seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))))); pv = v
+                    seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))), v, x, i, sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i])))); pv = v
     return out
 
 if __name__ == '__main__':
-    with cf.ProcessPoolExecutor() as ex: T = pd.DataFrame([z for y in ex.map(run, [(s, sys.argv[1]) for s in W.SYMS]) for z in y], columns='cr mode tf o wait reached de e0 own size'.split())
+    with cf.ProcessPoolExecutor() as ex: T = pd.DataFrame([z for y in ex.map(run, [(s, sys.argv[1]) for s in W.SYMS]) for z in y], columns='cr mode tf o wait reached de e0 own size v x i scale'.split())
     p = lambda v: round(100 * float(v), 1); f = lambda g: dict(n=len(g), reached=p(g.reached.mean()), first=p(g[g.o == 0].reached.mean()), error_vs_start_pct=p(g.de.sum() / g.e0.sum()), own_way=p(g.own.mean()), shown_in_normal_moves=round(float(g['size'].median()), 2))
     res = {f"{'coins' if cr else 'stocks'} {m}": {**f(g), 'by_tf': {k: f(q) for k, q in g.groupby('tf')}, 'by_wait': {str(k): f(q) for k, q in g.groupby(pd.cut(g.wait, [0, 1, 7, 30, 120, 400]), observed=True)}} for (cr, m), g in T.groupby(['cr', 'mode'])}
     json.dump(res, open(os.path.join(W.HERE, 'one_curve_backtest.json'), 'w'), indent=1); [print(k, json.dumps(v)) for k, v in res.items()]

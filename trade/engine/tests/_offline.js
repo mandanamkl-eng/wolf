@@ -17,7 +17,7 @@ const LOG=process.env.WOLF_TEST_LOG;const seen=new Set();const logp=(p,hit)=>{if
 process.on('unhandledRejection',e=>{console.error(e&&e.stack||e);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
 // the app page and its service worker, for tests started without arguments
 global.WOLF_INDEX=path.join(ROOT,'trade/index.html');global.WOLF_SW=path.join(ROOT,'trade/sw.js');
-const TYPES={'.html':'text/html','.json':'application/json','.js':'text/javascript','.png':'image/png','.css':'text/css','.md':'text/plain'};
+const TYPES={'.html':'text/html','.json':'application/json','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.css':'text/css','.md':'text/plain'};
 async function wire(ctx){
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/,async r=>{const u=new URL(r.request().url());
     if(u.hostname==='mandanamkl-eng.github.io'&&u.pathname.startsWith('/wolf/')){let p=decodeURIComponent(u.pathname.slice('/wolf/'.length));if(p===''||p.endsWith('/'))p+='index.html';
@@ -41,7 +41,10 @@ global.WOLF_ROOT=ROOT;global.wolfData=p=>JSON.parse(fs.readFileSync(path.join(DR
 // wolfReady(page,{m4,px}) fixes the page clock there and serves a matching m4.json, a 2-minute-old px.json and an elc.json scanned 10 minutes ago.
 global.WOLF_T0=Date.parse('2026-12-17T14:50:00Z');global.WOLF_SIG_D='2026-12-16';
 const J=o=>({contentType:'application/json',body:JSON.stringify(o)});
+global.wolfSrc=(syms,px,T0=WOLF_T0)=>{let d=new Date(T0);for(;;){const w=d.getUTCDay(),c=Date.parse(d.toISOString().slice(0,10)+'T21:00:00Z');if(w>0&&w<6&&T0>c+6e5)break;d=new Date(d.getTime()-864e5)}
+  const day=d.toISOString().slice(0,10),close=Date.parse(day+'T21:00:00Z')/1000;return Object.fromEntries(syms.map(t=>{const v=px[t]||100;return [t,{sym:t,px:v,ch:1,lv:{},ft:{},sig:{},tf:{'5m':{ind:{t:[close-300],c:[v]}},'1d':{ind:{t:[Date.parse(day+'T05:00:00Z')/1000],c:[v]}}}}]}))};
 global.wolfReady=async(pg,o={})=>{const T0=o.T0||WOLF_T0;if(o.clock!==false)await pg.clock.install({time:T0});
   if(o.px)await pg.route(/data\/px\.json/,r=>r.fulfill(J({at:new Date(T0-120e3).toISOString().slice(0,19)+'Z',ses:'reg',px:o.px})));
-  if(o.elc!==false)await pg.route(/data\/elc\.json/,r=>r.fulfill(J(o.elc||{at:new Date(T0-600e3).toISOString(),n:0,items:{}})));
+  // since 22 Dec 2026 a BUY needs a second price source (daily close = last 5-minute candle of the last finished session): give every mocked open idea those two candles
+  if(o.elc!==false)await pg.route(/data\/elc\.json/,r=>r.fulfill(J(o.elc||{at:new Date(T0-600e3).toISOString(),n:0,items:wolfSrc(Object.keys((o.m4||{}).open||{}),o.px||{},T0)})));
   if(o.m4)await pg.route(/data\/m4\.json/,r=>r.fulfill(J(o.m4)))};

@@ -23,7 +23,7 @@ await p.click('#npOk');await p.reload({waitUntil:'networkidle'});await p.waitFor
 await p.click('#bell');await p.waitForTimeout(300);await p.click('#sheet [data-np=A]');await p.waitForTimeout(300);ok(JSON.stringify(last().np.lv.slice().sort())==='["A","S"]','back on');
 await p.click('#npOff');await p.waitForTimeout(600);ok(unsub===1&&await p.evaluate(()=>localStorage.getItem('wt_push'))===null,'turn off: unsubscribed');
 // service worker passes "silent" to the phone
-const run=async(data)=>{const L={},shown=[];const sb={self:{addEventListener:(n,f)=>L[n]=f,registration:{showNotification:(t,o)=>{shown.push(o)}},skipWaiting(){},clients:{claim(){}}},URL,Response,JSON,Date,Promise,console,caches:{},clients:{},fetch:async()=>null};
+const run=async(data)=>{const L={},shown=[];const sb={self:{addEventListener:(n,f)=>L[n]=f,registration:{showNotification:(t,o)=>{shown.push(o)}},skipWaiting(){},clients:{claim(){}}},URL,Response,JSON,Date,Promise,console,caches:{open:async()=>({match:async k=>k==='dev'?new Response('{"t":"x"}'):undefined,put:async()=>{}})},clients:{},AbortController,setTimeout,clearTimeout,Intl,Array,Response,fetch:async()=>new Response('{"ok":true,"id":"test"}',{status:200})};   /* since 19 Dec a push is shown in full only after the server confirms this phone */
   vm.createContext(sb);vm.runInContext(SW,sb);let pr;L.push({data:{json:()=>data},waitUntil(x){pr=x}});await pr;return shown[0]||{}};
 ok((await run({title:'t',body:'b',silent:true})).silent===true,'quiet alert -> silent');ok((await run({title:'t',body:'b'})).silent===false,'normal alert -> with sound');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`bell: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

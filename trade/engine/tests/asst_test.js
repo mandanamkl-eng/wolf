@@ -4,7 +4,7 @@ const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromi
 const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
 const today=new Date(T0).toISOString().slice(0,10),at=new Date(T0-3600e3).toISOString().slice(0,16).replace('T',' ');
 const M=(half)=>({open:{EL:{kind:'stocks',sig_d:'2026-12-16',px:110,stop:93.5,tg:114.2,half}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:!half,half},view:{}});
-const EMPTY={at:new Date(T0-600e3).toISOString(),n:0,items:{}};
+const EMPTY={at:new Date(T0-600e3).toISOString(),n:0,items:wolfSrc(['EL'],{EL:110},T0)};   // second price source (22 Dec rule)
 const mk=async(o)=>{const cx=await b.newContext({viewport:{width:390,height:900},serviceWorkers:'block'});await cx.clock.install({time:T0});const p=await cx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.m4)}));await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(o.elc||EMPTY)}));await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:'2026-12-17T14:48:00Z',ses:'reg',px:{EL:110,TWLO:165}})}));
