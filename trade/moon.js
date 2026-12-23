@@ -70,7 +70,8 @@ const PLAIN=[[/\s*\(≤\s*[−-]\d+(?:\.\d+)?σ\)/g,''],[/Crossed (above|below) 
 const JARGON=/σ|RSI|EMA|MACD|ivergence/;
 function plain(root){if(ALL||!simple()||!root)return;if(root.nodeType===3){say(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())say(n)}
-function say(n){const d=n.data;if(!JARGON.test(d))return;let t=d;for(const [r,f] of PLAIN)t=t.replace(r,f);
+function say(n){const d=n.data;if(!JARGON.test(d))return;if(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('svg[data-cx]'))return;   // owner, 23 Dec 2026: her Cycle and Momentum charts stay as they were, scale and labels included
+ let t=d;for(const [r,f] of PLAIN)t=t.replace(r,f);
   t=t.replace(/(^|[.:·]\s+|^\s*\d+[hmDWM]\s+)(momentum (?:score|trend))/g,(m,a,b)=>a+b[0].toUpperCase()+b.slice(1));if(t!==d)n.data=t;const e=n.parentNode;if(e&&e.tagName==='text'&&d==='MACD'){const x=e.nextElementSibling;if(x&&x.textContent==='signal')x.setAttribute('x',104)}}
 // the money question never sits in the middle of Home: one quiet line there, the question itself on a full screen
 let askOpen=false;
@@ -98,6 +99,10 @@ function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.
 // One way to write a day on the Company page: "Wed 24 Feb 2027" in the closed line and in the opened tables alike (display only; the app's own text is 2027-02-24)
 const DAY=/(\d{4})-(\d\d)-(\d\d)/g,dayS=(m,y,mo,d)=>new Date(Date.UTC(+y,mo-1,+d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replace(',','');
 function days(v){if(ALL||document.body.dataset.pg!=='company')return;const w=document.createTreeWalker(v,4);let n;while(n=w.nextNode()){if(n.nodeValue.length>9&&DAY.test(n.nodeValue)){DAY.lastIndex=0;n.nodeValue=n.nodeValue.replace(DAY,dayS)}DAY.lastIndex=0}}
+// The timeframe editor is one choice for the whole app, but the Cycle and Momentum charts have no data for some timeframes (10m, 2h, 3h on stocks): say so where they are picked, so a tap never looks like it did nothing
+function tfNote(v){if(ALL)return;for(const e of v.querySelectorAll('.tfE')){if(e.closest('#wcBox')||e.querySelector('.mlTfN'))continue;let tf=null;try{const t=decodeURIComponent(location.hash.slice(1)).split('/').pop();tf=((window.__wt.D.items||{})[t]||{}).tf}catch(x){}if(!tf)continue;
+  const no=[...e.querySelectorAll('[data-tfsel]')].map(b=>b.dataset.tfsel).filter(f=>f!=='*'&&!tf[f]);if(!no.length)continue;const d=document.createElement('div');d.className='mlTfN';d.textContent=no.join(', ')+': on the candle chart (WOLF chart) only. The Cycle and Momentum charts have no data for '+(no.length>1?'them':'it')+'.';e.appendChild(d)}}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-tfed],[data-tfsel]'))setTimeout(()=>{const v=document.getElementById('view');if(v)tfNote(v)},0)});
 function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;let c=null;try{c=mmCtx()}catch(e){}
   for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):window.coin24?window.coin24(k):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
     const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
@@ -110,7 +115,7 @@ function cta(){const m=document.getElementById('mth');
 const TITLES={sig:'Signals'};
 function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementChild&&!v.querySelector(':scope>.mlTitle')){const h=document.createElement('h2');h.className='mlTitle';h.textContent=t;v.prepend(h)}
   if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);
-  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v);days(v)}
+  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v);days(v);tfNote(v)}
 // Signals answers first, from the same list as Home: what there is to do now. Then the running signals, open.
 function sigTop(v){const f=v.querySelector(':scope>details[data-fold=open]'),h=v.querySelector(':scope>.mlTitle');if(!f||!h)return;let S=window.WOLFST;try{if(S&&typeof todayBuys==='function')S=Object.assign({},S,{ready:todayBuys().length})}catch(e){}
   if(!f.dataset.mlD){f.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_f_open')}catch(e){}if(k==null)f.open=true}
@@ -151,5 +156,5 @@ const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=func
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
 const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det')||m.target.id==='past')){run();mo.takeRecords()}else soon()});   // #past fills itself after its file arrives: laid out at once, so its closed line has its sentence without waiting for a frame
 mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
-new MutationObserver(l=>{if(ALL||!simple())return;for(const m of l)for(const n of m.addedNodes)plain(n)}).observe(document.body,{childList:true,subtree:true});
+new MutationObserver(l=>{if(ALL)return;const v=document.getElementById('view');if(v&&v.querySelector('.tfE:not(:has(.mlTfN))'))tfNote(v);if(!simple())return;for(const m of l)for(const n of m.addedNodes)plain(n)}).observe(document.body,{childList:true,subtree:true});
 })();

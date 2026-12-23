@@ -330,3 +330,7 @@ html.ml:not(#x) #mth.mlHero .mut b{font:inherit!important;font-weight:600!import
 html.ml:not(#x) body[data-pg=company] #view table td:first-child{white-space:nowrap}
 html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:4px;padding-right:4px}
 @media(max-width:360px){html.ml:not(#x) body[data-pg=company] #view table{font-size:12px!important}html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:2px;padding-right:2px;font-size:12px!important}}
+html.ml:not(#x) .tfE .mlTfN{flex-basis:100%;font-size:13px;color:var(--mut,#9aa3b2);margin-top:6px;line-height:1.4}
+/* the open timeframe editor takes its own full line under the row (it was squeezed into the row outside the candle chart) */
+html.ml:not(#x) .tabs:has(.tfE){flex-wrap:wrap!important;overflow:visible}
+html.ml:not(#x) .tabs .tfE .chip{flex:0 0 auto;border:1px solid var(--line)!important}
