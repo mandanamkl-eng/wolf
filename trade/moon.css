@@ -325,3 +325,7 @@ html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{grid-row:3/span 3}
 /* only the headline is large: a bold word inside the reason under it keeps the reason's size */
 html.ml:not(#x) #mth.mlHero .mut b{font:inherit!important;font-weight:600!important;letter-spacing:0!important}
 @media(max-height:620px){html.ml:not(#x) #mth.mlHero .mut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}html.ml:not(#x) #mth.mlHero .hmoon::after{display:none}}
+/* a day in a Company table stays on one line */
+html.ml:not(#x) body[data-pg=company] #view table td:first-child{white-space:nowrap}
+html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:4px;padding-right:4px}
+@media(max-width:360px){html.ml:not(#x) body[data-pg=company] #view table{font-size:12px!important}html.ml:not(#x) body[data-pg=company] #view table th,html.ml:not(#x) body[data-pg=company] #view table td{padding-left:2px;padding-right:2px;font-size:12px!important}}

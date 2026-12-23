@@ -95,6 +95,9 @@ function answer(c,t){
 function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.closest('[data-mz-off]')||c.parentNode.closest('.sum'))continue;const h=c.querySelector(':scope>b[data-fd],:scope>.mnh,:scope>.ptH,:scope>b:first-of-type');if(!h)continue;const t=txt(h).replace(/^[^A-Za-z]+/,''),a=answer(c,t);let e=c.querySelector(':scope>.mlH');
   if(!a){if(e)e.remove();continue}if(!e){e=document.createElement('div');e.className='mlH';h.after(e)}if(e.textContent!==a)e.textContent=a}}
 // the watchlist: the row that needs you comes first; today's move stands under the price (same source as the market moons on Home)
+// One way to write a day on the Company page: "Wed 24 Feb 2027" in the closed line and in the opened tables alike (display only; the app's own text is 2027-02-24)
+const DAY=/(\d{4})-(\d\d)-(\d\d)/g,dayS=(m,y,mo,d)=>new Date(Date.UTC(+y,mo-1,+d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replace(',','');
+function days(v){if(ALL||document.body.dataset.pg!=='company')return;const w=document.createTreeWalker(v,4);let n;while(n=w.nextNode()){if(n.nodeValue.length>9&&DAY.test(n.nodeValue)){DAY.lastIndex=0;n.nodeValue=n.nodeValue.replace(DAY,dayS)}DAY.lastIndex=0}}
 function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;let c=null;try{c=mmCtx()}catch(e){}
   for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):window.coin24?window.coin24(k):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
     const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
@@ -107,7 +110,7 @@ function cta(){const m=document.getElementById('mth');
 const TITLES={sig:'Signals'};
 function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementChild&&!v.querySelector(':scope>.mlTitle')){const h=document.createElement('h2');h.className='mlTitle';h.textContent=t;v.prepend(h)}
   if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);
-  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v)}
+  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v);days(v)}
 // Signals answers first, from the same list as Home: what there is to do now. Then the running signals, open.
 function sigTop(v){const f=v.querySelector(':scope>details[data-fold=open]'),h=v.querySelector(':scope>.mlTitle');if(!f||!h)return;let S=window.WOLFST;try{if(S&&typeof todayBuys==='function')S=Object.assign({},S,{ready:todayBuys().length})}catch(e){}
   if(!f.dataset.mlD){f.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_f_open')}catch(e){}if(k==null)f.open=true}
