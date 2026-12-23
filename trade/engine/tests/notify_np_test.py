@@ -15,7 +15,7 @@ for name, fn in fns.items():
         for i in range(40):
             r = random.random(); pos = None if r < 0.15 else random.sample(trades, random.randint(0, 5))
             np = None if random.random() < 0.3 else dict(lv=random.choice([None, ['S', 'A', 'P'], ['S'], ['A', 'P'], [], ['S', 'P']]), allsell=random.random() < 0.3, quiet=random.random() < 0.3)
-            subs.append(dict(id=f's:{i}', sub={'endpoint': f'e{i}'}, pos=pos, np=np))
+            subs.append(dict(id=f's:{i}', dev=f'd{i}', sub={'endpoint': f'e{i}'}, pos=pos, np=np))
         msgs = []
         for pid in random.sample(trades, 10):
             t = pid.split('|')[0]; kind = random.choice(['buy', 'sell']); lv = random.choice(['S', 'A', 'P', None])
@@ -23,8 +23,8 @@ for name, fn in fns.items():
         sent = []
         m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
         urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
-        os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); os.environ.pop('PUSH_FAV_ONLY', None)
-        g = {'json': json, 'os': os, 'urllib': urllib}; so = sys.stdout; sys.stdout = io.StringIO(); exec(fn, g); g['webpush_all'](msgs); sys.stdout = so
+        os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); os.environ.pop('PUSH_FAV_ONLY', None)
+        g = {'json': json, 'os': os, 'urllib': urllib, 'gate_ids': lambda: {f'd{i}' for i in range(40)}}; so = sys.stdout; sys.stdout = io.StringIO(); exec(fn, g); g['webpush_all'](msgs); sys.stdout = so
         got = {(e, d['pid'], d['kind']): d for e, d in sent}
         for s in subs:
             np = s['np'] or {}; pos = s['pos']

@@ -31,10 +31,12 @@ function surface(svg){if(!svg||has(svg,'mlMoon'))return;const lit=svg.querySelec
   g.innerHTML=`<defs><clipPath id="${id}"><path d="${lit.getAttribute('d')}"/></clipPath><radialGradient id="${id}g" cx="58%" cy="36%" r="72%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#2a1500" stop-opacity=".5"/></radialGradient><filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${s*.014}"/></filter></defs><g clip-path="url(#${id})"><g filter="url(#${id}b)" fill="#4a2f08" opacity=".26">`
    +[[.34,.33,.13,.1],[.47,.25,.1,.07],[.61,.42,.12,.1],[.7,.58,.09,.11],[.3,.55,.08,.11],[.42,.66,.06,.05],[.56,.78,.035,.03],[.73,.3,.05,.06],[.52,.55,.04,.035]].map(q=>`<ellipse cx="${q[0]*s}" cy="${q[1]*s}" rx="${q[2]*s}" ry="${q[3]*s}"/>`).join('')
    +`</g><circle cx="${c}" cy="${c}" r="${c-1}" fill="url(#${id}g)"/></g>`;svg.appendChild(g)}
-// The turns of the list as one line: left = bottom of the cycle, right = top. Green while it grows, coral while it declines (the words say it too).
-function wave(card){if(!card)return;card.classList.add('mlGd');for(const r of card.querySelectorAll('.phR')){if(r.querySelector('.mlW'))continue;const up=/--up/.test(r.getAttribute('style')||''),x=up?24:76,C=['var(--dn)','var(--up)'],w=document.createElement('span');w.className='mlW';w.setAttribute('aria-hidden','true');
-  w.innerHTML=`<svg class="w" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0 C${x} 14 ${x} 34 ${x} 50" style="stroke:${C[up?0:1]}"/><path d="M${x} 50 C${x} 66 ${x} 86 50 100" style="stroke:${C[up?1:0]}"/></svg>${moon(up?0:.5,44)}`;
-  const m=w.querySelector('.moon');m.style.left=x+'%';m.removeAttribute('aria-label');surface(m);r.appendChild(w)}}
+// The turns of the list as one line. The moon is this timeframe's cycle (left, dark = its bottom; right, full = its top).
+// The line has the colour of the row it comes from, so it always says the same as the words: green up, coral down, grey flat.
+function wave(card){if(!card)return;card.classList.add('mlGd');let before='';for(const r of card.querySelectorAll('.phR')){const up=r.dataset.g==='1',c=(/--(up|dn|mut)/.exec(r.getAttribute('style')||'')||[])[1]||'mut',x=up?24:76;
+  if(!r.querySelector('.mlW')){const w=document.createElement('span');w.className='mlW';w.setAttribute('aria-hidden','true');
+   w.innerHTML=`<svg class="w" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0 C${x} 14 ${x} 34 ${x} 50" style="stroke:var(--${before||(up?'dn':'up')})"/><path d="M${x} 50 C${x} 66 ${x} 86 50 100" style="stroke:var(--${c})"/></svg>${moon(up?0:.5,44)}`;
+   const m=w.querySelector('.moon');m.style.left=x+'%';m.removeAttribute('aria-label');surface(m);r.appendChild(w)}before=c}}
 // search: one icon in the header, on every page where the app has a search field. Keyboard users reach the field with Tab, which opens it too.
 const showF=on=>{const f=document.getElementById('f'),b=document.getElementById('mlFind');f.classList.toggle('mlOn',on);if(b)b.setAttribute('aria-expanded',on)};
 function find(){const f=document.getElementById('f'),h=document.querySelector('.hdr'),bell=document.getElementById('bell');if(!f||!h||!bell)return;let b=document.getElementById('mlFind');

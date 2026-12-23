@@ -165,7 +165,7 @@ def _text(m):
     name = '🔁 Swing · crypto' if coin else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if coin else "at tomorrow's open"
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (simulation, not real trades): about 69% closed in profit, +0.7% on average after costs'
+        tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (best signal of the day, at most 3 a week; simulation, not real trades): about 69% closed in profit, +0.7% on average after costs'
         tg = f"🎯 Take profit: ~{N(m['tg'])} ({_pc(m['tg'], m['px'])}, the EMA 20 line where WOLF sells) - you also get a SELL alert" if m.get('tg') else '🎯 Take profit: you get a SELL alert when the bounce is done'
         amt = AMT + (' - the market is weak (S&P 500 under its long-term trend): use HALF of your usual money' if m.get('half') else '')
         return (f"{'🪙' if coin else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])})\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
@@ -213,6 +213,10 @@ def live(DD, kind):
     if kind == 'stocks':
         syms = [s.strip() for s in open(os.path.join(eng, 'm4_symbols.txt')) if s.strip()] + ['SPY', 'QQQ', '^VIX']
         raw = load_stocks(syms)
+        try:   # a finished session that Yahoo left out (22 Dec 2026) is built from intraday candles; before, the rule skipped that day and its BUY was lost
+            sys.path.insert(0, eng); from fillday import fill_many; raw, fd_ = fill_many(raw)
+            if fd_: print('m4: missing day filled for', len(fd_), 'symbols', sorted({d for v in fd_.values() for d in v}), flush=True)
+        except Exception as e: print('m4: fill failed', type(e).__name__, flush=True)
         et = pd.Timestamp.now(tz='America/New_York')
         if et.hour * 60 + et.minute < 16 * 60 + 5:   # before the close: today's daily candle is not finished -> use only finished candles
             raw = {t: x[(x.index.tz_localize(None) if x.index.tz is not None else x.index).normalize() < et.tz_localize(None).normalize()] for t, x in raw.items()}

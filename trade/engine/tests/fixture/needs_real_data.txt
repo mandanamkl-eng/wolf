@@ -1,0 +1,19 @@
+# These tests check texts and numbers of a real day (news, model records, 100+ symbols), so they need the private snapshot (WOLF_TEST_DATA=...).
+# On the public repo they are listed as "not run" and never counted as passed.
+app_test.js
+chart_release_test.js
+decision_file_test.js
+desk_ledger_test.js
+desk_record_test.js
+market_moons_test.js
+past_times_test.js
+polish_test.js
+preview_e2e_test.js
+rare_test.js
+review1200_test.js
+sym_moon_test.js
+thesis_test.js
+today_test.js
+turn_size_test.js
+wait_test.js
+walk_test.js

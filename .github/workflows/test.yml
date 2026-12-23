@@ -1,0 +1,39 @@
+name: wolf-tests
+# Every change on a work branch is tested here. Invented prices only (fixture/build.py): no secret, no private data, no real order, nothing is deployed.
+on:
+  push:
+    branches: ["claude/**"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: "wolf-tests-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      WOLF_FIX: /tmp/wolf-fixture
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with: { python-version: "3.12" }
+      - run: pip install -q --require-hashes -r .github/requirements-engine.txt
+      - name: test tools (fixed versions)
+        run: |
+          mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.63.0 ws@8.23.4 axe-core@4.14.1
+          npx playwright install --with-deps chromium webkit
+          cd "$GITHUB_WORKSPACE/server" && npm ci --no-audit --no-fund
+      - name: invented data
+        run: python trade/engine/tests/fixture/build.py "$WOLF_FIX"
+      - name: engine, alerts and server
+        run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_engine_tests.sh
+      - name: one price in every timeframe
+        if: always()
+        working-directory: trade/engine/tests
+        run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules node -r ./_offline.js tf_agree.js ../../index.html
+      - name: app in the browser
+        if: always()
+        run: NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh

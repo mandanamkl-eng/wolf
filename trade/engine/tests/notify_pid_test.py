@@ -5,20 +5,21 @@ def ok(c, m):
     global P, F
     if c: P += 1
     else: F += 1; print('FAIL', m)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); import pushlib; pushlib.gate_ids = lambda: {'da', 'db'}   # both phones have access; the phone-lock rule has its own test (push_gate_test.py)
 NB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'notify.py')
 def run(items, sentf, subs):
     sent = []
     m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append((k['subscription_info']['endpoint'], json.loads(k['data']))); m.WebPushException = Exception; sys.modules['pywebpush'] = m
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
     d = tempfile.mkdtemp(); ef = os.path.join(d, 'e.json'); json.dump({'items': items}, open(ef, 'w'))
-    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='', PUSH_ALLOW_LEGACY='1')
-    sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__'})
+    os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='')
+    sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__', '__file__': NB})
     return sent
 sf = os.path.join(tempfile.mkdtemp(), 'sent.json')
 for i, t in enumerate(['NVDA', 'KO', 'PDD', 'SONY', 'BTC', 'DXCM', 'AAPL', 'TSLA', 'MU', 'AMD']):
     tf = '8h' if t == 'BTC' else '4hb'; at = f'2026-12-0{i % 8 + 1} 09:30'
     buy = {t: {'sig': {tf: {'state': 'buy', 'px': 100, 'stop': 80, 'last': {'ev': 'buy', 'at': at, 'px': 100, 'z': -2.5}}}}}
-    subs = [{'id': 's:a', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', 'sub': {'endpoint': 'other'}, 'pos': []}]
+    subs = [{'id': 's:a', 'dev': 'da', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', 'dev': 'db', 'sub': {'endpoint': 'other'}, 'pos': []}]
     s1 = run(buy, sf, subs)
     b = [d for e, d in s1 if d['sym'] == t]
     ok(len(b) == 2 and all(d['kind'] == 'buy' for d in b), f'{t} buy to both')
@@ -30,7 +31,7 @@ for i, t in enumerate(['NVDA', 'KO', 'PDD', 'SONY', 'BTC', 'DXCM', 'AAPL', 'TSLA
     ok(all(d['pid'] == pid for e, d in s2), 'same pid on sell')
     s3 = run(sell, sf, subs); ok(not [1 for e, d in s3 if d['sym'] == t], f'{t} sell not repeated')
 # WOLF 90 ladder
-subs = [{'id': 's:a', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', 'sub': {'endpoint': 'other'}, 'pos': []}]
+subs = [{'id': 's:a', 'dev': 'da', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', 'dev': 'db', 'sub': {'endpoint': 'other'}, 'pos': []}]
 for u in (1, 2):
     s = run({'QQQ': {'sig': {'tps': {'state': 'buy', 'last': {'ev': 'buy', 'at': f'2026-12-1{u}', 'px': 600 - u, 'unit': u}}}}}, sf, subs)
     ok(sorted(e for e, d in s) == ['holder', 'other'] and s[0][1]['pid'] == 'QQQ|tps', f'tps step {u} to all')

@@ -59,7 +59,7 @@ assert(e("sourceCheck('NVDA').ok"),'previous completed matched close available d
 ctx.D.items.NVDA.tf['5m'].ind.c=[95];assert.equal(e("sourceCheck('NVDA').why"),'sources');
 ctx.D.items.NVDA.tf['5m'].ind.c=[99.95];ctx.D.items.NVDA.tf['5m'].ind.t=[close-600];assert(e("srcGap('NVDA').incomplete"));
 ctx.D.items.NVDA.tf['5m'].ind.t=[close-300];
-assert.equal(e("sourceCheck('MU').why"),'sources','owner hold unaffected');
+assert.equal(e("sourceCheck('MU').why"),'sourceunknown','MU has no hand-written hold any more: same rule as every stock');e("WAIT_HOLD.MU=1");assert.equal(e("sourceCheck('MU').why"),'sources','a held symbol stays held');e("delete WAIT_HOLD.MU");
 assert.deepEqual(JSON.parse(JSON.stringify(e("sourceCheck('BTC')"))),{ok:true,single:true},'a coin has one source and says so');
 const pid=['NVDA','4h',{},'NVDA|4h|s'];ctx.pid=pid;
 assert.equal(e('decideX(pid).k'),'READY'); assert.equal(e('decideX(pid).unproven'),true,'a valid signal is always labelled unproven');assert(html.includes('Test signal: profit after costs is not proven.'));
