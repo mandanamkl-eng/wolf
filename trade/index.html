@@ -2217,7 +2217,8 @@ async function newsPage(){$('view').innerHTML=`<p class="mut">…</p>`;const n=a
   const preA=opD?nyMs(nyClose(prevTd(opD))):0,preB=opD?nyMs(opD+' 09:30'):0;
   const pre=x=>{try{const ts=Date.parse(x.at.replace(' ','T')+(x.at.endsWith('Z')?'':'Z'));return ts>=preA&&ts<preB}catch(e){return false}};
   const gs=['me','trades','watch','all','pre',...new Set(n.market.map(x=>x.g))];
-  const meR=NG==='me'?mine2(meS):[],meU=new Set(meR.map(x=>x.u||x.t));
+  const hot=new Set([...myS,...rdy]),meR=NG==='me'?(a=>[...a.filter(x=>hot.has(x.sy)),...a.filter(x=>!hot.has(x.sy))])(mine2(meS)):[],   // trades and ready plans before the watchlist
+  meU=new Set(meR.map(x=>x.u||x.t));
   const mk=NG==='me'?n.market.filter(x=>!meU.has(x.u||x.t)).slice(0,30):NG==='trades'?mine2(myS):NG==='watch'?mine2(FAV):NG==='pre'?n.market.filter(pre):n.market.filter(x=>NG==='all'||x.g===NG);
   const gl=g=>g==='me'?'For me':g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open (since last close)':g==='all'?'Market':E(g);
   const mine=mine2(FAV);

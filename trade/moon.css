@@ -320,3 +320,5 @@ html.ml:not(#x) #view[data-ml-cur=today]>#dayHub{grid-column:1;grid-row:4}
 html.ml:not(#x) #view[data-ml-cur=today]>#mlAsk,html.ml:not(#x) #view[data-ml-cur=today]>#asst{grid-column:1;grid-row:5}
 html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{grid-row:3/span 3}
 }
+@media(min-width:1100px){html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip .skyT{border-top:0!important;padding-top:0!important}html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{padding-top:18px!important}}
+@media(min-width:1100px){html.ml:not(#x) #view>.mlTabs{border-bottom:0!important;margin-bottom:10px}}

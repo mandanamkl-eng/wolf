@@ -84,20 +84,21 @@ function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask')
 const one=(c,q)=>{const e=c.querySelector(q);return e?e.textContent.replace(/\s+/g,' ').trim():''};
 function answer(c,t){
   if(has(c,'moonc'))return one(c,'.mns');
+  if(c.id==='past')return one(c,'.ptS').replace(/\.$/,'');
   if(c.id==='symWhere')return one(c,'.whS').replace(/^[^A-Za-z]+/,'').replace(/\.$/,'');
   if(/^Chance:/.test(t)){const u=[...c.querySelectorAll('div')].map(e=>e.textContent.trim()).filter(x=>/^[▲▼] ?\d+%$/.test(x));return u.length===2?u.join(' · ')+' · '+one(c,'.mut.fdH'):''}
-  if(/^Earnings/.test(t))return one(c,'.fdH').replace(/\s*:\s*/,' ');
+  if(/^Earnings/.test(t))return one(c,'.fdH').replace(/\s*:\s*/,' ').replace(/(\d{4})-(\d\d)-(\d\d)/,(m,y,mo,d)=>new Date(Date.UTC(+y,mo-1,+d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replace(',',''));
   if(/^Insiders/.test(t)){const g=[...c.querySelectorAll('.ogrid>div')].map(e=>one(e,'.mut')+' '+one(e,'b'));return g.slice(0,2).join(' · ')}
   if(/^Ownership/.test(t)){const g=[...c.querySelectorAll('.ogrid>div')].map(e=>[one(e,'.mut'),one(e,'b')]),f=k=>(g.find(x=>x[0]===k)||[])[1];return [f('Analysts')&&'Analysts: '+f('Analysts'),f('Avg price target')&&'target '+f('Avg price target')].filter(Boolean).join(' · ')}
   if(/^News/.test(t)){const n=c.querySelectorAll('a.nrow').length,m=one(c,'a.nrow .mut').split('·').pop().trim();return n?`${n} headline${n>1?'s':''} · newest ${m} ago`:''}
   return ''}
-function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.closest('[data-mz-off]')||c.parentNode.closest('.sum'))continue;const h=c.querySelector(':scope>b[data-fd],:scope>.mnh,:scope>b:first-of-type');if(!h)continue;const t=txt(h).replace(/^[^A-Za-z]+/,''),a=answer(c,t);let e=c.querySelector(':scope>.mlH');
+function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.closest('[data-mz-off]')||c.parentNode.closest('.sum'))continue;const h=c.querySelector(':scope>b[data-fd],:scope>.mnh,:scope>.ptH,:scope>b:first-of-type');if(!h)continue;const t=txt(h).replace(/^[^A-Za-z]+/,''),a=answer(c,t);let e=c.querySelector(':scope>.mlH');
   if(!a){if(e)e.remove();continue}if(!e){e=document.createElement('div');e.className='mlH';h.after(e)}if(e.textContent!==a)e.textContent=a}}
 // the watchlist: the row that needs you comes first; today's move stands under the price (same source as the market moons on Home)
 function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;let c=null;try{c=mmCtx()}catch(e){}
-  for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;let m=null;try{if(window.CR&&!window.CR[r.dataset.t])m=mmStock(r.dataset.t,c)}catch(e){}let e=r.querySelector('.mlMv');
-    if(!m||m.ch==null||!isFinite(m.ch)||m.st==='old'){if(e)e.remove();continue}const up=m.ch>=0,t=(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(m.st==='pre'?' before the open':m.st==='close'?' at the close':' today');
-    if(!e){e=document.createElement('span');e.className='mlMv';px.after(e)}e.style.color=up?'var(--up)':'var(--dn)';if(e.textContent!==t)e.textContent=t}}
+  for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
+    const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
+    if(!e){e=document.createElement('span');e.className='mlMv';px.after(e)}e.style.color=okm?(up?'var(--up)':'var(--dn)'):'var(--mut)';if(e.textContent!==t)e.textContent=t}}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
