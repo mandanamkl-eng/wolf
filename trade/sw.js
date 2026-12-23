@@ -62,8 +62,17 @@ self.addEventListener('push', e => {
       try { const s = await self.registration.pushManager.getSubscription(); if (s) { fetch('https://wolf-push.wolf5b66b5.workers.dev/unsub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: s.endpoint }) }).catch(() => 0); await s.unsubscribe() } } catch (err) {}
       return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.', icon: 'icon.png', tag: 'wgoff' });
     }
+    // Quiet, 23 Dec 2026: a test call the owner asked for. Its arrival time is noted for the Quiet page, which shows how long it took.
+    if (d.kind === 'ring') { await note('ring', { id: String(d.rid || ''), sent: +d.sent || 0, got: Date.now() }); return self.registration.showNotification('WOLF test call', { body: 'WOLF can reach this phone.', icon: 'icon.png', badge: 'badge96.png', data: 'companion.html', tag: 'wring' }) }
     if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.', icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
     const cfg = await cfgGet();
+    // Quiet: a call for one of the owner's two prices shows their own words. The words are in the 'quiet' note written by the Quiet page and never leave this phone.
+    let q = null; if (d.kind === 'line' && d.lid) { try { const r = await (await caches.open('wt-pend')).match('quiet'); q = r ? (await r.json())[d.lid] || null : null } catch (err) {} }
+    if (q) {
+      const qt = String(d.sym || 'It').slice(0, 12) + (d.up ? ' rose to ' : ' fell to ') + String(d.p || 'your price').slice(0, 16), qb = d.up ? 'It passed your upper price.' : 'You said: “' + String(q.w || '').slice(0, 140) + '”';
+      await note('last', { at: Date.now(), title: cfg.priv ? '' : qt });
+      return self.registration.showNotification(cfg.priv ? '🐺 WOLF Trade' : qt, { body: cfg.priv ? 'New alert. Open WOLF to see it.' : qb, icon: 'icon.png', badge: 'badge96.png', data: 'companion.html#call=' + encodeURIComponent(q.id), tag: 'wq' + q.id + (d.up ? 'u' : 'd') });
+    }
     let silent = !!d.silent;
     try { if (Array.isArray(cfg.qh)) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date()) % 24, [a, b] = cfg.qh; if (a > b ? (h >= a || h < b) : (h >= a && h < b)) silent = true } } catch (err) {}
     let bd = d.body || '';
@@ -85,7 +94,9 @@ self.addEventListener('notificationclick', e => {
     await note('opened', { at: ts });
     try { const c = await caches.open('wt-pend'); await c.put('pend', new Response(JSON.stringify({ u: url, ts }), { headers: { 'Content-Type': 'application/json' } })) } catch (err) {}
     const ws = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const w = ws.find(c => new URL(c.url).pathname.indexOf('/wolf/trade') === 0) || null;
+    // a Quiet call belongs to the Quiet page: only that page is handed the link, otherwise it is opened
+    const quiet = String(url).indexOf('companion.html') === 0;
+    const w = ws.find(c => { const p = new URL(c.url).pathname; return p.indexOf('/wolf/trade') === 0 && (!quiet || /companion\.html$/.test(p)) }) || null;
     if (w) { try { w.postMessage({ wolfOpen: url, ts }) } catch (err) {} try { await w.focus(); return } catch (err) {} }
     await clients.openWindow(url);
   })());

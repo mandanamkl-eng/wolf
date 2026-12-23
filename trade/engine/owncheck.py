@@ -55,9 +55,14 @@ N = lambda a: f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 for s in subs:
     fired = set(s.get('fired') or []); new = []
     for o in s['own']:
-        t, b = o['t'], o.get('px'); p = px.get(t)
+        t, b = o['t'], o.get('px'); p = px.get(t); ev = []
+        if str(o.get('id', '')).startswith('R|'):
+            # a test call asked for on this phone (Quiet, 23 Dec 2026): one real push through the same path as a price call, so the owner can
+            # see that WOLF reaches the phone and how long it takes. No price is involved. Not kept longer than 10 minutes: a late test proves nothing.
+            ev.append(('ring', 'WOLF test call', 'WOLF can reach this phone.', dict(kind='ring', rid=o['id'], sent=int(time.time() * 1000)), 600))
+            o = dict(o, tp=None, sl=None, wx=False); b = p = 1
         if not b or not p: continue
-        r = (p / b - 1) * 100; ev = []
+        r = (p / b - 1) * 100
         if str(o.get('id', '')).startswith('L|'):   # a price line drawn on the WOLF chart (owner, 15 Dec 2026): base price + % to the line
             # fix 16 Dec 2026 (MU line 786.83 fired at ~790): the alert fired on a 5-minute price snapshot taken BEFORE the line was set.
             # Now: (1) only prices newer than the line count, (2) it fires only on a real CROSS: the price must first be seen on the
@@ -71,18 +76,21 @@ for s in subs:
                     if arm not in fired: new.append(arm); fired.add(arm)
                 elif arm in fired and ((up and p >= lv) or (not up and o.get('sl') and p <= lv)):
                     when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).strftime('%H:%M UTC')
-                    ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} at {when} (your line {N(lv)}). Prices can move again within minutes. Open WOLF to see the chart."))
+                    ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} at {when} (your line {N(lv)}). Prices can move again within minutes. Open WOLF to see the chart.",
+                               # Quiet, 23 Dec 2026: the phone knows which of its own prices this is (its words never leave the phone). A call for the owner's own
+                               # price stays true for a day, so a phone that was off still gets it when it comes back (was 1 hour).
+                               dict(kind='line', lid=o['id'], up=up, p=N(p), at=int(pxat[t] * 1000), sent=int(time.time() * 1000)), 86400))
             o = dict(o, tp=None, sl=None, wx=False)
         if o.get('tp') and r >= o['tp']: ev.append(('tp', f'🎯 {t} reached your target +{o["tp"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%). Time to take profit?'))
         if o.get('sl') and r <= -o['sl']: ev.append(('sl', f'🛑 {t} hit your stop −{o["sl"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         if o.get('wx'):
             w = wolf_exit(t)
             if w: ev.append(('wx' + w, f'🔴 WOLF exit · {t}', f'The 4h line turned down from high — WOLF\'s sell rule. Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
-        for k, title, body in ev:
-            kk = o['id'] + '|' + k
+        for k, title, body, *x in ev:
+            kk = o['id'] + '|' + k; more, ttl = (x[0] if x else {}), (x[1] if len(x) > 1 else 3600)
             if kk in fired: continue
             try:
-                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + '\nNot financial advice. Every trade has risk; figures are estimates.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+                webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + '\nNot financial advice. Every trade has risk; figures are estimates.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t, **more)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=ttl)
                 new.append(kk); print('own alert', t, k)
             except Exception as e: print('own push fail', e)
     if new:

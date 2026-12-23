@@ -2,25 +2,33 @@
    For each thing the owner has, two prices are chosen once, calmly. Between them WOLF says nothing: "All quiet". Outside them WOLF calls,
    and at the lower one the owner's own words come back, words that were first tried on a real past fall. Then one decision, and quiet again.
    Nothing here places an order. Stored on this device only: wt_word (localStorage), voice notes (IndexedDB "wolf-word"). The two prices go to
-   wt_lines, the app's own price lines, so the phone alert is the one the app already has (owncheck.py). */
+   wt_lines, the app's own price lines, so the phone alert is the one the app already has (owncheck.py).
+   Judge's round, 23 Dec 2026: the promise dies if the phone stays silent once. So the page says only what it has seen: the watcher's own yes
+   to the two prices (sync), a real test call with its arrival time (ringTest), and the owner's words inside the call itself (sw.js, 'quiet' note). */
 (()=>{'use strict';
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';
 let W=get('wt_word',[]);if(!Array.isArray(W))W=[];
-const save=()=>{try{localStorage.setItem('wt_word',JSON.stringify(W));return true}catch(e){return false}};
+/* notes shared with the service worker (sw.js): 'quiet' = the words that belong to each of the two prices, 'ring' = when the last test call arrived.
+   They stay on this phone. */
+const noteGet=async k=>{try{const r=await (await caches.open('wt-pend')).match(k);return r?await r.json():null}catch(e){return null}};
+const notePut=async(k,v)=>{try{await (await caches.open('wt-pend')).put(k,new Response(JSON.stringify(v),{headers:{'Content-Type':'application/json'}}))}catch(e){}};
+const mirror=()=>{const m={};for(const p of W)if(!p.out&&p.lid){m[p.lid]={id:p.id,w:p.words};if(p.uid)m[p.uid]={id:p.id}}return notePut('quiet',m)};
+const save=()=>{try{localStorage.setItem('wt_word',JSON.stringify(W));mirror();return true}catch(e){return false}};
 /* voice notes */
 const db=()=>new Promise((ok,no)=>{const q=indexedDB.open('wolf-word',1);q.onupgradeneeded=()=>q.result.createObjectStore('v');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
 const vx=async(mode,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('v',mode),r=f(t.objectStore('v'));t.oncomplete=()=>ok(r.result);t.onerror=()=>no(t.error)})};
 /* data: the same files the app reads */
 const J=async(u)=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():null}catch(e){return null}};
 const memo={};const once=(u)=>memo[u]||(memo[u]=J(u));
+let LV=null,LT=0;const livePx=()=>LV&&Date.now()-LT<20000?LV:(LT=Date.now(),LV=J('data/px.json?x='+LT)); // one read serves every name on the screen
 async function quote(t){
   const past=await once('past/'+encodeURIComponent(t)+'.json');
   if(past&&past.k==='c'){const j=await J('https://data-api.binance.vision/api/v3/ticker/price?symbol='+encodeURIComponent(t)+'USDT');if(j&&+j.price>0)return {px:+j.price,at:new Date().toISOString(),past,alert:true}}
   const main=await once('data/elc.json');let it=main&&main.items&&main.items[t],at=main&&main.at;
   if(!it){const w=await once(WIDE+'elc.json');it=w&&w.items&&w.items[t];at=w&&w.at}
-  const live=await J('data/px.json?x='+Date.now());let px=it&&+it.px;
+  const live=await livePx();let px=it&&+it.px;
   if(live&&live.px&&live.px[t]>0&&(!at||live.at>at)){px=+live.px[t];at=live.at}
   return px>0?{px,at,past,alert:!!(live&&live.px&&live.px[t]>0)}:null}
 const candles=async t=>(await once('data/c/'+encodeURIComponent(t)+'.json'))||(await once(WIDE+'c/'+encodeURIComponent(t)+'.json'));
@@ -40,7 +48,22 @@ function episodes(c,frac,coin){ // newest first, one per fall, days first and we
   const pick=(k,win)=>{const r=[];let last=1e9;for(const x of falls(k,frac,win).out.sort((a,b)=>b.j-a.j||b.i-a.i))if(x.j<last-win){r.push({...x,k,win});last=x.j}return r};
   const d=c&&c['1d'],a=pick(d,coin?28:20),first=d&&d.tm?d.tm[0]:Infinity,w=pick(c&&c['1w'],4).filter(x=>x.k.tm[x.end]<first);return a.concat(w)}
 /* the app registers wt_lines with its alert service each time it opens (pushSync in index.html) */
-function setLine(p,on){const l=get('wt_lines',[]),k=(Array.isArray(l)?l:[]).filter(q=>q&&q.id!==p.lid&&q.id!==p.uid);if(on){k.push({id:p.lid,t:p.t,b:p.entry,lv:p.line});if(p.goal)k.push({id:p.uid,t:p.t,b:p.entry,lv:p.goal})}try{localStorage.setItem('wt_lines',JSON.stringify(k))}catch(e){}}
+function setLine(p,on){const l=get('wt_lines',[]),k=(Array.isArray(l)?l:[]).filter(q=>q&&q.id!==p.lid&&q.id!==p.uid);if(on){k.push({id:p.lid,t:p.t,b:p.entry,lv:p.line});if(p.goal)k.push({id:p.uid,t:p.t,b:p.entry,lv:p.goal})}try{localStorage.setItem('wt_lines',JSON.stringify(k));localStorage.setItem('wt_quiet','new')}catch(e){}}
+const lines=()=>{const l=get('wt_lines',[]);return Array.isArray(l)?l:[]};
+/* The app itself hands wt_lines to WOLF's watcher (pushSync in index.html). Inside the app that function is called directly. While this page
+   stands beside the app, the app is opened in a hidden frame instead. Either way the answer is the watcher's own: 'ok' only when its server said yes. */
+const nap=ms=>new Promise(r=>setTimeout(r,ms));let syncing=null;
+const told=()=>{try{return localStorage.getItem('wt_quiet')||'new'}catch(e){return 'new'}};
+function sync(){
+  if(!bell())return Promise.resolve('bell');
+  if(syncing)return syncing.then(sync);   // the prices may have changed after that question was sent: ask again when it is answered
+  const ask=async w=>{let ok=false;const F=w.fetch;w.fetch=async function(u,o){const r=await F.call(w,u,o);if(/\/sub$/.test(String(u&&u.url||u).split('?')[0]))ok=r.ok;return r};try{await w.pushSync()}finally{w.fetch=F}return ok?'ok':'no'};
+  const keep=r=>{try{localStorage.setItem('wt_quiet',r)}catch(e){}syncing=null;return r};
+  if(typeof window.pushSync==='function')return syncing=ask(window).catch(()=>'no').then(keep);
+  return syncing=new Promise(done=>{const f=document.createElement('iframe');f.hidden=true;f.setAttribute('aria-hidden','true');f.tabIndex=-1;
+    const end=r=>{clearTimeout(tm);f.remove();done(r)},tm=setTimeout(()=>end('no'),30000);
+    f.onload=async()=>{try{const w=f.contentWindow;for(let i=0;i<60&&typeof w.pushSync!=='function';i++)await nap(250);end(typeof w.pushSync==='function'?await ask(w):'no')}catch(e){end('no')}};
+    f.src='./';document.body.append(f)}).then(keep)}
 /* how often a zone this wide stayed quiet: bought at each weekly close, neither price touched in the next 4 weeks */
 function quietTest(c,dn,up){const k=c&&c['1w'];let n=0,q=0;if(k&&k.pl&&k.ph)for(let i=0;i+8<k.pc.length;i++){const e=k.pc[i];if(!(e>0))continue;n++;let ok=true;for(let j=i+1;j<=i+4;j++)if(k.pl[j]<=e*(1-dn)||k.ph[j]>=e*(1+up))ok=false;if(ok)q++}return {n,q}}
 function startZone(c){for(let f=3;f<15;f+=.5){const r=quietTest(c,f/100,f/100);if(!r.n)return 8;if(r.q/r.n>=2/3)return f}return 15} // quiet in about 2 of 3 months, but never starts wider than 15%
@@ -60,27 +83,44 @@ function speak(me){howlSound();if(url){const a=new Audio(url);setTimeout(()=>{if
 const bar=(p,px)=>{const g=p.goal||p.entry*2-p.line,x=Math.max(0,Math.min(100,100*(px-p.line)/(g-p.line)));return `<i class="zb"><i style="left:${x.toFixed(1)}%"></i></i>`};
 // days since the owner last had to decide anything
 const calm=()=>{const t=Math.max(...W.flatMap(p=>[Date.parse(p.made),p.out?Date.parse(p.out.at):0])),n=Math.floor((Date.now()-t)/864e5);return n>1?`Nothing to decide for ${n} days.`:'Nothing to decide today.'};
+const T0=q=>new Date(String(q.at).replace(' ','T')+(/Z|\+/.test(q.at)?'':'Z')).getTime();
 async function home(){
   const open=W.filter(p=>!p.out).reverse(),done=W.filter(p=>p.out&&!p.out.up);
   if(!open.length){show('home',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>Stop watching prices.</h1><p class="mut">WOLF watches. It calls you only when it matters.</p></div><button class="go" id="new">Start</button>${done.length?'<button class="q" id="led">My record</button>':''}<p class="mut s c">Past facts, not advice. WOLF sends no orders.</p>`)}
-  else show('home',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1 id="ans" aria-live="polite">…</h1><p class="mut" id="sub"></p><div class="list" id="list">${open.map(p=>`<button class="row" data-id="${E(p.id)}"><span>${E(p.t)}</span><b></b></button>`).join('')}</div></div><button class="go" id="new">Add another</button>${done.length?'<button class="q" id="led">My record</button>':''}`);
+  else show('home',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1 id="ans" aria-live="polite">…</h1><p class="mut" id="sub"></p><div class="list" id="list"></div><p class="mut s" id="seen"></p></div><button class="go" id="new">Add another</button>${done.length?'<button class="q" id="led">My record</button>':''}`);
   $('new').onclick=()=>{d=null;symbol()};if($('led'))$('led').onclick=ledger;if(open.length)await fillHome(open)}
+/* one calm answer however many names there are: a name gets its own line here only when it needs the owner; up to three quiet ones are shown too */
+const old=q=>!q||Date.now()-T0(q)>4*864e5;
+const rowHtml=(p,q,c)=>`<button class="row" data-id="${E(p.id)}" aria-label="${E(p.t)}${c?' is calling you':old(q)?', no fresh price':', quiet'}"><span>${E(p.t)}</span><b>${c?`<span style="color:var(--gold)">${c<0?'↓':'↑'} calling you</span>`:old(q)?`<span class="mut">${q?'old price':'no price'}</span>`:bar(p,q.px)}</b></button>`;
+function rows(el,open,Q,call,idx,back){el.innerHTML=idx.map(i=>rowHtml(open[i],Q[i],call[i])).join('');[...el.children].forEach((b,k)=>{const i=idx[k];b.onclick=()=>call[i]?moment(open[i],Q[i]):stock(open[i],back)})}
 async function fillHome(open){
   const me=run,Q=await Promise.all(open.map(p=>quote(p.t)));if(me!==run)return;
-  const old=q=>!q||Date.now()-new Date(String(q.at).replace(' ','T')+(/Z|\+/.test(q.at)?'':'Z'))>4*864e5,call=open.map((p,i)=>out(p,Q[i])),n=call.filter(Boolean).length,bad=Q.filter(old).length,first=call.findIndex(Boolean);
-  document.querySelectorAll('#list .row').forEach((b,i)=>{const p=open[i],q=Q[i];b.lastElementChild.innerHTML=!q?'<span class="mut">no price</span>':call[i]?`<span style="color:var(--gold)">${call[i]<0?'↓':'↑'} calling you</span>`:bar(p,q.px);b.setAttribute('aria-label',p.t+(call[i]?' is calling you':q?', quiet':', no price'));b.onclick=()=>call[i]?moment(p,q):stock(p)});
+  const call=open.map((p,i)=>out(p,Q[i])),n=call.filter(Boolean).length,bad=Q.filter(old).length,first=call.findIndex(Boolean),all=open.map((p,i)=>i),need=all.filter(i=>call[i]||old(Q[i]));
+  rows($('list'),open,Q,call,open.length>3?need.slice(0,3):all);
   $('ans').textContent=n?(n===1?open[first].t+' is calling you.':n+' are calling you.'):bad?'WOLF cannot see all prices.':'All quiet.';
   $('sub').textContent=n?'One decision, then quiet again.':bad?'The last price is missing or old. Check your broker.':calm();
-  const g=$('new');if(n){g.textContent='Open '+open[first].t;g.onclick=()=>moment(open[first],Q[first])}else{g.textContent='Add another';g.onclick=()=>{d=null;symbol()}}}
+  const t=Math.min(...Q.filter(q=>q&&!old(q)).map(T0)),more=open.length>3;
+  $('seen').innerHTML=(more?`<button id="all" style="color:var(--gold)">All ${open.length} names</button>`:'')+(isFinite(t)&&!n?`${more?'<br>':''}Prices from ${E(when(new Date(t).toISOString()))}.`:'')
+    +(n?'':!bell()?'<br><span style="color:var(--ink)">The bell is off, so this phone will not ring.</span>':told()==='no'?'<br><span style="color:var(--ink)">WOLF’s watcher has not confirmed your prices yet.</span>':'');
+  if($('all'))$('all').onclick=()=>{show('all',`<div class="mid" style="justify-content:flex-start"><h1>${n?n+' of '+open.length+(n===1?' is':' are')+' calling.':bad?'Some prices are old.':'All '+open.length+' are quiet.'}</h1><div class="list" id="list"></div></div><button class="go" id="ok">Done</button>`,home);$('ok').onclick=home;rows($('list'),open,Q,call,all.sort((a,b)=>!!call[b]-!!call[a]||old(Q[b])-old(Q[a])),()=>home())};
+  const g=$('new');if(n){g.textContent='Open '+open[first].t;g.onclick=()=>moment(open[first],Q[first])}else{g.textContent='Add another';g.onclick=()=>{d=null;symbol()}}
+  if(told()==='new'&&bell())sync()}   // the two prices changed and the watcher has not answered yet: ask it, quietly
 
-/* 1 what */
+/* 1 what: type a symbol or a name, or tap one from the owner's own WOLF list */
 function symbol(){
-  show('symbol',`<div class="mid"><h1>What do you own, or want to buy?</h1><input class="in" id="sym" aria-label="Symbol or name" placeholder="NVDA" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus><p class="err s" id="err" role="status"></p></div><button class="go" id="ok">Continue</button>`,home);
-  const q=new URLSearchParams(location.search).get('t');$('sym').value=d?d.t:q?q.toUpperCase().slice(0,12):'';$('sym').focus();$('sym').oninput=()=>err('');
-  const go=async()=>{const me=run,b=$('ok'),raw=$('sym').value.trim();if(!raw){err('Write a symbol.');return}b.disabled=true;err('');
-    let t=raw.toUpperCase().replace(/^\$/,'').replace(/-USD$/,''),x=/^[A-Z0-9.\-]{1,12}$/.test(t)?await quote(t):null;
-    if(!x&&raw.length>2){const n=await once('data/names.json')||{},u=raw.toUpperCase(),f=Object.keys(n).filter(k=>String(n[k]).toUpperCase().startsWith(u)).sort((a,b)=>a.length-b.length)[0];if(f){t=f;x=await quote(f)}}
-    if(me!==run)return;b.disabled=false;if(!x){err('No price for this right now.');return}
+  const fav=get('wt_fav',[]),mine=(Array.isArray(fav)?fav:[]).filter(t=>/^[A-Z0-9.\-]{1,12}$/.test(t)&&!W.some(p=>!p.out&&p.t===t)).slice(0,8);
+  show('symbol',`<div class="mid"><h1>What do you own, or want to buy?</h1><input class="in" id="sym" aria-label="Symbol or name" placeholder="NVDA" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" autofocus><div id="sg" class="chips"></div><p class="err s" id="err" role="status"></p></div><button class="go" id="ok">Continue</button>`,home);
+  const q=new URLSearchParams(location.search).get('t');$('sym').value=d?d.t:q?q.toUpperCase().slice(0,12):'';$('sym').focus();let N=null;once('data/names.json').then(n=>{N=n||{}});
+  const chips=l=>{$('sg').innerHTML=l.map(([t,n])=>`<button data-t="${E(t)}">${E(t)}${n?` <span class="mut">${E(n)}</span>`:''}</button>`).join('');[...$('sg').children].forEach(b=>b.onclick=()=>{$('sym').value=b.dataset.t;go()})};
+  const hint=()=>{err('');const u=$('sym').value.trim().toUpperCase();if(!u)return chips(mine.map(t=>[t]));if(!N)return chips([]);
+    const k=Object.keys(N),a=k.filter(t=>t.startsWith(u)).sort((x,y)=>x.length-y.length||x.localeCompare(y)),b=u.length>1?k.filter(t=>!t.startsWith(u)&&String(N[t]).toUpperCase().split(/[\s,.]+/).some(w=>w.startsWith(u))):[];
+    chips(a.concat(b).slice(0,4).map(t=>[t,String(N[t]).slice(0,22)]))};
+  $('sym').oninput=hint;hint();
+  const go=async()=>{const me=run,b=$('ok'),raw=$('sym').value.trim();if(!raw){err('Write a symbol or a name.');return}b.disabled=true;err('');
+    let t=raw.toUpperCase().replace(/^\$/,'').replace(/-USD$/,''),x=/^[A-Z0-9.\-]{1,12}$/.test(t)?await quote(t):null;const n=await once('data/names.json')||{};
+    if(!x&&raw.length>2){const u=raw.toUpperCase(),f=Object.keys(n).filter(k=>String(n[k]).toUpperCase().startsWith(u)).sort((a,b)=>a.length-b.length)[0];if(f){t=f;x=await quote(f)}}
+    if(me!==run)return;b.disabled=false;
+    if(!x){const c=Object.keys(n).length;err(n[t]?`No price for ${t} right now. Try again later.`:`WOLF does not follow “${raw.slice(0,20)}”.${c?` It follows ${c.toLocaleString('en-US')} stocks and coins.`:''}`);return}
     const [c,co]=await Promise.all([candles(t),once('data/company.json')]);if(me!==run)return;
     d={t,px:x.px,qat:x.at,alert:x.alert,past:x.past,c,co:co&&co.co&&co.co[t],amt:d&&d.amt||0,drop:startZone(c),up:startZone(c),words:d&&d.words||'',voice:d&&d.voice||null,coin:!!(x.past&&x.past.k==='c')};amount()};
   $('ok').onclick=go;$('sym').onkeydown=e=>{if(e.key==='Enter')go()}}
@@ -147,21 +187,45 @@ function ending(eps,no,ep,sh){
   show('end',`<div class="mid"><h1>${v>=0?'Selling':'Waiting'} was ${money(v)} better.</h1><div class="list"><div class="row"><span>If you sold</span><b>${money(s)}</b></div><div class="row"><span>If you waited 4 weeks</span><b>${money(a)}</b></div></div><p class="mut s">${E(d.t)}, ${DAY(ep.k.tm[ep.i])} to ${DAY(ep.k.tm[ep.end])}.${ep.fill<ep.line?' It opened below your limit, so you got less.':''} One fall proves nothing.</p></div><button class="go" id="ok">Start watching</button>${eps.length>1?'<button class="q" id="more">Show me another</button>':''}`,theLine);
   $('ok').onclick=seal;if($('more'))$('more').onclick=()=>live(eps,no+1)}
 
-/* 7 kept */
+/* 7 kept: the watcher is told at once, and the screen says what the watcher answered */
 async function seal(){
   const k=d,ms=Date.now(),p={id:ms.toString(36),t:k.t,amt:k.amt,entry:k.px,line:k.line,words:k.words,goal:k.goal,made:new Date().toISOString(),voice:false,out:null};
+  if(lines().length>28){show('kept',`<div class="mid c"><h1>This phone already has 30 price alerts.</h1><p class="mut">Remove one in WOLF, then come back.</p></div><button class="go" id="ok">Done</button>`,home);$('ok').onclick=home;return}
   if(k.voice){try{await vx('readwrite',s=>s.put(k.voice,p.id));p.voice=true}catch(e){}}
   p.lid='L|'+p.t+'|'+p.id;p.uid='L|'+p.t+'|'+(ms+1).toString(36);W.push(p);const ok=save();if(ok){setLine(p,true);d=null}else W.pop();
-  show('kept',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>${ok?'WOLF is watching.':'This phone could not save it.'}</h1><p class="mut">${ok?ring(p,k.alert):'Its storage is full or blocked.'}</p></div><button class="go" id="ok">Done</button>`,home);$('ok').onclick=home}
-const ring=(p,al)=>!al?`No phone alert for ${E(p.t)}. Open this page to check.`:bell()?`Below ${price(p.line)} or above ${price(p.goal||p.line)}, your phone rings.<br>Until then you can stop looking.`:`Turn on the bell in WOLF so your phone can ring.`;
+  show('kept',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>${ok?'WOLF is watching.':'This phone could not save it.'}</h1><p class="mut" id="ring" role="status">${ok?(k.alert&&bell()?'Telling WOLF’s watcher…':alertText(p,k.alert)):'Its storage is full or blocked.'}</p></div><button class="go" id="ok">Done</button><span id="rg"></span>`,home);$('ok').onclick=home;
+  if(ok&&k.alert&&bell()){const me=run,r=await sync();if(me!==run)return;$('ring').innerHTML=alertText(p,true);if(r==='ok'){$('rg').innerHTML='<button class="q" id="rt">Ring me once to check</button>';$('rt').onclick=()=>ringTest(home)}}}
+const alertText=(p,al)=>!al?`No phone alert for ${E(p.t)}. Open this page to check.`:!bell()?`Turn on the bell in WOLF so your phone can ring.`:told()==='ok'?`Below ${price(p.line)} or above ${price(p.goal||p.line)}, your phone rings.<br>Until then you can stop looking.`:`WOLF’s watcher has not confirmed your prices yet. Open WOLF once.`;
+
+/* A real test call: one push through the same path as a price call (owncheck.py sends it at its next look, sw.js notes when it arrived). */
+const span=ms=>ms<90000?Math.max(1,Math.round(ms/1000))+' seconds':Math.round(ms/60000)+' min';
+async function ringState(){ // what is known about the last test call: {asked, got} or {asked, lost:true} or {asked} while waiting
+  const r=get('wt_ring',null);if(!r||!r.id)return null;
+  if(!r.got&&!r.lost){const n=await noteGet('ring');if(n&&n.id===r.id&&n.got)r.got=n.got;else if(Date.now()-r.asked>6e5)r.lost=true;
+    if(r.got||r.lost){try{localStorage.setItem('wt_ring',JSON.stringify(r));localStorage.setItem('wt_lines',JSON.stringify(lines().filter(l=>l.id!==r.id)))}catch(e){}}}
+  return r}
+async function ringTest(back){
+  const ms=Date.now(),r={id:'R|RING|'+ms.toString(36),asked:ms};
+  show('ring',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1 id="rh" aria-live="polite">Asking WOLF to call…</h1><p class="mut" id="rp"></p></div><button class="go" id="ok">Done</button>`,back);$('ok').onclick=back;const me=run;
+  try{localStorage.setItem('wt_lines',JSON.stringify(lines().filter(l=>!String(l.id).startsWith('R|')).concat({id:r.id,t:'RING',b:1,lv:1})));localStorage.setItem('wt_ring',JSON.stringify(r))}catch(e){}
+  const s=await sync();if(me!==run)return;
+  if(s!=='ok'){r.lost=true;try{localStorage.setItem('wt_ring',JSON.stringify(r));localStorage.setItem('wt_lines',JSON.stringify(lines().filter(l=>l.id!==r.id)))}catch(e){}
+    $('rh').textContent='WOLF could not be asked.';$('rp').textContent=s==='bell'?'Turn on the bell in WOLF first.':'Its watcher did not answer. Open WOLF once, then try again.';return}
+  $('rh').textContent='WOLF is calling this phone.';$('rp').textContent='The test call comes within about 5 minutes. You can lock the phone.';
+  const look=async()=>{if(me!==run)return;const x=await ringState();if(me!==run)return;
+    if(x&&x.id===r.id&&x.got){$('rh').textContent=`It reached this phone in ${span(x.got-x.asked)}.`;$('rp').textContent='A real call comes the same way.';return}
+    if(x&&x.id===r.id&&x.lost){$('rh').textContent='No call arrived.';$('rp').textContent='Check that notifications are allowed for WOLF on this phone, then try again.';return}
+    setTimeout(look,3000)};look()}
 
 /* one stock */
-async function stock(p){
-  show('stock',`<div class="mid"><p class="mut" style="margin:0">${E(p.t)}</p><div class="num" id="now" style="margin-top:4px">…</div><h1 id="say" style="font-size:28px;margin-top:14px"></h1><div id="zc"></div><p class="mut s" id="ring"></p><details><summary>My plan</summary><div class="row"><span>Rises to</span><b>${p.goal?price(p.goal):'not set'}</b></div><div class="row"><span>Falls to</span><b>${price(p.line)}</b></div><div class="row"><span>“${E(p.words)}”</span>${p.voice?'<button id="hear" style="color:var(--gold);white-space:nowrap">Hear</button>':''}</div><button class="q" id="del">Stop watching</button></details></div><button class="go" id="ok">Done</button>`,home);
-  $('ok').onclick=home;const me=run;
+async function stock(p,back,touched){
+  back=back||home;
+  show('stock',`<div class="mid"><p class="mut" style="margin:0">${E(p.t)}</p><div class="num" id="now" style="margin-top:4px">…</div><h1 id="say" style="font-size:28px;margin-top:14px"></h1><div id="zc"></div><p class="mut s" id="ring"></p><details><summary>My plan</summary><div class="row"><span>Rises to</span><b>${p.goal?price(p.goal):'not set'}</b></div><div class="row"><span>Falls to</span><b>${price(p.line)}</b></div><div class="row"><span>“${E(p.words)}”</span>${p.voice?'<button id="hear" style="color:var(--gold);white-space:nowrap">Hear</button>':''}</div><div class="row"><span>Last test call</span><b id="lr">…</b></div><p class="mut s" style="margin:0 0 6px">If the phone is off, a call waits for it up to a day. This page shows it too.</p><button class="q" id="rt">Ring me once</button><button class="q" id="del">Stop watching</button></details></div><button class="go" id="ok">Done</button>`,back);
+  $('ok').onclick=back;const me=run;$('rt').onclick=()=>ringTest(()=>stock(p,back));
   $('del').onclick=()=>{const b=$('del');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove it and its recording';return}drop(p);home()};
+  ringState().then(r=>{if(me===run)$('lr').textContent=!r?'never':r.got?`${when(new Date(r.got).toISOString())} · ${span(r.got-r.asked)}`:r.lost?'did not arrive':'on its way'});
   if($('hear')){voiceUrl(await vx('readonly',s=>s.get(p.id)).catch(()=>null));if(me!==run)return;$('hear').onclick=()=>speak(me)}
-  const [q,c]=await Promise.all([quote(p.t),candles(p.t)]);if(me!==run)return;$('now').textContent=q?price(q.px):'no price';if(!q)return;$('say').textContent=out(p,q)?'It is calling you.':'Quiet. Nothing to do.';$('zc').innerHTML=zoneChart(c,q.px,p.line,p.goal||p.entry*2-p.line);$('ring').innerHTML=ring(p,q.alert)+'<br>Price from '+E(when(q.at))+'.'}
+  const [q,c]=await Promise.all([quote(p.t),candles(p.t)]);if(me!==run)return;$('now').textContent=q?price(q.px):'no price';if(!q)return;$('say').textContent=out(p,q)?'It is calling you.':touched?'It reached your price, then came back.':'Quiet. Nothing to do.';$('zc').innerHTML=zoneChart(c,q.px,p.line,p.goal||p.entry*2-p.line);$('ring').innerHTML=alertText(p,q.alert)+'<br>Price from '+E(when(q.at))+'.'}
 function drop(p){W=W.filter(y=>y!==p);save();setLine(p,false);if(p.voice)vx('readwrite',s=>s.delete(p.id)).catch(()=>{})}
 
 /* outside the zone: one decision, then quiet again */
@@ -169,10 +233,11 @@ async function moment(p,q){
   const up=out(p,q)>0,val=p.amt*q.px/p.entry,g=val-p.amt;
   show('moment',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>${up?`${E(p.t)} rose to ${price(q.px)}.`:`“${E(p.words)}”`}</h1><p class="mut">${up?`Your ${money(p.amt)} is now ${money(val)}.`:`${E(p.t)} fell to ${price(q.px)}. Your ${money(p.amt)} is now ${money(val)}.`}</p>${up?'':'<button id="hear" style="color:var(--gold)">Hear yourself</button>'}</div><div id="act"><button class="go" id="sold">I sold</button><button class="q ink" id="stay">${up?'I keep it':'I wait'}</button></div>`,home);
   const me=run;if($('hear'))$('hear').onclick=()=>speak(me);
-  const done=(o,next)=>{p.out={...o,up,at:new Date().toISOString()};if(save()){setLine(p,false);next()}else{p.out=null;err('This phone could not save it.')}};
+  const done=(o,next)=>{p.out={...o,up,at:new Date().toISOString()};if(save()){setLine(p,false);sync();next()}else{p.out=null;err('This phone could not save it.')}};
+  const after=()=>{show('after',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>${up?`Sold at ${price(p.out.px)}.`:'You kept your word.'}</h1><p class="mut">${up?`WOLF has stopped watching ${E(p.t)}.`:`${E(p.t)} sold at ${price(p.out.px)}. In 4 weeks WOLF shows what that was worth.`}</p></div><button class="go" id="ok">Done</button>${up?'':'<button class="q" id="led">My record</button>'}`,home);$('ok').onclick=home;if($('led'))$('led').onclick=ledger};
   const again=async()=>{const [c,co]=await Promise.all([candles(p.t),once('data/company.json')]);d={t:p.t,px:q.px,qat:q.at,alert:q.alert,past:q.past,c,co:co&&co.co&&co.co[p.t],amt:val,drop:startZone(c),up:startZone(c),words:p.words,voice:null,coin:!!(q.past&&q.past.k==='c'),again:true};theLine()};
   const ask=(h,b,f)=>{$('act').innerHTML=h+`<p class="err s" id="err" role="status"></p><button class="go" id="ok">${b}</button>`;$('act').querySelector('input').focus();$('ok').onclick=f};
-  $('sold').onclick=()=>ask(`<label class="mut" for="sp">At what price?</label><input id="sp" inputmode="decimal" value="${+q.px.toFixed(2)}">`,'Save',()=>{const v=+$('sp').value.replace(/[^\d.]/g,'');if(v>0)done({kept:true,px:v},home);else err('Write the price.')});
+  $('sold').onclick=()=>ask(`<label class="mut" for="sp">At what price?</label><input id="sp" inputmode="decimal" value="${+q.px.toFixed(2)}">`,'Save',()=>{const v=+$('sp').value.replace(/[^\d.]/g,'');if(v>0)done({kept:true,px:v},after);else err('Write the price.')});
   $('stay').onclick=()=>up?done({kept:false,px:q.px},again):ask('<label class="mut" for="why">What changed?</label><input id="why" maxlength="140">','Set a new zone',()=>done({kept:false,px:q.px,why:$('why').value.trim()},again));
   if(!up)voiceUrl(p.voice?await vx('readonly',s=>s.get(p.id)).catch(()=>null):null)}
 
@@ -180,6 +245,7 @@ async function moment(p,q){
 async function ledger(){
   const done=W.filter(p=>p.out&&!p.out.up).reverse(),k=done.filter(p=>p.out.kept).length;
   show('record',`<div class="mid"><h1>You kept ${k} of ${done.length} ${done.length===1?'promise':'promises'}.</h1><p class="mut" id="sum"></p><div class="list" id="rows">${done.map(()=>'<div class="row"><span>…</span></div>').join('')}</div></div><button class="go" id="ok">Done</button>`,home);$('ok').onclick=home;
+  for(const k in memo)delete memo[k];   // this page can stay open for weeks on a phone: the result is read from today's prices, not from the ones it opened with
   const me=run;let fixed=false,sum=[0,0];
   for(const [i,p] of done.entries()){
     const due=Date.parse(p.out.at)+28*864e5;
@@ -187,10 +253,18 @@ async function ledger(){
     const q=p.out.end?{px:p.out.end}:await quote(p.t);if(me!==run)break;
     const v=q&&(p.out.px-q.px)*p.amt/p.entry,left=Math.max(0,Math.ceil((due-Date.now())/864e5));
     if(q)sum[p.out.kept?0:1]+=p.out.kept?v:-v;
-    $('rows').children[i].innerHTML=`<span>${E(p.t)}<br><span class="mut s">${p.out.kept?'Sold':'Waited'}${p.out.why?' · “'+E(p.out.why)+'”':''} · ${p.out.end?'final':left+' days left'}</span></span><b>${q?(v>=0?'Selling':'Waiting')+' '+money(v)+' better':'no price'}</b>`}
-  if(me===run){const say=(n,v)=>`${n}: ${v<0?'−':'+'}${money(v)}`;$('sum').textContent=[done.some(p=>p.out.kept)&&say('Selling at your limit',sum[0]),done.some(p=>!p.out.kept)&&say('Waiting past it',sum[1])].filter(Boolean).join(' · ')}
+    $('rows').children[i].innerHTML=`<span>${E(p.t)}<br><span class="mut s">${p.out.kept?'Sold':'Waited'}${p.out.why?' · “'+E(p.out.why)+'”':''} · ${p.out.end?'final':left+' days left'}</span></span><b>${!q?'no price':Math.abs(v)<1?'No difference yet':(v>=0?'Selling':'Waiting')+' '+money(v)+' better'}</b>`}
+  if(me===run){const say=(n,v)=>`${n}: ${v<0?'−':'+'}${money(v)}`;$('sum').textContent=[Math.abs(sum[0])>=1&&say('Selling at your limit',sum[0]),Math.abs(sum[1])>=1&&say('Waiting past it',sum[1])].filter(Boolean).join(' · ')}
   if(fixed)save()}
 
-const fresh=()=>{if(document.hidden||at!=='home'||!W.some(p=>!p.out))return;for(const k in memo)delete memo[k];fillHome(W.filter(p=>!p.out).reverse())};
-home();setInterval(fresh,60000);document.addEventListener('visibilitychange',fresh);
+const fresh=()=>{if(document.hidden||at!=='home'||!W.some(p=>!p.out))return;for(const k in memo)delete memo[k];LV=null;fillHome(W.filter(p=>!p.out).reverse())};
+/* a call tapped on the phone (sw.js opens companion.html#call=<id>) goes straight to its one decision */
+async function start(){
+  const m=location.hash.match(/^#call=([a-z0-9]+)/),p=m&&W.find(x=>x.id===m[1]&&!x.out);if(m)history.replaceState(null,'',location.pathname+location.search);
+  if(!p)return home();
+  show('home','<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>…</h1></div>');const me=run;LV=null;const q=await quote(p.t);if(me!==run)return;
+  if(q&&out(p,q))moment(p,q);else stock(p,home,true)}
+start();setInterval(fresh,60000);document.addEventListener('visibilitychange',fresh);addEventListener('hashchange',()=>{if(/^#call=/.test(location.hash))start()});
+try{navigator.serviceWorker.addEventListener('message',e=>{const u=e.data&&e.data.wolfOpen;if(u&&/#call=/.test(u)){location.hash=u.split('#')[1]}})}catch(e){}
+ringState();
 })();

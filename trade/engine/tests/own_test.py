@@ -20,8 +20,10 @@ def run(subs, binance=None):
         if 'binance' in u: return io.BytesIO(json.dumps([{'symbol': k + 'USDT', 'price': str(v)} for k, v in (binance or {}).items()]).encode())
         raise Exception('net')
     urllib.request.urlopen = fake
+    # the phone lock (19 Dec 2026): personal alerts go only to phones the WOLF server lists. Here every test phone is listed.
+    sys.modules['pushlib'] = types.SimpleNamespace(gate_ids=lambda: {'d'}); subs = [dict(x, dev='d') for x in subs]
     os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); sys.argv = ['x', DD]
-    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck'})
+    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck', '__file__': os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')})
     except SystemExit: pass
     return sent, posted
 P = F = 0
@@ -54,7 +56,7 @@ for p in posted:
         a = k.split('|'); got.setdefault((f"e{p['id'][2:]}", '|'.join(a[:3])), set()).add(a[3])
 for key, ev in expect.items(): ok(got.get(key, set()) == ev, f'{key} expected {ev} got {got.get(key)}')
 ok(len(sent) == sum(len(v) for v in expect.values()), f'push count {len(sent)}')
-ok(all(m['url'].endswith('#' + m['sym']) and 'Not advice' in m['body'] for _, m in sent), 'message format')
+ok(all(m['url'].endswith('#' + m['sym']) and 'Not financial advice' in m['body'] for _, m in sent), 'message format')
 print('random trades:', sum(len(v) for v in expect.values()), 'alerts expected over 400 trades')
 # ---- 2) run again with the fired keys stored: nothing must be sent twice
 for s in subs:
