@@ -146,7 +146,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // a button elsewhere in the app that jumps to a card opens its section first
 const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg);return siv.apply(this,a)};
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
-const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det'))){run();mo.takeRecords()}else soon()});
+const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det')||m.target.id==='past')){run();mo.takeRecords()}else soon()});   // #past fills itself after its file arrives: laid out at once, so its closed line has its sentence without waiting for a frame
 mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
 new MutationObserver(l=>{if(ALL||!simple())return;for(const m of l)for(const n of m.addedNodes)plain(n)}).observe(document.body,{childList:true,subtree:true});
 })();
