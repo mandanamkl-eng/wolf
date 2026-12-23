@@ -19,6 +19,9 @@ process.on('unhandledRejection',e=>{console.error(e&&e.stack||e);console.log('te
 global.WOLF_INDEX=path.join(ROOT,'trade/index.html');global.WOLF_SW=path.join(ROOT,'trade/sw.js');
 const TYPES={'.html':'text/html','.json':'application/json','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.css':'text/css','.md':'text/plain'};
 async function wire(ctx){
+  // The Moonlight layout shows one section at a time (moon.js). Tests that read whole pages get every section open;
+  // the layout itself is checked by moonlight_test.js, which sets WOLF_ML=1.
+  if(!process.env.WOLF_ML)await ctx.addInitScript(()=>{window.mlAll=true});
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/,async r=>{const u=new URL(r.request().url());
     if(u.hostname==='mandanamkl-eng.github.io'&&u.pathname.startsWith('/wolf/')){let p=decodeURIComponent(u.pathname.slice('/wolf/'.length));if(p===''||p.endsWith('/'))p+='index.html';
       const isD=/^(trade\/)?data\//.test(p),R=isD?DROOT:ROOT,f=path.join(R,p),hit=f.startsWith(R)&&fs.existsSync(f)&&fs.statSync(f).isFile();if(isD)logp(p,hit);if(hit)return r.fulfill({body:fs.readFileSync(f),contentType:TYPES[path.extname(f)]||'application/octet-stream'});return r.fulfill({status:404,body:''})}

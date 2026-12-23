@@ -7,9 +7,9 @@ await Promise.all([['beg','dark'],['adv','light'],['pro','dark']].map(async([lv,
  await p.addInitScript(([l,k])=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_look',k)},[lv,look]);
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForSelector('#mnStrip .mnW');await p.waitForTimeout(600);
  const c=await cx.newCDPSession(p),T=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}),L=()=>p.evaluate(()=>wtLens.text()),open=()=>p.evaluate(()=>wtLens.open());
- const mid=async s=>{const e=await p.$(s);await e.scrollIntoViewIfNeeded();await p.waitForTimeout(150);const r=await e.boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
+ const mid=async s=>{const e=await p.$(s);await e.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForTimeout(150);const r=await e.boundingBox();return [r.x+r.width/2,r.y+r.height/2]};
  // a number on Home
- let [x,y]=await mid('#mnStrip .mnW[data-ft="NVDA"] b, #mnStrip .mnW[data-ft="NVDA"]');await T('touchStart',x,y+18);await p.waitForTimeout(450);ok(!(await open()),n+': nothing before the hold time');await p.waitForTimeout(550);
+ let [x,y]=await mid('#mnStrip .mnW[data-ft="SPY"] b, #mnStrip .mnW[data-ft="SPY"]');await T('touchStart',x,y+18);await p.waitForTimeout(450);ok(!(await open()),n+': nothing before the hold time');await p.waitForTimeout(550);
  let t=await L();ok(/\d/.test(t)&&t.length<90,n+': a held number opens large: '+t.replace(/\n/g,' | '));ok(await p.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('#lens .lzT')).fontSize)>=26),n+': large letters');
  {const g=await p.evaluate(()=>{const r=document.getElementById('lens').getBoundingClientRect();return [r.top,r.bottom,r.left,r.right]});ok(g[2]>=0&&g[3]<=390&&(y+18<g[0]||y+18>g[1]),n+': on the screen and not under the finger '+g.map(Math.round))}if(SHOT)await p.screenshot({path:SHOT+'/lens-home-'+lv+'.png'});
  const h0=await p.evaluate(()=>location.hash);await T('touchEnd');await p.waitForTimeout(300);ok(await open(),n+': stays after lifting the finger');ok(h0===await p.evaluate(()=>location.hash),n+': the hold did not open the stock');

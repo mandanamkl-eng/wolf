@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2],'utf8');const b=await chromium.launch();const errs=[];
 async function open(iso){const ctx=await b.newContext({viewport:{width:390,height:1800},serviceWorkers:'block'});await ctx.clock.install({time:Date.parse(iso)});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
- await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_wtest','0');localStorage.setItem('wt_fav',JSON.stringify(['NVDA','MU','BTC']))});
+ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_tb_mm5','1');localStorage.setItem('wt_wtest','0');localStorage.setItem('wt_fav',JSON.stringify(['NVDA','MU','BTC']))});
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);return [p,ctx]}
 // Wolf Hour: 15:00Z on 17 Dec = 10:00 NY, open -> next is the close 16:00 NY = 22:00Z = 6 h
 let [p,ctx]=await open('2026-12-17T15:00:00Z');

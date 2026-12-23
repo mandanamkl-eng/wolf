@@ -2,8 +2,8 @@
    Nothing is removed or rewritten; every card is one tap away. See moon.css for the system and how to undo. */
 (function(){'use strict';
 const L=document.createElement('link');L.rel='stylesheet';L.href='moon.css?v='+BUILD;document.head.appendChild(L);document.documentElement.classList.add('ml');
-// wt_mlo = "*": everything open on one long page, for the browser tests that read whole pages
-let ALL=false;try{ALL=localStorage.getItem('wt_mlo')==='*'}catch(e){}window.mlAll=ALL;
+// window.mlAll is set only by the browser tests that read whole pages: every section open on one long page
+const ALL=!!window.mlAll;if(ALL)document.documentElement.classList.add('mlAll');
 const HOME4=[['today','Today'],['market','Market'],['rules','Rules'],['record','My record']],HOME2=[['today','Today'],['more','More']];
 const simple=()=>document.body.dataset.lv==='beg';
 const SYM=[['answer','Answer'],['turns','Growth & Decline'],['chart','Chart'],['news','News']];
@@ -46,9 +46,13 @@ let OPEN=new Set();try{OPEN=new Set(JSON.parse(sessionStorage.getItem('wt_mlopen
 function shut(e){if(ALL)return;const c=e.matches('.sum')?e:e.querySelector(':scope>.sum');if(!c||c.tagName==='DETAILS'||c.querySelector(':scope>.mlOpen'))return;const h=c.firstElementChild;if(!h)return;const k=e.id||txt(h).replace(/\W+/g,' ').trim().slice(0,14),b=document.createElement('button');
   b.type='button';b.className='mlOpen';b.setAttribute('aria-label',(txt(h)||'Section')+': show or hide');const set=()=>{const on=OPEN.has(k);c.classList.toggle('mlShut',!on);b.setAttribute('aria-expanded',on)};
   b.onclick=()=>{OPEN.has(k)?OPEN.delete(k):OPEN.add(k);try{sessionStorage.setItem('wt_mlopen',JSON.stringify([...OPEN]))}catch(x){}set();window.dispatchEvent(new Event('resize'))};c.classList.add('mlFold');c.prepend(b);set()}
+// an idea you cannot act on yet stays short: name, why it waits, price, stop and the money at risk. The rest opens with one tap. A ready idea is never shortened
+function ideas(){if(ALL)return;for(const c of document.querySelectorAll('#mtb .bc[data-card]')){const n=c.querySelector(':scope>[data-nums]'),wait=!!c.querySelector('.limL');c.classList.toggle('mlWait',wait);let b=c.querySelector(':scope>.mlDt');
+  if(!wait||!n){if(b)b.remove();c.classList.remove('mlSh');continue}if(b)continue;const k='bc-'+c.dataset.card;b=document.createElement('button');b.type='button';b.className='mlDt';
+  const set=()=>{const on=OPEN.has(k);c.classList.toggle('mlSh',!on);b.setAttribute('aria-expanded',on);b.textContent=on?'Less':'Why, size and details'};b.onclick=()=>{OPEN.has(k)?OPEN.delete(k):OPEN.add(k);set()};n.after(b);set()}}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
-  if(m&&has(m,'mlHero')){const n=(window.WOLFST||{}).wait||0,t=m.getAttribute('aria-expanded')==='true'?'Close':n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
+  if(m&&has(m,'mlHero')){m.classList.toggle('mlOpn',m.getAttribute('aria-expanded')==='true');const n=(window.WOLFST||{}).wait||0,t=m.getAttribute('aria-expanded')==='true'?'Close':n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
 const TITLES={sig:'Signals'};
@@ -75,12 +79,14 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research|Chance:/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
-  if(!det)bar.style.order=ORD.mlTabs;cta();calm(v)}
+  if(!det)bar.style.order=ORD.mlTabs;cta();ideas();calm(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g){pick[kind]=g;try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mlTabs [data-mt]');if(!b)return;const bar=b.parentNode,h=bar.previousElementSibling,stuck=bar.dataset.k==='sym'&&h?h.getBoundingClientRect().bottom<60:scrollY>150;
   go(bar.dataset.k,b.dataset.mt);if(stuck){const t=bar.dataset.k==='sym'?h.getBoundingClientRect().bottom+scrollY-58:150;window.scrollTo(0,t)}});
 // a button elsewhere in the app that jumps to a card opens its section first
 const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg);return siv.apply(this,a)};
-new MutationObserver(soon).observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
+// a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
+const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det'))){run();mo.takeRecords()}else soon()});
+mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
 })();

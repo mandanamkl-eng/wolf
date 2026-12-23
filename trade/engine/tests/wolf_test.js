@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');let P=0,F=0;const 
 (async()=>{const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch(),errs=[];
 for(const [lv,w,rm] of [['beg',320,0],['adv',390,1],['pro',430,0]]){const c=await b.newContext({viewport:{width:w,height:844},serviceWorkers:'block',hasTouch:true,reducedMotion:rm?'reduce':'no-preference'});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
  await wolfReady(p,{clock:true,elc:false,px:{}});await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
- await p.addInitScript(l=>{localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1')},lv);
+ await p.addInitScript(l=>{localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_gd','0');localStorage.setItem('wt_tb_mm5','1');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1')},lv);
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForSelector('.wxV .t');
  const o=await p.evaluate(()=>{const e=document.getElementById('mnStrip'),q=e.querySelector('.wxV').getBoundingClientRect(),m=e.querySelector('.skyM').getBoundingClientRect();return {m:m.top<q.top,wide:document.documentElement.scrollWidth<=innerWidth,one:document.querySelectorAll('.wxS').length}});
  ok(o.m,lv+': moons stay above the words of WOLF');ok(o.wide,lv+': nothing wider than the screen at '+w);ok(o.one===1,lv+': one voice');ok(!(await p.locator('.wxS').isVisible()),lv+': no drawn face on Home (owner 22 Dec)');
