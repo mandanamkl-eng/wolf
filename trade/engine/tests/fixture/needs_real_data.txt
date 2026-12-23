@@ -17,3 +17,4 @@ today_test.js
 turn_size_test.js
 wait_test.js
 walk_test.js
+judge_one_test.js
