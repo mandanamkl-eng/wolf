@@ -92,3 +92,5 @@ html.ml:not(#x) .phR>.phL>b{grid-column:2;grid-row:1;align-self:center;font:600 
 .mlW>svg.moon{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;overflow:visible;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 35%,transparent))}
 @media(max-width:359px){html.ml:not(#x) #mth.mlHero b{font-size:29px!important}html.ml:not(#x) #mth.mlHero .hmoon svg{width:104px!important;height:104px!important}html.ml:not(#x) .phR{padding-left:84px!important}.mlW{width:76px}html.ml:not(#x) .phR>.phL>b{font-size:21px!important}html.ml:not(#x) .det>h2>.symmn svg{width:88px!important;height:88px!important}}
 @media(prefers-reduced-motion:no-preference){.mlW>svg.moon,html.ml .hmoon svg{transition:filter .4s}}
+/* the level switch stays at the top of Home (owner, 18 Dec 2026), quiet */
+html.ml:not(#x) .wrap .lvlrow{margin:2px 0 4px!important;padding:0!important}

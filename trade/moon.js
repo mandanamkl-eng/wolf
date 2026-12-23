@@ -4,7 +4,7 @@
 const L=document.createElement('link');L.rel='stylesheet';L.href='moon.css?v='+BUILD;document.head.appendChild(L);document.documentElement.classList.add('ml');
 const HOME=[['today','Today'],['market','Market'],['rules','Rules'],['record','My record']];
 const SYM=[['answer','Answer'],['turns','Growth & Decline'],['chart','Chart'],['news','News']];
-const ORD={lvb:-39,f:-38,mlTabs:-37,mtc:-36,mnStrip:-35,foot:41};
+const ORD={lvb:-40,f:-38,mlTabs:-37,mtc:-36,mnStrip:-35,foot:41};
 const pick={};try{Object.assign(pick,JSON.parse(sessionStorage.getItem('wt_ml')||'{}'))}catch(e){}
 const has=(e,c)=>e.classList.contains(c),txt=e=>(e.textContent||'').trim().slice(0,60);
 function homeGroup(e){const i=e.id;
@@ -49,7 +49,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);
   for(const e of list){if(e===bar)continue;const g=det?symGroup(e):homeGroup(e),off=!!g&&g!==cur;e.dataset.mg=g;e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
-    if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-40:has(e,'lvlrow')?40:null;if(o!==null)e.style.order=o}}
+    if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(!det)bar.style.order=ORD.mlTabs}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g){pick[kind]=g;try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'))}
