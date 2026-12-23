@@ -768,7 +768,7 @@ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const safeU=u=>/^https?:\/\//i.test(String(u||''))?String(u):'#';   // panel security 1: a link from a data feed may only be a web address, never javascript:
 const N=(n,d)=>n==null||isNaN(n)?'—':(d==null&&n!==0&&Math.abs(n)<0.001)?Number(n).toPrecision(4):NF(d??(Math.abs(n)>=100?2:Math.abs(n)>=1?3:6)).format(Number(n));
 const NFC={},NF=d=>NFC[d]||(NFC[d]=new Intl.NumberFormat('en-US',{maximumFractionDigits:d}));
-const CR={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',XRP:'XRPUSDT',ADA:'ADAUSDT',DOGE:'DOGEUSDT',BNB:'BNBUSDT',AVAX:'AVAXUSDT',LINK:'LINKUSDT',LTC:'LTCUSDT',SUI:'SUIUSDT',DOT:'DOTUSDT'};
+const CR={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',XRP:'XRPUSDT',ADA:'ADAUSDT',DOGE:'DOGEUSDT',BNB:'BNBUSDT',AVAX:'AVAXUSDT',LINK:'LINKUSDT',LTC:'LTCUSDT',SUI:'SUIUSDT',DOT:'DOTUSDT'};window.CR=CR;
 const IDX=['QQQ','SPY','VIX','IWM','SMH'];
 let POS={};try{POS=JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}}catch(e){}
 let EDIT=false,EQ='';let D={items:{}},tab='all',cur=null,FAV=[],timer=null;try{FAV=JSON.parse(localStorage.getItem('wt_fav')||'[]')||[]}catch(e){}
@@ -2215,21 +2215,25 @@ const prevTd=d=>{const x=new Date(Date.parse(d+'T12:00:00Z'));let i=0;do{x.setUT
 async function newsPage(){$('view').innerHTML=`<p class="mut">…</p>`;const n=await loadNews();if(PAGE!=='news'||cur)return;
   // review 1200 (P2): news about MY trades first, then my watchlist, then the market. Market group chips stay as before.
   const myS=[...new Set(Object.keys(POS||{}).map(p=>{const a=p.split('|');return a[0]==='own'?a[1]:a[0]}).filter(Boolean))],mine2=a=>{const seen=new Set();return a.filter(t=>n.sym[t]).flatMap(t=>n.sym[t].slice(0,4).map(x=>({...x,g:t,sy:t}))).sort((a,b)=>b.at.localeCompare(a.at)).filter(x=>{const k=x.u||x.t;if(seen.has(k))return false;seen.add(k);return true}).slice(0,30)};   // review 1358 §3: one row per story (same link for several symbols = one row)
-  if(!newsPage.seen){newsPage.seen=1;if(NG==='all'&&mine2(myS).length)NG='trades';else if(NG==='all'&&mine2(FAV).length)NG='watch'}
+  // 23 Dec 2026: the page opens on 'For me': headlines about my trades, the ideas ready now and my watchlist first, the market after them
+  let rdy=[];try{rdy=todayBuys().map(x=>x[0])}catch(e){}const meS=[...new Set([...myS,...rdy,...FAV])];
+  if(!newsPage.seen){newsPage.seen=1;if(NG==='all')NG='me'}
   // review 1358 §3: "Before the open" = from the close of the previous US session to the next open, by the real calendar (Friday evening,
   // the weekend and Monday 08:00 belong to Monday's open; Monday 09:31 does not). Older days never enter the list.
   const opD=(()=>{try{const p=nyParts(new Date()),ds=p.year+'-'+p.month+'-'+p.day,wd=new Date(ds+'T12:00:00Z').getUTCDay(),mn=(+p.hour)*60+(+p.minute);return wd>0&&wd<6&&!nyHol(ds)&&mn<570?ds:mktState().st==='open'?ds:nextTd(ds)}catch(e){return ''}})();
   const preA=opD?nyMs(nyClose(prevTd(opD))):0,preB=opD?nyMs(opD+' 09:30'):0;
   const pre=x=>{try{const ts=Date.parse(x.at.replace(' ','T')+(x.at.endsWith('Z')?'':'Z'));return ts>=preA&&ts<preB}catch(e){return false}};
-  const gs=['trades','watch','all','pre',...new Set(n.market.map(x=>x.g))];
-  const mk=NG==='trades'?mine2(myS):NG==='watch'?mine2(FAV):NG==='pre'?n.market.filter(pre):n.market.filter(x=>NG==='all'||x.g===NG);
-  const gl=g=>g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open (since last close)':g==='all'?'Market':E(g);
+  const gs=['me','trades','watch','all','pre',...new Set(n.market.map(x=>x.g))];
+  const hot=new Set([...myS,...rdy]),meR=NG==='me'?(a=>[...a.filter(x=>hot.has(x.sy)),...a.filter(x=>!hot.has(x.sy))])(mine2(meS)):[],   // trades and ready plans before the watchlist
+  meU=new Set(meR.map(x=>x.u||x.t));
+  const mk=NG==='me'?n.market.filter(x=>!meU.has(x.u||x.t)).slice(0,30):NG==='trades'?mine2(myS):NG==='watch'?mine2(FAV):NG==='pre'?n.market.filter(pre):n.market.filter(x=>NG==='all'||x.g===NG);
+  const gl=g=>g==='me'?'For me':g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open (since last close)':g==='all'?'Market':E(g);
   const mine=mine2(FAV);
   $('view').innerHTML=`<h3 class="sh hero">${T('pg_news')}</h3>
    <div class="tabs">${gs.map(g=>`<button class="chip ${g===NG?'on':''}" data-g="${E(g)}">${gl(g)}</button>`).join('')}</div>
-   ${newsErrHtml()}<div class="sum">${mk.map(nrow).join('')||`<p class="mut">${NEWS_ERR?'No news loaded (connection problem, see above).':NG==='trades'?'No news for your open trades.':NG==='watch'?'No news for your watchlist yet.':T('nonews')}</p>`}</div>
+   ${newsErrHtml()}${meR.length?`<div class="sum" id="nwMe">${meR.map(nrow).join('')}</div><div class="mlSub">The market</div>`:''}<div class="sum">${mk.map(nrow).join('')||`<p class="mut">${NEWS_ERR?'No news loaded (connection problem, see above).':NG==='trades'?'No news for your open trades.':NG==='watch'?'No news for your watchlist yet.':T('nonews')}</p>`}</div>
    <p class="mut" style="font-size:12px">News is information only. It is not a buy or sell signal.</p>
-   ${NG==='watch'?'':mine.length?`<h3 class="sh">★ ${T('n_mine')}</h3><div class="sum">${mine.map(nrow).join('')}</div>`:`<p class="mut">${T('n_addwl')}</p>`}
+   ${NG==='watch'||NG==='me'?'':mine.length?`<h3 class="sh">★ ${T('n_mine')}</h3><div class="sum">${mine.map(nrow).join('')}</div>`:`<p class="mut">${T('n_addwl')}</p>`}
    <p class="mut">${T('n_note')} · ${E((n.at||'').replace('T',' ').slice(0,16))} UTC</p>`;
   $('view').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{NG=b.dataset.g;newsPage()})}
 const M=v=>v==null?'—':Math.abs(v)>=1e9?(v/1e9).toFixed(1)+'B':Math.abs(v)>=1e6?(v/1e6).toFixed(1)+'M':Math.abs(v)>=1e3?(v/1e3).toFixed(0)+'K':String(v);

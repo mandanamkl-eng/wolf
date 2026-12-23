@@ -80,6 +80,25 @@ function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask')
   if(a.previousElementSibling!==r)a.before(r);r.dataset.mg=a.dataset.mg||'';r.toggleAttribute('data-mz-off',a.hasAttribute('data-mz-off'));
   a.classList.toggle('mlFull',askOpen);a.classList.toggle('mlHide',!askOpen);document.documentElement.classList.toggle('mlLock',askOpen);
   if(askOpen&&!a.querySelector('.mlX')){const x=document.createElement('button');x.type='button';x.className='mlX';x.setAttribute('aria-label','Close');x.textContent='Close';x.onclick=()=>{askOpen=false;ask()};a.prepend(x)}}
+// a closed line answers before it is opened: its few words (a date, a count, a direction) stand under the title. Read from the card itself, nothing is calculated here.
+const one=(c,q)=>{const e=c.querySelector(q);return e?e.textContent.replace(/\s+/g,' ').trim():''};
+function answer(c,t){
+  if(has(c,'moonc'))return one(c,'.mns');
+  if(c.id==='past')return one(c,'.ptS').replace(/\.$/,'');
+  if(c.id==='symWhere')return one(c,'.whS').replace(/^[^A-Za-z]+/,'').replace(/\.$/,'');
+  if(/^Chance:/.test(t)){const u=[...c.querySelectorAll('div')].map(e=>e.textContent.trim()).filter(x=>/^[▲▼] ?\d+%$/.test(x));return u.length===2?u.join(' · ')+' · '+one(c,'.mut.fdH'):''}
+  if(/^Earnings/.test(t))return one(c,'.fdH').replace(/\s*:\s*/,' ').replace(/(\d{4})-(\d\d)-(\d\d)/,(m,y,mo,d)=>new Date(Date.UTC(+y,mo-1,+d)).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).replace(',',''));
+  if(/^Insiders/.test(t)){const g=[...c.querySelectorAll('.ogrid>div')].map(e=>one(e,'.mut')+' '+one(e,'b'));return g.slice(0,2).join(' · ')}
+  if(/^Ownership/.test(t)){const g=[...c.querySelectorAll('.ogrid>div')].map(e=>[one(e,'.mut'),one(e,'b')]),f=k=>(g.find(x=>x[0]===k)||[])[1];return [f('Analysts')&&'Analysts: '+f('Analysts'),f('Avg price target')&&'target '+f('Avg price target')].filter(Boolean).join(' · ')}
+  if(/^News/.test(t)){const n=c.querySelectorAll('a.nrow').length,m=one(c,'a.nrow .mut').split('·').pop().trim();return n?`${n} headline${n>1?'s':''} · newest ${m} ago`:''}
+  return ''}
+function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.closest('[data-mz-off]')||c.parentNode.closest('.sum'))continue;const h=c.querySelector(':scope>b[data-fd],:scope>.mnh,:scope>.ptH,:scope>b:first-of-type');if(!h)continue;const t=txt(h).replace(/^[^A-Za-z]+/,''),a=answer(c,t);let e=c.querySelector(':scope>.mlH');
+  if(!a){if(e)e.remove();continue}if(!e){e=document.createElement('div');e.className='mlH';h.after(e)}if(e.textContent!==a)e.textContent=a}}
+// the watchlist: the row that needs you comes first; today's move stands under the price (same source as the market moons on Home)
+function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;let c=null;try{c=mmCtx()}catch(e){}
+  for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
+    const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
+    if(!e){e=document.createElement('span');e.className='mlMv';px.after(e)}e.style.color=okm?(up?'var(--up)':'var(--dn)'):'var(--mut)';if(e.textContent!==t)e.textContent=t}}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
@@ -88,7 +107,7 @@ function cta(){const m=document.getElementById('mth');
 const TITLES={sig:'Signals'};
 function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementChild&&!v.querySelector(':scope>.mlTitle')){const h=document.createElement('h2');h.className='mlTitle';h.textContent=t;v.prepend(h)}
   if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);
-  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v)}
+  v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v)}
 // Signals answers first, from the same list as Home: what there is to do now. Then the running signals, open.
 function sigTop(v){const f=v.querySelector(':scope>details[data-fold=open]'),h=v.querySelector(':scope>.mlTitle');if(!f||!h)return;let S=window.WOLFST;try{if(S&&typeof todayBuys==='function')S=Object.assign({},S,{ready:todayBuys().length})}catch(e){}
   if(!f.dataset.mlD){f.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_f_open')}catch(e){}if(k==null)f.open=true}
@@ -119,7 +138,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research|Chance:/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
-  if(!det){bar.style.order=ORD.mlTabs;ask();const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g){pick[kind]=g;try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mlTabs [data-mt]');if(!b)return;const bar=b.parentNode,h=bar.previousElementSibling,stuck=bar.dataset.k==='sym'&&h?h.getBoundingClientRect().bottom<60:scrollY>150;
@@ -127,7 +146,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // a button elsewhere in the app that jumps to a card opens its section first
 const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg);return siv.apply(this,a)};
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
-const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det'))){run();mo.takeRecords()}else soon()});
+const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det')||m.target.id==='past')){run();mo.takeRecords()}else soon()});   // #past fills itself after its file arrives: laid out at once, so its closed line has its sentence without waiting for a frame
 mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
 new MutationObserver(l=>{if(ALL||!simple())return;for(const m of l)for(const n of m.addedNodes)plain(n)}).observe(document.body,{childList:true,subtree:true});
 })();

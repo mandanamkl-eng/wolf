@@ -288,3 +288,37 @@ html.ml:not(#x) #view a.chip[style*="display:block"]{display:flex}
 html.ml:not(#x) .bc.mlRdy>[data-nums]>div:first-child:has([data-lp]){display:none!important}
 html.ml:not(#x) #dayHub a,html.ml:not(#x) #hl{display:inline-flex!important;align-items:center;min-height:44px!important}
 html.ml:not(#x) #view [data-fd]{min-height:44px}
+/* judge round 2: a closed line carries its answer in a few words */
+.mlH{font:400 14px/1.45 var(--ui);color:var(--mut);margin:2px 40px 0 0}
+html.ml:not(#x) .mlShut>.mlH{display:block!important}
+html.ml:not(#x) .mlFold:not(.mlShut)>.mlH,html.ml:not(#x) b[data-fd]:not(.fdo)+.mlH{display:none!important}
+/* Company: the same head as a stock page */
+html.ml:not(#x) body[data-pg=company] #view h2:has(.symmn){display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 10px;font:500 16px/1.2 var(--ui);letter-spacing:.14em;color:var(--mut);min-height:124px;align-content:center;padding-right:128px!important}
+html.ml:not(#x) body[data-pg=company] #view h2>small{order:3;flex-basis:100%;font:400 14px/1.3 var(--ui);letter-spacing:0;color:var(--mut)}
+html.ml:not(#x) body[data-pg=company] #view h2>[data-lp]{order:4;flex-basis:100%;font:500 44px/1 var(--ui)!important;letter-spacing:-.045em;color:var(--ink)!important}
+html.ml:not(#x) body[data-pg=company] #view h2>#costar{order:2;border:0!important;background:none!important;min-width:44px}
+html.ml:not(#x) body[data-pg=company] #view h2 .symmn svg{width:104px!important;height:104px!important;margin-bottom:6px}
+html.ml:not(#x) body[data-pg=company] #view h2 .symmn>span[aria-hidden]{display:flex!important;flex-direction:column;align-items:center}
+/* Watchlist: a moon one can read, the answer, today's move; what needs you first */
+html.ml:not(#x) body[data-pg=watch] #view .list{display:flex;flex-direction:column}
+html.ml:not(#x) body[data-pg=watch] #view .row.srow{width:100%;grid-template-columns:52px minmax(0,1.1fr) minmax(0,1fr) 44px!important;text-align:left}
+html.ml:not(#x) body[data-pg=watch] .row.srow .rmn svg{width:48px;height:48px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--gold) 26%,transparent))}
+html.ml:not(#x) body[data-pg=watch] .row.a-sell{order:-4}html.ml:not(#x) body[data-pg=watch] .row.a-buy{order:-3}html.ml:not(#x) body[data-pg=watch] .row.a-soon{order:-2}html.ml:not(#x) body[data-pg=watch] .row.a-hold{order:-1}
+.mlMv{display:block;font:500 13px/1.4 var(--ui)}
+/* News: the groups are in sight */
+html.ml:not(#x) body[data-pg=news] #view>.tabs{display:flex!important}
+.mlSub{font:500 12px/1 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:26px 0 4px}
+@media(min-width:1100px){
+/* a desk: the pages are named at the top, beside WOLF; nothing floats at the bottom */
+html.ml:not(#x) body{padding-bottom:32px!important}
+html.ml:not(#x) #nav{position:absolute!important;top:max(10px,env(safe-area-inset-top));bottom:auto!important;left:50%!important;right:auto!important;transform:translateX(-50%);width:auto!important;max-width:none!important;margin:0!important;display:flex!important;gap:4px;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;border-radius:0!important;z-index:30}
+html.ml:not(#x) #nav button{flex-direction:row!important;gap:8px!important;min-height:44px;padding:0 14px!important;font:500 14px/1 var(--ui)!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap}
+html.ml:not(#x) .det.mlDet>#wcBox{max-height:calc(100vh - 16px)}
+/* Home: the answer and today on the left, the market on the right */
+html.ml:not(#x) #view[data-ml-cur=today]>#mtc{grid-row:3}
+html.ml:not(#x) #view[data-ml-cur=today]>#dayHub{grid-column:1;grid-row:4}
+html.ml:not(#x) #view[data-ml-cur=today]>#mlAsk,html.ml:not(#x) #view[data-ml-cur=today]>#asst{grid-column:1;grid-row:5}
+html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{grid-row:3/span 3}
+}
+@media(min-width:1100px){html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip .skyT{border-top:0!important;padding-top:0!important}html.ml:not(#x) #view[data-ml-cur=today]>#mnStrip{padding-top:18px!important}}
+@media(min-width:1100px){html.ml:not(#x) #view>.mlTabs{border-bottom:0!important;margin-bottom:10px}}
