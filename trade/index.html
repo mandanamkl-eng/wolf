@@ -3376,7 +3376,7 @@ function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.
   m.addEventListener('keydown',e=>{if(e.key==='Escape'&&m.onclick){m.remove();return}if(e.key!=='Tab')return;const f=[...dlg.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]:not([tabindex="-1"])')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;const a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
   new MutationObserver((l,ob)=>{if(!document.body.contains(m)){ob.disconnect();try{if(back&&back.focus&&document.contains(back)&&!$('sheet'))back.focus()}catch(x){}}}).observe(document.body,{childList:true});
-  const f0=dlg.querySelector('input,button');if(f0)setTimeout(()=>{try{f0.focus({preventScroll:true})}catch(x){}},30);return m}
+  const f0=dlg.querySelector('input,button');if(f0)setTimeout(()=>{try{if(!dlg.contains(document.activeElement))f0.focus({preventScroll:true})}catch(x){}},30);return m}
 function pidGate(pid){return pidState(pid)==='ok'}
 function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
