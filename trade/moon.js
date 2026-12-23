@@ -96,7 +96,7 @@ function hints(v){if(ALL)return;for(const c of v.querySelectorAll('.sum')){if(c.
   if(!a){if(e)e.remove();continue}if(!e){e=document.createElement('div');e.className='mlH';h.after(e)}if(e.textContent!==a)e.textContent=a}}
 // the watchlist: the row that needs you comes first; today's move stands under the price (same source as the market moons on Home)
 function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;let c=null;try{c=mmCtx()}catch(e){}
-  for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
+  for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):window.coin24?window.coin24(k):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
     const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
     if(!e){e=document.createElement('span');e.className='mlMv';px.after(e)}e.style.color=okm?(up?'var(--up)':'var(--dn)'):'var(--mut)';if(e.textContent!==t)e.textContent=t}}
 // one obvious thing to tap under the answer
