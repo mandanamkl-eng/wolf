@@ -82,7 +82,7 @@ function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask')
   if(askOpen&&!a.querySelector('.mlX')){const x=document.createElement('button');x.type='button';x.className='mlX';x.setAttribute('aria-label','Close');x.textContent='Close';x.onclick=()=>{askOpen=false;ask()};a.prepend(x)}}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
-  if(m&&has(m,'mlHero')){m.classList.toggle('mlOpn',m.getAttribute('aria-expanded')==='true');const n=(window.WOLFST||{}).wait||0,t=m.getAttribute('aria-expanded')==='true'?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
+  if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
 const TITLES={sig:'Signals'};

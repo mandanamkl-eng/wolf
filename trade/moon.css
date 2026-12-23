@@ -284,3 +284,7 @@ html.ml:not(#x) #view .chip,html.ml:not(#x) #sheet .chip,html.ml:not(#x) #view .
 html.ml:not(#x) #view .chip[style*="width:100%"],html.ml:not(#x) #sheet .chip[style*="width:100%"]{display:flex}
 html.ml:not(#x) #view a.chip[style*="display:block"]{display:flex}
 .mlKey{margin:2px 0 6px;font:400 13px/1.5 var(--ui);color:var(--mut);text-align:center}
+/* judge round 1b: the ready card says the live price once; small targets */
+html.ml:not(#x) .bc.mlRdy>[data-nums]>div:first-child:has([data-lp]){display:none!important}
+html.ml:not(#x) #dayHub a,html.ml:not(#x) #hl{display:inline-flex!important;align-items:center;min-height:44px!important}
+html.ml:not(#x) #view [data-fd]{min-height:44px}
