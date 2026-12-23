@@ -21,8 +21,8 @@ global.WOLF_INDEX=path.join(ROOT,'trade/index.html');global.WOLF_SW=path.join(RO
 // WOLF Crypto may say BUY NOW, because these tests use such a signal as their example of a buy. WOLF_REAL_GATE=1 switches the copy off for a run by hand.
 const REALG=fs.readFileSync(path.join(FIX,'real_gate_tests.txt'),'utf8').split('\n').map(x=>x.trim()).filter(x=>x&&x[0]!=='#');
 const FLOW=!process.env.WOLF_REAL_GATE&&!REALG.includes(path.basename(process.argv[1]||''));const FR=require('./fixture/flow_rules.js');
-if(FLOW){const src=path.resolve(process.argv[2]||global.WOLF_INDEX),dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'wolf-flow-')),cp=path.join(dir,'index.html');
-  fs.writeFileSync(cp,FR.html(fs.readFileSync(src,'utf8')));global.WOLF_INDEX=cp;if(process.argv[2])process.argv[2]=cp;global.WOLF_INDEX_REAL=src}
+if(FLOW){const own=/\.html$/.test(process.argv[2]||''),src=path.resolve(own?process.argv[2]:global.WOLF_INDEX),dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'wolf-flow-')),cp=path.join(dir,'index.html');
+  fs.writeFileSync(cp,FR.html(fs.readFileSync(src,'utf8')));global.WOLF_INDEX=cp;if(own)process.argv[2]=cp;global.WOLF_INDEX_REAL=src}
 const TYPES={'.html':'text/html','.json':'application/json','.js':'text/javascript','.png':'image/png','.svg':'image/svg+xml','.css':'text/css','.md':'text/plain'};
 async function wire(ctx){
   // The Moonlight layout shows one section at a time (moon.js). Tests that read whole pages get every section open;

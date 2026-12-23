@@ -47,7 +47,11 @@ def webpush_all(msgs):
         if not s.get('dev') or s['dev'] not in ids: skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
+        nturn = 0
         for m in msgs:
+            if m.get('turn'):   # turn alarm: only a phone that switched it on, only for names on its own watchlist, at most 3 in one run
+                if not np.get('turn') or m.get('sym') not in (s.get('fav') or []) or nturn >= 3: continue
+                nturn += 1
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
@@ -65,11 +69,18 @@ def webpush_all(msgs):
         except Exception: pass
 # judge 23 Dec 2026 (item 1, F): the app says BUY NOW only for rules whose test passed (claims tag "tested") and "Watching only" for the others.
 # The alert must say the same, so a rule that is only watched sends no BUY. SELL alerts are untouched (someone may hold the trade).
-try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM, can_buy as _can
-    PASS = {k for k, v in _CLM.items() if _can(v)}
-except Exception as e:
-    print('claims not readable, BUY gate off:', type(e).__name__); PASS = None
+PASS = None
+try:   # 1. the claims file the app itself reads (claims.py writes it next to the data on every refresh)
+    _m = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'claims.json'))).get('models') or {}
+    if any('buy' in v for v in _m.values()): PASS = {k for k, v in _m.items() if v.get('buy') is True}
+except Exception: pass
+if PASS is None:
+    try:   # 2. no such file yet (or one from before 23 Dec 2026): the engine's own table, same bar
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM, can_buy as _can
+        PASS = {k for k, v in _CLM.items() if _can(v)}
+    except Exception as e:
+        print('claims not readable, BUY gate off:', type(e).__name__)
+print('rules that may send BUY:', sorted(PASS) if PASS is not None else 'gate off')
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
@@ -142,8 +153,13 @@ for k, t, tf, s in new:
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
     PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))
     sent.append(k); print('sent', k)
+# owner 23 Dec 2026: turn alarm (Cycle and Momentum, 4h with daily, closed candles). A message about what happened, never a buy or sell.
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts(PUSH)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import turnalarm
+    for k, m in turnalarm.msgs(d.get('items', {}), sent): PUSH.append(m); sent.append(k); print('turn', k)
+except Exception as e: print('turn alarm fail', type(e).__name__, e)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')])   # the shared inbox holds signals for everyone; a turn alarm is personal (own watchlist)
 except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))

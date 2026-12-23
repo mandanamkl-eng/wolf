@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798114000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798115000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -772,7 +772,7 @@ const CR={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',XRP:'XRPUSDT',ADA:'ADAUSDT',
 const IDX=['QQQ','SPY','VIX','IWM','SMH'];
 let POS={};try{POS=JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}}catch(e){}
 let EDIT=false,EQ='';let D={items:{}},tab='all',cur=null,FAV=[],timer=null;try{FAV=JSON.parse(localStorage.getItem('wt_fav')||'[]')||[]}catch(e){}
-const saveFav=()=>{try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}};
+const saveFav=()=>{try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}try{window.pushSync&&window.pushSync()}catch(e){}};   // the turn alarm rings only for names on the watchlist, so the push server hears every change
 {const m=location.hash.match(/^#wl=([A-Z0-9,.\-^]+)/i);if(m){FAV=[...new Set(m[1].toUpperCase().split(',').filter(Boolean))];saveFav();history.replaceState(null,'',location.pathname)}}
 if(FAV.length)tab='fav';
 
@@ -2653,7 +2653,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
   // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
   $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
-   ${ansCard(t,it)}${pastBox(t)}
+   ${turnNote(t,it)}${ansCard(t,it)}${pastBox(t)}
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(it.tf||{})}</details>`:''}
    <div class="sum" id="symWhere" data-t="${E(t)}" hidden></div>
@@ -3003,6 +3003,14 @@ const RULE_HOLD=[];const ruleKey=x=>x[1]==='M4'?(CR[x[0]]?'crypto':'swing'):/INT
 const ruleBuy=k=>{const m=clm(k);if(!m)return false;const b=typeof m.buy==='boolean'?m.buy:!!(CLM0[k]&&CLM0[k].buy);return b&&m.tag==='tested'};
 const rulePass=x=>{try{const k=ruleKey(x);return ruleBuy(k)&&!RULE_HOLD.includes(k)}catch(e){return false}};
 // one plain line for a rule that is only watched: its record, and what no rule at all gave
+// Turn alarm (owner 23 Dec 2026): what happened on her Cycle and Momentum charts, on closed candles (engine: turnalarm.py). Never a buy or sell.
+// TURNT = what followed in the point-in-time test (tests/turn_alarm_backtest.py): price higher after the next 12 four-hour candles, of 100 alarms / of 100 moments.
+const TURNT={st:{up:53,down:51,any:52,n:1037,what:'45 stocks, Aug 2024 to Dec 2026'},cr:{up:50,down:47,any:47,n:948,what:'15 coins, Feb 2025 to Dec 2026'}};
+function turnNow(it){try{const a=((it.tf||{})['4h']||{}).turn,d=((it.tf||{})['1d']||{}).turn;if(!a||!d||!a.s||d.s!==a.s)return null;return {way:a.s>0?'up':'down',fresh:a.prev!==a.s,at:a.at}}catch(e){return null}}
+function turnNote(t,it){const q=turnNow(it);if(!q)return '';const asked=/[?&]turn=/.test(location.search);if(!q.fresh&&!asked)return '';const T0=TURNT[kind(t)==='crypto'?'cr':'st'],up=q.way==='up';
+  return `<details class="sum" id="turnN" data-nofold style="margin-bottom:10px"${asked?' open':''}><summary><b>${up?'🌙↗':'🌙↘'} Cycle and Momentum ${q.fresh?'turned':'point'} ${q.way}</b> <span class="mut">on 4h, with daily</span></summary>
+   <div style="font-size:14px;line-height:1.5;margin-top:6px">This is what your two charts did on closed candles${q.fresh?` (4h candle of ${E(q.at)} UTC)`:''}. It is for you to look at, not a ${up?'buy':'sell'} signal.</div>
+   <div class="mut" style="font-size:12px;line-height:1.5;margin-top:6px">Tested on past prices: after a turn ${q.way} the price was higher two to six days later in ${T0[q.way]} of 100 cases, and at any moment in ${T0.any} of 100 (${E(T0.what)}). So the turn alone does not tell where the price goes.</div></details>`}
 function lookSay(k){try{const t=clT(k),b=t.base||(CLM0[k]&&CLM0[k].test.base)||null,sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v)+'%';if(!(t.n>=30)||t.win==null||t.avg==null)return 'Its test has too few trades to judge.';
   return `In the test it won ${t.win} of 100, ${sg(t.avg)} a trade after costs.`+(b&&b.avg!=null?` Buying ${E(b.what)} gave ${sg(b.avg)}.`:'')}catch(e){return ''}}
 function decideX(x,lim){const now=Date.now(),t=x[0],pid=x[3];let px=null;try{px=pxNow(t)}catch(e){}let dl=NaN;try{dl=entryDeadline(x)}catch(e){}
@@ -3684,7 +3692,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:var(--dn)">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={riskRow,lookSay,ruleBuy,MMS,WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK,rulePass,ruleKey,c24Take,coin24,todoNow,decide,pxNow,recAll,dirOne,actU,r2One};   // handle for the automatic tests
+window.__wt={turnNote,turnNow,riskRow,lookSay,ruleBuy,MMS,WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK,rulePass,ruleKey,c24Take,coin24,todoNow,decide,pxNow,recAll,dirOne,actU,r2One};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
@@ -4084,7 +4092,7 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
   const tf=it.tf||{},vals=tfShow(TF).map(f=>tf[f]).filter(Boolean),nu=vals.filter(x=>ST(x)==='up').length,nf=vals.filter(x=>ST(x)==='flat').length;
   $('view').innerHTML=`<div class="det"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
    <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${instRow(t)}${earnTag(t)}
-   ${ansCard(t,it)}${pastBox(t)}
+   ${turnNote(t,it)}${ansCard(t,it)}${pastBox(t)}
    ${moonCard(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0;flex-wrap:wrap">${tfShow(TF.filter(f=>tf[f])).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}${tfMore('c2')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
    <details class="tfg" ${tfgOpen()?'open':''} ontoggle="try{localStorage.setItem('wt_tfg',this.open?'1':'0')}catch(e){}"><summary class="chip" style="display:inline-block;margin:4px 0 6px;cursor:pointer">▲▼ Timeframes</summary><div class="grid">${tfShow(TF.filter(f=>tf[f]||f!=='5m')).map(f=>{const x=tf[f];if(!x)return `<div class="box" style="background:var(--line);color:var(--mut)"><span class="tf">${f}</span><span class="ar">—</span><span style="font-size:12px">no data for this symbol</span></div>`;
@@ -4174,7 +4182,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const b64u=a=>{const p='='.repeat((4-a.length%4)%4),r=atob((a+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
   const pushOn=()=>{try{return localStorage.getItem('wt_push')==='1'}catch(e){return false}};
   // my alert settings (kept on this phone, sent to the push server with the subscription): which levels, all SELL alerts or only mine, quiet delivery
-  const NP=()=>{let j=null;try{j=JSON.parse(localStorage.getItem('wt_np')||'null')}catch(e){}j=j||{};return {lv:Array.isArray(j.lv)?j.lv.filter(x=>'SAP'.includes(x)):['S','A','P'],allsell:!!j.allsell,quiet:!!j.quiet,priv:!!j.priv,qh:!!j.qh}};
+  const NP=()=>{let j=null;try{j=JSON.parse(localStorage.getItem('wt_np')||'null')}catch(e){}j=j||{};return {lv:Array.isArray(j.lv)?j.lv.filter(x=>'SAP'.includes(x)):['S','A','P'],allsell:!!j.allsell,quiet:!!j.quiet,priv:!!j.priv,qh:!!j.qh,turn:!!j.turn}};
   // decisions 12/14: the phone's own alert settings for the service worker (private lock screen, quiet hours 22–07 Oslo)
   const swCfg=async()=>{try{const n=NP(),c=await caches.open('wt-pend');let per=null,cur='$';try{const bd=JSON.parse(localStorage.getItem('wt_budget')||'null');if(bd&&bd.amt>0)per=bd.amt*(bd.pct||0.1);cur=localStorage.getItem('wt_cur')||'$'}catch(x){}
     // owner, 15 Dec 2026: the BUY alert shows her own amount. Only the money per trade is kept on this phone for the service worker; it never goes to a server.
@@ -4188,6 +4196,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       ${tg('S',np.lv.includes('S'),'🌱 Simple',E2.np_s)}${tg('A',np.lv.includes('A'),'📈 Advanced',E2.np_a)}${tg('P',np.lv.includes('P'),'🎯 Pro',E2.np_p)}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_sellh}</div>
       ${tg('allsell',np.allsell,E2.np_all,E2.np_alld)}
+      <div class="mut" style="font-size:12px;margin:12px 0 0">Your Cycle and Momentum charts</div>
+      ${tg('turn',np.turn,'🌙 Turn alarm','For the names on your watchlist: when Cycle and Momentum both turn up, or both turn down, on 4h with the daily chart behind it. It tells you what happened. It is not a buy or sell signal.')}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
       ${tg('qh',np.qh,'🌙 Quiet hours 22:00–07:00 (Oslo)','Alerts still arrive and stay in 📬, but without sound at night.')}

@@ -39,6 +39,8 @@ items={'items':{
  'CCC':{'sig':{'30m':sig('sell','sell','2026-12-11 09:30',buy_at='2026-12-10 11:00',entry=50,r=-1,why='time')}},
 }}
 ij=os.path.join(d,'items.json');json.dump(items,open(ij,'w'))
+# 23 Dec 2026: only a rule the claims file marks "buy" sends a BUY. This test is about the pause, so its claims file lets 4h and 30m through; who may buy is tested in turn_alarm_test.py / test_data_claims.py
+json.dump({'models':{'4h':{'buy':True},'30m':{'buy':False},'4hb':{'buy':False}}},open(os.path.join(d,'claims.json'),'w'))
 sj=os.path.join(d,'sent.json');json.dump(['TWLO|30m|buy|2026-12-09 14:30'],open(sj,'w'))
 env=dict(os.environ,PYTHONPATH=d,PUSH_URL='https://x.test',PUSH_KEY='k',VAPID_PRIV='p',NTFY_TOPIC='Zq7mK2vX9pL4wR8tB3nH6cJ1',GITHUB_ACTIONS='true')   # ntfy only works with a long random topic (security review 3)
 r=subprocess.run([sys.executable,sys.argv[1] if len(sys.argv)>1 else os.path.join(ENG,'notify.py'),ij,sj],env=env,capture_output=True,text=True);print(r.stdout[-600:],r.stderr[-600:])

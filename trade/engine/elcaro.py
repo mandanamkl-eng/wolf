@@ -8,6 +8,7 @@ import numpy as np, pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolfdata as WD
 from fillday import fill_days
+import turnalarm
 
 def wma(x, n):
     w = np.arange(1, n + 1, dtype=float)
@@ -295,6 +296,9 @@ def E(df, tf=None, cr=False):
             P = fm.gprice(c); M = fm.gmomentum(c)   # Mandana (ELC-G) Goertzel = the Elcaro-exact line
             if P: r['fmp'] = P
             if M: r['fmm'] = M
+            if tf in ('4h', '1d'):   # owner 23 Dec 2026: turn alarm, read on closed candles only (turnalarm.py)
+                tn = turnalarm.turn(df, tf, cr)
+                if tn: r['turn'] = tn
             if P or M: r['cyc'] = dict(pu=P and P['up'], pn=P and P['nt'], pw=P and P['now'], mu=M and M['up'], mn=M and M['nt'], mw=M and M['now'])
             if P:
                 fc = fcast(P, c)
