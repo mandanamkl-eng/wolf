@@ -402,5 +402,4 @@ html.ml #lens:has(svg.lzC){width:min(88vw,380px)}
 html.ml #lens svg.lzC{height:150px;border-radius:14px;background:var(--bg);margin-bottom:8px}
 html.ml #lens .lzT{font-family:var(--ui);font-weight:600;letter-spacing:-.01em}
 html.ml #lens .lzS{font-size:17px;color:var(--mut)}
-html.ml #lens:not(.mlLens){visibility:hidden}
 @media(prefers-reduced-motion:no-preference){html.ml #lens{animation:mlLz .18s cubic-bezier(.2,.7,.2,1)}@keyframes mlLz{from{opacity:0;transform:translateY(6px) scale(.97)}}}
