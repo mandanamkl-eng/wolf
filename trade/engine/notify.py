@@ -66,8 +66,8 @@ def webpush_all(msgs):
 # judge 23 Dec 2026 (item 1, F): the app says BUY NOW only for rules whose test passed (claims tag "tested") and "Watching only" for the others.
 # The alert must say the same, so a rule that is only watched sends no BUY. SELL alerts are untouched (someone may hold the trade).
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM
-    PASS = {k for k, v in _CLM.items() if v.get('tag') == 'tested'}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM, can_buy as _can
+    PASS = {k for k, v in _CLM.items() if _can(v)}
 except Exception as e:
     print('claims not readable, BUY gate off:', type(e).__name__); PASS = None
 new = []

@@ -1,0 +1,4 @@
+# Tests that run on the untouched page: they check which rules may say BUY NOW, or compare the page with the engine's table.
+judge_one_test.js
+claims_test.js
+moonlight_test.js

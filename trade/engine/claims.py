@@ -16,6 +16,13 @@ import wolfdata as W
 
 MIN_LIVE = 30    # closed live trades needed before a live win rate means anything
 MIN_TEST = 30    # independent test cases needed before a test win rate means anything
+# Owner, 23 Dec 2026: "when the certainty is low, do not say buy; say buy only where it is high, the others are an option to look at".
+# Certainty here = the tested average beats buying the same things on any day (test.base) by at least EDGE_MIN points a trade. A win rate alone is not enough:
+# WOLF Swing won 68 of 100 and still earned only 0.07 more than any stock on any day.
+EDGE_MIN = 0.25
+def can_buy(o):
+    t = o.get('test') or {}; b = t.get('base') or {}
+    return bool(o.get('tag') == 'tested' and (t.get('n') or 0) >= 30 and t.get('avg') is not None and b.get('avg') is not None and t['avg'] - b['avg'] >= EDGE_MIN)
 TAGS = {'tested': 'Past-price test', 'too_few': 'Too few cases', 'shadow': 'Shadow only', 'paused': 'Paused'}
 SURV = "Tested on today's list of stocks: companies that went bankrupt or were delisted are missing, so the real past result was lower."
 NOPROMISE = 'A past-price test is a simulation, not real trades, and not a promise.'
@@ -34,6 +41,7 @@ TPS = {'QQQ': (391, 84, 0.88, -7.4, 'past-price test QQQ 2005–2026, costs in',
 PUBLIC = {
     'swing': dict(name='WOLF Swing', grp='STOCK', level='simple', tag='tested', hold='2–10 days', stop_pct=15,
                   test=dict(period='2006–2026', n=3143, win=68, avg=0.53, worst=-79.4, entry='next day open', cost_pct=0.2, universe='978 US stocks',
+                            base=dict(avg=0.46, win=53, what='any of these stocks on any day and holding 10 days'),
                             caveats=[SURV, 'Re-run and stored on 23 Dec 2026 (tests/swing_replay.py): 3,143 trades, 68% won, +0.53% a trade. Both halves of the years are positive (+0.53% and +0.54%).',
                                      'Buying any of these stocks on any day and holding 10 days gave +0.46% a trade (53% won) in the same data, so the rule adds little to the average; what it adds is the share of winners.',
                                      'Losing years: 2008, 2015, 2022, 2023 and 2026. The last four years together averaged +0.09% a trade.',
@@ -41,8 +49,11 @@ PUBLIC = {
                                      'Worst trade −79%: in 2009 one stock opened 79% lower overnight, far past the 15% stop.']),
                   risk=['Safety stop 15% under the signal-day close. In a gap the loss can be bigger than 15%.']),
     'crypto': dict(name='WOLF Crypto', grp='CRYPTO', level='simple', tag='tested', hold='2–10 days', stop_pct=25,
-                   test=dict(period='2018–2026', n=190, win=69, avg=1.5, worst=None, entry='next daily open', cost_pct=0.2, universe='15 biggest coins',
-                             caveats=['Two results were published (273 trades, 74%, +3.0% and 190 trades, 69%, +1.5%); the lower one is shown.',
+                   test=dict(period='2018–2026', n=219, win=69, avg=0.68, worst=-26.1, entry='next daily open', cost_pct=0.2, universe='15 biggest coins',
+                             base=dict(avg=0.88, win=47, what='any of these coins on any day and holding 7 days'),
+                             caveats=['Re-run and stored on 23 Dec 2026 with the engine\'s own rule (wolf-tech/crypto-replay-2018-2026.json): 219 trades, 69% won, +0.68% a trade. Earlier published results (273 trades, +3.0% and 190 trades, +1.5%) were not stored.',
+                                      'Buying any of these coins on any day and holding 7 days gave +0.88% a trade (47% won), and +1.56% on days when the rule was switched on. The rule wins more often but earned less on average.',
+                                      'Losing years: 2018, 2024 and 2026.',
                                       'Only 15 coins that are big today: coins that died are missing.']),
                    risk=['Safety stop 25%. Coins trade all night and weekend; a fast fall can pass the stop.']),
     'intense': dict(name='INTENSE BUY', grp='ETF', level='simple', tag='too_few', hold='1–3 months', stop_pct=None, no_stop=True,
@@ -51,6 +62,7 @@ PUBLIC = {
                     risk=['No stop-loss by design: after a crash the price can fall much further first.']),
     'tps': dict(name='WOLF 90', grp='ETF', level='simple', tag='tested', hold='2–5 days', stop_pct=None, no_stop=True,
                 test=dict(period='2005–2026', n=TPS['QQQ'][0], win=TPS['QQQ'][1], avg=TPS['QQQ'][2], avg_reserved=0.23, worst=TPS['QQQ'][3], entry='next day open', cost_pct=0.2, universe='QQQ (SPY, SMH, XLK run the same rule)',
+                          base=dict(avg=-0.06, win=52, what='QQQ on any day and holding 3 days'),
                           per_symbol={k: dict(n=v[0], win=v[1], avg=v[2], worst=v[3]) for k, v in TPS.items()},
                           caveats=['84% and +0.88% are from the independent re-test (19 Dec 2026) and count only the money that was used. On the whole amount set aside the average is about +0.23% per trade.',
                                    'The trade count (391) is from the engine\'s own run on QQQ 1999–2026; the re-test 2005–2026 did not store its count.',
@@ -59,12 +71,12 @@ PUBLIC = {
     '4h': dict(name='Trend 4h', stars=3, grp='STOCK', level='advanced', tag='tested', hold='about 2 weeks', stop_pct=20,
                # 23 Dec 2026: re-test at a price a user can get (tests/stop4hb_backtest.py: next 4h open, 0.2% cost, 293 stocks, 730 days of 1h candles). The earlier figures
                # (1,025 trades, 65%, +2.0%) were counted at the close of the signal candle itself.
-               test=dict(period='about 2 years (2024–2026)', n=1258, win=62, avg=1.55, worst=-30.3, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
+               test=dict(period='about 2 years (2024–2026)', n=1258, win=62, avg=1.55, worst=-30.3, base=dict(avg=0.5, win=None, what='any of these stocks at any moment and holding as long'), entry='next 4h open', cost_pct=0.2, universe='293 stocks',
                          caveats=[SURV, 'Only about 2 years of 4-hour data: 72 buy days in about 26 separate market periods.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
                risk=['Safety stop 20%. In a gap the loss can be bigger.']),
     '4hb': dict(name='Trend 4h', stars=2, grp='STOCK', level='advanced', tag='too_few', hold='about 2 weeks', stop_pct=20,
                 # 23 Dec 2026: the sample was never written down (57%, +1.1%). Re-test, same run as the three-star rule: 3,895 trades at the next 4h open.
-                test=dict(period='about 2 years (2024–2026)', n=3895, win=58, avg=1.27, worst=-41.0, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
+                test=dict(base=dict(avg=0.5, win=None, what='any of these stocks at any moment and holding as long'), period='about 2 years (2024–2026)', n=3895, win=58, avg=1.27, worst=-41.0, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
                           caveats=[SURV, 'Only about 2 years of 4-hour data, one rising market period: not enough to act on.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
                 risk=['Safety stop 20%. In a gap the loss can be bigger.']),
     '30m': dict(name='Scalp 30m', stars=3, grp='STOCK', level='pro', tag='paused', paused_since='2026-12-10', hold='about 1 trading day', stop_pct=10,
@@ -184,6 +196,7 @@ def build(DD):
         t['kind'] = 'past-price test (simulation)'
         o['tag_text'] = o.get('label') or TAGS[o['tag']]
         o['no_stop'] = bool(o.get('no_stop') or (o.get('stop_pct') is None and k in ('tps', 'intense')))
+        o['buy'] = can_buy(o)   # may this rule say BUY NOW / send a BUY alert; otherwise it is shown as "take a look"
         o['paused'] = o['tag'] == 'paused'; o['alerts'] = o['tag'] in ('tested', 'too_few')   # shadow and paused models send no BUY
         lv = o.get('live') or {}
         vs = None   # live against test, only once the live record is big enough
