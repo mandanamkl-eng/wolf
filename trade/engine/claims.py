@@ -33,9 +33,12 @@ TPS = {'QQQ': (391, 84, 0.88, -7.4, 'past-price test QQQ 2005–2026, costs in',
 # Where two numbers were published for the same version, the LOWER one is used and the conflict is written down.
 PUBLIC = {
     'swing': dict(name='WOLF Swing', grp='STOCK', level='simple', tag='tested', hold='2–10 days', stop_pct=15,
-                  test=dict(period='2006–2026', n=3141, win=69, avg=0.68, worst=-35.0, entry='next day open', cost_pct=0.2, universe='977 US stocks',
-                            caveats=[SURV, 'Two trade counts were published for this version (3,141 and 3,296); the lower one is shown. The run is not stored, so it could not be repeated here.',
-                                     'Worst trade −35% comes from the earlier version; this version was not re-run for it.']),
+                  test=dict(period='2006–2026', n=3143, win=68, avg=0.53, worst=-79.4, entry='next day open', cost_pct=0.2, universe='978 US stocks',
+                            caveats=[SURV, 'Re-run and stored on 23 Dec 2026 (tests/swing_replay.py): 3,143 trades, 68% won, +0.53% a trade. Both halves of the years are positive (+0.53% and +0.54%).',
+                                     'Buying any of these stocks on any day and holding 10 days gave +0.46% a trade (53% won) in the same data, so the rule adds little to the average; what it adds is the share of winners.',
+                                     'Losing years: 2008, 2015, 2022, 2023 and 2026. The last four years together averaged +0.09% a trade.',
+                                     'If only 3 or 4 more trades in 100 had ended at the stop, as they would for companies now gone from the list, the average would be zero.',
+                                     'Worst trade −79%: in 2009 one stock opened 79% lower overnight, far past the 15% stop.']),
                   risk=['Safety stop 15% under the signal-day close. In a gap the loss can be bigger than 15%.']),
     'crypto': dict(name='WOLF Crypto', grp='CRYPTO', level='simple', tag='tested', hold='2–10 days', stop_pct=25,
                    test=dict(period='2018–2026', n=190, win=69, avg=1.5, worst=None, entry='next daily open', cost_pct=0.2, universe='15 biggest coins',
@@ -207,8 +210,10 @@ def line(o):
     else: s += ', sample size not recorded'
     if t.get('n_indep'): s += f" in about {t['n_indep']} separate periods"
     p.append(s)
-    if t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after costs")
-    if t.get('win') is not None: p.append(f"{t['win']}% closed in profit")
+    few = t.get('n') is not None and t['n'] < 30   # judge 23 Dec 2026: "90% won" from 10 trades is not a win rate
+    if few: p.append('too few trades for a win rate or an average')
+    if not few and t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after costs")
+    if not few and t.get('win') is not None: p.append(f"{t['win']}% closed in profit")
     if t.get('worst') is not None: p.append(f"worst {t['worst']:g}%")
     if t.get('small'): p.append('small sample')
     return ' · '.join(p) + '. ' + NOPROMISE

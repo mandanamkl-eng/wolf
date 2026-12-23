@@ -56,5 +56,7 @@ open(log,'w').write('[]');subprocess.run([sys.executable,sys.argv[1] if len(sys.
 ok(json.load(open(log))==[],'second run sends nothing again')
 # env override: NTFY_PAUSE='' turns 30m back on
 json.dump([],open(sj,'w'));open(log,'w').write('[]');subprocess.run([sys.executable,sys.argv[1] if len(sys.argv)>1 else os.path.join(ENG,'notify.py'),ij,sj],env=dict(env,NTFY_PAUSE=''),capture_output=True,text=True)
-ok(any('AAA' in x[1]['title'] for x in json.load(open(log)) if x[0]=='push'),'NTFY_PAUSE="" re-enables 30m BUY')
+L2=[x[1]['title'] for x in json.load(open(log)) if x[0]=='push']
+ok(not any('AAA' in x for x in L2),'23 Dec 2026: lifting the pause does not bring the 30m BUY back, its test has not passed (watching only)')
+ok(any('BBB' in x and 'BUY' in x for x in L2),'a passed rule (4h) still sends its BUY')
 print(f'pause: {P} passed, {F} failed');sys.exit(1 if F else 0)

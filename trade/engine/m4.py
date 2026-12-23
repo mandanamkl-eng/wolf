@@ -4,8 +4,9 @@ Names in the app: WOLF Swing (stocks), WOLF Crypto, INTENSE BUY.
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
        MACD histogram < 0, RSI(2) < 10. The best signal of the day only (lowest RSI(2)), at most 3 new stock trades a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
-Market (stocks): always on. While SPY is under its EMA200 the buy message says HALF money (tested 2006-2026 on 977 stocks, 3,141 trades,
-       about 3 a week: 69% won, +0.68% a trade (both halves of the years positive); by market: calm 67% / +0.56%, nervous 72% / +1.29%,
+Market (stocks): always on. While SPY is under its EMA200 the buy message says HALF money (tested 2006-2026 on 978 stocks, 3,143 trades,
+       about 3 a week: 68% won, +0.53% a trade (both halves of the years positive; stored re-run 23 Dec 2026, tests/swing_replay.py;
+       numbers after this semicolon are from the earlier run); by market: calm 67% / +0.56%, nervous 72% / +1.29%,
        weak 74% / +0.61%, fear 72% / +0.48%; account with 10% a trade: +9.3% a year, worst fall -22% (paused under the trend: +8.5% / -21%)).
 Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 1 per day).
 INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
@@ -165,7 +166,7 @@ def _text(m):
     name = '🔁 Swing · crypto' if coin else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if coin else "at tomorrow's open"
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (best signal of the day, at most 3 a week; simulation, not real trades): about 69% closed in profit, +0.7% on average after costs'
+        tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (best signal of the day, at most 3 a week; simulation, not real trades): about 68% closed in profit, +0.5% on average after costs'
         tg = f"🎯 Take profit: ~{N(m['tg'])} ({_pc(m['tg'], m['px'])}, the EMA 20 line where WOLF sells) - you also get a SELL alert" if m.get('tg') else '🎯 Take profit: you get a SELL alert when the bounce is done'
         amt = AMT + (' - the market is weak (S&P 500 under its long-term trend): use HALF of your usual money' if m.get('half') else '')
         return (f"{'🪙' if coin else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])})\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
