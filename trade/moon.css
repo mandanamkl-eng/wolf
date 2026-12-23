@@ -337,3 +337,24 @@ html.ml:not(#x) .tfE .mlTfN{flex-basis:100%;font-size:13px;color:var(--mut,#9aa3
 /* the open timeframe editor takes its own full line under the row (it was squeezed into the row outside the candle chart) */
 html.ml:not(#x) .tabs:has(.tfE){flex-wrap:wrap!important;overflow:visible}
 html.ml:not(#x) .tabs .tfE .chip{flex:0 0 auto;border:1px solid var(--line)!important}
+/* one thin icon family in place of coloured emoji */
+.mlI{display:inline-flex;vertical-align:-.16em;width:1.08em;height:1.08em;margin:0 .12em 0 0;position:relative;flex:0 0 auto}
+.mlI>svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.86}
+.mlI>i,.mlDot>i{position:absolute;font-size:0;width:0;height:0;overflow:hidden}
+.mlDot{display:inline-block;width:.56em;height:.56em;border-radius:50%;vertical-align:.08em;margin:0 .32em 0 .1em;position:relative}
+.mlE{filter:grayscale(1) contrast(.9);opacity:.8;font-size:.92em}
+/* quiet moments: a section arrives calmly when its tab is chosen (never for people who asked for less motion) */
+@media(prefers-reduced-motion:no-preference){.mlIn{animation:mlIn .26s cubic-bezier(.2,.7,.2,1) both}@keyframes mlIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+/* an empty watchlist says what belongs here, in the same voice as Home */
+.mlEmpty{display:flex!important;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:34px 12px 22px}
+.mlEmpty svg{width:64px;height:64px;fill:none;stroke:var(--gold);stroke-width:1.2;stroke-linecap:round;opacity:.9}
+.mlEmpty b{font:400 26px/1.15 var(--serif);color:var(--ink);letter-spacing:.01em}
+.mlEmpty span{font:400 15px/1.45 var(--ui);color:var(--mut);max-width:30ch}
+html.ml:not(#x) body[data-pg=watch] #view:has(.mlEmpty) p.mut{display:none}
+/* the lock: the same night and gold as the rest */
+html.ml #wtLock{background:var(--bg)!important;gap:18px!important}
+html.ml #wtLock>div:first-child{font-size:54px!important;color:var(--gold)}
+html.ml #wtLock>b{font:400 28px/1.15 var(--serif)!important;letter-spacing:.01em}
+html.ml #wtLock #lkF{background:var(--gold)!important;color:#1B1407!important;border-radius:999px!important;padding:14px 26px!important;font:600 16px/1 var(--ui)!important;min-height:48px}
+html.ml #wtLock #lkP{background:var(--card)!important;border-color:var(--line)!important;min-height:48px;border-radius:14px!important}
+html.ml #wtLock #lkG{min-height:48px;min-width:56px;border-radius:14px!important;background:none!important;border-color:color-mix(in srgb,var(--gold) 55%,transparent)!important;color:var(--gold)!important}
