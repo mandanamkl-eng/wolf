@@ -198,6 +198,18 @@ html.ml:not(#x) .bc.mlWait::before,html.ml:not(#x) .bc.mlWait::after{display:non
 html.ml:not(#x) .bc.mlWait [data-bought]{background:none!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:14px!important;font-weight:500!important}
 html.ml:not(#x) .bc.mlWait .limL,html.ml:not(#x) .bc.mlWait .rsk{border:0!important;background:none!important;padding:8px 0!important}
 html.ml:not(#x) .bc.mlWait [data-cp],html.ml:not(#x) .bc.mlWait [data-snc]{border-color:var(--edge)!important;background:none!important}
+/* an idea you can act on: no box, the state in words, then the way to buy in gold; "I bought" is the quiet second step */
+html.ml:not(#x) #mth.mlAct .bellw{display:none!important}
+html.ml:not(#x) .bc.mlRdy{background:none!important;border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;padding:22px 0 14px!important;margin:0!important;box-shadow:none!important}
+html.ml:not(#x) .bc.mlRdy::before,html.ml:not(#x) .bc.mlRdy::after{display:none!important}
+html.ml:not(#x) .bc.mlRdy>:first-child b[data-t]{font:400 30px/1.1 var(--serif)!important;letter-spacing:0!important}
+html.ml:not(#x) .bc.mlRdy .limL{border:0!important;background:none!important;padding:10px 0 4px!important;font-size:16px;line-height:1.5}
+html.ml:not(#x) .bc.mlRdy .rsk{border:0!important;background:none!important;padding:8px 0!important;font-size:14px}
+html.ml:not(#x) .bc.mlRdy>.mlCta{display:flex!important;width:100%;margin:12px 0 6px!important;background:var(--gold)!important;color:#14100A!important;border:0!important;border-radius:999px!important;font:600 16px/1.2 var(--ui)!important;padding:0 20px!important;min-height:50px;text-decoration:none}
+html.ml:not(#x) .bc.mlRdy:has(>.mlCta) [data-bought]{background:none!important;color:var(--ink)!important;border:1px solid var(--edge)!important;border-radius:999px!important;font-weight:500!important;min-height:44px}
+html.ml:not(#x) .bc.mlRdy:not(:has(>.mlCta)) [data-bought]{background:var(--gold)!important;color:#14100A!important;border:0!important;border-radius:999px!important;min-height:44px}
+html.ml:not(#x) .bc.mlRdy [data-cp],html.ml:not(#x) .bc.mlRdy [data-snc]{border-color:var(--edge)!important;background:none!important}
+html.ml:not(#x) .bc [data-watch],html.ml:not(#x) .bc [data-skip]{min-width:40px;min-height:44px}
 .mlSh>[data-snc],.mlSh .dsL,.mlSh>.mlDt~*{display:none!important}
 .mlDt{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;background:none;border:0;padding:0;color:var(--mut);font:500 15px/1.3 var(--ui);cursor:pointer;text-align:left}
 .mlDt::after{content:"";margin-left:auto;margin-right:6px;width:8px;height:8px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(45deg)}
@@ -206,3 +218,25 @@ html.ml:not(#x) .bc.mlWait [data-cp],html.ml:not(#x) .bc.mlWait [data-snc]{borde
 @media(min-width:900px){html.ml:not(#x) .mlDet>.mlTabs{grid-column:1/-1!important;justify-content:flex-start;gap:28px}html.ml:not(#x) .wrap .mlTabs{gap:28px;justify-content:flex-start}}
 /* short phones: the answer and its button fit on the first screen */
 @media(max-height:620px){html.ml:not(#x) #mth.mlHero .hmoon svg{width:72px!important;height:72px!important}html.ml:not(#x) #mth.mlHero{gap:6px!important}html.ml:not(#x) #mth.mlHero .hmoon::after{margin-top:8px}html.ml:not(#x) .wrap #mtc{padding-top:12px!important}}
+/* a quiet line that leads somewhere: words left, small arrow right */
+.mlLine{display:flex;align-items:center;width:100%;min-height:60px;padding:8px 0;background:none;border:0;border-top:1px solid var(--edge);color:var(--ink);font:600 17px/1.3 var(--ui);text-align:left;cursor:pointer}
+.mlLine small{display:block;font:400 14px/1.4 var(--ui);color:var(--mut)}
+.mlLine::after{content:"";margin-left:auto;margin-right:8px;width:8px;height:8px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(-45deg)}
+.mlLine:focus-visible{outline:2px solid var(--acc);border-radius:10px}
+html.ml:not(#x) #asst.mlHide{display:none!important}
+html.mlLock,html.mlLock body{overflow:hidden}
+html.ml:not(#x) #asst.mlFull{position:fixed!important;inset:0;z-index:90;margin:0!important;border:0!important;border-radius:0!important;background:var(--bg)!important;padding:max(18px,env(safe-area-inset-top)) 22px 30px!important;overflow:auto;display:flex;flex-direction:column;justify-content:center}
+html.ml:not(#x) #asst.mlFull .arw{display:block;max-width:460px;width:100%;margin:0 auto}
+html.ml:not(#x) #asst.mlFull .av{margin:0 0 18px}
+html.ml:not(#x) #asst.mlFull .bub{background:none!important;border:0!important;padding:0!important;font-size:16px}
+html.ml:not(#x) #asst.mlFull .big{font:400 30px/1.2 var(--serif)!important;display:block}
+html.ml:not(#x) #asst.mlFull input{min-height:52px;font-size:20px;border-radius:14px!important}
+html.ml:not(#x) #asst.mlFull .ops button{min-height:48px;border-radius:999px}
+html.ml:not(#x) #asst.mlFull .ops button.pri{background:var(--gold)!important;color:#14100A!important;border:0!important}
+#asst .mlX{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;min-height:44px;min-width:44px;background:none;border:0;color:var(--mut);font:500 15px var(--ui);cursor:pointer}
+html.ml:not(#x) .bc.mlRdy>:first-child b[data-t]{display:inline-flex!important;align-items:center;gap:8px;vertical-align:middle}
+html.ml:not(#x) .bc.mlRdy>:first-child>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+html.ml:not(#x) .bc.mlRdy>.mlCta{white-space:normal;text-align:center;padding:10px 20px!important;justify-content:center}
+html.ml:not(#x) .bc.mlRdy>:first-child>div>b{order:-1}
+/* sigma belongs to Pro only (owner, 22 Dec) */
+body:not([data-lv=pro]) .symmn i:empty,body[data-lv=adv] .symmn i{display:none!important}

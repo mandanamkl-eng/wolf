@@ -48,13 +48,41 @@ let OPEN=new Set();try{OPEN=new Set(JSON.parse(sessionStorage.getItem('wt_mlopen
 function shut(e){if(ALL)return;const c=e.matches('.sum')?e:e.querySelector(':scope>.sum');if(!c||c.tagName==='DETAILS'||c.querySelector(':scope>.mlOpen'))return;const h=c.firstElementChild;if(!h)return;const k=e.id||txt(h).replace(/\W+/g,' ').trim().slice(0,14),b=document.createElement('button');
   b.type='button';b.className='mlOpen';b.setAttribute('aria-label',(txt(h)||'Section')+': show or hide');const set=()=>{const on=OPEN.has(k);c.classList.toggle('mlShut',!on);b.setAttribute('aria-expanded',on)};
   b.onclick=()=>{OPEN.has(k)?OPEN.delete(k):OPEN.add(k);try{sessionStorage.setItem('wt_mlopen',JSON.stringify([...OPEN]))}catch(x){}set();window.dispatchEvent(new Event('resize'))};c.classList.add('mlFold');c.prepend(b);set()}
-// an idea you cannot act on yet stays short: name, why it waits, price, stop and the money at risk. The rest opens with one tap. A ready idea is never shortened
-function ideas(){if(ALL)return;for(const c of document.querySelectorAll('#mtb .bc[data-card]')){const n=c.querySelector(':scope>[data-nums]'),wait=!!c.querySelector('.limL');c.classList.toggle('mlWait',wait);let b=c.querySelector(':scope>.mlDt');
-  if(!wait||!n){if(b)b.remove();c.classList.remove('mlSh');continue}if(b)continue;const k='bc-'+c.dataset.card;b=document.createElement('button');b.type='button';b.className='mlDt';
+// ideas under the answer. One you can act on now (.limL.ok) is clear and leads with the way to buy; one that waits is quiet.
+// Both stay short: name, state, price, stop and the money at risk. The rest opens with one tap.
+function ideas(){if(ALL)return;for(const c of document.querySelectorAll('#mtb .bc[data-card]')){const n=c.querySelector(':scope>[data-nums]'),lim=c.querySelector('.limL'),rdy=lim?has(lim,'ok'):!!c.querySelector('.pill.buy'),wait=!rdy&&!!lim;
+  c.classList.toggle('mlWait',wait);c.classList.toggle('mlRdy',rdy);
+  const br=c.querySelector(':scope>a[data-out],:scope>[data-brkpick]'),at=c.querySelector(':scope>[data-lim]')||c.firstElementChild;
+  if(br){br.classList.toggle('mlCta',rdy);if(rdy&&at&&at.nextElementSibling!==br)at.after(br)}
+  let b=c.querySelector(':scope>.mlDt');if(!n){if(b)b.remove();c.classList.remove('mlSh');continue}if(b)continue;const k='bc-'+c.dataset.card;b=document.createElement('button');b.type='button';b.className='mlDt';
   const set=()=>{const on=OPEN.has(k);c.classList.toggle('mlSh',!on);b.setAttribute('aria-expanded',on);b.textContent=on?'Less':'Why, size and details'};b.onclick=()=>{OPEN.has(k)?OPEN.delete(k):OPEN.add(k);set()};n.after(b);set()}}
+// the moment there is something to do keeps the same calm face: the moon, one sentence, one gold button
+const names=q=>[...new Set([...document.querySelectorAll(q)].map(c=>c.dataset.card.split('|')[0]))];
+function hero(){const m=document.getElementById('mth');if(!m||!has(m,'mlAct'))return;const b=m.querySelector('b'),se=names('#mtb .sc[data-card]'),by=names('#mtb .bc.mlRdy'),l=se.length?se:by,v=se.length?'Sell':'Buy';
+  const t=!l.length?'':l.length===1?`${v} ${l[0]}?`:l.length===2?`${v} ${l[0]} or ${l[1]}?`:`${l.length} to ${v.toLowerCase()} now`;m.dataset.go=!l.length?'':se.length?(l.length===1?`See the ${l[0]} sale`:'See what to sell'):l.length===1?`See the ${l[0]} plan`:`See the ${l.length} plans`;
+  if(b&&t&&b.textContent!==t)b.textContent=t}
+// Simple speaks plain English: the same facts and numbers, without the trader's shorthand. Advanced and Pro keep every term.
+const PLAIN=[[/\s*\(≤\s*[−-]\d+(?:\.\d+)?σ\)/g,''],[/Crossed (above|below) σ2/g,(m,a)=>'Very strong move '+(a==='above'?'up':'down')],[/Crossed (above|below) σ1/g,(m,a)=>'Strong move '+(a==='above'?'up':'down')],
+ [/The line moved beyond σ1\.?/g,'The line moved further than usual.'],[/Moon and σ/g,'Moon'],[/σ zone/g,'stretch'],[/,?\s*\(?[+−-]?\d+(?:\.\d+)?σ\)?/g,''],
+ [/Regular bullish divergence/g,'Sign of a turn up'],[/Regular bearish divergence/g,'Sign of a turn down'],[/Hidden bullish divergence/g,'Sign the rise may go on'],[/Hidden bearish divergence/g,'Sign the fall may go on'],[/divergences/g,'turn signs'],[/divergence/g,'turn sign'],
+ [/EMA 200/g,'200-day average'],[/EMA (\d+)/g,'$1-candle average'],[/\bEMA\b/g,'Averages'],
+ [/RSI\(2\)/g,'2-day momentum score'],[/RSI \(daily\)/g,'Momentum score (daily)'],[/\bRSI\b/g,'momentum score'],[/\bMACD\b/g,'momentum trend']];
+const JARGON=/σ|RSI|EMA|MACD|ivergence/;
+function plain(root){if(ALL||!simple()||!root)return;if(root.nodeType===3){say(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())say(n)}
+function say(n){const d=n.data;if(!JARGON.test(d))return;let t=d;for(const [r,f] of PLAIN)t=t.replace(r,f);
+  t=t.replace(/(^|[.:·]\s+|^\s*\d+[hmDWM]\s+)(momentum (?:score|trend))/g,(m,a,b)=>a+b[0].toUpperCase()+b.slice(1));if(t!==d)n.data=t}
+// the money question never sits in the middle of Home: one quiet line there, the question itself on a full screen
+let askOpen=false;
+function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask');let r=document.getElementById('mlAsk');
+  if(!on){if(r)r.remove();askOpen=false;if(a)a.classList.remove('mlFull');document.documentElement.classList.remove('mlLock');return}
+  if(!r){r=document.createElement('button');r.type='button';r.id='mlAsk';r.className='mlLine';r.innerHTML='<span>Set my money<small>WOLF then sizes every idea for you</small></span>';r.onclick=()=>{askOpen=true;ask();const i=document.getElementById('asA');if(i)i.focus()}}
+  if(a.previousElementSibling!==r)a.before(r);r.dataset.mg=a.dataset.mg||'';r.toggleAttribute('data-mz-off',a.hasAttribute('data-mz-off'));
+  a.classList.toggle('mlFull',askOpen);a.classList.toggle('mlHide',!askOpen);document.documentElement.classList.toggle('mlLock',askOpen);
+  if(askOpen&&!a.querySelector('.mlX')){const x=document.createElement('button');x.type='button';x.className='mlX';x.setAttribute('aria-label','Close');x.textContent='Close';x.onclick=()=>{askOpen=false;ask()};a.prepend(x)}}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
-  if(m&&has(m,'mlHero')){m.classList.toggle('mlOpn',m.getAttribute('aria-expanded')==='true');const n=(window.WOLFST||{}).wait||0,t=m.getAttribute('aria-expanded')==='true'?'Close':n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
+  if(m&&has(m,'mlHero')){m.classList.toggle('mlOpn',m.getAttribute('aria-expanded')==='true');const n=(window.WOLFST||{}).wait||0,t=m.getAttribute('aria-expanded')==='true'?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
 const TITLES={sig:'Signals'};
@@ -63,7 +91,7 @@ function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementC
 // headings are words: the small picture in front of them goes, the words stay
 function calm(v){for(const h of v.querySelectorAll('.sum>b[data-fd],.sum>b:first-child,details>summary')){if(h.dataset.mlC)continue;let n=h.firstChild;while(n&&n.nodeType===1&&n.classList.contains('emw'))n=n.firstChild;if(!n)continue;h.dataset.mlC=1;
   if(n.nodeType===1&&n.tagName==='svg'&&!has(n,'moon'))n.classList.add('mlI');else if(n.nodeType===3){const t=n.data.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'');if(t!==n.data&&(t||n.nextSibling))n.data=t;const s=n.nextSibling;if(!t&&s&&s.tagName==='svg')s.classList.add('mlI')}}}
-function run(){busy=false;const v=document.getElementById('view'),w=document.querySelector('.wrap');if(!v||!w)return;
+function run(){busy=false;const v=document.getElementById('view'),w=document.querySelector('.wrap');if(!v||!w)return;plain(w);
   const det=v.querySelector(':scope>.det'),home=!det&&!!v.querySelector(':scope>#mnStrip:not([hidden])');
   const list=det?[...det.children]:home?[...w.children,...v.children].filter(e=>e!==v):[];
   let bar=document.getElementById('mlTabs');
@@ -71,7 +99,9 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   if(!list.length){pages(v);if(bar)bar.remove();document.querySelectorAll('[data-mz-off]').forEach(e=>{e.removeAttribute('data-mz-off');e.inert=false});return}
   if(det){det.classList.add('mlDet');surface(det.querySelector(':scope>h2 .symmn svg'));const p=det.querySelector(':scope>h2 [data-lp]');if(p){const n=p.textContent.length;p.style.setProperty('--px',(n>9?34:n>7?42:54)+'px')}
     const ph=det.querySelector('[data-ph]');wave(ph&&ph.closest('.sum'));const pw=ph&&ph.closest('.det>*');if(pw)pw.classList.add('mlGdW');det.querySelectorAll('.moonc svg.moon,.ppass>summary svg').forEach(surface)}
-  else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
+  else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const mt=document.getElementById('mth'),bw=mt&&mt.querySelector('.bellw');
+    if(bw&&!ALL&&!mt.querySelector('.hmoon')&&typeof moonOf==='function'){const sv=moonOf('SPY',44,'1d');if(sv){const sp=document.createElement('span');sp.className='hmoon';sp.title='Market cycle: S&P 500, daily';sp.innerHTML=sv;bw.before(sp);mt.classList.add('mlAct')}}
+    const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
   const kind=det?'sym':'home',tabs=det?SYM:simple()?HOME2:HOME4,cur=tabs.some(t=>t[0]===pick[kind])?pick[kind]:tabs[0][0];
   if(bar&&(bar.dataset.k!==kind||bar.children.length!==tabs.length)){bar.remove();bar=null}
   if(!bar){bar=document.createElement('div');bar.id='mlTabs';bar.className='mlTabs';bar.dataset.k=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label','Sections');
@@ -81,7 +111,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research|Chance:/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
-  if(!det)bar.style.order=ORD.mlTabs;cta();ideas();calm(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g){pick[kind]=g;try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'))}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mlTabs [data-mt]');if(!b)return;const bar=b.parentNode,h=bar.previousElementSibling,stuck=bar.dataset.k==='sym'&&h?h.getBoundingClientRect().bottom<60:scrollY>150;
@@ -91,4 +121,5 @@ const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=func
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
 const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det'))){run();mo.takeRecords()}else soon()});
 mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
+new MutationObserver(l=>{if(ALL||!simple())return;for(const m of l)for(const n of m.addedNodes)plain(n)}).observe(document.body,{childList:true,subtree:true});
 })();
