@@ -72,8 +72,8 @@ const JARGON=/σ|RSI|EMA|MACD|ivergence/;
 const NAMES=/Decision (Passport|files?)|things? unknown|Line (broke|turning)|signal line|Bounce in decline|Pause in growth|^\s*(Restraint|Prediction memory|The Pack|The Den)\b|Intelligence Rooms|^\s*\d+\s?[mhdwDWM] · (high|low)\s*$/,
  PLAIN2=[[/Decision Passport/g,'WOLF\u2019s checklist'],[/Decision files?/g,'My decision notes'],[/(\d+) things? unknown/g,(m,n)=>n+(n==='1'?' thing':' things')+' WOLF cannot know'],
  [/Line broke above (the |its )?upper band/gi,'Price line rose above its usual range'],[/Line broke below (the |its )?lower band/gi,'Price line fell below its usual range'],[/Line turning (up|down)/g,'Price line starts to turn $1'],
- [/(above|under|below) its signal line/g,'$1 its own average'],[/Bounce in decline/g,'Short rise inside a fall'],[/Pause in growth/g,'Short dip inside a rise'],
- [/^(\s*)Restraint\b/,'$1Days I waited'],[/^(\s*)Prediction memory\b/,'$1Past WOLF signals'],[/^(\s*)The Pack(?!:)\b/,'$1The Pack · market groups'],[/Intelligence Rooms/g,'discussion rooms'],
+ [/(above|under|below) its signal line/g,'$1 its own average'],[/Bounce in decline/g,'Rise in a fall'],[/Pause in growth/g,'Dip in a rise'],
+ [/^(\s*)Restraint\b/,'$1Days I waited'],[/^(\s*)Prediction memory\b/,'$1Past WOLF signals'],[/^(\s*)The Pack(?!:| · market groups)\b/,'$1The Pack · market groups'],[/Intelligence Rooms/g,'discussion rooms'],
  [/^(\s*\d+\s?[mhdwDWM]) · high(\s*)$/,'$1 cycle · near its top$2'],[/^(\s*\d+\s?[mhdwDWM]) · low(\s*)$/,'$1 cycle · near its bottom$2']];
 function plain(root){if(ALL||!simple()||!root)return;if(root.nodeType===3){say(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())say(n)}
