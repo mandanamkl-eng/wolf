@@ -25,6 +25,10 @@ MIN_TEST = 30    # independent test cases needed before a test win rate means an
 #   4. episodes: at least MIN_EPISODES separate periods (test.episodes): 1,258 trades on 72 buy days in about 26 periods are 26 cases, not 1,258
 # why_watch() gives the first condition a rule fails, in plain words; the app shows it beside the record.
 EDGE_MIN = 0.25; MIN_YEARS = 5; MIN_EPISODES = 100
+# REV: the revision of this table. Raise it whenever a tested number, the bar or a reason changes. The app has the same stamp beside its built-in copy
+# and uses a served claims.json for the tested numbers only when the file's rev is at least its own: a preview can be newer than the engine that
+# writes the served file, and must not show the engine's older numbers (design thread + coordinator, 23 Dec 2026).
+REV = '2026-12-23.2'
 def why_watch(o):
     t = o.get('test') or {}; b = t.get('base') or {}
     if o.get('tag') == 'paused': return 'This rule is paused.'
@@ -221,7 +225,7 @@ def build(DD):
         if vs == 'lower': lv['note'] = f"{lv['n']} closed live signals: {lv['win']}% closed in profit, average {lv['avg']:+g}%. Much lower than the test ({t['win']}%)."
         o['line'] = line(o); o['live_line'] = lv.get('note', '')
     order = [k for k in ORDER if k in M] + [k for k in M if k not in ORDER]
-    return dict(v=1, at=W.iso_utc(), min_live=MIN_LIVE, min_test=MIN_TEST, tags=TAGS, order=order, models=M,
+    return dict(v=1, rev=REV, at=W.iso_utc(), min_live=MIN_LIVE, min_test=MIN_TEST, tags=TAGS, order=order, models=M,
                 gap_radar=dict(kind='information, not a signal', period='2005–2026', universe='977 stocks', n=3024, win=52, avg=4.9, hold='up to 40 trading days', stop_pct=20,
                                ai=dict(n=317, avg=11.4), random_avg=2.2, caveats=['About half of the jumps fall back.', SURV, 'The AI-stock number (+11.4%, 317 cases) comes from a few very large winners of the last years.']),
                 note=NOPROMISE + ' Model rules are private; this file holds outputs only.',

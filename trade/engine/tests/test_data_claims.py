@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as t:
     ok(M['4h']['why'] == 'It is tested on 2.7 years only.' and M['4hb']['why'] == M['4h']['why'], 'both 4h rules are held by the same condition (years), whatever their stars')
     ok(M['intense']['why'] == 'Its test has too few trades to judge.' and M['tps']['why'] is None, 'too few trades / passes')
     import claims as CL
+    import re as _re; _h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'index.html'), encoding='utf-8').read()
+    ok((_re.search(r"const CLM_REV='([^']+)'", _h) or [0, ''])[1] == CL.REV and c.get('rev') == CL.REV, 'the app carries the same table revision as claims.py, and claims.json is stamped with it: ' + CL.REV)
     b = dict(tag='tested', test=dict(n=500, avg=1.0, base=dict(avg=0.2), years=10, episodes=200)); ok(CL.can_buy(b), 'a rule that meets every condition may buy')
     for k, v, w in (('avg', 0.4, 'beat'), ('years', 4, 'years only'), ('episodes', 90, 'separate periods'), ('n', 20, 'too few trades')):
         x = dict(tag='tested', test=dict(b['test'], **{k: v})); ok(not CL.can_buy(x) and w in CL.why_watch(x), 'fails on ' + k + ': ' + str(CL.why_watch(x)))
