@@ -195,7 +195,7 @@ async function seal(){
   p.lid='L|'+p.t+'|'+p.id;p.uid='L|'+p.t+'|'+(ms+1).toString(36);W.push(p);const ok=save();if(ok){setLine(p,true);d=null}else W.pop();
   show('kept',`<div class="mid c"><img class="wolf" src="icon180.png" alt=""><h1>${ok?'WOLF is watching.':'This phone could not save it.'}</h1><p class="mut" id="ring" role="status">${ok?(k.alert&&bell()?'Telling WOLF’s watcher…':alertText(p,k.alert)):'Its storage is full or blocked.'}</p></div><button class="go" id="ok">Done</button><span id="rg"></span>`,home);$('ok').onclick=home;
   if(ok&&k.alert&&bell()){const me=run,r=await sync();if(me!==run)return;$('ring').innerHTML=alertText(p,true);if(r==='ok'){$('rg').innerHTML='<button class="q" id="rt">Ring me once to check</button>';$('rt').onclick=()=>ringTest(home)}}}
-const alertText=(p,al)=>!al?`No phone alert for ${E(p.t)}. Open this page to check.`:!bell()?`Turn on the bell in WOLF so your phone can ring.`:told()==='ok'?`Below ${price(p.line)} or above ${price(p.goal||p.line)}, your phone rings.<br>Until then you can stop looking.`:`WOLF’s watcher has not confirmed your prices yet. Open WOLF once.`;
+const alertText=(p,al)=>!al?`No phone alert for ${E(p.t)}. Open this page to check.`:!bell()?`Turn on the bell in WOLF so your phone can ring.`:told()==='ok'?`Below ${price(p.line)} or above ${price(p.goal||p.line)}, your phone rings within about 5 minutes.<br>Until then you can stop looking.`:`WOLF’s watcher has not confirmed your prices yet. Open WOLF once.`;
 
 /* A real test call: one push through the same path as a price call (owncheck.py sends it at its next look, sw.js notes when it arrived). */
 const span=ms=>ms<90000?Math.max(1,Math.round(ms/1000))+' seconds':Math.round(ms/60000)+' min';
