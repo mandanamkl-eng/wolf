@@ -25,6 +25,14 @@ const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trad
  await p.evaluate(()=>localStorage.setItem('wt_fav',JSON.stringify(['NVDA','BTC','ETH','SOL','SPY'])));await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(500);await p.clock.runFor(3000);await p.waitForTimeout(300);
  for(const pg of ['watch','sig','trade']){await p.evaluate(g=>{const x=document.querySelector('#nav [data-pg="'+g+'"]');x&&x.click()},pg);await p.clock.runFor(1200);await p.waitForTimeout(250);const v=await p.evaluate(()=>document.getElementById('view').innerText);
   ok(!/\bHOLD\b/.test(v),'G: no HOLD on '+pg+' | '+(v.match(/[^\n]*\bHOLD\b[^\n]*/)||[''])[0].slice(0,80));if(pg==='watch')ok(/NVDA[\s\S]{0,60}WAIT\s+no buy now/.test(v),'G: Watchlist row of NVDA says the same as its page (wait, no buy now) | '+(v.match(/NVDA[^\n]*(\n[^\n]*){0,4}/)||[''])[0].replace(/\n+/g,' / ').slice(0,90))}
+ // ---- G2: in Pro too, the model's open signals are named as the model's, never "Hold" (hidden lists included)
+ await c.close()}
+{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true});await c.clock.install({time:CL});await c.addInitScript(()=>{try{localStorage.setItem('wt_lvl','pro');localStorage.setItem('wt_inst','1')}catch(e){}});
+ const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H0,contentType:'text/html'}));
+ await p.route(/data\/(px|radar|movers|live)\.json/,r=>{const d=JSON.parse(fs.readFileSync(TD+/data\/(\w+)\.json/.exec(r.request().url())[1]+'.json','utf8'));if(Date.parse(d.at)>CL)d.at=new Date(CL-90e3).toISOString().slice(0,19)+'Z';r.fulfill({contentType:'application/json',body:JSON.stringify(d)})});
+ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(500);await p.clock.runFor(3000);await p.waitForTimeout(300);
+ for(const pg of ['trade','sig','watch']){await p.evaluate(g=>{const x=document.querySelector('#nav [data-pg="'+g+'"]');x&&x.click()},pg);await p.clock.runFor(1200);await p.waitForTimeout(250);const v=await p.evaluate(()=>document.getElementById('view').textContent);
+  ok(!/\bH(OLD|old)\b/.test(v),'G2: Pro '+pg+' has no Hold for a reader who owns nothing | '+(v.match(/.{30}\bH(OLD|old)\b.{30}/)||[''])[0]);if(pg==='trade')ok(/MODEL OPEN/.test(v)||/Model open/.test(v),'G2: the open model signals are still listed, as the model\'s')}
  await c.close()}
 // ---- the checks below need a buy that is ready. The two-star rule is marked "tested" in the page under test, as if it had passed: this exercises the one list, not the rule.
 const H=H0.replace('"4hb":{"name":"Trend 4h","tag":"too_few"','"4hb":{"name":"Trend 4h","tag":"tested"');ok(H!==H0,'the built-in claims table has the two-star rule as "too_few"');

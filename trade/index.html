@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798111000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798112000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -877,7 +877,7 @@ function act(it){// the one action for a symbol: sell > buy > hold > wait
   return {a:'wait',f:o.includes('4h')?'4h':o[0]||(kind(cur||'')==='crypto'?'8h':'4h'),s:o.length?S_[o.includes('4h')?'4h':o[0]]:null}}
 function soon(t,it){return Object.values(it.sig||{}).some(s=>s.near&&s.state==='wait')}
 const AC={buy:'var(--up)',sell:'var(--dn)',hold:'var(--mut)',wait:'var(--mut)',soon:'var(--warn)'};
-function bigRow(t,a,line){return `<button class="row srow a-${a}" data-t="${E(t)}"><span class="rmn">${moonOf(t,28)}</span><span><b style="font-size:20px">${lg(t,24)}${E(t)}</b><br><span class="px">${N((D.items[t]||{}).px)}${sesMini(D.items[t]||{})}</span></span><span style="text-align:start"><span class="badge ${a}">${T('A_'+a)}</span><br><span class="mut">${line}</span></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}
+function bigRow(t,a,line){return `<button class="row srow a-${a}" data-t="${E(t)}"><span class="rmn">${moonOf(t,28)}</span><span><b style="font-size:20px">${lg(t,24)}${E(t)}</b><br><span class="px">${N((D.items[t]||{}).px)}${sesMini(D.items[t]||{})}</span></span><span style="text-align:start"><span class="badge ${a}">${a==='hold'&&!ownsT(t)?'MODEL OPEN':T('A_'+a)}</span><br><span class="mut">${line}</span></span><span class="star" data-s="${E(t)}">${FAV.includes(t)?'★':'☆'}</span></button>`}
 // ===== TRADE OPTIONS: what to buy now, when to sell, expected profit (always at least 5) =====
 // 23 Dec 2026: ONE source for every test claim and every risk flag: data/claims.json and data/instruments.json, written by engine/claims.py after each run. The two small copies below
 // are only what is shown before those files arrive or when they cannot be loaded; engine/tests/claims_test.js fails when they differ from the engine's own table.
@@ -1353,7 +1353,7 @@ function mdlCardFull(t,M){const px=mdlPx(t),r=mdlPct(px,t.entry),c=r==null?'var(
   ${mdlMine(t.id)?`<div class="limL ok">💼 <b>Your trade</b> · you marked it as bought. WOLF tells you when to sell.</div>`:!mdlBuyOpen(t)?`<div class="limL dl">📊 <b>Model trade, not yours</b> · WOLF is tracking it to keep score. The buy time is over: do not buy now. If you bought it anyway, keep the stop-loss.</div>`:''}${mdlBuyOpen(t)?`<div data-lim="${E(JSON.stringify([t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6)]))}">${limHtml(t.sym,t.id,t.entry,+(t.entry*1.01).toPrecision(6))}</div>`:''}
   ${bar}<div class="mdG"><span class="mut">${mdlBuyOpen(t)?'🟢 Buy':'Entry (past)'}</span><span><b class="cpy" data-cp="${t.entry}">${N(t.entry)}</b> <span class="mut">${E(t.day)}</span></span>
   <span class="mut">🛑 Stop-loss</span><span>${sl}</span><span class="mut">🎯 Sell</span><span>${tg}</span>
-  <span class="mut">⏱ Hold</span><span>${E(M.hold)} · sell by <b>${E(t.sell_by)}</b></span>
+  <span class="mut">⏱ Length</span><span>${E(M.hold)} · sell by <b>${E(t.sell_by)}</b></span>
   <span class="mut">⚖️ Risk</span><span>${rk}${M.worst!=null?` · worst ${M.worst}%`:''}</span></div>
   ${mdlBuyOpen(t)||mdlMine(t.id)?`<div class="mdGo">${(typeof ETK==='function'&&ETK())?`<a data-out="buy" href="${E(brkUrl('etoro',t.sym))}" target="_blank" rel="noopener noreferrer" class="chip mdBk">↗ Open ${E(t.sym)} in eToro</a>`:brkBtn(t.sym)}${t.m==='etfr'?`<div class="mut mdStp">⏰ No time at 21:30? This model also worked when bought at the next morning's open.</div>`:''}<div class="mut mdStp">1 tap above · buy a small amount · ${st?`set stop-loss <b class="cpy" data-cp="${st}">${N(st)}</b> (tap to copy)`:'no fixed stop'} · done: WOLF tells you when to sell.</div></div>`:''}
   ${mdlBuyOpen(t)||mdlMine(t.id)?`<button class="chip mdIb${mdlMine(t.id)?' on':''}" data-mib="${E(t.id)}">${mdlMine(t.id)?'✓ I bought this (tap to undo)':'✅ I bought'}</button>`:''}
@@ -2332,7 +2332,7 @@ function w90Card(){// 🏆 WOLF 90: the tested high-win ladder on QQQ / SPY (num
   const row=(t,g)=>{const st=g.state,hold=st==='hold'||st==='buy';
     const badge=st==='buy'?`<span class="badge" style="background:var(--up);font-size:14px;padding:5px 12px">${T('w90_buy')} ${(g.last&&g.last.unit)||1}/4</span>`
       :st==='sell'?`<span class="badge" style="background:var(--dn);font-size:14px;padding:5px 12px">${T('A_sell_now')}</span>`
-      :hold?`<span class="badge" style="background:var(--card2);font-size:14px;padding:5px 12px">${T('A_hold')}</span>`
+      :hold?`<span class="badge" style="background:var(--card2);font-size:14px;padding:5px 12px">${ownsT(t)?T('A_hold'):'MODEL OPEN'}</span>`
       :`<span class="badge" style="background:var(--line);font-size:14px;padding:5px 12px">${T('A_wait')}</span>`;
     let line='';
     if(hold&&g.basis){const pl=100*((D.items[t].px||g.px)/g.basis-1);line=`${T('w90_steps')} ${g.units.length}/4 · ${T('w90_basis')} <b>${N(g.basis)}</b> · <b style="color:${pl>=0?'var(--up)':'var(--dn)'}">${pl>=0?'+':''}${pl.toFixed(2)}%</b><br>${g.units.length<4?T('w90_next').replace('{p}',N(g.nxt)):T('w90_last4')} · ${T('w90_sellrule')} (RSI ${E(String(g.r2))})`}
@@ -2682,7 +2682,7 @@ function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE===
   {const NOTR=/^(\^?VIX|DXY|DX-Y\.NYB|US10Y|\^?TNX)$/,ded=a=>{const m=new Map();a.filter(x=>!NOTR.test(x[0])).sort((p,q)=>String(p[1]).length-String(q[1]).length).forEach(x=>{const k=x[0]+'|'+String(x[1]).replace(/b$/,'')+'|'+x[2].state+'|'+(x[2].since||(x[2].last||{}).at||'');const o=m.get(k);if(o)o[3]=(o[3]||[]).concat(x[1]);else m.set(k,x)});return [...m.values()]};
    const e2=ded(ev),h2=ded(ho);ev.length=0;ev.push(...e2);ho.length=0;ho.push(...h2)}
   const sigRdy=(t,tf,s)=>{try{return decide(t+'|'+tf+'|'+((s.last||{}).at||'')).k==='READY'}catch(e){return false}};
-  const sigRow=([t,tf,s,x3])=>`<button class="row sg" data-t="${E(t)}"><span><b>${lg(t,22)}${E(t)}</b>${earnMini(t)}<br><span class="px">${E(sysName(tf,t))}${x3?' + '+x3.map(k=>E(sysName(k,t).replace(/^Trend /,''))).join(' + '):''}</span></span><span class="badge ${s.state==='buy'&&(!buyOpen(t,tf,s)||!sigRdy(t,tf,s))?'hold':s.state}">${s.state==='buy'&&!buyOpen(t,tf,s)?'⌛ Entry closed':s.state==='buy'&&!sigRdy(t,tf,s)?'⏳ '+T('wait'):T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
+  const sigRow=([t,tf,s,x3])=>`<button class="row sg" data-t="${E(t)}"><span><b>${lg(t,22)}${E(t)}</b>${earnMini(t)}<br><span class="px">${E(sysName(tf,t))}${x3?' + '+x3.map(k=>E(sysName(k,t).replace(/^Trend /,''))).join(' + '):''}</span></span><span class="badge ${s.state==='buy'&&(!buyOpen(t,tf,s)||!sigRdy(t,tf,s))?'hold':s.state}">${s.state==='buy'&&!buyOpen(t,tf,s)?'⌛ Entry closed':s.state==='buy'&&!sigRdy(t,tf,s)?'⏳ '+T('wait'):s.state==='hold'&&!ownsT(t)?'Model open':T(s.state)} ${N(s.state==='sell'&&s.last?s.last.px:s.px)}${s.state==='sell'&&s.last&&s.last.r!=null?` · ${s.last.r>0?'+':''}${s.last.r}%`:''}${s.state==='hold'?` · ${s.pnl>0?'+':''}${N(s.pnl,2)}%`:''}</span><span class="mut">${s.state==='hold'?T('since')+' '+E((s.since||'').slice(5,16)):E((s.last||{}).at||'').slice(5,16)}</span></button>`;
   // owner 18 Dec 2026 17:52 ("I still see too much info on the Trade page", she uses Pro): Pro home = what to do now only.
   // Level switch, My trades, the signal list and the open model trades; market, focus list, radar, results, assistant and the
   // 'since your last visit' card move into one folded "More" (nothing is removed, one tap away).
@@ -2865,7 +2865,8 @@ function dirOne(t,it,cr,f){try{const x=(it.tf||{})[f];if(!x||!(x.fmp||{}).f)retu
   for(let i=0;i<rows.length;i++){const q=rows[i],v=sp[i];if(!q.d||!v||q.d.getTime()<=now)continue;const r=v.px/L.O.px-1;o={f,up:Math.abs(r)<5e-4?null:r>0,d:q.d,px:v.px,kind:v.kind};break}
   DIRC.set(k,o);return o}catch(e){}return null}
 function phAgree(t,it,fs,cr){const r=fs.map(f=>({f,o:dirOne(t,it,cr,f),len:cyLen(f,it.tf[f],cr)})).filter(q=>q.o);if(r.length<2)return '';const u=r.filter(q=>q.o.up===true).length,dn=r.filter(q=>q.o.up===false).length,all=u===r.length||dn===r.length;
-  const head=all?`Price line: ${u?'up':'down'} on all ${r.length} timeframes`:`Price line: up on ${u} of ${r.length} timeframes`;   // short enough for one line at 360 px
+  const nmF=q=>q.f==='1d'?'1D':q.f==='1w'?'1W':q.f,which=r.length<=5?r.map(nmF).join(' '):nmF(r[0])+' to '+nmF(r[r.length-1]);   // judge 23 Dec 2026 (H): the count names its timeframes, as the momentum count does
+  const head=all?`Price line: ${u?'up':'down'} on all ${r.length} · ${which}`:`Price line: up on ${u} of ${r.length} · ${which}`;   // short enough for one line at 360 px
   return tapBox('ph',head,`<div class="tapG" style="grid-template-columns:auto auto 1fr">${r.map(q=>`<b>${q.f==='1d'?'1D':q.f==='1w'?'1W':q.f}</b><span style="color:var(--${q.o.up==null?'mut':q.o.up?'up':'dn'});font-weight:700;white-space:nowrap">${q.o.up==null?'→ holds':q.o.up?'↗ growth':'↘ decline'}</span><span class="mut num">cycle ${q.len||'—'}</span>`).join('')}</div>
    <div class="mut" style="font-size:12px;margin-top:8px">Each row is the same price line, read until that timeframe's next turn. ${all?'':'A short timeframe turns in hours and a long one in weeks, so the line can fall to the first and rise to the second. '}Tested on real history, the direction was right about half the time, so this shows timing, not a signal.</div>`)}
 // owner 18 Dec 2026 (1h said 17:30, 4h said 21:00 for the same turn): a 4h/8h turn is a whole candle, so show its window, not one exact time
