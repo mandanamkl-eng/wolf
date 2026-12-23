@@ -189,6 +189,7 @@ html.ml:not(#x) #view .sum>b[data-fd]:not(.sh){display:flex!important;flex-wrap:
 html.ml:not(#x) #view .sum>b[data-fd]:has(>details[open]){flex-wrap:wrap!important}
 /* Company: the one thing to tap. Chart: the chart itself first */
 html.ml:not(#x) #view #cotrade{background:var(--gold)!important;color:#14100A!important;border:0!important;border-radius:999px!important;min-height:48px;font-weight:600}
+/* the candle chart leads the Chart tab (the look the owner approved on 23 Dec 2026); her Cycle and Momentum charts follow it, open as before */
 @media(max-width:899px){.mlDet>#wcBox{order:-4}html.ml:not(#x) .mlDet>#wcBox{border-top:0!important}}
 html.ml:not(#x) #sheet h2,html.ml:not(#x) #sheet h3{font-family:var(--serif)!important;font-weight:400!important}
 /* ideas under the answer: green only when you can act. A waiting idea is quiet and short */

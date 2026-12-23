@@ -2699,7 +2699,7 @@ function list(){cur=null;clearInterval(timer);if(EDIT)return editor();if(MODE===
 let CTF='4h',SYMTF=null,LVX=null,LVR=null;
 // 22 Dec 2026 (owner): Cycle Line timeframe table and moon row show 15m, 1h, 4h, 1D, 1M by default; the other timeframes sit behind a remembered "more" switch
 // One choice for the whole app: chart buttons, WOLF chart, moon row, timeframe table, growth and decline, the Pro list. "＋ more" opens a small editor: tap a timeframe to add or remove it.
-const TFMAIN=['15m','1h','4h','1d','1w','1M'];
+const TFMAIN=['15m','1h','4h','1d','1w'];   // owner, 23 Dec 2026: these five are the main ones; 5m, 10m, 30m, 2h, 3h, 8h, 2W and 1M are under "+ more"
 function tfSaved(){try{const a=JSON.parse(localStorage.getItem('wt_tfsel')||'null');if(Array.isArray(a)){const v=a.filter(f=>TF.includes(f));if(v.length)return v}}catch(e){}return TFMAIN}
 function tfShow(list,cur){const S=tfSaved(),c=cur===undefined?CTF:cur;return list.filter(f=>S.includes(f)||f===c)}
 const tfNm=f=>f==='1d'?'1D':f==='1w'?'1W':f==='2w'?'2W':f;
@@ -3212,7 +3212,7 @@ setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-snc]
 // owner, 15 Dec 2026 (2nd ask): the page was still too long. Every list starts CLOSED with a clear ▸ Open button; only the money-critical ones
 // (what to do now, sell now, what you hold) start open. Her own tap is remembered per section: 'o' open, 'c' closed.
 let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('wt_fold2')||'{}')||{}}catch(e){}
-const FDOPEN=/To do|holding|Open trades|running now/i;const fdShut=k=>FOLD[k]?FOLD[k]==='c':(document.querySelector('#view .det')?(!window.mlAll&&/^\W*(PRIME|Where is |Cycle Line|Levels around|Scalp|Swing|Trend|Chance)/.test(k)):!FDOPEN.test(k));// symbol pages keep their charts open; side notes start closed (owner, 23 Dec 2026: never crowded)
+const FDOPEN=/To do|holding|Open trades|running now/i;const fdShut=k=>FOLD[k]?FOLD[k]==='c':(document.querySelector('#view .det')?(!window.mlAll&&/^\W*(PRIME|Where is |Scalp|Swing|Trend|Chance)/.test(k)):!FDOPEN.test(k));// symbol pages keep their charts open; side notes start closed (owner, 23 Dec 2026: never crowded)
 const fdKey=h=>(h.textContent||'').replace(/[▾▸]/g,'').replace(/\(?\d[\d,]*\)?/g,'').trim().slice(0,40);
 function foldApply(){const v=$('view');if(!v)return;v.querySelectorAll('h3.sh,.sum>b:first-child').forEach(h=>{if(h.closest('#wcFS')||(PAGE==='watch'&&h.classList.contains('hero')))return;   // the Watchlist page is the list itself: never fold it shut
 const k=fdKey(h);if(!k)return;
