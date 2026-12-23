@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798105000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798106000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2853,10 +2853,14 @@ function cyLen(f,x,cr){const c=(x.fmp&&x.fmp.cy||[]).slice(0,3).filter(q=>q>0);i
 // Now there is ONE direction calculation: what the one price line (oneLine, the line every Growth and decline price comes from) does from now
 // to the next turn of a timeframe. Every card that says where the price goes reads dirOne. The momentum line and the EMA trend are other
 // measures: they keep their own names (Momentum, EMA 50) and never use the words growth / decline; Simple shows the direction only.
-function dirOne(t,it,cr,f){try{const x=(it.tf||{})[f];if(!x||!(x.fmp||{}).f)return null;const rows=turnRows(x,f,cr),sp=turnPath(t,it,cr,rows,f),L=oneLine(t,it,cr),now=Date.now();if(!L)return null;
-  for(let i=0;i<rows.length;i++){const q=rows[i],v=sp[i];if(!q.d||!v||q.d.getTime()<=now)continue;const r=v.px/L.O.px-1;return {f,up:Math.abs(r)<5e-4?null:r>0,d:q.d,px:v.px,kind:v.kind}}}catch(e){}return null}
+const DIRC=new Map();   // the path of a timeframe costs ~0.2 s to walk and six cards ask for it: kept for the minute, the data file and the start price it was made from
+function dirOne(t,it,cr,f){try{const x=(it.tf||{})[f];if(!x||!(x.fmp||{}).f)return null;const O=turnO(t,it,cr),now=Date.now();if(!O)return null;
+  const k=[t,f,cr,D&&D.at,O.px,Math.floor(now/6e4),x.tm?x.tm.length:0].join('|');if(DIRC.has(k))return DIRC.get(k);if(DIRC.size>400)DIRC.clear();
+  const L=oneLine(t,it,cr);if(!L)return null;const rows=turnRows(x,f,cr),sp=turnPath(t,it,cr,rows,f);let o=null;
+  for(let i=0;i<rows.length;i++){const q=rows[i],v=sp[i];if(!q.d||!v||q.d.getTime()<=now)continue;const r=v.px/L.O.px-1;o={f,up:Math.abs(r)<5e-4?null:r>0,d:q.d,px:v.px,kind:v.kind};break}
+  DIRC.set(k,o);return o}catch(e){}return null}
 function phAgree(t,it,fs,cr){const r=fs.map(f=>({f,o:dirOne(t,it,cr,f),len:cyLen(f,it.tf[f],cr)})).filter(q=>q.o);if(r.length<2)return '';const u=r.filter(q=>q.o.up===true).length,dn=r.filter(q=>q.o.up===false).length,all=u===r.length||dn===r.length;
-  const head=all?`Price line ${u?'rises':'falls'} to the next turn on all ${r.length} timeframes`:`Price line rises to the next turn on ${u} of ${r.length} timeframes`;
+  const head=all?`Price line: ${u?'up':'down'} on all ${r.length} timeframes`:`Price line: up on ${u} of ${r.length} timeframes`;   // short enough for one line at 360 px
   return tapBox('ph',head,`<div class="tapG" style="grid-template-columns:auto auto 1fr">${r.map(q=>`<b>${q.f==='1d'?'1D':q.f==='1w'?'1W':q.f}</b><span style="color:var(--${q.o.up==null?'mut':q.o.up?'up':'dn'});font-weight:700;white-space:nowrap">${q.o.up==null?'→ holds':q.o.up?'↗ growth':'↘ decline'}</span><span class="mut num">cycle ${q.len||'—'}</span>`).join('')}</div>
    <div class="mut" style="font-size:12px;margin-top:8px">Each row is the same price line, read until that timeframe's next turn. ${all?'':'A short timeframe turns in hours and a long one in weeks, so the line can fall to the first and rise to the second. '}Tested on real history, the direction was right about half the time, so this shows timing, not a signal.</div>`)}
 // owner 18 Dec 2026 (1h said 17:30, 4h said 21:00 for the same turn): a 4h/8h turn is a whole candle, so show its window, not one exact time
@@ -2926,7 +2930,7 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
   if(!BUD||ASTEP){const st=BUD?ASTEP:(ASTEP||1);
     if(st===1)return `<div class="asst ask" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_hi}</b><div style="margin-top:6px"><button type="button" class="chip" onclick="exSheet()" style="padding:8px 12px;font-size:14px">🎬 First show me a real example</button></div><div style="margin-top:8px">${E2.as_q1}</div>
       <div class="ops" style="margin-top:8px">${['$','kr','€'].map(c=>`<button type="button" data-acur="${c}" class="${CUR===c?'pri':''}">${c}</button>`).join('')}</div>
-      <input id="asA" type="number" inputmode="decimal" step="any" placeholder="${CUR==='kr'?'20000':'2000'}" value="${BUD&&BUD.amt?BUD.amt:''}">
+      <input id="asA" type="number" inputmode="decimal" step="any" placeholder="${CUR==='kr'?'10000':'1000'}" value="${BUD&&BUD.amt?BUD.amt:''}">
       <div class="mut" style="font-size:12px;margin-top:6px">${E2.as_q1b}</div><div class="ops"><button type="button" class="pri" id="asN">${E2.as_next} →</button>${BUD?'':`<button type="button" id="asL">Later</button>`}</div></div></div></div>`;
     return `<div class="asst ask" id="asst"><div class="arw">${av}<div class="bub"><b class="big">${E2.as_q2}</b>
       <div class="ops" style="flex-direction:column"><button type="button" data-apct="0.05">🛡 <b>${E2.as_care}</b><br><span class="mut" style="font-weight:500;font-size:12px">${E2.as_care2.replace('{a}',$$(Math.max(1,(BUD&&BUD.amt||0)*0.05)))}</span></button>
@@ -2998,8 +3002,8 @@ function decideX(x,lim){const now=Date.now(),t=x[0],pid=x[3];let px=null;try{px=
   if(pxStale(t))return r('DELAYED','stale',{lim,next:now+60e3});
   if(!inr)return r('OUT','price',{lim});if(!src.ok)return r('DELAYED',src.why,{lim,next:now+5*60e3});   // no second source = unknown, never READY
   const sc=scienceEntry(x,n,px);if(!sc.ok)return r('WAIT',sc.why,{lim});return r('READY','ok',{lim,next:dl,unproven:true})}
-function decide(pid,lim){const x=oppX(pid);if(!x)return {k:'EXPIRED',why:'expired',px:null,until:null,at:Date.now(),pid};const d=decideX(x,lim);
-  if(d.k==='READY'&&!SKIP[pid]){let ids=null;try{ids=todoNow().ids}catch(e){}if(ids&&!ids.includes(pid))return Object.assign({},d,{k:'WAIT',why:'cap',unproven:false})}return d}
+function decide(pid,lim,raw){const x=oppX(pid);if(!x)return {k:'EXPIRED',why:'expired',px:null,until:null,at:Date.now(),pid};const d=decideX(x,lim);
+  if(d.k==='READY'&&!SKIP[pid]&&!raw){let ids=null;try{ids=todoNow().ids}catch(e){}if(ids&&!ids.includes(pid))return Object.assign({},d,{k:'WAIT',why:'cap',unproven:false})}return d}
 const GWHY={EXPIRED:'expired',STOP:'price',OUT:'price',WAIT:'session'};
 function entryGate(x){const d=decideX(x);if(d.k==='READY')return {ok:true,d};return {ok:false,d,why:d.why==='nodata'?'nodata':['research','riskunverified','sourceunknown','sources'].includes(d.why)?d.why:GWHY[d.k]||'stale'}}
 // owner 17 Dec 2026: "a BUY must switch itself off once its time has passed", everywhere (lists, symbol page, inbox, model cards).
@@ -3476,7 +3480,7 @@ const etErr=j=>{const d=(j&&j.data)||{};return d.status&&d.status.errorMessage||
 // review 9200 item 2: the BUY decision is checked again right before the order leaves the phone (after the symbol lookup, which can take
 // seconds). Not READY = nothing is sent; the reason is shown. Selling / exits are never blocked by this.
 const decPlain=d=>{const w=document.createElement('div');w.innerHTML=decText(d);return w.textContent.trim()};
-function etGate(pid){if(String(pid).startsWith('own|'))return null;let d;try{d=decide(pid)}catch(e){d={k:'EXPIRED',why:'expired'}}return d.k==='READY'?null:'Not sent. '+decPlain(d)}
+function etGate(pid){if(String(pid).startsWith('own|'))return null;let d;try{d=decide(pid,null,true)}catch(e){d={k:'EXPIRED',why:'expired'}}return d.k==='READY'?null:'Not sent. '+decPlain(d)}   // the order gate checks that the signal itself is valid, as before; the limit of 2 a day decides what the screens offer
 const ETLK=10*60e3;
 function etLock(pid,set){try{const o=JSON.parse(localStorage.getItem('wt_etlk')||'{}')||{};if(set){o[pid]=Date.now();localStorage.setItem('wt_etlk',JSON.stringify(o))}return o[pid]&&Date.now()-o[pid]<ETLK?o[pid]:0}catch(e){return 0}}
 function etRid(pid){const mk=()=>crypto.randomUUID?crypto.randomUUID():'00000000-0000-4000-8000-'+String(Date.now()).padStart(12,'0').slice(-12);try{const o=JSON.parse(sessionStorage.getItem('wt_etrid')||'{}')||{},x=o[pid];if(x&&Date.now()-x.ts<ETLK)return x.rid;o[pid]={rid:mk(),ts:Date.now()};sessionStorage.setItem('wt_etrid',JSON.stringify(o));return o[pid].rid}catch(e){return mk()}}

@@ -20,11 +20,12 @@ const snippets=[
   between('const NYF=','\n'),
   between('const TSZ=','const fmtP='),
   between('function gdTime(','function phases('),
+  between('function dirOne(','function phAgree('),   // the price row of Cycle research reads the one price line
   between('function fcast(','// ---- My trades:'),
   between('const ENTRY_MODE=','function decide(pid,')
 ];
 // Some top-level source snippets declare unused objects; they do not run browser code.
-vm.runInContext(snippets.join('\n'),ctx);
+ctx.LVL='pro';vm.runInContext(snippets.join('\n'),ctx);
 const e=(s)=>vm.runInContext(s,ctx);
 const eq=(a,b,m)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b,m);
 const ms=d=>RealDate.parse(d)/60000, asIso=m=>new RealDate(m*60000).toISOString();

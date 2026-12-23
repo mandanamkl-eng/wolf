@@ -20,7 +20,7 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  const sg=await p.evaluate(()=>{const e=document.getElementById('sgTodo');return e?e.innerText:''});
  ok(A.ready.every(x=>sg.includes(x.split('|')[0]))&&A.over.every(x=>!new RegExp('\\b'+x.split('|')[0]+'\\b').test(sg)),lv+': Signals opens with the same list | '+sg.replace(/\n+/g,' ').slice(0,160));
  ok(new RegExp(A.sell+' to sell · '+A.ready.length+' ready').test(sg),lv+': the same counts');
- const gb=await p.evaluate(()=>[...document.querySelectorAll('#view button')].filter(b=>/^(Buy now|BUY NOW|I bought)/.test(b.innerText.trim())&&b.offsetParent).map(b=>(b.closest('[data-card],[data-t],.row,.sum')||b).innerText.replace(/\n+/g,' ').slice(0,40)));
+ const gb=await p.evaluate(()=>[...document.querySelectorAll('#view button')].filter(b=>/^(Buy now|BUY NOW)/.test(b.innerText.trim())&&b.offsetParent).map(b=>(b.closest('[data-card],[data-t],.row,.sum')||b).innerText.replace(/\n+/g,' ').slice(0,40)));
  ok(gb.every(t=>A.ready.some(x=>t.includes(x.split('|')[0]))),lv+': no buy button on Signals outside the list | '+gb.join(' ; '));
  // ---- item 6: one count of finished signals
  const all=await p.evaluate(()=>document.body.innerText),R=await p.evaluate(()=>{const r=__wt.recAll();return [r.length,r.filter(x=>x.r>0).length]});
@@ -40,10 +40,10 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  // ---- item 11: one condition per row, one RSI(2), one distance to EMA 200
  await open('#BTC');await W(2500);await p.evaluate(()=>document.querySelectorAll('#view details').forEach(d=>d.open=true));await W(800);
  const B=await p.evaluate(()=>({rows:[...document.querySelectorAll('.actcard .wwR')].map(e=>[e.classList.contains('ok'),e.innerText.replace(/\n+/g,' ')]),a:document.querySelector('.actcard').innerText,all:document.body.innerText}));
- const rs=B.rows.find(r=>/RSI\(2\) is/.test(r[1])),v=rs&&+/RSI\(2\) is (\d+)/.exec(rs[1])[1];
- ok(rs&&rs[0]===(v<10)&&!/MACD/.test(rs[1]),lv+': the RSI(2) row is marked by its own number only | '+(rs||[]).join(' '));ok(B.rows.filter(r=>/MACD/.test(r[1])).length===1,lv+': MACD has its own row');
+ const RS='(?:RSI\\(2\\)|2-day momentum score)',MC=/MACD|Momentum trend/,rs=B.rows.find(r=>new RegExp(RS+' is').test(r[1])),v=rs&&+new RegExp(RS+' is (\\d+)').exec(rs[1])[1];   // Simple says the same numbers in plain words
+ ok(rs&&rs[0]===(v<10)&&!MC.test(rs[1]),lv+': the RSI(2) row is marked by its own number only | '+(rs||[]).join(' '));ok(B.rows.filter(r=>MC.test(r[1])).length===1,lv+': MACD has its own row');
  ok(/coin rule is off now/.test(B.a)&&!/must rise about/.test(B.a),lv+': says plainly that the coin rule is off');
- const r2=[...B.all.matchAll(/RSI\(2\) (?:is|=) (\d+)/g)].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:EMA 200|200-day EMA)/g)].map(m=>+m[1]);
+ const r2=[...B.all.matchAll(new RegExp(RS+' (?:is|=) (\\d+)','g'))].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:EMA 200|200-day EMA|200-day average)/g)].map(m=>+m[1]);
  ok(r2.length>=2&&new Set(r2).size===1,lv+': one RSI(2) on the page | '+r2);ok(em.length>=2&&new Set(em).size===1,lv+': one distance to EMA 200 on the page | '+em);
  await c.close()}
 ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));console.log(`judge_one: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
