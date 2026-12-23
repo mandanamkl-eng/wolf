@@ -49,9 +49,35 @@ html.ml:not(#x) #mth.mlHero .mut{font-size:15px!important;line-height:1.5}
 html.ml:not(#x) #mth.mlHero>div>*{justify-content:center}
 html.ml:not(#x) #mth.mlHero .chev{position:absolute;right:4px;top:0}
 
-/* market card: rings without boxes */
-html.ml:not(#x) #mnStrip .mmG>*,html.ml:not(#x) #mnStrip .mmG2>*{border-color:transparent!important;background:none!important}
-html.ml:not(#x) #mnStrip .mmS{font:500 16px/1.45 var(--ui)!important}
+/* the market: moon, name, today's move. Nothing else until you ask */
+html.ml:not(#x) .wrap #mnStrip{background:none!important;border:0!important;padding:14px 0 0!important;display:block!important}
+html.ml:not(#x) #mnStrip .skyT{padding:14px 0 0!important;border-top:1px solid var(--edge)}
+html.ml:not(#x) #mnStrip .mmG{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:18px 8px!important;height:auto!important;margin:16px 0 10px!important;padding:0!important;border:0!important}
+html.ml:not(#x) #mnStrip .mmG .mm{background:none!important;border:0!important;padding:0!important;gap:3px;min-height:0!important;height:auto!important}
+html.ml:not(#x) #mnStrip .mmG .mmI svg{width:52px!important;height:52px!important;margin-bottom:5px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 28%,transparent))}
+html.ml:not(#x) #mnStrip .mmG .mm b{font:500 14px/1.3 var(--ui)!important;color:var(--mut);margin:0}
+html.ml:not(#x) #mnStrip .mmG .mmC{font:600 16px/1.3 var(--ui)!important}
+html.ml:not(#x) #mnStrip .mmG2{display:block;margin:12px 0 4px}
+html.ml:not(#x) #mnStrip .mmRow{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px;width:100%;min-height:46px;height:auto;padding:0!important;border:0!important;border-top:1px solid var(--edge)!important;border-radius:0!important;background:none!important;text-align:left}
+html.ml:not(#x) #mnStrip .mmRow b{flex:1;margin:0;font:500 15px/1.3 var(--ui)!important}
+html.ml:not(#x) #mnStrip .mmRow .mmL{order:3;margin:0!important}
+html.ml:not(#x) #mnStrip .mmS{font:500 16px/1.5 var(--ui)!important;margin-top:4px}
+html.ml:not(#x) #mnStrip .tapB{border:0!important;background:none!important;padding:0!important}
+html.ml:not(#x) #mnStrip .tapB>summary{justify-content:center;color:var(--mut);font:500 14px/1.3 var(--ui)!important;min-height:44px}
+html.ml:not(#x) #mnStrip .tapB .wxV{border-top:1px solid var(--edge)}
+html.ml:not(#x) #mth.mlHero .pv{display:none}
+
+/* controls stay quiet: the level is a word, search is one icon that opens the field */
+html.ml:not(#x) .wrap .lvlrow{margin:0!important;padding:0!important}
+html.ml:not(#x) .lvlrow .seg{background:none!important;border:0!important;padding:0!important;display:flex;gap:2px;justify-content:flex-start}
+html.ml:not(#x) .lvlrow button{flex:0 0 auto!important;width:auto!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--mut)!important;font:500 13px/1 var(--ui)!important;padding:0 10px!important;min-height:44px!important}
+html.ml:not(#x) .lvlrow .seg button:first-child{padding-left:0!important}
+html.ml:not(#x) .lvlrow .lvgb{padding-right:0!important}
+html.ml:not(#x) .lvlrow .seg button.on{color:var(--acc)!important;font-weight:600!important}
+html.ml:not(#x) .wrap #f:not(.mlOn){position:absolute!important;left:-300vw!important;width:300px}
+html.ml:not(#x) #mlFind{background:none;border:0;color:var(--mut);min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#mlFind svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+@media(max-width:359px){html.ml:not(#x) .hdr{gap:2px!important}html.ml:not(#x) .hdr h1{letter-spacing:.12em!important;font-size:18px!important}}
 
 /* one stock: name and price beside its own moon, then the answer */
 html.ml:not(#x) .symbar{background:var(--bg)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -92,5 +118,3 @@ html.ml:not(#x) .phR>.phL>b{grid-column:2;grid-row:1;align-self:center;font:600 
 .mlW>svg.moon{position:absolute;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;overflow:visible;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--gold) 35%,transparent))}
 @media(max-width:359px){html.ml:not(#x) #mth.mlHero b{font-size:29px!important}html.ml:not(#x) #mth.mlHero .hmoon svg{width:104px!important;height:104px!important}html.ml:not(#x) .phR{padding-left:84px!important}.mlW{width:76px}html.ml:not(#x) .phR>.phL>b{font-size:21px!important}html.ml:not(#x) .det>h2>.symmn svg{width:88px!important;height:88px!important}}
 @media(prefers-reduced-motion:no-preference){.mlW>svg.moon,html.ml .hmoon svg{transition:filter .4s}}
-/* the level switch stays at the top of Home (owner, 18 Dec 2026), quiet */
-html.ml:not(#x) .wrap .lvlrow{margin:2px 0 4px!important;padding:0!important}

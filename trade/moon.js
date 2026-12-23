@@ -32,15 +32,21 @@ function surface(svg){if(!svg||has(svg,'mlMoon'))return;const lit=svg.querySelec
 function wave(card){if(!card)return;card.classList.add('mlGd');for(const r of card.querySelectorAll('.phR')){if(r.querySelector('.mlW'))continue;const up=/--up/.test(r.getAttribute('style')||''),x=up?24:76,C=['var(--dn)','var(--up)'],w=document.createElement('span');w.className='mlW';w.setAttribute('aria-hidden','true');
   w.innerHTML=`<svg class="w" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0 C${x} 14 ${x} 34 ${x} 50" style="stroke:${C[up?0:1]}"/><path d="M${x} 50 C${x} 66 ${x} 86 50 100" style="stroke:${C[up?1:0]}"/></svg>${moon(up?0:.5,44)}`;
   const m=w.querySelector('.moon');m.style.left=x+'%';m.removeAttribute('aria-label');surface(m);r.appendChild(w)}}
+// search: one icon in the header, on every page where the app has a search field. Keyboard users reach the field with Tab, which opens it too.
+const showF=on=>{const f=document.getElementById('f'),b=document.getElementById('mlFind');f.classList.toggle('mlOn',on);if(b)b.setAttribute('aria-expanded',on)};
+function find(){const f=document.getElementById('f'),h=document.querySelector('.hdr'),bell=document.getElementById('bell');if(!f||!h||!bell)return;let b=document.getElementById('mlFind');
+  if(!b){b=document.createElement('button');b.type='button';b.id='mlFind';b.setAttribute('aria-label','Search a stock or a coin');b.setAttribute('aria-expanded','false');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>';bell.before(b);
+    b.onclick=()=>{const on=!f.classList.contains('mlOn');showF(on);if(on)document.getElementById('q').focus()};f.addEventListener('focusin',()=>showF(true));f.addEventListener('submit',()=>setTimeout(()=>{document.getElementById('q').blur();showF(false)},0))}
+  b.style.display=getComputedStyle(f).display==='none'?'none':''}
 function run(){busy=false;const v=document.getElementById('view'),w=document.querySelector('.wrap');if(!v||!w)return;
   const det=v.querySelector(':scope>.det'),home=!det&&!!v.querySelector(':scope>#mnStrip:not([hidden])');
   const list=det?[...det.children]:home?[...w.children,...v.children].filter(e=>e!==v):[];
   let bar=document.getElementById('mlTabs');
-  const f=document.getElementById('f');if(f)f.style.order=det?50:home?ORD.f:'';   // on a stock page the search box waits at the end of the page
+  find();
   if(!list.length){if(bar)bar.remove();document.querySelectorAll('[data-mz-off]').forEach(e=>{e.removeAttribute('data-mz-off');e.inert=false});return}
   if(det){det.classList.add('mlDet');surface(det.querySelector(':scope>h2 .symmn svg'));const p=det.querySelector(':scope>h2 [data-lp]');if(p){const n=p.textContent.length;p.style.setProperty('--px',(n>9?34:n>7?42:54)+'px')}
     const ph=det.querySelector('[data-ph]');wave(ph&&ph.closest('.sum'));const pw=ph&&ph.closest('.det>*');if(pw)pw.classList.add('mlGdW');det.querySelectorAll('.moonc .mnc svg').forEach(surface)}
-  else{const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
+  else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
   const kind=det?'sym':'home',tabs=det?SYM:HOME,cur=tabs.some(t=>t[0]===pick[kind])?pick[kind]:tabs[0][0];
   if(bar&&bar.dataset.k!==kind){bar.remove();bar=null}
   if(!bar){bar=document.createElement('div');bar.id='mlTabs';bar.className='mlTabs';bar.dataset.k=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label','Sections');
