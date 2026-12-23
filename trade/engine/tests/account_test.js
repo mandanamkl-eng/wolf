@@ -62,7 +62,7 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[1320,900]])for(const dark of
 
 // 8 REAL accounts through the real server code (server/accounts.js + gate.js on a local port, temp files, mail goes to the outbox file)
 {const os=require('os'),path=require('path'),http=require('http');const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wtacct-'));
- process.env.GATE_FILE=path.join(tmp,'gate.json');process.env.ACCT_FILE=path.join(tmp,'accounts.json');delete process.env.MAIL_URL;
+ process.env.GATE_FILE=path.join(tmp,'gate.json');process.env.ACCT_FILE=path.join(tmp,'accounts.json');process.env.ROOMS_FILE=path.join(tmp,'rooms.json');delete process.env.MAIL_URL;
  const R=path.resolve(__dirname,'../../../server');const gate=require(R+'/gate'),acc=require(R+'/accounts');
  const dev=()=>gate.join(gate.makeInvite('Test phone').code,'ua','9.9.9.'+Math.floor(Math.random()*250))[1].token;
  const srv=http.createServer((q,r)=>{try{acc.handle(q,r,new URL(q.url,'http://x'))}catch(e){r.statusCode=500;r.end('{}')}});await new Promise(r=>srv.listen(0,'127.0.0.1',r));const port=srv.address().port;

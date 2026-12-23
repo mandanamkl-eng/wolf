@@ -7,6 +7,7 @@ import os
 import numpy as np, pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolfdata as WD
+from fillday import fill_days
 
 def wma(x, n):
     w = np.arange(1, n + 1, dtype=float)
@@ -352,7 +353,7 @@ def one_bn(sym):
         try: LV = levels(d1)
         except Exception: pass
         try:
-            cl = d1['Close']; dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
+            cl = d1['Close'].iloc[:-1]; dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
             FT = dict(rsi2=round(float(100 - 100 / (1 + up_.iloc[-1] / max(dn_.iloc[-1], 1e-12))), 1), dip20=round(float(cl.iloc[-1] / cl.iloc[-20:].max() - 1), 4))
             if len(cl) > 260: FT.update(d200=round(float(cl.iloc[-1] / cl.iloc[-200:].mean() - 1), 4), mom=round(float(cl.iloc[-22] / cl.iloc[-253] - 1), 4), atrp=round(float(((d1['High'] - d1['Low']) / d1['Close']).iloc[-14:].mean()), 4))
         except Exception: pass
@@ -381,6 +382,9 @@ def one_yf(sym):
         h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
         cr = sym.endswith('-USD')
+        if not cr:   # Yahoo sometimes has no daily candle for a finished session (22 Dec 2026: none for all stocks): built from that day's 15-minute candles
+            d1, fd_ = fill_days(d1, m15)
+            if fd_: print('day filled', sym, fd_)
         notrade = not WD.instrument(sym.replace('^', ''), sym)['tradable']   # VIX, yields, index levels: a chart, never a trade signal (data-QA review 20)
         out['15m'] = E(m15, '15m', CRX); out['30m'] = E(m30, '30m', CRX)
         try:
@@ -437,7 +441,9 @@ def one_yf(sym):
         except Exception: LV = None
         FT = None
         try:   # features for the tested 'chance up' table (see tests/RESULTS.md): RSI(2) and distance below the 20-day high, from finished daily closes
-            cl = d1['Close'].dropna(); dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
+            cl = d1['Close'].dropna()
+            if str(cl.index[-1])[:10] >= time.strftime('%Y-%m-%d', time.gmtime()) and not 21 <= time.gmtime().tm_hour: cl = cl.iloc[:-1]   # 23 Dec 2026: the running day was counted as finished here: the page showed RSI(2) 43 and 31 for the same stock
+            dlt = cl.diff(); up_ = dlt.clip(lower=0).ewm(alpha=0.5, adjust=False).mean(); dn_ = (-dlt.clip(upper=0)).ewm(alpha=0.5, adjust=False).mean()
             FT = dict(rsi2=round(float(100 - 100 / (1 + up_.iloc[-1] / max(dn_.iloc[-1], 1e-12))), 1), dip20=round(float(cl.iloc[-1] / cl.iloc[-20:].max() - 1), 4))
             if len(cl) > 260:
                 FT.update(d200=round(float(cl.iloc[-1] / cl.iloc[-200:].mean() - 1), 4), mom=round(float(cl.iloc[-22] / cl.iloc[-253] - 1), 4),

@@ -213,6 +213,10 @@ def live(DD, kind):
     if kind == 'stocks':
         syms = [s.strip() for s in open(os.path.join(eng, 'm4_symbols.txt')) if s.strip()] + ['SPY', 'QQQ', '^VIX']
         raw = load_stocks(syms)
+        try:   # a finished session that Yahoo left out (22 Dec 2026) is built from intraday candles; before, the rule skipped that day and its BUY was lost
+            sys.path.insert(0, eng); from fillday import fill_many; raw, fd_ = fill_many(raw)
+            if fd_: print('m4: missing day filled for', len(fd_), 'symbols', sorted({d for v in fd_.values() for d in v}), flush=True)
+        except Exception as e: print('m4: fill failed', type(e).__name__, flush=True)
         et = pd.Timestamp.now(tz='America/New_York')
         if et.hour * 60 + et.minute < 16 * 60 + 5:   # before the close: today's daily candle is not finished -> use only finished candles
             raw = {t: x[(x.index.tz_localize(None) if x.index.tz is not None else x.index).normalize() < et.tz_localize(None).normalize()] for t, x in raw.items()}
