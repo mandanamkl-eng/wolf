@@ -1,0 +1,360 @@
+{
+ "turns": 41004,
+ "symbols": 41,
+ "stocks": {
+  "constants": {
+   "fitted_half": 0.76,
+   "fitted_range": 1.184,
+   "used": [
+    0.76,
+    1.18
+   ]
+  },
+  "all": {
+   "n": 17967,
+   "in_range": 71.0,
+   "step_smaller_than_shown": 53.7,
+   "step_shown_pct": 1.28,
+   "step_real_pct": 1.05,
+   "step_shown_before_pct": 4.0,
+   "direction_right": 49.6
+  },
+  "by_timeframe": {
+   "15m": {
+    "n": 5163,
+    "in_range": 69.1,
+    "step_smaller_than_shown": 55.5,
+    "step_shown_pct": 1.28,
+    "step_real_pct": 1.1,
+    "step_shown_before_pct": 4.14,
+    "direction_right": 49.2
+   },
+   "1d": {
+    "n": 481,
+    "in_range": 69.4,
+    "step_smaller_than_shown": 52.0,
+    "step_shown_pct": 2.78,
+    "step_real_pct": 2.55,
+    "step_shown_before_pct": 3.94,
+    "direction_right": 53.6
+   },
+   "1h": {
+    "n": 4988,
+    "in_range": 72.5,
+    "step_smaller_than_shown": 53.3,
+    "step_shown_pct": 1.55,
+    "step_real_pct": 1.37,
+    "step_shown_before_pct": 5.53,
+    "direction_right": 50.8
+   },
+   "4h": {
+    "n": 2175,
+    "in_range": 73.6,
+    "step_smaller_than_shown": 53.1,
+    "step_shown_pct": 2.32,
+    "step_real_pct": 2.04,
+    "step_shown_before_pct": 5.13,
+    "direction_right": 52.6
+   },
+   "5m": {
+    "n": 5160,
+    "in_range": 70.5,
+    "step_smaller_than_shown": 52.6,
+    "step_shown_pct": 0.59,
+    "step_real_pct": 0.55,
+    "step_shown_before_pct": 2.51,
+    "direction_right": 47.3
+   }
+  },
+  "by_length_of_step": {
+   "<1h": {
+    "n": 1117,
+    "in_range": 73.9,
+    "step_smaller_than_shown": 55.2,
+    "step_shown_pct": 0.27,
+    "step_real_pct": 0.24,
+    "step_shown_before_pct": 1.14,
+    "direction_right": 48.8
+   },
+   "1-3h": {
+    "n": 2929,
+    "in_range": 71.6,
+    "step_smaller_than_shown": 54.3,
+    "step_shown_pct": 0.44,
+    "step_real_pct": 0.41,
+    "step_shown_before_pct": 2.51,
+    "direction_right": 49.6
+   },
+   "3-8h": {
+    "n": 1354,
+    "in_range": 69.6,
+    "step_smaller_than_shown": 53.7,
+    "step_shown_pct": 0.69,
+    "step_real_pct": 0.65,
+    "step_shown_before_pct": 3.43,
+    "direction_right": 51.0
+   },
+   "8-24h": {
+    "n": 4246,
+    "in_range": 71.2,
+    "step_smaller_than_shown": 55.3,
+    "step_shown_pct": 1.25,
+    "step_real_pct": 1.18,
+    "step_shown_before_pct": 3.65,
+    "direction_right": 48.7
+   },
+   "1-3d": {
+    "n": 4386,
+    "in_range": 70.6,
+    "step_smaller_than_shown": 52.4,
+    "step_shown_pct": 1.61,
+    "step_real_pct": 1.55,
+    "step_shown_before_pct": 4.89,
+    "direction_right": 49.6
+   },
+   "3-14d": {
+    "n": 3935,
+    "in_range": 70.5,
+    "step_smaller_than_shown": 52.6,
+    "step_shown_pct": 2.39,
+    "step_real_pct": 2.19,
+    "step_shown_before_pct": 5.91,
+    "direction_right": 50.5
+   }
+  }
+ },
+ "MU": {
+  "<1h": {
+   "n": 33,
+   "in_range": 69.7,
+   "step_smaller_than_shown": 63.6,
+   "step_shown_pct": 0.73,
+   "step_real_pct": 0.4,
+   "step_shown_before_pct": 5.68,
+   "direction_right": 60.6
+  },
+  "1-3h": {
+   "n": 81,
+   "in_range": 76.5,
+   "step_smaller_than_shown": 63.0,
+   "step_shown_pct": 1.27,
+   "step_real_pct": 0.91,
+   "step_shown_before_pct": 6.96,
+   "direction_right": 49.4
+  },
+  "3-8h": {
+   "n": 43,
+   "in_range": 74.4,
+   "step_smaller_than_shown": 46.5,
+   "step_shown_pct": 2.09,
+   "step_real_pct": 2.3,
+   "step_shown_before_pct": 10.59,
+   "direction_right": 58.1
+  },
+  "8-24h": {
+   "n": 108,
+   "in_range": 76.9,
+   "step_smaller_than_shown": 53.7,
+   "step_shown_pct": 3.75,
+   "step_real_pct": 3.78,
+   "step_shown_before_pct": 8.66,
+   "direction_right": 47.2
+  },
+  "1-3d": {
+   "n": 128,
+   "in_range": 80.5,
+   "step_smaller_than_shown": 60.9,
+   "step_shown_pct": 4.46,
+   "step_real_pct": 3.57,
+   "step_shown_before_pct": 13.06,
+   "direction_right": 55.5
+  },
+  "3-14d": {
+   "n": 115,
+   "in_range": 69.6,
+   "step_smaller_than_shown": 47.8,
+   "step_shown_pct": 6.07,
+   "step_real_pct": 5.69,
+   "step_shown_before_pct": 15.34,
+   "direction_right": 56.5
+  }
+ },
+ "MO": {
+  "<1h": {
+   "n": 35,
+   "in_range": 80.0,
+   "step_smaller_than_shown": 48.6,
+   "step_shown_pct": 0.19,
+   "step_real_pct": 0.23,
+   "step_shown_before_pct": 0.54,
+   "direction_right": 40.0
+  },
+  "1-3h": {
+   "n": 81,
+   "in_range": 80.2,
+   "step_smaller_than_shown": 38.3,
+   "step_shown_pct": 0.32,
+   "step_real_pct": 0.39,
+   "step_shown_before_pct": 1.88,
+   "direction_right": 42.0
+  },
+  "3-8h": {
+   "n": 30,
+   "in_range": 60.0,
+   "step_smaller_than_shown": 53.3,
+   "step_shown_pct": 0.53,
+   "step_real_pct": 0.61,
+   "step_shown_before_pct": 1.55,
+   "direction_right": 43.3
+  },
+  "8-24h": {
+   "n": 93,
+   "in_range": 71.0,
+   "step_smaller_than_shown": 46.2,
+   "step_shown_pct": 0.97,
+   "step_real_pct": 1.08,
+   "step_shown_before_pct": 2.3,
+   "direction_right": 51.6
+  },
+  "1-3d": {
+   "n": 115,
+   "in_range": 67.8,
+   "step_smaller_than_shown": 49.6,
+   "step_shown_pct": 1.22,
+   "step_real_pct": 1.24,
+   "step_shown_before_pct": 3.7,
+   "direction_right": 44.3
+  },
+  "3-14d": {
+   "n": 115,
+   "in_range": 69.6,
+   "step_smaller_than_shown": 55.7,
+   "step_shown_pct": 1.78,
+   "step_real_pct": 1.36,
+   "step_shown_before_pct": 4.15,
+   "direction_right": 45.2
+  }
+ },
+ "coins": {
+  "constants": {
+   "fitted_half": 0.676,
+   "fitted_range": 1.098,
+   "used": [
+    0.67,
+    1.1
+   ]
+  },
+  "all": {
+   "n": 2809,
+   "in_range": 67.6,
+   "step_smaller_than_shown": 48.7,
+   "step_shown_pct": 1.09,
+   "step_real_pct": 1.11,
+   "step_shown_before_pct": 4.05,
+   "direction_right": 48.8
+  },
+  "by_timeframe": {
+   "15m": {
+    "n": 698,
+    "in_range": 67.5,
+    "step_smaller_than_shown": 44.6,
+    "step_shown_pct": 0.83,
+    "step_real_pct": 0.94,
+    "step_shown_before_pct": 3.68,
+    "direction_right": 47.6
+   },
+   "1d": {
+    "n": 93,
+    "in_range": 67.7,
+    "step_smaller_than_shown": 41.9,
+    "step_shown_pct": 5.09,
+    "step_real_pct": 6.06,
+    "step_shown_before_pct": 8.7,
+    "direction_right": 51.6
+   },
+   "1h": {
+    "n": 724,
+    "in_range": 67.0,
+    "step_smaller_than_shown": 48.6,
+    "step_shown_pct": 1.51,
+    "step_real_pct": 1.52,
+    "step_shown_before_pct": 6.54,
+    "direction_right": 50.6
+   },
+   "4h": {
+    "n": 580,
+    "in_range": 73.6,
+    "step_smaller_than_shown": 54.5,
+    "step_shown_pct": 2.66,
+    "step_real_pct": 2.24,
+    "step_shown_before_pct": 9.69,
+    "direction_right": 49.8
+   },
+   "5m": {
+    "n": 714,
+    "in_range": 63.4,
+    "step_smaller_than_shown": 48.9,
+    "step_shown_pct": 0.51,
+    "step_real_pct": 0.52,
+    "step_shown_before_pct": 2.09,
+    "direction_right": 47.2
+   }
+  },
+  "by_length_of_step": {
+   "<1h": {
+    "n": 204,
+    "in_range": 68.6,
+    "step_smaller_than_shown": 55.9,
+    "step_shown_pct": 0.34,
+    "step_real_pct": 0.28,
+    "step_shown_before_pct": 1.4,
+    "direction_right": 41.2
+   },
+   "1-3h": {
+    "n": 563,
+    "in_range": 65.7,
+    "step_smaller_than_shown": 47.4,
+    "step_shown_pct": 0.54,
+    "step_real_pct": 0.56,
+    "step_shown_before_pct": 2.07,
+    "direction_right": 50.6
+   },
+   "3-8h": {
+    "n": 557,
+    "in_range": 62.7,
+    "step_smaller_than_shown": 43.1,
+    "step_shown_pct": 0.82,
+    "step_real_pct": 1.03,
+    "step_shown_before_pct": 3.43,
+    "direction_right": 46.9
+   },
+   "8-24h": {
+    "n": 546,
+    "in_range": 67.2,
+    "step_smaller_than_shown": 47.3,
+    "step_shown_pct": 1.32,
+    "step_real_pct": 1.47,
+    "step_shown_before_pct": 5.03,
+    "direction_right": 50.2
+   },
+   "1-3d": {
+    "n": 601,
+    "in_range": 71.5,
+    "step_smaller_than_shown": 51.2,
+    "step_shown_pct": 2.09,
+    "step_real_pct": 1.96,
+    "step_shown_before_pct": 8.13,
+    "direction_right": 50.6
+   },
+   "3-14d": {
+    "n": 338,
+    "in_range": 71.9,
+    "step_smaller_than_shown": 53.3,
+    "step_shown_pct": 3.58,
+    "step_real_pct": 3.37,
+    "step_shown_before_pct": 10.3,
+    "direction_right": 48.5
+   }
+  }
+ }
+}

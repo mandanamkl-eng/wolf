@@ -17,7 +17,8 @@ const snippets=[
   between('const TFM=','function regCx('),
   between('const WAIT_HOLD=','const wcEma='),
   between('function pxTake(','function pxWhen('),
-  between('function turnR(','const fmtP='),
+  between('const NYF=','\n'),
+  between('const TSZ=','const fmtP='),
   between('function gdTime(','function phases('),
   between('function fcast(','// ---- My trades:'),
   between('const ENTRY_MODE=','function decide(pid,')
@@ -68,12 +69,15 @@ ctx.tradeNums=()=>({buy:100,stop:95,tg:110});ctx.window.PXT.NVDA={ts:now-10*6000
 ctx.D.items.NVDA.tf['5m'].ind.c=[95];assert.equal(e('decideX(pid).why'),'sources');ctx.D.items.NVDA.tf['5m'].ind.c=[100];
 const pc=Array.from({length:100},(_,i)=>100+Math.sin(i)*.1+i*.01), tm=pc.map((_,i)=>Math.floor(now/60000)-5*(99-i)-5);
 ctx.x={pc,tm,vh:pc.map((_,i)=>Math.sin(i)),sh:pc.map(()=>1),tr:pc.map(()=>100),fmp:{f:[0,1,0]}};ctx.d=new DateMock(now+5*60000);
-const r=e("turnR({},false,d,false,99999,x,2)");assert(r&&r.validated===false);assert.equal(r.origin,pc.at(-1));assert(r.lo<=r.px&&r.px<=r.hi);assert(Math.abs(r.px/r.origin-1)<.01);
-assert.equal(e('turnR({},false,d,false,100,{pc:[100],tm:[tm[0]]},2)'),null,'no daily or tiny-sample fallback');
-ctx.d=new DateMock(now-60000);assert.equal(e('turnR({},false,d,false,100,x,2)'),null,'no past prediction as future');
+// 23 Dec 2026: one move size for every timeframe (turnR = range at a moment)
+const dd=[];for(let i=0,x=RealDate.parse('2026-12-21T05:00:00Z');dd.length<120;x-=864e5)if(![0,6].includes(new RealDate(x).getUTCDay()))dd.unshift(x/60000);
+const dc=dd.map((_,i)=>100*(1+(i%2?.01:0)));ctx.it={tf:{'5m':ctx.x,'1d':{pc:dc,tm:dd}}};
+const r=e("turnR('NVDA',it,false,d,'5m')");assert(r&&r.validated===false&&r.tested===true);assert.equal(r.origin,pc.at(-1));assert(Math.abs(r.lo*r.hi/r.origin**2-1)<1e-9,'the range is centred on the start price');assert(r.hi/r.origin-1<.004,'minutes away: a fraction of a percent');
+assert.equal(e("turnR('NVDA',{tf:{'5m':x}},false,d,'5m')"),null,'no daily history: no price');assert.equal(e("turnR('VIX',it,false,d,'5m')").tested,false,'not in the test: no tested claim');
+ctx.d=new DateMock(now-60000);assert.equal(e("turnR('NVDA',it,false,d,'5m')"),null,'no past prediction as future');
+ctx.d=new DateMock(now+15*864e5);assert.equal(e("turnR('NVDA',it,false,d,'1d')"),null,'nothing beyond 2 weeks');
+ctx.d=new DateMock(now+3600000);ctx.d2=new DateMock(now+7200000);const p1=e("turnR('NVDA',it,false,d,'5m')"),p2=e("turnR('NVDA',it,false,d2,'5m')");assert(p2.pct>p1.pct&&p2.pct<2,'an hour is small, two hours are wider');assert(!/turnPath|≈ '\+fmtP/.test(html),'no single forecast price');
+eq([e("turnR('NVDA',it,false,d2,'5m').hi")],[e("turnR('NVDA',it,false,new Date(d2.getTime()),'5m').hi")],'same moment, same range');
 ctx.it={tf:{'5m':ctx.x,'4h':ctx.x}};const out=e("fcast('NVDA',it)");assert(out.includes('Cycle research'));assert(out.includes('5m'));assert(!out.includes('4h'));assert(out.includes('not been established'));
-assert.equal(r.tested,false,'no timeframe match: no tested claim');
-ctx.it={tf:{'5m':ctx.x}};ctx.d=new DateMock(now+5*60000);const r2=e("turnR(it,false,d,false,1,x,2)");assert.equal(r2.tested,true);assert(Math.abs(r2.lo*r2.hi/r2.origin**2-1)<1e-9,'the band is centred on the start price, as tested');
-ctx.d=new DateMock(now+5*60000);assert.equal(e("turnR(it,false,d,false,1,x,37)").tested,false,'longer than tested: no claim');
 assert(!html.includes('about 7 in 10'),'unvalidated band probability removed');
 console.log('PASS: 35+ offline assertions on exact source functions; calendar/DST, source gap, stale/future, stop gate and unproven label, forecast anchoring and selected-frame summary. No market performance tested.');

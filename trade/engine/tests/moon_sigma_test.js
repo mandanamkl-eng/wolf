@@ -7,7 +7,7 @@ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2000);
 const get=async lvl=>p.evaluate(async lvl=>{await ensureCh('NVDA');setLvl(lvl);const it=__wt.D.items.NVDA,h=moonCard('NVDA',it),d=document.createElement('div');d.innerHTML=h;d.id='mX';document.body.prepend(d);const z=it.tf['4h'].z;return {txt:d.innerText.replace(/\s+/g,' '),svgTxt:[...d.querySelectorAll('svg text')].map(x=>x.textContent),z:+z.toFixed(1),zs:Object.fromEntries(['15m','1h','4h','1d'].filter(f=>it.tf[f]).map(f=>[f,+it.tf[f].z.toFixed(1)])),rowz:[...d.querySelectorAll('.mnz')].map(x=>x.textContent)}},lvl);
 const pr=await get('pro');const f=v=>(Math.abs(v)<0.05?'0.0':(v>0?'+':'−')+Math.abs(v).toFixed(1))+'σ';
-ok(pr.svgTxt.includes(f(pr.z)),'Pro: sigma of the shown timeframe inside the big moon: '+JSON.stringify(pr.svgTxt)+' z='+pr.z);
+ok(pr.svgTxt.length===0&&pr.txt.includes('· '+f(pr.z)),'Pro: sigma of the shown timeframe in the header, the moon itself stays clean (23 Dec 2026): '+JSON.stringify(pr.svgTxt)+' z='+pr.z);
 ok(pr.rowz.length>=3&&Object.values(pr.zs).every(v=>pr.rowz.includes(f(v))),'Pro: every timeframe in the row shows its sigma | '+JSON.stringify([pr.rowz,pr.zs]));
 ok(/Cycle Line · 4h · /.test(pr.txt)||/Cycle Line · [0-9a-zA-Z]+ · [+−0-9.]+σ/.test(pr.txt),'Pro: header names the sigma: '+pr.txt.slice(0,120));
 await (await p.$('#mX')).screenshot({path:'/mnt/project-files/wolf-next-release/shots-0922/moon-sigma-pro.png'});await p.evaluate(()=>document.getElementById('mX').remove());
