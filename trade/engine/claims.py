@@ -54,12 +54,15 @@ PUBLIC = {
                                    'SPY and QQQ signals come at almost the same time: they are not two independent bets.']),
                 risk=['No stop-loss: the ladder buys more on every lower close. Deepest dip inside a trade in the tests: about −12% to −24%.']),
     '4h': dict(name='Trend 4h', stars=3, grp='STOCK', level='advanced', tag='tested', hold='about 2 weeks', stop_pct=20,
-               test=dict(period='about 2 years (2024–2026)', n=1025, win=65, avg=2.0, worst=None, entry='close of the signal candle', cost_pct=0.2, universe='267 stocks',
-                         caveats=[SURV, 'Only about 2 years of 4-hour data: few separate market periods.', 'Bought at the close of the signal candle; a real order fills later.']),
+               # 23 Dec 2026: re-test at a price a user can get (tests/stop4hb_backtest.py: next 4h open, 0.2% cost, 293 stocks, 730 days of 1h candles). The earlier figures
+               # (1,025 trades, 65%, +2.0%) were counted at the close of the signal candle itself.
+               test=dict(period='about 2 years (2024–2026)', n=1258, win=62, avg=1.55, worst=-30.3, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
+                         caveats=[SURV, 'Only about 2 years of 4-hour data: 72 buy days in about 26 separate market periods.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
                risk=['Safety stop 20%. In a gap the loss can be bigger.']),
     '4hb': dict(name='Trend 4h', stars=2, grp='STOCK', level='advanced', tag='too_few', hold='about 2 weeks', stop_pct=20,
-                test=dict(period='about 2 years (2024–2026)', n=None, win=57, avg=1.1, worst=None, entry='close of the signal candle', cost_pct=0.2, universe='app stock list',
-                          caveats=['The number of test trades was never written down, so this result cannot be checked.', SURV]),
+                # 23 Dec 2026: the sample was never written down (57%, +1.1%). Re-test, same run as the three-star rule: 3,895 trades at the next 4h open.
+                test=dict(period='about 2 years (2024–2026)', n=3895, win=58, avg=1.27, worst=-41.0, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
+                          caveats=[SURV, 'Only about 2 years of 4-hour data, one rising market period: not enough to act on.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
                 risk=['Safety stop 20%. In a gap the loss can be bigger.']),
     '30m': dict(name='Scalp 30m', stars=3, grp='STOCK', level='pro', tag='paused', paused_since='2026-12-10', hold='about 1 trading day', stop_pct=10,
                 test=dict(period='60 days only', n=828, win=59, avg=0.36, worst=None, entry='close of the signal candle', cost_pct=0.2, universe='267 stocks',
