@@ -1,0 +1,54 @@
+"""One price for one date on every timeframe (23 Dec 2026, owner: "one logical price that agrees in all timeframes; never up here and down there").
+Each timeframe gives its own path (line_price_backtest.py: three quarters of a normal move per step, stop at R / S). The app shows the SUM of these paths, so a date has the same price wherever you look:
+the short lines make the small waves of the next days, the long lines the big ones. At every start only the candles until then are used. Frames: 1h, 4h, 1d, 1w (2 years) and also 5m, 15m (last 60 days).
+  reached   touched by that date (closes)      error   how far off, against keeping the start price      own_way   the step goes the way the line of that timeframe goes
+Run:  python3 one_curve_backtest.py <folder with the candles of line_price_backtest.py>   (about 1 minute)"""
+import concurrent.futures as cf, json, os, sys
+import numpy as np, pandas as pd, turn_size_walkforward as W
+from line_price_backtest import sr
+fm = W.fm; F = .75
+
+def run(a):
+    s, d = a; cr = s.endswith('-USD'); D1 = W.load(d, s, '1d'); r = np.diff(np.log(D1.values)); dd = np.array([x.toordinal() for x in D1.index.date[1:]])
+    hx = W.load(d, s, '1hx'); hx = hx[hx.index.minute == 0] if cr else hx[(hx.index.hour >= 4) & (hx.index.hour < 20) & hx.index.minute.isin([0, 30])]; A = W.load(d, s, '1dmax')
+    X = {'5m': W.load(d, s, '5m'), '15m': W.load(d, s, '15m'), '1h': hx, '4h': hx.resample('4h', origin='start_day').last().dropna(), '1d': A, **{q: A.groupby(A.index.tz_localize(None).to_period(v)).tail(1) for q, v in (('1w', 'W'),)}}
+    td = np.array(sorted({x.toordinal() for v in (D1, X['15m'], hx) for x in v.index.date})); E, C, U = {}, {}, {}
+    for k, x in X.items():
+        m = x.index.hour * 60 + x.index.minute; day = x.index.normalize()
+        if k in ('1d', '1w', '1M'): end = day + (pd.Timedelta(days=1) if cr else pd.Timedelta(minutes=960))
+        elif cr: end = x.index + pd.Timedelta(minutes=W.MIN[k])
+        else:
+            e = np.minimum(m + W.MIN[k], 1200)
+            if k == '1h': e = np.where(m == 540, 570, np.where((m >= 570) & (m % 60 == 30), np.minimum(m + 60, 960), e))
+            end = day + pd.to_timedelta(e, unit='m')
+        E[k], C[k], U[k] = end.as_unit('s').asi8, x.values, W.clock(end, cr, td)
+    H, lh = E['1h'], np.log(C['1h']); out = []
+    for i in range(1200, len(H) - 60, max(40, (len(H) - 1300) // 110)):
+        t0 = H[i]; j = np.searchsorted(dd, X['1h'].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z = {}
+        for k in X:
+            n = np.searchsorted(E[k], t0, 'right')      # finished candles only
+            if n < 320 or (t0 - E[k][n - 1]) > 40 * 86400: continue
+            c = C[k][max(0, n - 1000):n]; g = fm.gprice(c); T = W.turns(g) if g else []; P = lh[i]; ua = U['1h'][i]; R, S = np.log(np.array(sr(c)) + 1e-12); z = []
+            for up, q, _ in T:
+                e = n - 1 + q
+                if e >= len(E[k]) or E[k][e] <= t0: break
+                p0, st = P, F * sd * np.sqrt(max(0, U[k][e] - ua)); P += up * st; ua = U[k][e]
+                if up > 0 and p0 + st / 2 < R < P: P = R
+                if up < 0 and p0 - st / 2 > S > P: P = S
+                z.append((E[k][e], P - lh[i], up))
+            if z: Z[k] = z
+        at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
+        for mode in ('own', 'sum'):
+            for k, z in Z.items():
+                pv = 0.
+                for o, (e, y, up) in enumerate(z):
+                    v = y if mode == 'own' else sum(at(q, e) for q in Z.values()); b = np.searchsorted(H, e, 'right')
+                    if b <= i + 1 or b >= len(H): break
+                    seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))))); pv = v
+    return out
+
+if __name__ == '__main__':
+    with cf.ProcessPoolExecutor() as ex: T = pd.DataFrame([z for y in ex.map(run, [(s, sys.argv[1]) for s in W.SYMS]) for z in y], columns='cr mode tf o wait reached de e0 own size'.split())
+    p = lambda v: round(100 * float(v), 1); f = lambda g: dict(n=len(g), reached=p(g.reached.mean()), first=p(g[g.o == 0].reached.mean()), error_vs_start_pct=p(g.de.sum() / g.e0.sum()), own_way=p(g.own.mean()), shown_in_normal_moves=round(float(g['size'].median()), 2))
+    res = {f"{'coins' if cr else 'stocks'} {m}": {**f(g), 'by_tf': {k: f(q) for k, q in g.groupby('tf')}, 'by_wait': {str(k): f(q) for k, q in g.groupby(pd.cut(g.wait, [0, 1, 7, 30, 120, 400]), observed=True)}} for (cr, m), g in T.groupby(['cr', 'mode'])}
+    json.dump(res, open(os.path.join(W.HERE, 'one_curve_backtest.json'), 'w'), indent=1); [print(k, json.dumps(v)) for k, v in res.items()]

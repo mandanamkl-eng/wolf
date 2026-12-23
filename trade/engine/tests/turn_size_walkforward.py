@@ -7,7 +7,7 @@ import concurrent.futures as cf, json, os, sys, time, urllib.request
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, '..')); import fm
 SYMS = 'MU MO AAPL MSFT NVDA AMD TSLA SPY QQQ AMZN GOOGL META JPM XOM WMT COST NFLX AVGO ORCL CRM INTC BA DIS KO PEP V PLTR COIN SMCI PFE CVX CAT UNH GLD TLT SMH BTC-USD ETH-USD SOL-USD XRP-USD DOGE-USD'.split()
-SRC = {'5m': 'range=60d&interval=5m', '15m': 'range=60d&interval=15m', '1hx': 'range=730d&interval=60m&includePrePost=true', '1d': 'range=10y&interval=1d'}
+SRC = {'5m': 'range=60d&interval=5m', '15m': 'range=60d&interval=15m', '1hx': 'range=730d&interval=60m&includePrePost=true', '1d': 'range=10y&interval=1d', '1dmax': 'period1=0&period2=4102444800&interval=1d'}
 WK = .65                                   # a weekend day of a coin, in weekdays
 ON, PRE, RT, POST = .10, .13, .45, .32     # night, pre-market, regular session, after-hours: share of one day's variance
 RTH = np.array([.261, .153, .109, .076, .057, .051, .042, .037, .033, .036, .036, .035, .075]); RTH /= RTH.sum()   # half hours 09:30 ... 15:30

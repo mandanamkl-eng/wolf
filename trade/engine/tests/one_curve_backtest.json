@@ -1,0 +1,402 @@
+{
+ "stocks own": {
+  "n": 56902,
+  "reached": 74.5,
+  "first": 54.0,
+  "error_vs_start_pct": 5.5,
+  "own_way": 100.0,
+  "shown_in_normal_moves": 0.31,
+  "by_tf": {
+   "15m": {
+    "n": 990,
+    "reached": 64.9,
+    "first": 44.0,
+    "error_vs_start_pct": 4.1,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.35
+   },
+   "1d": {
+    "n": 14631,
+    "reached": 80.0,
+    "first": 61.1,
+    "error_vs_start_pct": 1.7,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.31
+   },
+   "1h": {
+    "n": 15986,
+    "reached": 69.7,
+    "first": 44.0,
+    "error_vs_start_pct": 2.6,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.27
+   },
+   "1w": {
+    "n": 8538,
+    "reached": 75.5,
+    "first": 62.7,
+    "error_vs_start_pct": 11.3,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.44
+   },
+   "4h": {
+    "n": 15742,
+    "reached": 75.3,
+    "first": 51.6,
+    "error_vs_start_pct": 2.2,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.29
+   },
+   "5m": {
+    "n": 1015,
+    "reached": 57.4,
+    "first": 36.6,
+    "error_vs_start_pct": 8.4,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.44
+   }
+  },
+  "by_wait": {
+   "(0, 1]": {
+    "n": 3316,
+    "reached": 42.6,
+    "first": 37.9,
+    "error_vs_start_pct": 14.3,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.75
+   },
+   "(1, 7]": {
+    "n": 14505,
+    "reached": 66.8,
+    "first": 50.4,
+    "error_vs_start_pct": 4.5,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.37
+   },
+   "(7, 30]": {
+    "n": 17268,
+    "reached": 77.6,
+    "first": 59.9,
+    "error_vs_start_pct": 2.7,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.27
+   },
+   "(30, 120]": {
+    "n": 12384,
+    "reached": 81.1,
+    "first": 64.1,
+    "error_vs_start_pct": 2.6,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.29
+   },
+   "(120, 400]": {
+    "n": 6983,
+    "reached": 84.1,
+    "first": 66.3,
+    "error_vs_start_pct": 4.5,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.25
+   }
+  }
+ },
+ "stocks sum": {
+  "n": 56902,
+  "reached": 67.2,
+  "first": 56.2,
+  "error_vs_start_pct": 8.6,
+  "own_way": 94.1,
+  "shown_in_normal_moves": 0.46,
+  "by_tf": {
+   "15m": {
+    "n": 990,
+    "reached": 54.1,
+    "first": 45.2,
+    "error_vs_start_pct": 13.1,
+    "own_way": 88.8,
+    "shown_in_normal_moves": 0.62
+   },
+   "1d": {
+    "n": 14631,
+    "reached": 74.0,
+    "first": 64.2,
+    "error_vs_start_pct": 5.4,
+    "own_way": 96.0,
+    "shown_in_normal_moves": 0.4
+   },
+   "1h": {
+    "n": 15986,
+    "reached": 59.2,
+    "first": 44.1,
+    "error_vs_start_pct": 9.6,
+    "own_way": 91.9,
+    "shown_in_normal_moves": 0.53
+   },
+   "1w": {
+    "n": 8538,
+    "reached": 74.8,
+    "first": 63.9,
+    "error_vs_start_pct": 11.8,
+    "own_way": 98.5,
+    "shown_in_normal_moves": 0.4
+   },
+   "4h": {
+    "n": 15742,
+    "reached": 66.7,
+    "first": 55.6,
+    "error_vs_start_pct": 7.1,
+    "own_way": 92.7,
+    "shown_in_normal_moves": 0.48
+   },
+   "5m": {
+    "n": 1015,
+    "reached": 50.8,
+    "first": 42.5,
+    "error_vs_start_pct": 14.0,
+    "own_way": 89.2,
+    "shown_in_normal_moves": 0.69
+   }
+  },
+  "by_wait": {
+   "(0, 1]": {
+    "n": 3316,
+    "reached": 42.9,
+    "first": 40.5,
+    "error_vs_start_pct": 18.3,
+    "own_way": 93.3,
+    "shown_in_normal_moves": 0.7
+   },
+   "(1, 7]": {
+    "n": 14505,
+    "reached": 58.5,
+    "first": 51.5,
+    "error_vs_start_pct": 11.1,
+    "own_way": 90.2,
+    "shown_in_normal_moves": 0.55
+   },
+   "(7, 30]": {
+    "n": 17268,
+    "reached": 67.6,
+    "first": 62.3,
+    "error_vs_start_pct": 8.1,
+    "own_way": 92.5,
+    "shown_in_normal_moves": 0.48
+   },
+   "(30, 120]": {
+    "n": 12384,
+    "reached": 74.3,
+    "first": 68.5,
+    "error_vs_start_pct": 5.5,
+    "own_way": 96.6,
+    "shown_in_normal_moves": 0.42
+   },
+   "(120, 400]": {
+    "n": 6983,
+    "reached": 78.4,
+    "first": 64.9,
+    "error_vs_start_pct": 6.7,
+    "own_way": 99.8,
+    "shown_in_normal_moves": 0.34
+   }
+  }
+ },
+ "coins own": {
+  "n": 7548,
+  "reached": 75.5,
+  "first": 57.9,
+  "error_vs_start_pct": -2.4,
+  "own_way": 100.0,
+  "shown_in_normal_moves": 0.3,
+  "by_tf": {
+   "15m": {
+    "n": 168,
+    "reached": 62.5,
+    "first": 38.1,
+    "error_vs_start_pct": 4.7,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.28
+   },
+   "1d": {
+    "n": 2026,
+    "reached": 80.4,
+    "first": 63.8,
+    "error_vs_start_pct": 2.0,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.29
+   },
+   "1h": {
+    "n": 2224,
+    "reached": 70.7,
+    "first": 47.3,
+    "error_vs_start_pct": 2.7,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.27
+   },
+   "1w": {
+    "n": 842,
+    "reached": 82.7,
+    "first": 71.3,
+    "error_vs_start_pct": -11.5,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.49
+   },
+   "4h": {
+    "n": 2176,
+    "reached": 74.5,
+    "first": 55.6,
+    "error_vs_start_pct": 3.9,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.29
+   },
+   "5m": {
+    "n": 112,
+    "reached": 63.4,
+    "first": 50.0,
+    "error_vs_start_pct": 2.7,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.29
+   }
+  },
+  "by_wait": {
+   "(0, 1]": {
+    "n": 828,
+    "reached": 54.0,
+    "first": 46.1,
+    "error_vs_start_pct": 8.9,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.75
+   },
+   "(1, 7]": {
+    "n": 2715,
+    "reached": 73.0,
+    "first": 57.3,
+    "error_vs_start_pct": 3.6,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.28
+   },
+   "(7, 30]": {
+    "n": 1796,
+    "reached": 76.7,
+    "first": 61.2,
+    "error_vs_start_pct": 3.9,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.28
+   },
+   "(30, 120]": {
+    "n": 1583,
+    "reached": 84.0,
+    "first": 70.1,
+    "error_vs_start_pct": 0.8,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.25
+   },
+   "(120, 400]": {
+    "n": 550,
+    "reached": 88.2,
+    "first": 74.6,
+    "error_vs_start_pct": -10.1,
+    "own_way": 100.0,
+    "shown_in_normal_moves": 0.28
+   }
+  }
+ },
+ "coins sum": {
+  "n": 7548,
+  "reached": 69.5,
+  "first": 60.6,
+  "error_vs_start_pct": -1.7,
+  "own_way": 96.1,
+  "shown_in_normal_moves": 0.44,
+  "by_tf": {
+   "15m": {
+    "n": 168,
+    "reached": 52.4,
+    "first": 40.5,
+    "error_vs_start_pct": 8.5,
+    "own_way": 95.8,
+    "shown_in_normal_moves": 0.55
+   },
+   "1d": {
+    "n": 2026,
+    "reached": 75.3,
+    "first": 68.8,
+    "error_vs_start_pct": 2.1,
+    "own_way": 97.1,
+    "shown_in_normal_moves": 0.38
+   },
+   "1h": {
+    "n": 2224,
+    "reached": 62.2,
+    "first": 49.5,
+    "error_vs_start_pct": 7.6,
+    "own_way": 95.4,
+    "shown_in_normal_moves": 0.5
+   },
+   "1w": {
+    "n": 842,
+    "reached": 82.1,
+    "first": 72.9,
+    "error_vs_start_pct": -11.8,
+    "own_way": 98.9,
+    "shown_in_normal_moves": 0.44
+   },
+   "4h": {
+    "n": 2176,
+    "reached": 69.1,
+    "first": 58.0,
+    "error_vs_start_pct": 5.8,
+    "own_way": 94.9,
+    "shown_in_normal_moves": 0.44
+   },
+   "5m": {
+    "n": 112,
+    "reached": 48.2,
+    "first": 35.7,
+    "error_vs_start_pct": 23.3,
+    "own_way": 92.0,
+    "shown_in_normal_moves": 0.72
+   }
+  },
+  "by_wait": {
+   "(0, 1]": {
+    "n": 828,
+    "reached": 50.2,
+    "first": 47.3,
+    "error_vs_start_pct": 14.6,
+    "own_way": 95.4,
+    "shown_in_normal_moves": 0.62
+   },
+   "(1, 7]": {
+    "n": 2715,
+    "reached": 64.9,
+    "first": 58.3,
+    "error_vs_start_pct": 7.2,
+    "own_way": 93.8,
+    "shown_in_normal_moves": 0.48
+   },
+   "(7, 30]": {
+    "n": 1796,
+    "reached": 72.3,
+    "first": 68.0,
+    "error_vs_start_pct": 5.8,
+    "own_way": 96.3,
+    "shown_in_normal_moves": 0.44
+   },
+   "(30, 120]": {
+    "n": 1583,
+    "reached": 77.3,
+    "first": 74.8,
+    "error_vs_start_pct": -0.1,
+    "own_way": 98.4,
+    "shown_in_normal_moves": 0.35
+   },
+   "(120, 400]": {
+    "n": 550,
+    "reached": 85.3,
+    "first": 74.6,
+    "error_vs_start_pct": -10.5,
+    "own_way": 99.8,
+    "shown_in_normal_moves": 0.33
+   }
+  }
+ }
+}

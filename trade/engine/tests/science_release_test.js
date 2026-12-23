@@ -75,7 +75,7 @@ const dc=dd.map((_,i)=>100*(1+(i%2?.01:0)));ctx.it={tf:{'5m':ctx.x,'1d':{pc:dc,t
 const r=e("turnR('NVDA',it,false,d,'5m')");assert(r&&r.validated===false&&r.tested===true);assert.equal(r.origin,pc.at(-1));assert(Math.abs(r.lo*r.hi/r.origin**2-1)<1e-9,'the range is centred on the start price');assert(r.hi/r.origin-1<.004,'minutes away: a fraction of a percent');
 assert.equal(e("turnR('NVDA',{tf:{'5m':x}},false,d,'5m')"),null,'no daily history: no price');assert.equal(e("turnR('VIX',it,false,d,'5m')").tested,false,'not in the test: no tested claim');
 ctx.d=new DateMock(now-60000);assert.equal(e("turnR('NVDA',it,false,d,'5m')"),null,'no past prediction as future');
-ctx.d=new DateMock(now+15*864e5);assert.equal(e("turnR('NVDA',it,false,d,'1d')"),null,'nothing beyond 2 weeks');
+ctx.d=new DateMock(now+15*864e5);const fr=e("turnR('NVDA',it,false,d,'1d')");assert(fr&&fr.pct>r.pct,'every coming date has a size, a far one a bigger size');
 ctx.d=new DateMock(now+3600000);ctx.d2=new DateMock(now+7200000);const p1=e("turnR('NVDA',it,false,d,'5m')"),p2=e("turnR('NVDA',it,false,d2,'5m')");assert(p2.pct>p1.pct&&p2.pct<2,'an hour is small, two hours are wider');
 eq([e("turnR('NVDA',it,false,d2,'5m').hi")],[e("turnR('NVDA',it,false,new Date(d2.getTime()),'5m').hi")],'same moment, same range');
 ctx.it={tf:{'5m':ctx.x,'4h':ctx.x}};const out=e("fcast('NVDA',it)");assert(out.includes('Cycle research'));assert(out.includes('5m'));assert(!out.includes('4h'));assert(out.includes('not been established'));
