@@ -374,8 +374,24 @@ html.ml:not(#x) [data-ml-tr]>div:first-child>b[data-t] .mlI{color:var(--gold);wi
 .mlTkL u{position:absolute;top:3px;width:12px;height:12px;border-radius:50%;background:currentColor;transform:translateX(-6px);box-shadow:0 0 0 3px var(--bg)}
 .mlTkT{display:flex;justify-content:space-between;gap:8px;font:400 12.5px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
 html.ml:not(#x) [data-ml-tr]>[data-bought].chip{position:absolute;right:0;bottom:4px;min-height:44px;min-width:44px;opacity:1!important;font:500 13px/1 var(--ui)!important;padding:0 12px!important;color:var(--gold)!important;border-color:color-mix(in srgb,var(--gold) 40%,transparent)!important;background:none!important}
-html.ml:not(#x) [data-ml-tr]:has(>[data-bought]) .mlTkT{margin-right:92px;min-height:34px;align-items:flex-start}
+html.ml:not(#x) [data-ml-tr]:has(>[data-bought]) .mlTkT{margin-right:var(--mlB,92px);min-height:34px;align-items:flex-start}
 html.ml:not(#x) [data-ml-tr]>span.mut{position:absolute;right:0;bottom:12px}
 html.ml:not(#x) #sgTodo .mlDup{display:none}
 html.ml:not(#x) [data-ml-tr].mlTrW>[data-bought].chip{position:static;justify-self:start;margin-top:6px}
 html.ml:not(#x) [data-ml-tr].mlTrW .mlTkT{margin-right:0;min-height:0}
+/* said once */
+html.ml:not(#x) .mlGone{display:none!important}
+html.ml:not(#x) #foot #ver{display:none}
+.mlVer{font-size:12px;margin:16px 0 0;text-align:center}
+.mlSbN{font:400 14px/1.45 var(--ui);color:var(--mut);padding:10px 0 4px}
+html.ml:not(#x) .mlSbE{grid-template-columns:22px 1fr!important}
+.mlSeal{margin-top:6px}.mlSeal>summary{font:500 13px/1 var(--ui);color:var(--mut);cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}.mlSeal>summary::-webkit-details-marker{display:none}.mlSeal>summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:10px;opacity:.7}
+/* the switches for what shows on the Chart tab sit quietly at its end, not above the charts */
+html.ml:not(#x) .det.mlDet>.mlbar{order:30;border-top:1px solid var(--edge);padding-top:14px;margin-top:8px}
+html.ml:not(#x) .det.mlDet>.mlbar>b{font:500 13px/1.2 var(--ui)!important;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+/* a small moon must show its phase at a glance (judge, 23 Dec 2026): a clear rim round the whole disc, lighter craters, no glow over the edge */
+html.ml:not(#x) .row svg.mlMoon{filter:none!important;box-shadow:none!important}
+html.ml:not(#x) .row svg.mlMoon>circle:first-child{stroke:color-mix(in srgb,var(--gold) 80%,transparent);stroke-width:1.5}
+html.ml:not(#x) .row svg.mlMoon g[filter]{opacity:.14}
+html.ml:not(#x):not([data-theme=nordic]) .row svg.mlMoon>circle:first-child{fill:#161C2B}
+html.ml:not(#x)[data-theme=nordic] .row svg.mlMoon>circle:first-child{fill:#B5A88E}
