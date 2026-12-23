@@ -23,6 +23,6 @@ const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];if(fake[u]){cons
   px=120;await p.reload();await p.waitForSelector('#ledger .row');let l=await text('#ledger');
   assert(l.includes('1 of 1')&&l.includes('$109')&&l.includes('▲'),'kept: (127.5-120)*2000/138.11 = $109: '+l);
   px=140;await p.reload();await p.waitForSelector('#ledger .row');l=await text('#ledger');assert(l.includes('Holding would have been')&&l.includes('$181'),'kept and price rose: said honestly: '+l);
-  await p.click('#lang');await p.waitForSelector('#ledger .row');await shot('4-ledger-fa');
+  await p.evaluate(()=>localStorage.setItem('wt_lang','fa'));await p.reload();await p.waitForSelector('#ledger .row');assert(!/[\u0600-\u06FF]/.test(await text('body')),'English only, also when the app language is fa');await shot('4-ledger');
   await p.setViewportSize({width:320,height:700});assert((await p.evaluate(()=>document.documentElement.scrollWidth))<=320,'fits 320');
   assert.deepStrictEqual(err,[]);console.log('companion test passed');await b.close();srv.close()})().catch(e=>{console.error(e.message);process.exit(1)});

@@ -6,25 +6,16 @@
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';
-let L='en';try{L=localStorage.getItem('wt_lang')==='fa'?'fa':'en'}catch(e){}
-const TX={
-en:{title:'The weight of your word',back:'← Back to WOLF',h_new:'Before you buy',sym:'Symbol (NVDA, BTC …)',amt:'How much money? ($)',look:'Show me first',
+// English only (owner, 23 Dec 2026)
+const X={title:'The weight of your word',back:'← Back to WOLF',h_new:'Before you buy',sym:'Symbol (NVDA, BTC …)',amt:'How much money? ($)',look:'Show me first',
  price:'Price now',fall:(n,p)=>`Since 2005, in 1 of 10 stretches of ${n} days it fell more than ${p}%`,share:'Share of the money in your open WOLF trades, after this buy',earn:'Next earnings report',unk:'not known',
  line:'At which price will you say “I was wrong”?',words:'What will you tell yourself then?',wdef:'I sell. I will not sit and hope.',rec:'🎙 Record it in your voice',stop:'■ Stop recording',recd:'✓ Your voice is saved with this promise',nomic:'The microphone is not available. The written words will be used.',
  seal:'Keep my word',low:'Choose a price below the price now.',need:'Write a symbol and an amount.',nodata:'No price for this symbol right now.',full:'Could not save on this phone (storage full or blocked).',
  h_open:'Your promises',at:'Your line',now:'Now',away:p=>`${p}% above your line`,hit:'The price reached your line',hear:'🔊 Hear yourself',test:'Rehearse (nothing is saved)',del:'Remove',delq:'Remove this promise and its recording?',
  said:d=>`On ${d} you said:`,sold:'I sold',soldAt:'At what price did you sell? ($)',stay:'I am staying',why:'Why did you change your mind?',save:'Save',close:'Close',practice:'Rehearsal',
  h_led:'What your word has weighed',keptG:v=>`Keeping your word left you ${v} better off than holding.`,keptB:v=>`You kept your word. Holding would have been ${v} better, so far.`,brokeG:v=>`Staying has left you ${v} better off than selling at your line.`,brokeB:v=>`Breaking your word has cost ${v} so far.`,sum:(k,n)=>`You kept your word ${k} of ${n} times.`,
- foot:'Facts about the past, not a forecast and not advice. WOLF sends no orders. The line is checked while this page is open; a phone alert for it is not built yet. Money figures leave out fees. Stored on this phone only.',asof:t=>`price from ${t}`},
-fa:{title:'وزنِ قول تو',back:'→ برگشت به WOLF',h_new:'قبل از خرید',sym:'نماد (NVDA، BTC …)',amt:'چقدر پول؟ ($)',look:'اول نشانم بده',
- price:'قیمت الان',fall:(n,p)=>`از ۲۰۰۵، در ۱ از هر ۱۰ دورهٔ ${n} روزه بیشتر از ${p}٪ افتاده`,share:'سهم این از پول معامله‌های بازت در WOLF، بعد از این خرید',earn:'گزارش درآمد بعدی',unk:'معلوم نیست',
- line:'در چه قیمتی می‌گویی «اشتباه کردم»؟',words:'آن موقع به خودت چه می‌گویی؟',wdef:'می‌فروشم. نمی‌نشینم امیدوار باشم.',rec:'🎙 با صدای خودت ضبط کن',stop:'■ پایان ضبط',recd:'✓ صدایت با این قول ذخیره می‌شود',nomic:'میکروفن در دسترس نیست. همان نوشته استفاده می‌شود.',
- seal:'قولم را نگه دار',low:'قیمتی پایین‌تر از قیمت الان بگذار.',need:'نماد و مبلغ را بنویس.',nodata:'الان قیمتی برای این نماد نیست.',full:'روی این گوشی ذخیره نشد (حافظه پر یا بسته است).',
- h_open:'قول‌های تو',at:'خط تو',now:'الان',away:p=>`${p}٪ بالاتر از خط تو`,hit:'قیمت به خط تو رسید',hear:'🔊 صدای خودت را بشنو',test:'تمرین (چیزی ثبت نمی‌شود)',del:'حذف',delq:'این قول و صدایش حذف شود؟',
- said:d=>`${d} خودت گفتی:`,sold:'فروختم',soldAt:'به چه قیمتی فروختی؟ ($)',stay:'نگه می‌دارم',why:'چرا نظرت عوض شد؟',save:'ثبت',close:'بستن',practice:'تمرین',
- h_led:'قولت چقدر وزن داشته',keptG:v=>`ماندن سر قولت ${v} بهتر از نگه‌داشتن بوده.`,keptB:v=>`سر قولت ماندی. تا حالا نگه‌داشتن ${v} بهتر می‌بود.`,brokeG:v=>`نگه‌داشتن ${v} بهتر از فروش روی خط بوده.`,brokeB:v=>`شکستن قولت تا حالا ${v} خرج داشته.`,sum:(k,n)=>`از ${n} بار، ${k} بار سر قولت ماندی.`,
- foot:'این‌ها واقعیتِ گذشته است، نه پیش‌بینی و نه توصیه. WOLF سفارشی نمی‌فرستد. خط تا وقتی این صفحه باز است چک می‌شود؛ هشدار روی گوشی هنوز ساخته نشده. کارمزد حساب نشده. فقط روی همین گوشی ذخیره می‌شود.',asof:t=>`قیمت مال ${t}`}};
-const T=()=>TX[L];
+ foot:'Facts about the past, not a forecast and not advice. WOLF sends no orders. The line is checked while this page is open; a phone alert for it is not built yet. Money figures leave out fees. Stored on this phone only.',asof:t=>`price from ${t}`};
+const T=()=>X;
 let W=get('wt_word',[]);if(!Array.isArray(W))W=[];
 const save=()=>{try{localStorage.setItem('wt_word',JSON.stringify(W));return true}catch(e){alert(T().full);return false}};
 /* voice notes */
@@ -43,8 +34,8 @@ async function quote(t){
   return px>0?{px,at,past}:null}
 const money=v=>'$'+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:Math.abs(v)<100?2:0});
 const price=v=>'$'+(+v).toLocaleString('en-US',{maximumFractionDigits:v<10?4:2});
-const when=s=>{const d=new Date(String(s).replace(' ','T')+(/Z|\+/.test(s)?'':'Z'));return isNaN(d)?'':d.toLocaleString(L==='fa'?'fa-IR':'en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
-const day=s=>new Date(s).toLocaleDateString(L==='fa'?'fa-IR':'en-GB',{day:'numeric',month:'long'});
+const when=s=>{const d=new Date(String(s).replace(' ','T')+(/Z|\+/.test(s)?'':'Z'));return isNaN(d)?'':d.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
+const day=s=>new Date(s).toLocaleDateString('en-GB',{day:'numeric',month:'long'});
 /* sound */
 let ac;
 function howlSound(){try{ac=ac||new AudioContext();ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(500,t+.6);o.frequency.setValueAtTime(500,t+1.2);o.frequency.exponentialRampToValueAtTime(280,t+2);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.18,t+.4);g.gain.exponentialRampToValueAtTime(.001,t+2.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+2.2)}catch(e){}}
@@ -67,7 +58,7 @@ async function look(){
   const next=co&&co.co&&co.co[t]&&co.co[t].next,today=new Date().toISOString().slice(0,10),days=next&&next>=today?Math.round((Date.parse(next)-Date.parse(today))/864e5):null;
   const def=+(q.px*.92).toPrecision(4);
   $('facts').innerHTML=`<div class="card"><h3><bdi>${E(t)}</bdi></h3><div class="row"><span>${x.price}<br><span class="mut">${x.asof(when(q.at))}</span></span><b><bdi>${price(q.px)}</bdi></b></div>
-   <div class="row"><span>${p10==null?(L==='fa'?'افت‌های گذشته':'Past falls'):x.fall(n,p10)}</span><b style="color:var(--dn)">${p10==null?x.unk:'<bdi>−'+money(amt*p10/100)+'</bdi>'}</b></div>
+   <div class="row"><span>${p10==null?'Past falls':x.fall(n,p10)}</span><b style="color:var(--dn)">${p10==null?x.unk:'<bdi>−'+money(amt*p10/100)+'</bdi>'}</b></div>
    <div class="row"><span>${x.share}</span><b>${share==null?x.unk:share+'%'}</b></div>
    <div class="row"><span>${x.earn}</span><b>${days==null?x.unk:'<bdi>'+E(next)+'</bdi> · '+days+'d'}</b></div></div>
    <div class="card gold"><label for="lvl">${x.line}</label><input id="lvl" type="number" inputmode="decimal" step="any" value="${def}"><label for="words">${x.words}</label><textarea id="words" rows="2" maxlength="240">${x.wdef}</textarea>
@@ -121,8 +112,7 @@ async function draw(){
   $('ledger').innerHTML=done.length?`<h2>${x.h_led}</h2><div class="card gold"><h3>${x.sum(done.filter(p=>p.out.kept).length,done.length)}</h3>${rows}</div>`:'';
   $('open').querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{const id=b.closest('[data-id]').dataset.id,p=W.find(y=>y.id===id);
     if(b.dataset.a==='del'){if(confirm(x.delq)){W=W.filter(y=>y!==p);save();if(p.voice)vx('readwrite',s=>s.delete(id)).catch(()=>{});draw()}}else howl(p,b.dataset.a==='test')})}
-function chrome(){const x=T();document.documentElement.lang=L;document.documentElement.dir=L==='fa'?'rtl':'ltr';$('title').textContent=x.title;$('back').textContent=x.back;$('foot').textContent=x.foot;$('lang').textContent=L==='fa'?'EN':'فا'}
-$('lang').onclick=()=>{L=L==='fa'?'en':'fa';try{localStorage.setItem('wt_lang',L)}catch(e){}chrome();newForm();draw()};
+function chrome(){const x=T();$('title').textContent=x.title;$('back').textContent=x.back;$('foot').textContent=x.foot}
 chrome();newForm();draw();
 setInterval(()=>{if(!document.hidden&&$('howl').hidden&&W.some(p=>!p.out)){for(const k in memo)delete memo[k];draw()}},60000);
 })();
