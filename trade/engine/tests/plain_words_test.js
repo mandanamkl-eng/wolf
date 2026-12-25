@@ -14,6 +14,7 @@ for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,h
   const all=r.S.concat(r.H,r.look,r.tap.filter(x=>!/^Risk/.test(x))),J=all.join(' | ');
   if(lv==='beg'){ok(!/EMA|RSI|MACD|WOLF (Swing|Crypto)|Trend 4h|stars|\d%/.test(J),t+' Simple: no rule name, indicator or percentage in the front lines | '+J);
    if(t==='BTC'||t==='ETH')ok(/^WOLF is not buying coins now\. Bitcoin is far under its average price of the last 200 days/.test(r.S[0]||''),t+' Simple: the coin sentence | '+r.S);
+   if(t==='BTC'){const on=await p.evaluate(()=>{const e=document.querySelector('[data-offn]');return [e?e.textContent:'',/coin rule is off/.test(document.getElementById('view').textContent)]});ok((on[0]===''||on[0]==='These numbers are from the times WOLF was buying coins.')&&!on[1],'BTC Simple: the note above the past test has no rule word | '+on)}
    if(t==='PFE')ok(/^PFE is under its average price of the last 200 days/.test(r.S[0]||'')&&/^Worth a look, not a buy:/.test(r.look[0]||''),'PFE Simple: wait sentence and second-rule note | '+r.S+' | '+r.look);
    if(r.H.length)ok(/^What WOLF is waiting for · \d of \d are there$/.test(r.H[0]),t+' Simple: heading of the conditions | '+r.H);
    const pt=await p.evaluate(()=>[...document.querySelectorAll('details.tap1 b[data-pt]')].map(e=>e.textContent));
