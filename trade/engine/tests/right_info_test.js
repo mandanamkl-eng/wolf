@@ -15,6 +15,12 @@ ok(bad.length===0,'result = price now against the entry: '+JSON.stringify(bad.sl
 const ho=await ev("(()=>{const n=Object.keys(D.items).find(t=>kind(t)!=='crypto'&&!stopD(t)&&act(D.items[t]).a==='hold');if(!n)return null;const s=act(D.items[n]).s;s.pnl=-55.5;s.px=1;return [n,s.entry,pnlNow(n,s)]})()");
 if(ho){await ev("cur=null;PAGE='trade';render()");await p.waitForTimeout(600);const v=await p.$eval('#view',e=>e.textContent);ok(!/-55\.5%/.test(v),'an old stored result is not shown for '+ho[0])}
 ok(await ev("(()=>{const t=Object.keys(D.items).find(t=>kind(t)==='crypto'&&!M4COINS.includes(t));return !t||!/Past test/.test(ansCard(t,D.items[t]))})()"),'no past test on a coin without a rule');
+// a coin with a fresh price has the live dot in lists and the live tag on its page, in every stock session, and never a pre-market tag; with an old price it has neither (judge, 25 Dec 2026)
+const dot=await ev("(()=>{const k=[D.pxat,D.ses,D.items.NEAR.live],o=[],F=n=>new Date(Date.now()-n*6e4).toISOString();D.items.NEAR.live=null;for(const s of ['reg','pre','post'])for(const n of [1,40]){D.pxat=F(n);D.ses=s;o.push([s,n,/●/.test(sesMini(D.items.NEAR)),/class=.live/.test(liveTag('NEAR',D.items.NEAR)),/PRE|POST|market/i.test(sesMini(D.items.NEAR)+liveTag('NEAR',D.items.NEAR))])}[D.pxat,D.ses,D.items.NEAR.live]=k;return o})()");
+ok(dot.length===6&&dot.every(x=>x[2]===(x[1]<12)&&x[3]===(x[1]<12)&&!x[4]),'coin live dot '+JSON.stringify(dot));
+// the condition rows are requirements: their titles may not state as a fact what is not true now
+await ev("open('BTC')");await p.waitForSelector('.actcard .wwR',{timeout:15000}).catch(()=>{});const cond=await ev("(()=>{const h=waitHtml('BTC')||'';return [...h.matchAll(/<span><b>(.*?)<\\/b>/g)].map(m=>m[1])})()");
+ok(cond.length===5&&cond.every(x=>/\bmust\b/.test(x)),'condition titles are requirements: '+cond.join(' | '));
 // the past of a coin never holds a jump that only another coin or a broken feed can give
 for(const f of ['ARB','TIA','OP','TAO','SUI','UNI','APT','POL','HYPE']){const y=JSON.parse(fs.readFileSync(__dirname+'/../../past/'+f+'.json')),m=Math.max(...y.s,...y.x);ok(m<5000,f+' largest two-week move '+m/10+'%')}
 ok(!errs.length,'no page errors '+errs);console.log(`right info: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log('test crashed',e.message);process.exit(1)});
