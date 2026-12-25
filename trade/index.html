@@ -2428,7 +2428,8 @@ function slist(){cur=null;clearInterval(timer);
   $('view').querySelectorAll('[data-tf2]').forEach(b=>b.onclick=()=>{TF2=b.dataset.tf2;slist()});$('wled').onclick=()=>{EDIT=true;render()};$('gopro').onclick=()=>setMode('pro')}
 function sesMini(it){// tiny session tag next to a list price: PRE / POST with the move, or a green live dot in market hours
   if(it.live)return ' <span style="color:var(--up);font-size:12px">●</span>';
-  if(!D.pxat||/-USD$/.test(it.sym||'')||usClosed())return '';const age=(Date.now()-new Date(D.pxat))/60000,ses=D.ses||'reg';
+  // a coin trades all day: it has no pre-market, only fresh or not
+  if(!D.pxat)return '';const age=(Date.now()-new Date(D.pxat))/60000,ses=D.ses||'reg';if(/-USD$/.test(it.sym||''))return age<12?' <span style="color:var(--up);font-size:12px">●</span>':'';if(usClosed())return '';
   if(ses==='reg')return age<12?' <span style="color:var(--up);font-size:12px">●</span>':'';
   const ch=it.rc?100*(it.px/it.rc-1):null;
   return ` <span style="font-size:12px;font-weight:700;color:var(--mut)">${T(ses==='pre'?'ses_pre_s':'ses_post_s')}</span>${ch!=null?` <span style="font-size:12px;font-weight:700;color:${ch>=0?'var(--up)':'var(--dn)'}">${ch>=0?'+':''}${ch.toFixed(1)}%</span>`:''}`}
@@ -2436,7 +2437,7 @@ function sesMini(it){// tiny session tag next to a list price: PRE / POST with t
 // a coin has no pre-market: its page shows the move of the last 24 hours, the same number as its Watchlist row and moon (BTC: mmCard, the others: coin24)
 function c24Tx(t){let m=null;try{m=t==='BTC'?mmCard({k:t},mmCtx()):coin24(t)}catch(e){}const c=m&&m.st!=='old'?m.ch:null;return c!=null&&isFinite(c)?`<b style="font-size:14px;color:var(--${c>=0?'up':'dn'})">${c>=0?'+':'−'}${Math.abs(c).toFixed(2)}%</b> <span class="mut" style="font-size:12px">in 24 h</span>`:''}
 setInterval(()=>{if(!document.hidden)document.querySelectorAll('[data-c24]').forEach(e=>{const h=c24Tx(e.dataset.c24);if(h&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}})},2000);
-function liveTag(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(cr)return `${it.live?`<span class="live"></span>${T('live')} `:''}<span data-c24="${E(t)}">${c24Tx(t)}</span>`;if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=usClosed()?'':sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return '<span class="mut" style="font-size:12px" data-nofold>'+(op?'live feed not connected · last price':clsSay(t))+'</span>'}
+function liveTag(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(cr)return `${it.live||D.pxat&&Date.now()-new Date(D.pxat)<12*6e4?`<span class="live"></span>${T('live')} `:''}<span data-c24="${E(t)}">${c24Tx(t)}</span>`;if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=usClosed()?'':sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return '<span class="mut" style="font-size:12px" data-nofold>'+(op?'live feed not connected · last price':clsSay(t))+'</span>'}
 function usClosed(){try{return mktState().st==='closed'}catch(e){return false}}
 // the charts run on after 16:00 New York, the price on top is the official close: two numbers on one page, so both get their name
 // a stock whose candles ended while the market went on (taken over, or a new ticker): its last day, else ''. Measured against SPY, so a feed that stops for everybody does not count
@@ -2663,11 +2664,11 @@ function waitHtml(t){const cr=kind(t)==='crypto';
   if(cr&&!M4COINS.includes(t))return `<b>WOLF has no tested buy rule for ${E(t)}.</b> This page is information only, so do not wait for a signal here.`;
   if(!cr&&NOM4.has(t))return '';const w=(WH[t]||{}).w,B=t==='BTC'?w:(WH.BTC||{}).w;if(!w||cr&&!B)return '';
   const up=q=>{const p=pxNow('BTC')||q.c;return `now ${N(+p.toPrecision(5))}, EMA 200 is ${N(+q.e200.toPrecision(5))} (${Math.abs(100*(1-p/q.e200)).toFixed(0)}% ${p<q.e200?'under':'over'})${(p>q.e200)!==q.over?', but the last close was on the other side and the rule reads the close':''}`},rows=[];
-  if(cr)rows.push([B.over,'Bitcoin is above its EMA 200',up(B)]);
-  rows.push([w.trend,'It is in an uptrend',w.over?(w.trend?'price and EMA 50 are above EMA 200':'EMA 50 is still under EMA 200'):`price is ${(v=>v<1?v.toFixed(1):v.toFixed(0))(100*(1-(pxNow(t)||w.c)/w.e200))}% under EMA 200`]);
-  rows.push([w.fib>=.382,'It fell back enough from its last rise',w.fib>1?'the whole last rise is given back':`${Math.max(0,100*w.fib).toFixed(0)}% of it given back, needs 38%`]);
-  rows.push([w.r2<10,'It is oversold for the short term',`RSI(2) is ${w.r2.toFixed(0)}, needs under 10`]);
-  if(w.macd!=null)rows.push([w.macd,'Its daily MACD is still low',w.macd?'MACD is under its signal line':'MACD is above its signal line, needs under']);
+  if(cr)rows.push([B.over,'Bitcoin must be above its EMA 200',up(B)]);
+  rows.push([w.trend,'It must be in an uptrend',w.over?(w.trend?'price and EMA 50 are above EMA 200':'EMA 50 is still under EMA 200'):`price is ${(v=>v<1?v.toFixed(1):v.toFixed(0))(100*(1-(pxNow(t)||w.c)/w.e200))}% under EMA 200`]);
+  rows.push([w.fib>=.382,'It must have fallen back enough from its last rise',w.fib>1?'the whole last rise is given back':`${Math.max(0,100*w.fib).toFixed(0)}% of it given back, needs 38%`]);
+  rows.push([w.r2<10,'It must be oversold for the short term',`RSI(2) is ${w.r2.toFixed(0)}, needs under 10`]);
+  if(w.macd!=null)rows.push([w.macd,'Its daily MACD must still be low',w.macd?'MACD is under its signal line':'MACD is above its signal line, needs under']);
   const ok=rows.filter(r=>r[0]).length,say=cr&&!B.over?`The coin rule is off now. WOLF buys no coin while Bitcoin is under its EMA 200, and Bitcoin is ${Math.max(1,100*(1-(pxNow('BTC')||B.c)/B.e200)).toFixed(0)}% under it.`:!w.trend?`WOLF does not buy ${E(t)} in a downtrend.`:ok===rows.length?'Every condition was met at the last close. WOLF takes only the best one of the day.':`The trend is good. WOLF waits for a cheaper moment.`;
   let last='';try{const z=(M4.closed||[]).filter(x=>x.t===t&&x.entry_d&&x.exit_d).sort((a,b)=>a.exit_d<b.exit_d?1:-1)[0];if(z)last=`<div class="wwL">Last ${z.past?'test trade':'trade'} of ${cr?'WOLF Crypto':'WOLF Swing'}: bought ${E(dayY(z.entry_d))} at ${N(z.entry)}, sold ${E(dayY(z.exit_d))} at ${N(z.exit)}, <b style="color:var(--${z.r>0?'up':'dn'})">${z.r>0?'+':''}${E(z.r)}%</b></div>`}catch(e){}
   return `<b class="wwS">${say}</b><div class="wwH">What must be true for a BUY · ${ok} of ${rows.length} now</div>${rows.map(r=>`<div class="wwR${r[0]?' ok':''}"><i aria-hidden="true">${r[0]?'✓':'✕'}</i><span><b>${r[1]}</b><small>${r[0]?'yes':'not yet'} · ${r[2]}</small></span></div>`).join('')}<div class="wwL">Checked once a day, at the daily close. Last check: close of ${E(new Date(w.day+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}.</div>${last}`}
