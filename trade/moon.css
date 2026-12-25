@@ -41,12 +41,12 @@ html.ml:not(#x) #view button.go:not(#y),html.ml:not(#x) #view a.go:not(#y),html.
 html.ml:not(#x) #view input,html.ml:not(#x) #view select{border-radius:14px!important;border-color:var(--edge)!important}
 /* a closed side note: its title and a small arrow */
 .mlFold{position:relative}
-.mlShut>:not(.mlOpen):not(.mlOpen + *){display:none!important}
+.mlShut>:not(.mlOpen):not(:first-child){display:none!important}
 .mlOpen{position:absolute;right:0;top:0;left:0;height:60px;background:none;border:0;cursor:pointer;z-index:1}
 .mlOpen::after{content:"";position:absolute;right:6px;top:22px;width:8px;height:8px;border-right:1.6px solid var(--mut);border-bottom:1.6px solid var(--mut);transform:rotate(45deg)}
 .mlOpen[aria-expanded=true]{left:auto;width:60px}.mlOpen[aria-expanded=true]::after{transform:rotate(-135deg);top:27px}
 .mlOpen:focus-visible{outline:2px solid var(--acc);border-radius:10px}
-html.ml:not(#x) .mlShut>.mlOpen + *{padding-right:32px;margin:0!important}
+html.ml:not(#x) .mlShut>:first-child{padding-right:32px;margin:0!important}
 html.ml:not(#x) .hdr h1{font-family:var(--serif)!important;font-weight:400!important;letter-spacing:.3em!important;font-size:21px!important}
 html.ml:not(#x) .lvb{border-bottom:0!important;padding-bottom:4px!important}
 html.ml:not(#x) .wrap #f{margin:4px 0!important}
@@ -477,3 +477,6 @@ html.ml:not(#x):not(#y) #mth~* .mut,html.ml:not(#x):not(#y) #mtb>.mut{font-size:
 html.ml:not(#x):not(#y) .mnW b,html.ml:not(#x):not(#y) button.chip{font-weight:400!important}
 html.ml:not(#x):not(#y) details.sum>summary,html.ml:not(#x):not(#y) details.sum>summary .emw,html.ml:not(#x):not(#y) .ppass summary span[style*="800"],html.ml:not(#x):not(#y) .mlTk b:not(.mlTkP){font-size:16px!important;font-weight:600!important}
 html.ml:not(#x):not(#y) #mnStrip>b,html.ml:not(#x):not(#y) #mnStrip>div>b,html.ml:not(#x):not(#y) #mnStrip>div:first-child b{font-size:12px!important}
+
+/* one info sign and one arrow on a folded row: the fold button sits after the title (so the app adds its info sign to the title only) and the app's own arrow is not drawn twice */
+html.ml:not(#x) .mlFold>:first-child .f2a{display:none!important}
