@@ -23,7 +23,9 @@ const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trad
  ok(sgN===1&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));
  // ---- judge round 2 (23 Dec 2026), A: Home said "Waiting for the US open" for the names Signals called "Watching only"
  await p.locator('#nav button').first().click();await p.clock.runFor(1500);await p.waitForTimeout(300);const hm=await p.evaluate(()=>document.getElementById('view').innerText);
- ok(/Watching only: PFE, ZTS, GD/.test(hm)&&!/Waiting for the US open/.test(hm),'A: Home says watching, and promises no open time | '+(hm.match(/[^\n]*(Watching only|Waiting for the US)[^\n]*/)||[''])[0].slice(0,120));
+ const hmAll=await p.evaluate(()=>document.getElementById('view').textContent);
+ // 25 Dec 2026: the Simple Trade page (design) says it as "3 things to look at · Not a buy" with one card per name; the older line stays valid where it is shown.
+ ok((/Watching only: PFE, ZTS, GD/.test(hm)||(/\b3 things to look at/.test(hm)&&/Not a buy/.test(hm)&&['PFE','ZTS','GD'].every(t=>new RegExp('\\b'+t+'\\b').test(hmAll))))&&!/Waiting for the US open/.test(hm)&&!/BUY NOW/.test(hm),'A: Home says watching, and promises no open time | '+(hm.match(/[^\n]*(Watching only|things to look at|Waiting for the US)[^\n]*/)||[''])[0].slice(0,120));
  // ---- E: the amount line of the buy card can be read without marking a rule
  const am=await p.evaluate(()=>{const tx=h=>h.replace(/<[^>]+>/g,' ');localStorage.setItem('wt_amt','2500');const a=tx(__wt.riskRow({buy:100,stop:85,tg:106},100,null));localStorage.removeItem('wt_amt');return [a,tx(__wt.riskRow({buy:100,stop:85,tg:106},100,null))]});
  ok(/With your amount per trade, \$2,500:\s+at the stop\s+−\$375/.test(am[0])&&/You have set no amount yet\. Example with \$1,000:\s+at the stop\s+−\$150/.test(am[1]),'E: her own amount on the buy card, or the plain example | '+am[0].slice(0,70)+' | '+am[1].slice(0,70));
