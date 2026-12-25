@@ -403,3 +403,6 @@ html.ml #lens svg.lzC{height:150px;border-radius:14px;background:var(--bg);margi
 html.ml #lens .lzT{font-family:var(--ui);font-weight:600;letter-spacing:-.01em}
 html.ml #lens .lzS{font-size:17px;color:var(--mut)}
 @media(prefers-reduced-motion:no-preference){html.ml #lens{animation:mlLz .18s cubic-bezier(.2,.7,.2,1)}@keyframes mlLz{from{opacity:0;transform:translateY(6px) scale(.97)}}}
+/* owner, 25 Dec 2026: the yellow line (Elcaro VOL) in the Momentum chart is yellow again in both looks; the gold of the page had turned it ochre, and brown on the light page */
+html.ml svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F7C416}
+html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F2B600;filter:drop-shadow(0 0 .6px #7A5600) drop-shadow(0 0 .6px #7A5600)}
