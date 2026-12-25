@@ -19,6 +19,10 @@ ET = 'America/New_York'
 
 def session(now):
     """pre / reg / post / None (closed) from the New York clock."""
+    try:
+        import wolfdata as _W; s = _W.session(now.to_pydatetime())   # one clock for the whole engine: weekends, holidays and early closes (25 Dec 2026)
+        return None if s == 'closed' else s
+    except Exception: pass
     m = now.hour * 60 + now.minute
     if now.dayofweek >= 5: return None
     if 240 <= m < 570: return 'pre'

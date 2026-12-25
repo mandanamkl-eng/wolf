@@ -323,11 +323,14 @@ def bnk(sym, iv, n=1000):
     df = pd.DataFrame([[float(r[1]), float(r[2]), float(r[3]), float(r[4]), float(r[5])] for r in rows], columns=['Open', 'High', 'Low', 'Close', 'Volume'])
     df.index = pd.to_datetime([r[0] for r in rows], unit='ms', utc=True); return df[~df.index.duplicated()]
 
+NO_YAHOO = {'ARB-USD'}   # Yahoo ARB-USD is not Arbitrum (that one is ARB11841-USD there)
+
 def one(sym):
     if sym.endswith('-USD'):
         try:
             if len(bnk(sym, '1d', 5)): return one_bn(sym)
         except Exception: pass
+        if sym in NO_YAHOO: return sym, None   # Yahoo's ticker of this name is ANOTHER coin: no data is better than wrong data (25 Dec 2026)
     return one_yf(sym)
 
 def one_bn(sym):
