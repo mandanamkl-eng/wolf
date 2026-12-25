@@ -28,7 +28,7 @@ EDGE_MIN = 0.25; MIN_YEARS = 5; MIN_EPISODES = 100
 # REV: the revision of this table. Raise it whenever a tested number, the bar or a reason changes. The app has the same stamp beside its built-in copy
 # and uses a served claims.json for the tested numbers only when the file's rev is at least its own: a preview can be newer than the engine that
 # writes the served file, and must not show the engine's older numbers (design thread + coordinator, 23 Dec 2026).
-REV = '2026-12-23.2'
+REV = '2026-12-25.1'
 def why_watch(o):
     t = o.get('test') or {}; b = t.get('base') or {}
     if o.get('tag') == 'paused': return 'This rule is paused.'
@@ -87,13 +87,15 @@ PUBLIC = {
                                    'The trade count (391) is from the engine\'s own run on QQQ 1999–2026; the re-test 2005–2026 did not store its count.',
                                    'SPY and QQQ signals come at almost the same time: they are not two independent bets.']),
                 risk=['No stop-loss: the ladder buys more on every lower close. Deepest dip inside a trade in the tests: about −12% to −24%.']),
-    '4h': dict(name='Trend 4h', stars=3, grp='STOCK', level='advanced', tag='tested', hold='about 2 weeks', stop_pct=20,
+    # hold, measured 25 Dec 2026 (tests/hold4h.py on the same walk as the re-test, 3,895 two-star trades): median 19 candles = 11 calendar days, middle half 7 to 15 days;
+    # 62% ended by the sell signal, 33% by the 30-candle limit, 5% by the stop. Three stars has the same exits.
+    '4h': dict(name='Trend 4h', stars=3, grp='STOCK', level='advanced', tag='tested', hold='about 1 to 2 weeks', stop_pct=20,
                # 23 Dec 2026: re-test at a price a user can get (tests/stop4hb_backtest.py: next 4h open, 0.2% cost, 293 stocks, 730 days of 1h candles). The earlier figures
                # (1,025 trades, 65%, +2.0%) were counted at the close of the signal candle itself.
                test=dict(period='about 2 years (2024–2026)', n=1258, win=62, avg=1.55, worst=-30.3, base=dict(avg=0.5, win=None, what='any of these stocks at any moment and holding as long'), years=2.7, episodes=26, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
                          caveats=[SURV, 'Only about 2 years of 4-hour data: 72 buy days in about 26 separate market periods.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
                risk=['Safety stop 20%. In a gap the loss can be bigger.']),
-    '4hb': dict(name='Trend 4h', stars=2, grp='STOCK', level='advanced', tag='too_few', hold='about 2 weeks', stop_pct=20,
+    '4hb': dict(name='Trend 4h', stars=2, grp='STOCK', level='advanced', tag='too_few', hold='about 1 to 2 weeks', stop_pct=20,
                 # 23 Dec 2026: the sample was never written down (57%, +1.1%). Re-test, same run as the three-star rule: 3,895 trades at the next 4h open.
                 test=dict(base=dict(avg=0.5, win=None, what='any of these stocks at any moment and holding as long'), years=2.7, period='about 2 years (2024–2026)', n=3895, win=58, avg=1.27, worst=-41.0, entry='next 4h open', cost_pct=0.2, universe='293 stocks',
                           caveats=[SURV, 'Only about 2 years of 4-hour data, one rising market period: not enough to act on.', 'Buying the same stocks at any moment for the same time gave about +0.5% a trade in these 2 years.']),
