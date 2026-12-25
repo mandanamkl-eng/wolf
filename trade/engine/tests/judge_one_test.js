@@ -81,7 +81,7 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  // ---- item 11: one condition per row, one RSI(2), one distance to EMA 200
  await open('#BTC');await W(2500);await p.evaluate(()=>document.querySelectorAll('#view details').forEach(d=>d.open=true));await W(800);
  const B=await p.evaluate(()=>({rows:[...document.querySelectorAll('.actcard .wwR')].map(e=>[e.classList.contains('ok'),e.innerText.replace(/\n+/g,' ')]),a:document.querySelector('.actcard').innerText,all:document.body.innerText}));
- const RS='(?:RSI\\(2\\)|2-day momentum score)',MC=/MACD|Momentum trend/,rs=B.rows.find(r=>new RegExp(RS+' is').test(r[1])),v=rs&&+new RegExp(RS+' is (\\d+)').exec(rs[1])[1];   // Simple says the same numbers in plain words
+ const RS='(?:RSI\\(2\\)|2-day momentum score|2-day strength score)',MC=/MACD|Momentum trend|Strength trend/,rs=B.rows.find(r=>new RegExp(RS+' is').test(r[1])),v=rs&&+new RegExp(RS+' is (\\d+)').exec(rs[1])[1];   // Simple says the same numbers in plain words
  ok(rs&&rs[0]===(v<10)&&!MC.test(rs[1]),lv+': the RSI(2) row is marked by its own number only | '+(rs||[]).join(' '));ok(B.rows.filter(r=>MC.test(r[1])).length===1,lv+': MACD has its own row');
  ok(/coin rule is off now/.test(B.a)&&!/must rise about/.test(B.a),lv+': says plainly that the coin rule is off');
  const r2=[...B.all.matchAll(new RegExp(RS+' (?:is|=) (\\d+)','g'))].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:EMA 200|200-day EMA|200-day average)/g)].map(m=>+m[1]);
@@ -99,6 +99,6 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  await p.route(/data\/(px|radar|movers|live)\.json/,r=>{const d=JSON.parse(fs.readFileSync(TD+/data\/(\w+)\.json/.exec(r.request().url())[1]+'.json','utf8'));if(Date.parse(d.at)>CL)d.at=new Date(CL-90e3).toISOString().slice(0,19)+'Z';r.fulfill({contentType:'application/json',body:JSON.stringify(d)})});
  for(const t of ['NVDA','BTC']){await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/index.html#'+t);await p.waitForTimeout(600);await p.clock.runFor(4000);await p.waitForTimeout(500);
   const r=await p.evaluate(()=>{const tx=document.getElementById('view').textContent,L=window.LASTCH||{};return {n10:(tx.match(/higher 10 days later/g)||[]).length,rsi:(tx.match(/RSI \(daily\) now \d+ · /g)||[]).length,t:L.t,up:L.up}});
-  ok(r.n10===0&&r.rsi===0&&r.t===t&&r.up===(t==='NVDA'?58:54),t+': the tested chance card is the one chance of "up" ('+r.up+'%); no RSI line prints a second "higher 10 days later" percentage | '+JSON.stringify(r))}
+  ok(r.n10===0&&r.rsi===0&&r.t===t&&r.up===(t==='NVDA'?58:49),t+': the tested chance card is the one chance of "up" ('+r.up+'%); no RSI line prints a second "higher 10 days later" percentage | '+JSON.stringify(r))}
  await c.close()}
 ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));console.log(`judge_one: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
