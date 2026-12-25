@@ -747,8 +747,8 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798126100';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
-async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
+const BUILD='1798127000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
 function wtLook(){let l='dark';try{l=localStorage.getItem('wt_look')||'dark'}catch(e){}return l}
@@ -873,7 +873,10 @@ function act(it){// the one action for a symbol: sell > buy > hold > wait
   const sym=Object.keys(D.items||{}).find(k=>D.items[k]===it);
   if(sym&&CR[sym]){const s=wcSig(sym);let a=s.state;if(a==='buy'){try{if(decide(m4pid(sym,M4.open[sym])).k!=='READY')a='wait'}catch(e){a='wait'}}return {a,f:'wc',s}}   // coins: WOLF Crypto (daily). The old experimental 8h rule is not shown.
   if(sym&&stopD(sym))return {a:'wait',f:'4h',s:null};
-  const S_=it.sig||{},o=['4h','30m','8h','4hb','30mb'].filter(f=>S_[f]);
+  if(it.sym&&it.sym[0]==='^')return {a:'wait',f:'4h',s:null};   // readers 25 Dec 2026: an index (VIX) cannot be bought, so no rule gives it a state
+  // readers 25 Dec 2026: Scalp is paused, yet its SELL stood on IRDM's page for a person who owns nothing. A paused rule gives a page no state, unless the reader holds a trade of that rule.
+  const mine=f=>{try{return Object.keys(POS||{}).some(k=>k.indexOf(sym+'|'+f+'|')===0)}catch(e){return false}},off=f=>{try{const c=clm(f);return !!c&&c.tag==='paused'&&!mine(f)}catch(e){return false}};
+  const S_=it.sig||{},o=['4h','30m','8h','4hb','30mb'].filter(f=>S_[f]&&!off(f));
   for(const st of ['sell','buy','hold'])for(const f of o)if(S_[f].state===st){if(st==='buy'){try{if(decide(sym+'|'+f+'|'+((S_[f].last||{}).at||'')).k!=='READY')continue}catch(e){continue}}return {a:st,f,s:S_[f]}};
   return {a:'wait',f:o.includes('4h')?'4h':o[0]||(kind(cur||'')==='crypto'?'8h':'4h'),s:o.length?S_[o.includes('4h')?'4h':o[0]]:null}}
 function soon(t,it){return !stopD(t)&&Object.values(it.sig||{}).some(s=>s.near&&s.state==='wait')}
@@ -2446,7 +2449,7 @@ function stopPage(t,it){const d=stopD(t);$('view').innerHTML=`<div class="det sd
    <h2>${lg(t,36)}${E(t)} <small><span style="font-weight:600">${N(it.px)}</span> <span class="mut" style="font-size:12px" data-nofold>last price, ${E(dayY(d))}</span></small></h2>
    <div class="sum" id="stopN" data-nofold><b>No new prices since ${E(dayY(d))}</b><p data-nofold style="margin:8px 0 0">Stocks stop like this when the company is bought or gets a new ticker. WOLF shows no signal, date or level for ${E(t)}, because all of them need new prices.</p><p data-nofold style="margin:8px 0 0">If you own it, your broker's app shows what you have now.</p></div>
    <div class="sum" id="symNews"><b>📰 Latest news · ${E(t)}</b><p class="mut">…</p></div></div>`;symNewsFill(t);
-  $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();stopPage(t,it)}}
+  $('bk').onclick=bkGo;$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();stopPage(t,it)}}
 function clsSay(t){try{const sd=stopD(t);if(sd)return 'no new prices since '+dayY(sd);const d=completedSession(),O=window.OFFP,px=pxNow(t);if(!d)return 'market closed · last price';let x='';const i=(((D.items||{})[t]||{}).tf||{})['1h'],c=i&&i.ind&&i.ind.c,v=c&&c[c.length-1],lt=i&&i.ind&&i.ind.t&&i.ind.t[i.ind.t.length-1]*1e3;
   if(v>0&&px>0&&lt>=nyMs(nyClose(d))&&Math.abs(v/px-1)>=5e-4&&Math.abs(v/px-1)<.2)x=` · after hours ${N(v)}, the last candle in the charts`;return `market closed · ${O&&O.d===d&&O.c&&O.c[t]>0?'official close':'last price'} ${dfNice(d)}${x}`}catch(e){return 'market closed · last price'}}
 function sesTag(it){// stocks: live in market hours, and the pre-market / after-hours price with its move from the last regular close
@@ -2715,7 +2718,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
    <div class="sum" id="symNews"><b>📰 Latest news · ${E(t)}</b><p class="mut">…</p></div>
    <button class="chip" id="more" style="width:100%;padding:12px;margin:8px 0">🔍 ${T('more')}</button></div>`;whereFill(t);symNewsFill(t);
   if($('gco'))$('gco').onclick=()=>{cur=null;PAGE='company';COSYM=t;render()};$('gnews').onclick=async()=>{const n=await loadNews();$('snews').innerHTML=`<div class="sum">${(n.sym[t]||[]).map(nrow).join('')||T('nonews')}</div>`};
-  $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();sdetail(t,it)};
+  $('bk').onclick=bkGo;$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[...FAV,t];saveFav();sdetail(t,it)};
   $('more').onclick=()=>{PROD=true;detail(t,it)};$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;sdetail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;sdetail(t,it)});phChipShow();$('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;sdetail(t,it)})}
 window.WT={wait:waitCalc,noM4:NOM4,m4c:M4COINS,ww:waitHtml,items:()=>D.items,show:(s,l,m)=>{L=l;MODE=m;PROD=false;cur=s;s?detail(s):list()}};
@@ -3324,8 +3327,8 @@ function sinceInner2(pid){const r=sigRef(pid),lp=pxNow(r.t);if(!r.px||!(lp>0))re
   return `<span style="flex:1;min-width:0">⏱ Since the signal${r.at?' ('+agoTx(Date.now()-r.at)+' ago)':''}: <b>${N(r.px)}</b> → <b>${N(lp)}</b> <b style="color:${col}">${ch>=0?'+':'−'}${Math.abs(ch).toFixed(2)}%</b></span>`}
 function sinceRow(pid){const x=sinceInner2(pid);if(!x)return '';return `<div data-snc="${E(pid)}" style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:8px;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line)"><span data-snct style="flex:1;min-width:0;display:flex">${x}</span><span data-sncs style="flex:0 0 96px;height:30px"></span></div>`}
 const CHP={};
-function ensureCh(t){const it=D.items&&D.items[t];if(!it)return Promise.resolve(null);if(it.ch)return Promise.resolve(it);if(CHP[t])return CHP[t];
-  CHP[t]=fetch((it.wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json').then(r=>r.json()).then(ch=>{if(!it.ch){it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf&&it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)})}return it}).catch(()=>null);return CHP[t]}
+function ensureCh(t){const it=D.items&&D.items[t];if(!it)return Promise.resolve(null);if(it.ch)return Promise.resolve(it);if(CHP[t])return CHP[t].then(()=>(D.items&&D.items[t])||it);
+  CHP[t]=fetch((it.wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json').then(r=>r.json()).then(ch=>{const i2=(D.items&&D.items[t])||it;if(!i2.ch){i2.ch=1;Object.entries(ch).forEach(([f,a])=>{if(i2.tf&&i2.tf[f]&&!i2.tf[f].vh)Object.assign(i2.tf[f],a)})}return i2}).catch(()=>{delete CHP[t];return null});return CHP[t]}
 function sparkSvg(pid){const r=sigRef(pid),it=D.items[r.t]||{},x=((it.tf||{})['1h']||{}).ind;if(!x||!x.c||x.c.length<3||!r.px)return '';
   let i0=0;if(r.at){const k=x.t.findIndex(v=>v*1000>=r.at-3600e3);i0=k<0?x.c.length-2:Math.max(0,k)}i0=Math.min(i0,x.c.length-2);if(x.c.length-i0<6)i0=Math.max(0,x.c.length-24);
   const a=x.c.slice(i0).filter(v=>v!=null),lp=pxNow(r.t);if(lp>0)a.push(lp);const all=[...a,r.px],hi=Math.max(...all),lo=Math.min(...all),W=96,H=30,X=i=>2+i*(W-4)/(a.length-1),Y=v=>2+(H-4)*(hi===lo?0.5:(hi-v)/(hi-lo));
@@ -3339,8 +3342,8 @@ setInterval(()=>{if(document.hidden)return;document.querySelectorAll('[data-snc]
 let FOLD={};try{FOLD=JSON.parse(localStorage.getItem('wt_fold2')||'{}')||{}}catch(e){}
 const FDOPEN=/To do|holding|Open trades|running now/i;const fdShut=k=>FOLD[k]?FOLD[k]==='c':(document.querySelector('#view .det')?(!window.mlAll&&/^\W*(PRIME|Where is |Scalp|Swing|Trend|Chance)/.test(k)):!FDOPEN.test(k));// symbol pages keep their charts open; side notes start closed (owner, 23 Dec 2026: never crowded)
 const fdKey=h=>(h.textContent||'').replace(/[▾▸]/g,'').replace(/\(?\d[\d,]*\)?/g,'').trim().slice(0,40);
-function foldApply(){const v=$('view');if(!v)return;v.querySelectorAll('h3.sh,.sum>b:first-child').forEach(h=>{if(h.closest('#wcFS')||(PAGE==='watch'&&h.classList.contains('hero')))return;   // the Watchlist page is the list itself: never fold it shut
-const k=fdKey(h);if(!k)return;
+function foldApply(){const v=$('view');if(!v)return;v.querySelectorAll('h3.sh,.sum>b:first-child').forEach(h=>{if(h.closest('#wcFS')||(PAGE==='watch'&&(h.classList.contains('hero')||(typeof EDIT!=='undefined'&&EDIT))))return;   // the Watchlist page is the list itself: never fold it shut
+const k=h.dataset.fd||fdKey(h);if(!k)return;   // code review 25 Dec 2026: the key is read once; a sign moved into the title later changed its text and the section could not be opened again
   if(!h.dataset.fd){h.dataset.fd=k;h.insertAdjacentHTML('beforeend','<span class="f2a fdb"></span>');h.setAttribute('role','button');h.tabIndex=0}const f=fdShut(k);h.classList.toggle('fdo',f);h.setAttribute('aria-expanded',f?'false':'true');
   h.classList.toggle('fdP',PAGE==='company'||PAGE==='news');   // 7278 review item 15: main facts stay visible there, so the button only adds more
   if(h.tagName==='H3'){let n=h.nextElementSibling;while(n&&!(n.tagName==='H3'&&n.classList.contains('sh'))&&!n.classList.contains('sum')){if(n.hasAttribute('data-nofold'))h.classList.add('fdP');n.classList.toggle('fdH',f&&!n.hasAttribute('data-nofold'));n=n.nextElementSibling}}
@@ -4256,15 +4259,19 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it){$
 <div class="sum" id="symNews"><b>📰 Latest news</b><p class="mut">…</p></div></div>`;symNewsFill(t);whereFill(t);
   $('view').querySelectorAll('[data-ph]').forEach(b=>b.onclick=()=>{PTF=b.dataset.ph;detail(t,it)});phChipShow();$('view').querySelectorAll('[data-lvm]').forEach(b=>b.onclick=()=>{LVM=b.dataset.lvm;try{localStorage.setItem('wt_lvm',LVM)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});$('view').querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=b.dataset.cz;try{localStorage.setItem('wt_cz',CZ)}catch(e){};const y=window.scrollY;detail(t,it);window.scrollTo(0,y)});
   $('view').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{CTF=b.dataset.c;detail(t,it);if(b.classList.contains('box'))document.getElementById('bc').scrollIntoView({behavior:'smooth',block:'center'})});
-  $('bk').onclick=()=>{history.replaceState(null,'',location.pathname);cur=null;render()};$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
-async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();cur=t;clearInterval(timer);history.replaceState(null,'','#'+t);detail(t);window.scrollTo(0,0);
+  $('bk').onclick=bkGo;$('fv').onclick=()=>{FAV=FAV.includes(t)?FAV.filter(x=>x!==t):[t,...FAV];try{localStorage.setItem('wt_fav',JSON.stringify(FAV))}catch(e){}detail(t,it)}}
+// code review 25 Dec 2026: the phone's Back button left WOLF from a stock page. Opening a symbol from a list adds one history step; Back returns to the page before.
+let POPSKIP=0;const bkGo=()=>{if(history.state&&history.state.wt){POPSKIP=1;history.back()}else history.replaceState(null,'',location.pathname);cur=null;render()};
+window.addEventListener('popstate',()=>{if(POPSKIP){POPSKIP=0;return}let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(h==='diag'||/^wl=/.test(h))return;const m=document.getElementById('sheet');if(!h){if(cur){if(m)m.remove();cur=null;render()}}else if(/^[A-Za-z0-9.\-^]{1,14}$/.test(h)&&h.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'')!==cur){if(m)m.remove();open(h)}});
+async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();const was=cur;cur=t;clearInterval(timer);if(!was&&location.hash!=='#'+t)history.pushState({wt:1},'','#'+t);else history.replaceState(history.state,'','#'+t);detail(t);window.scrollTo(0,0);
   // owner, 15 Dec 2026: every stock and coin. Not in the live list: try the wider stock list (~1,000 stocks, refreshed hourly), then any coin on Binance.
-  if(!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)){const w=await wideItem(t);if(w){D.items[t]=w;if(cur===t)detail(t)}else if(/^[A-Z0-9]{2,10}$/.test(t)){CR[t]=t+'USDT';const r=await liveCrypto(t).catch(()=>null);if(r&&r.tf&&Object.keys(r.tf).length){D.items[t]=Object.assign({sym:t+'-USD',src:'binance'},r,{tf:r.tf,lv:r.LVL||{}});if(cur===t)detail(t)}else delete CR[t]}}
+  if(!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)){{const p=$('view').querySelector('.det p');if(p)p.textContent='Looking for '+t+' in the wider list (about 1,000 stocks, and coins)…'}   // readers 25 Dec 2026: say that WOLF is still looking, not that there is no data
+    const w=await wideItem(t);if(w){D.items[t]=w;if(cur===t)detail(t)}else if(/^[A-Z0-9]{2,10}$/.test(t)){CR[t]=t+'USDT';const r=await liveCrypto(t).catch(()=>null);if(r&&r.tf&&Object.keys(r.tf).length){D.items[t]=Object.assign({sym:t+'-USD',src:'binance'},r,{tf:r.tf,lv:r.LVL||{}});if(cur===t)detail(t)}else delete CR[t]}}
   if(cur===t&&!D.items[t]&&!CR[t]){symNone(t);return}
   if(D.items[t]&&!D.items[t].ch){try{const ch=await (await fetch((D.items[t].wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json',{cache:'no-cache'})).json();const it=D.items[t];it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)});if(cur===t)detail(t)}catch(e){}}
   if(CR[t]){const go=async()=>{const r=await liveCrypto(t);if(r&&cur===t){const o=D.items[t]||{};D.items[t]=Object.assign({},o,r,{tf:Object.assign({},o.tf||{},r.tf),lv:Object.assign({},o.lv||{},r.LVL||{})});detail(t)}};go();timer=setInterval(go,60000)}}
 const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';let WIDEJ=null;
-async function wideItem(t){try{if(!WIDEJ)WIDEJ=await (await fetch(WIDE+'elc.json?x='+Math.floor(Date.now()/6e5))).json();const it=WIDEJ&&WIDEJ.items&&WIDEJ.items[t];if(!it)return null;const o=JSON.parse(JSON.stringify(it));o.wide=1;const p=(window.PXL||{})[t];if(p)o.px=p;return o}catch(e){return null}}
+async function wideItem(t){try{if(!WIDEJ){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),12000);try{WIDEJ=await (await fetch(WIDE+'elc.json?x='+Math.floor(Date.now()/6e5),{signal:ac.signal})).json()}finally{clearTimeout(tm)}}const it=WIDEJ&&WIDEJ.items&&WIDEJ.items[t];if(!it)return null;const o=JSON.parse(JSON.stringify(it));o.wide=1;const p=(window.PXL||{})[t];if(p)o.px=p;return o}catch(e){return null}}
 function help(){cur=null;$('view').innerHTML=`<div class="help sum">${T('h')}${scaleBar()}<p><button class="chip" id="bk2">${T('back')}</button></p></div>`;$('bk2').onclick=list}
 // 22 Dec 2026 (owner: "I type Nvidia and nothing comes"): the box takes a symbol OR a company name (also the common Persian ones)
 const SYMFA={'انویدیا':'NVDA','نویدیا':'NVDA','اپل':'AAPL','تسلا':'TSLA','مایکرون':'MU','مایکروسافت':'MSFT','آمازون':'AMZN','امازون':'AMZN','گوگل':'GOOGL','متا':'META','فیسبوک':'META','نتفلیکس':'NFLX','اینتل':'INTC','بیت کوین':'BTC','بیتکوین':'BTC','اتریوم':'ETH','اتر':'ETH','سولانا':'SOL','طلا':'GLD'};
@@ -4301,17 +4308,26 @@ async function deepPend(){try{if(!('caches' in window))return;const c=await cach
   if(!j||!j.u||Date.now()-j.ts>15*60*1000)return;if(DEEP&&!window.__dp1){window.__dp1=1;try{sessionStorage.setItem('wt_dts',j.ts)}catch(e){}return}deepOpen(j.u,j.ts)}catch(e){}}
 try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.wolfOpen){deepOpen(d.wolfOpen,d.ts);deepPend()}})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(deepPend,300)});setTimeout(deepPend,1200);window.addEventListener('focus',()=>setTimeout(deepPend,300));
-(async()=>{try{const j0=await (await fetch('data/elc.json',{cache:'no-cache'})).json();if(j0&&j0.items)D=j0}catch(e){}
+(async()=>{
+  // code review 25 Dec 2026: on a slow server the bell, the inbox and symbol links stayed dead until the data had arrived, because this routine waited for it before wiring them. It now waits 1.5 s at most; data that comes later is put in place when it arrives.
+  const late=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(undefined),ms))]);
+  const p0=fetch('data/elc.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null);
+  try{const j0=await late(p0,1500);if(j0&&j0.items)D=j0;else p0.then(j=>{try{if(!j||!j.items||Object.keys(D.items||{}).length)return;D=Object.assign(j,{pxat:D.pxat,ses:D.ses,ses0:D.ses0});Object.entries(D.items).forEach(([t,it])=>{if(it.sym&&it.sym.endsWith('-USD')&&!CR[t])CR[t]=t+'USDT'});$('sug').innerHTML=Object.keys(D.items).map(t=>`<option value="${E(t)}">`).join('');if(cur){if($('symNone'))open(cur)}else if(!$('sheet')&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}})}catch(e){}
   loadM4().then(()=>{try{if(!cur)render()}catch(e){}});
   loadClaims().then(ok=>{try{if(ok&&!document.getElementById('sheet')&&!document.querySelector('details[open]:not([data-free])')){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}});
-  try{const L=await (await fetch('data/live.json',{cache:'no-cache'})).json();if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
+  try{const L=await late(fetch('data/live.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null),1500);if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
   const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();if(P&&P.off&&P.off.c)window.OFFP=P.off;const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';{const pt=Date.parse(P.at)||null;window.PXL=window.PXL||{};Object.entries(P.px||{}).forEach(([t,v])=>{if(pxTake(t,v,pt,'f5'))window.PXL[t]=v})}let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;v=window.PXL[t]||v;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
     if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
   // owner, 15 Dec 2026: new or expired signals show up without a manual refresh: reload the signal files every 2 minutes and when the app comes back to the front
   const sigPoll=async()=>{try{const j=await (await fetch('data/elc.json?x='+Date.now(),{cache:'no-store'})).json();let ch=false;
       const ja=Date.parse(j&&j.at||''),da=Date.parse(D&&D.at||'')||0;   // review 9200 item 4: an older (cached) scan never replaces a newer one; a future time is refused
-      if(j&&j.items&&ja>da&&ja<Date.now()+5*60e3){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t]});D=Object.assign(j,keep);ch=true}
+      if(j&&j.items&&ja>da&&ja<Date.now()+5*60e3){const keep={pxat:D.pxat,ses:D.ses,ses0:D.ses0};Object.entries(j.items).forEach(([t,it])=>{const o=D.items[t];if(o&&o.live){it.live=o.live;it.px=o.px}else if((window.PXL||{})[t])it.px=window.PXL[t];
+        // code review 25 Dec 2026: the new file replaced every item, and the candles and cycle lines that the open page had loaded were lost (chart stuck on Loading). They are carried over, then loaded fresh for the open symbol.
+        if(o&&o.ch&&o.tf&&it.tf){it.ch=1;Object.keys(it.tf).forEach(f=>{const a=o.tf[f],b=it.tf[f];if(a&&b)Object.keys(a).forEach(k=>{if(!(k in b))b[k]=a[k]})})}else delete CHP[t]});
+        Object.keys(D.items||{}).forEach(t=>{const o=D.items[t];if(!j.items[t]&&o&&(o.wide||o.src==='binance'))j.items[t]=o});   // a name opened from the wide list or from Binance is not in this file: keep it
+        D=Object.assign(j,keep);ch=true;
+        if(cur&&D.items[cur]&&D.items[cur].ch){const t0=cur,i0=D.items[t0];fetch((i0.wide?WIDE+'c/':'data/c/')+encodeURIComponent(t0)+'.json',{cache:'no-cache'}).then(r=>r.json()).then(c=>{const it=D.items[t0];if(it&&it.tf)Object.entries(c).forEach(([f,a])=>{if(it.tf[f])Object.assign(it.tf[f],a)})}).catch(()=>{})}}
       const m0=M4&&M4.at;await loadM4();if(M4&&M4.at!==m0)ch=true;
       if(ch&&!cur&&!$('sheet')&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   try{loadJ().then(()=>{if(!cur&&!$('sheet')){const y=window.scrollY;render();window.scrollTo(0,y)}})}catch(e){}
@@ -4385,7 +4401,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const mm=sheet(`<div style="position:sticky;top:-4px;z-index:2;display:flex;justify-content:flex-start;margin:-4px 0 6px"><button class="chip ibTop" style="padding:8px 14px;font-weight:700;background:var(--card)">✕ Close</button></div><div style="font-size:28px">📬</div><b style="font-size:20px">${ihE(t)} · status now</b><div style="margin-top:10px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.5">${st}</div>
       <div class="mut" style="font-size:12px;margin-top:12px">Original alert · ${ihE(tm(x.at))}</div><div style="margin-top:4px;padding:10px;border-radius:14px;border:1px dashed var(--line);font-size:12px;line-height:1.45;white-space:pre-line"><b>${ihE(ibT(x,x.title))}</b>\n${ihE(ibT(x,x.body))}</div>
       ${x.url?`<button class="chip" id="ibGo" style="width:100%;margin-top:12px;padding:12px;font-weight:700">Open ${ihE(t)}</button>`:''}<button class="chip" id="ibX" style="width:100%;margin-top:8px;padding:12px">Close</button>`);
-    mm.querySelector('#ibX').onclick=()=>mm.remove();mm.querySelector('.ibTop').onclick=()=>mm.remove();const g=mm.querySelector('#ibGo');if(g)g.onclick=()=>{mm.remove();location.href=(kind==='buy'&&!ok&&!(pid&&POS[pid]))?('#'+t):x.url}}
+    mm.querySelector('#ibX').onclick=()=>mm.remove();mm.querySelector('.ibTop').onclick=()=>mm.remove();const g=mm.querySelector('#ibGo');if(g)g.onclick=()=>{mm.remove();if((kind==='buy'&&!ok&&!(pid&&POS[pid]))||/[?&]radar=/.test(x.url||'')){const sh=document.getElementById('sheet');if(sh)sh.remove();open(t)}else location.href=x.url}}   // code review 25 Dec 2026: 'Open SYM' only changed the address (expired BUY) or landed on Home (Gap Radar); it opens the symbol's page
   window.__ibAct=()=>INBOX.filter(x=>ibGroup(x)==='act').map(x=>[x.kind,x.pid||'',x.title]);   // for the automatic tests: what the inbox lists under 'needs action'
   function inboxSheet(){const seen=inSeen();const ic=k=>k==='buy'?'🟢':k==='sell'?'🔴':k==='tv'?'📈':'🔔';
     const tm=a=>{try{return new Date(a).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})}catch(e){return a}};
