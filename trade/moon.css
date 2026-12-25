@@ -552,3 +552,8 @@ html.ml:not(#x) #view[data-ml-cur]:not([data-ml-cur=answer]) .mlLess>.mlMoreB{di
 html.ml:not(#x) .mlPlainS .mlExF{cursor:pointer;display:block;padding:10px 0;min-height:44px;box-sizing:border-box;color:var(--mut);font-size:14px}
 html.ml:not(#x) .mlPlainS .mlExF::after{content:' ⓘ';color:var(--mut);font-size:12px}
 html.ml:not(#x) .mlPlainS .mlExX:not([hidden]){display:block;font-size:14px;color:var(--mut)}
+html.ml:not(#x) .mlLess .list>button.row.mlOth{display:none!important}
+html.ml:not(#x) .mlLess .mlOthB{display:block;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-top:1px solid var(--edge);color:var(--mut);font:400 14px/1.4 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x) .mlKey .mlExF{cursor:pointer;display:inline-block;padding:10px 0;min-height:44px;box-sizing:border-box}
+html.ml:not(#x) .mlKey .mlExF::after{content:' ⓘ';font-size:12px}
+html.ml:not(#x) .mlKey .mlExX:not([hidden]){display:block}
