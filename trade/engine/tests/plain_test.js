@@ -1,0 +1,32 @@
+// Owner 25 Dec 2026: the Simple Trade page says a few plain sentences. plainOf(t) / plainToday() are the data behind them. This test recomputes each
+// field from the raw snapshot files (px.json, data/c/<SYM>.json) with its own arithmetic and compares, on the 17 Dec 2026 snapshot (clock 20:45Z).
+// Run: WOLF_TEST_DATA=<snapshot> node -r ./_offline.js plain_test.js ../../index.html   (needs the private snapshot)
+const {chromium}=require('playwright');const fs=require('fs');const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trade/data/';
+(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};const H0=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8'),b=await chromium.launch(),errs=[];
+const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c.clock.install({time:CL});await c.addInitScript(()=>{try{localStorage.setItem('wt_lvl','beg');localStorage.setItem('wt_inst','1')}catch(e){}});
+const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H0,contentType:'text/html'}));
+await p.route(/data\/(px|radar|movers|live)\.json/,r=>{const d=JSON.parse(fs.readFileSync(TD+/data\/(\w+)\.json/.exec(r.request().url())[1]+'.json','utf8'));if(Date.parse(d.at)>CL)d.at=new Date(CL-90e3).toISOString().slice(0,19)+'Z';r.fulfill({contentType:'application/json',body:JSON.stringify(d)})});
+const open=async h=>{await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/index.html'+h);await p.waitForTimeout(600);await p.clock.runFor(5000);await p.waitForTimeout(600)};
+const PX=JSON.parse(fs.readFileSync(TD+'px.json','utf8')).px;
+for(const t of ['NVDA','PFE','BTC']){await open('#'+t);const o=await p.evaluate(t=>plainOf(t),t),C=JSON.parse(fs.readFileSync(TD+'c/'+t+'.json','utf8'));
+ // range: lowest low and highest high of the last 52 weekly candles, price from the page's one price
+ const w=C['1w'].ind,lo=Math.min(...w.l.slice(-52).filter(x=>x>0),o.px),hi=Math.max(...w.h.slice(-52).filter(x=>x>0),o.px),pos=Math.round(100*(o.px-lo)/(hi-lo));
+ ok(o.px>0&&(!PX[t]||Math.abs(o.px/PX[t]-1)<1e-9||t==='BTC'),t+': the price is the page\'s one price | '+o.px+' vs '+PX[t]);
+ ok(o.range&&Math.abs(o.range.lo-lo)<1e-9&&Math.abs(o.range.hi-hi)<1e-9&&o.range.pos===pos&&o.range.word===(pos<=33?'low':pos>=67?'high':'middle'),t+': place in the 12-month range recomputed from the weekly candles | '+JSON.stringify(o.range)+' vs '+[lo,hi,pos]);
+ // strength: last move of the momentum line (hist) on 4h and 1d, flat under 0.05
+ const E=JSON.parse(fs.readFileSync(TD+'elc.json','utf8')).items[t].tf,d2=f=>{const x=E[f],a=x.hist||[],d=a.length>1?a[a.length-1]-a[a.length-2]:1;return Math.abs(d)<0.05?'flat':x.up?'up':'dn'},f=[d2('4h'),d2('1d')],u=f.filter(x=>x==='up').length,dn=f.filter(x=>x==='dn').length,word=u&&!dn?'gaining':dn&&!u?'losing':u&&dn?'mixed':'flat';
+ ok(o.strength&&(t==='BTC'||(o.strength.v4h===f[0]&&o.strength.v1d===f[1]&&o.strength.word===word)),t+': gaining or losing strength from the 4-hour and daily momentum line | '+JSON.stringify(o.strength)+' vs '+f.join()+' '+word);
+ // record: the tested chance card's own number
+ const L=await p.evaluate(()=>window.LASTCH);ok(o.record&&o.record.days===10&&o.record.up===L.up&&L.t===t&&o.record.normal===(t==='BTC'?46:55),t+': past record is the chance card\'s number | '+JSON.stringify(o.record)+' card '+L.up);
+ if(t==='NVDA')ok(o.record.up===58&&o.record.special===true&&o.answer.k==='none'&&o.money===null,'NVDA: 58 of 100 (a tested special case), no answer today, no money example without a signal | '+JSON.stringify(o.answer));
+ if(t==='PFE'){ok(o.answer.k==='look'&&o.answer.rk==='4hb'&&/^It is tested on 2\.7 years only\. In the test it won 58 of 100/.test(o.answer.say),'PFE: one thing to look at, with the rule\'s reason and record | '+JSON.stringify(o.answer).slice(0,200));
+  const n=await p.evaluate(pid=>window.tradeNums?tradeNums(pid):null,o.answer.pid).catch(()=>null);
+  ok(o.money&&o.money.src==='example'&&o.money.amount===1000&&o.money.stop>0&&o.money.stop<o.px&&o.money.loss===Math.round(1000*(1-o.money.stop/o.px))&&o.money.stopPct===Math.round(1000*(1-o.money.stop/o.px))/10,'PFE: money example = $1,000, loss at the stop by plain arithmetic | '+JSON.stringify(o.money));
+  await p.evaluate(()=>localStorage.setItem('wt_amt','2500'));const m2=(await p.evaluate(t=>plainOf(t),t)).money;await p.evaluate(()=>localStorage.removeItem('wt_amt'));
+  ok(m2.src==='own'&&m2.amount===2500&&m2.loss===Math.round(2500*(1-m2.stop/o.px)),'PFE: with her own amount the example uses it | '+JSON.stringify(m2))}
+ if(t==='BTC')ok(/^Coin: trades 24 hours/.test(o.risk)&&o.record.up===54,'BTC: the coin risk sentence, 54 of 100 against 46 on an ordinary day | '+o.risk.slice(0,40));
+ ok(!/will|going to|should buy|good time/i.test(JSON.stringify(o)),t+': no field speaks about the future')}
+await open('');const td=await p.evaluate(()=>[plainToday(),__wt.todoNow().watch.map(x=>x[0]).sort()]);
+ok(td[0].k==='look'&&td[0].names.slice().sort().join()==='GD,PFE,ZTS'&&td[1].join()==='GD,PFE,ZTS','the list\'s one answer today: three names to look at, the same as the one decision | '+JSON.stringify(td[0]));
+const none=await p.evaluate(()=>plainOf('ZZZNOPE'));ok(none.answer.k==='none'&&none.range===null&&none.strength===null&&none.record===null&&none.money===null,'an unknown name gives empty fields, never a guess | '+JSON.stringify(none));
+ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));console.log(`plain: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
