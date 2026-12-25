@@ -30,7 +30,7 @@ ok(/Recent|/.test(await p.textContent('#com')),'recent line exists');
 await p.click('#costar');ok((await p.evaluate(()=>JSON.parse(localStorage.getItem('wt_fav')||'[]').includes('MU'))),'star adds MU to the watchlist');
 // news filters
 await p.click('[data-pg=news]');await p.waitForTimeout(1200);const nt=await p.textContent('#view .tabs');
-ok(/My trades/.test(nt)&&/Watchlist/.test(nt)&&/Market/.test(nt)&&/Before the open/.test(nt),'news filters: my trades, watchlist, market, before the open | '+nt.replace(/\s+/g,' ').slice(0,90));
+ok(/My trades/.test(nt)&&/Watchlist/.test(nt)&&/Market/.test(nt)&&/Before (the|today.s) open/.test(nt),'news filters: my trades, watchlist, market, before the open | '+nt.replace(/\s+/g,' ').slice(0,90));
 // AI groups
 await p.evaluate(()=>aiSheet());await p.waitForTimeout(300);const ai=await p.textContent('#sheet');ok(/Memory & storage/.test(ai)&&/Networking/.test(ai)&&/MU/.test(ai),'AI groups sheet lists groups and stocks');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`review 1200: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

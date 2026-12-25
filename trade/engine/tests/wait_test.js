@@ -7,7 +7,7 @@ const go=async(lv,sym)=>{const c=await b.newContext({viewport:{width:lv==='beg'?
  await p.addInitScript(l=>{localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1')},lv);
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/#'+sym,{waitUntil:'networkidle'});await p.waitForSelector('.actcard');await p.waitForTimeout(1500);return {c,p}};
 for(const lv of ['beg','adv','pro']){const {c,p}=await go(lv,'BTC');const t=await p.innerText('.actcard');
- ok(/Wait/.test(t),lv+': the answer is on the Bitcoin page');ok(/buys no coin while Bitcoin is under its EMA 200/.test(t),lv+': says why');ok(await p.locator('.actcard .wwR').count()===5&&await p.locator('.actcard .wwR').last().isVisible(),lv+': all five conditions visible, RSI(2) and MACD each on their own row');
+ ok(/Wait/.test(t),lv+': the answer is on the Bitcoin page');ok(/buys no coin while Bitcoin is under its EMA 200/.test(t),lv+': says why');ok(await p.locator('.actcard .wwR').count()===4&&await p.locator('.actcard .wwR').last().isVisible(),lv+': all four conditions visible, one fact counted once (Bitcoin above its long average is the uptrend row), RSI(2) and MACD each on their own row');
  ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),lv+': fits the screen');ok(await p.locator('.actcard').count()===1,lv+': one answer');await c.close()}
 {const {c,p}=await go('pro','MRK');ok(/4 of 4 now/.test(await p.innerText('.actcard')),'MRK: an engine candidate meets every condition');
  const no=await p.evaluate(()=>[...WT.noM4]),syms=await p.evaluate(()=>Object.keys(WT.items()).filter(k=>!WT.m4c.includes(k)));
