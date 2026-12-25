@@ -2260,7 +2260,7 @@ async function newsPage(){$('view').innerHTML=`<p class="mut">…</p>`;const n=a
   const hot=new Set([...myS,...rdy]),meR=NG==='me'?(a=>[...a.filter(x=>hot.has(x.sy)),...a.filter(x=>!hot.has(x.sy))])(mine2(meS)):[],   // trades and ready plans before the watchlist
   meU=new Set(meR.map(x=>x.u||x.t));
   const mk=NG==='me'?n.market.filter(x=>!meU.has(x.u||x.t)).slice(0,30):NG==='trades'?mine2(myS):NG==='watch'?mine2(FAV):NG==='pre'?n.market.filter(pre):n.market.filter(x=>NG==='all'||x.g===NG);
-  const gl=g=>g==='me'?'For me':g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?'Before the open (since last close)':g==='all'?'All news':E(g);
+  const gl=g=>g==='me'?'For me':g==='trades'?'💼 My trades':g==='watch'?'★ Watchlist':g==='pre'?(mktState().st==='open'?'Before today\'s open':'Before the open (since last close)'):g==='all'?'All news':E(g);
   const mine=mine2(FAV);
   $('view').innerHTML=`<h3 class="sh hero">${T('pg_news')}</h3>
    <div class="tabs">${gs.map(g=>`<button class="chip ${g===NG?'on':''}" data-g="${E(g)}">${gl(g)}</button>`).join('')}</div>
@@ -3585,7 +3585,8 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
   const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
   // audit W05/W20: re-check the signal at the moment the form opens (also from an old alert). Not valid any more = no new BUY; logging an earlier real buy stays possible.
   {const it=(D.items||{})[t];if(tries!=='past'&&!pid.startsWith('own|')&&it&&!it.ch&&!SRCL[pid]&&decide(pid).why==='sourceunknown'){SRCL[pid]=1;ensureCh(t).then(()=>askBought(pid,tries));return}}   // the candles for the price check are not here yet: load them, then decide
-  if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){const mm=sheet(`<div style="font-size:28px">⌛</div><b style="font-size:20px">Entry window closed for ${E(t)}</b><p class="mut" style="margin:8px 0 12px;font-size:14px">The entry window of this signal is over, the price moved too far, the stop was already hit, the signal has no stop-loss, or WOLF cannot check the price right now. Do not buy now. See the original alert in 📬.</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:700">OK</button>`);
+  if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){const dd=decide(pid);   // 25 Dec 2026 (I33): the one true reason, not a list of five possible ones
+    const mm=sheet(`<div style="font-size:28px">⌛</div><b style="font-size:20px">${dd.k==='EXPIRED'?'Entry window closed for '+E(t):'No new buy now for '+E(t)}</b><p class="mut" data-why="${dd.why}" style="margin:8px 0 12px;font-size:14px">${decText(dd)}</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:700">OK</button>`);
     mm.querySelector('#abN').onclick=()=>mm.remove();mm.querySelector('#abP').onclick=()=>{mm.remove();askBought(pid,'past')};return}
   const m=sheet(`<div style="font-size:28px">🟢</div><b style="font-size:20px">${S.en.mt_ask.replace('{t}',E(t))}</b>
    <p class="mut" style="margin:6px 0 10px">${S.en.mt_askd}</p>
