@@ -91,17 +91,21 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  await ev("askBought(m4pid('SO',M4.open.SO),'past')");await p.waitForTimeout(700);
  const f0=await p.evaluate(()=>{const m=document.getElementById('sheet');return {tx:m.innerText.replace(/\s+/g,' '),rsk:m.querySelectorAll('.rsk').length,live:m.querySelectorAll('[data-nlive]').length,dt:!!m.querySelector('#mtDt'),px:m.querySelector('#mtPx').value}});
  ok(/Log an earlier buy of SO/.test(f0.tx)&&!/You buy at the live price|Example with \$1,000/.test(f0.tx)&&f0.rsk===0&&f0.live===0&&f0.dt&&f0.px==='','earlier buy: own title, asks the day, empty price box, no buying words, no example loss '+JSON.stringify(f0).slice(0,200));
+ ok(!/from my price/.test(await p.innerText('#szL')),'earlier buy: no loss is shown before a price is typed');
  await p.fill('#mtPx','85');await p.fill('#mtA','1000');await p.waitForTimeout(2600);
  const one=await p.evaluate(()=>{const m=document.getElementById('sheet');return {n:(m.innerText.match(/at the stop|Example with/g)||[]).length+1,rsk:m.querySelectorAll('.rsk').length,sz:(m.querySelector('#szL')||{}).innerText||''}});
  ok(one.rsk===0&&/from my price/.test(one.sz)&&one.n===1,'buy form: one loss, from my price and my amount, also after the 2-second refresh '+JSON.stringify(one).slice(0,220));
  await p.click('#mtY');await p.waitForTimeout(300);ok(await ev("Object.keys(POS).length")===0&&/day you bought/.test(await p.innerText('#mtEr')),'earlier buy without a day is not saved');
- await p.fill('#mtDt','2026-12-15');await p.fill('#mtA','-50');await p.click('#mtY');await p.waitForTimeout(300);ok(await ev("Object.keys(POS).length")===0&&/above 0/.test(await p.innerText('#mtEr')),'amount -50 is refused with a message');
+ await p.evaluate(()=>{const f=document.getElementById('mtDt'),d=new Date(Date.now()+864e5);f.value=d.toLocaleDateString('en-CA')});await p.click('#mtY');await p.waitForTimeout(300);ok(await ev("Object.keys(POS).length")===0,'earlier buy dated tomorrow is refused');
+ await p.fill('#mtDt','2026-12-01');await p.click('#mtY');await p.waitForTimeout(300);ok(await ev("Object.keys(POS).length")===0&&/This signal is from/.test(await p.innerText('#mtEr')),'earlier buy dated before the signal is refused | '+await p.innerText('#mtEr'));
+ await p.fill('#mtDt','2026-12-17');await p.fill('#mtA','-50');await p.click('#mtY');await p.waitForTimeout(300);ok(await ev("Object.keys(POS).length")===0&&/above 0/.test(await p.innerText('#mtEr')),'amount -50 is refused with a message');
  await p.fill('#mtA','1000');await p.click('#mtY');await p.waitForTimeout(1200);
  const po=await ev("(()=>{const k=Object.keys(POS)[0],o=POS[k]||{};return {n:Object.keys(POS).length,px:o.px,amt:o.amt,d:new Date(o.ts||0).toISOString().slice(0,10)}})()");
- ok(po.n===1&&po.px===85&&po.amt===1000&&po.d==='2026-12-15','saved with the typed price, amount and day '+JSON.stringify(po));
+ ok(po.n===1&&po.px===85&&po.amt===1000&&po.d==='2026-12-17','saved with the typed price, amount and day '+JSON.stringify(po));
  const hm=await p.evaluate(()=>{const e=document.getElementById('mtMine'),b=document.getElementById('mtb');return {vis:!!e&&e.getBoundingClientRect().height>40&&!e.closest('[hidden]'),tx:e?e.innerText.replace(/\s+/g,' ').slice(0,160):'',inB:b?/My trades/.test(b.innerText)&&!!b.querySelector('[data-sold]'):false}});
  ok(hm.vis&&/SO/.test(hm.tx)&&/WOLF Swing/.test(hm.tx)&&!/Trend · WOLF/.test(hm.tx),'Home: my open trade stands open with its result, named WOLF Swing '+JSON.stringify(hm));
  await ev("go('sig')");await p.waitForTimeout(1500);const sg=await p.evaluate(()=>{const r=[...document.querySelectorAll('#view b[data-t="SO"]')].map(b=>b.closest('div[style*="grid"]')).filter(Boolean).map(e=>e.textContent.replace(/\s+/g,' '));return r.join(' | ').slice(0,300)});
+ {const hd=await p.evaluate(()=>{const b=document.querySelector('#view b[data-t="SO"]'),r=b&&b.closest('div[style*="grid"]');let e=r&&r.previousElementSibling,under=false;while(e){if(/Not bought, the entry time/.test(e.textContent)&&!e.querySelector('[data-t]'))under=true;e=e.previousElementSibling}return under});ok(!hd,'Signals: my own trade is not listed under "Not bought"')}
  ok(/You own it · my price 85/.test(sg)&&!/Buy at the next open/.test(sg),'Signals: the row of a stock I logged says "You own it" with my price | '+sg);
  await ev("POS['NVDA|4h|2026-12-15']={px:120,amt:500,cur:'$',ts:Date.now()-3e8};open('NVDA')");await p.waitForTimeout(2800);const ow=await p.evaluate(()=>{const e=document.querySelector('.actcard [data-own]');return e?e.textContent.replace(/\s+/g,' '):'DBG '+document.querySelectorAll('.actcard').length+' '+(document.querySelector('.actcard')||{textContent:''}).textContent.slice(0,200)});
  ok(/My trade: bought at 120/.test(ow)&&/%/.test(ow),'stock page of a stock I own: my price and result on the answer card | '+ow);
@@ -110,10 +114,24 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(/Saved: SO \+\$118/.test(sv)&&/My result/.test(sv)&&/\+11\.76%/.test(sv),'after "I sold": a sheet says it was saved, with the result and where it is | '+sv.slice(0,160));
  await p.click('#svdX');await ev("go('home')");await p.waitForTimeout(1800);
  const rs=await p.evaluate(()=>{const e=document.getElementById('rsc');return {top:!!e&&e.parentElement.id==='view',grp:e?e.dataset.mg:'',tx:e?e.innerText.replace(/\s+/g,' ').slice(0,200):''}});
- ok(rs.top&&/\+\$118/.test(rs.tx)&&!/Well done for following/.test(rs.tx),'My result is a section of its own with my sale, without praise for a plan '+JSON.stringify(rs));
- await ev("lockSheet()");await p.waitForTimeout(400);await p.fill('#lkN','1234');await p.fill('#lkN2','1243');await p.click('#lkOn');await p.waitForTimeout(500);
+ ok(rs.top&&/\+\$118/.test(rs.tx)&&/1 trade ·/.test(rs.tx)&&!/1 trades/.test(rs.tx)&&!/Well done for following/.test(rs.tx),'My result is a section of its own with my sale, without praise for a plan '+JSON.stringify(rs));
+ await ev("OWNF=true;render()");await p.waitForTimeout(900);const n0=await ev("Object.keys(POS).length");await p.evaluate(()=>{const s=(i,v)=>{const e=document.getElementById(i);if(e)e.value=v};s('ofT','AMD');s('ofP','100');s('ofA','-500');document.getElementById('ofS').click()});await p.waitForTimeout(500);
+ ok(await ev("Object.keys(POS).length")===n0&&!!(await p.$('#ofA')),'own trade with amount -500 is refused');
+ await ev("OWNF=false;render();lockSheet()");await p.waitForTimeout(400);await p.fill('#lkN','1234');await p.fill('#lkN2','1243');await p.click('#lkOn');await p.waitForTimeout(500);
  const l1=await p.evaluate(()=>({er:document.getElementById('lkE').textContent,set:!!localStorage.getItem('wt_lock')}));ok(/not the same/.test(l1.er)&&!l1.set,'PIN typed twice: two different PINs set no lock '+JSON.stringify(l1));
  await p.fill('#lkN2','1234');await p.click('#lkOn');await p.waitForTimeout(2500);ok(await p.evaluate(()=>!!localStorage.getItem('wt_lock')),'the same PIN twice sets the lock');
  await ev("lockShow(false)");await p.waitForTimeout(400);const lf=await p.evaluate(()=>{const d=document.getElementById('lkFg');return d?d.textContent:''});ok(/Forgot the PIN/.test(lf)&&/erase WOLF/.test(lf),'lock page says what a forgotten PIN means');await c.close()}
+// readers 25 Dec 2026: a name from the wider list (hourly file) is never called "live", and its day move carries the time of that list
+{const J=JSON.parse(fs.readFileSync(TD+'elc.json','utf8')),W={at:new Date(Date.parse(J.at)-3*36e5).toISOString(),items:{GOOG:Object.assign({},J.items.NVDA,{sym:'GOOG'})}};
+ const {c,p}=await mk('pro','',async p=>{await p.clock.install({time:new Date(Date.parse(J.at)+8*6e4)});await p.route(/raw\.githubusercontent\.com\/.*\/wide\/elc\.json/,r=>r.fulfill({body:JSON.stringify(W),contentType:'application/json'}));await p.route(/raw\.githubusercontent\.com\/.*\/wide\/c\//,r=>r.fulfill({body:fs.readFileSync(TD+'c/NVDA.json','utf8'),contentType:'application/json'}))});
+ await p.waitForTimeout(3000);const st=await p.evaluate(()=>window.__ev("mktState().st"));await p.evaluate(()=>window.__ev("open('GOOG')"));await p.waitForTimeout(4000);
+ const h=await p.evaluate(()=>{const e=document.querySelector('#view h2');return {tx:e?e.textContent.replace(/\s+/g,' '):'',dot:e?e.querySelectorAll('.live').length:-1,w:!!document.querySelector('[data-wold]')}});
+ if(st==='open')ok(h.w&&h.dot===0&&!/\blive\b(?! price)/i.test(h.tx.replace(/not a live price/,''))&&/about once an hour/.test(h.tx),'wide name in market hours: its price carries the time of the hourly list, no "live" '+JSON.stringify(h));
+ else ok(false,'wide check needs market hours in the test clock, state '+st);await c.close()}
+// readers C1 + C2 (25 Dec 2026)
+{const {c,p}=await mk('adv','');await p.waitForTimeout(3000);await p.evaluate(()=>window.__ev("doneAdd([{t:'ZZ',pid:'own|ZZ|1',sys:'own',amt:1000,cur:'$',in:100,px:110,r:10,pnl:100,kind:'logged sale',src:'typed',ts:Date.now()}]);render()"));await p.waitForTimeout(1500);
+ const a=await p.evaluate(()=>{const e=document.querySelectorAll('#rsc');return {n:e.length,top:!!e[0]&&e[0].parentElement.id==='view',tx:e[0]?e[0].textContent.slice(0,120):''}});ok(a.n===1&&a.top&&/\+\$100/.test(a.tx),'Advanced Home has My result with my sale '+JSON.stringify(a));await c.close();
+ const q=await mk('pro','#GOOG');await q.p.waitForTimeout(6000);await q.p.evaluate(()=>window.__ev("render()"));await q.p.waitForTimeout(1500);
+ const t2=await q.p.evaluate(()=>document.getElementById('view').innerText.replace(/\s+/g,' ').slice(0,160));ok(/could not look for/.test(t2)&&!/Check the spelling/.test(t2),'#GOOG by link with the wider list refused: the message stays after a redraw | '+t2);await q.c.close()}
 ok(errs.length===0,'no page errors '+errs.slice(0,3).join(' | '));
 console.log(`function review: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});

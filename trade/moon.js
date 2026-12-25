@@ -180,7 +180,7 @@ function mine(){const c=document.getElementById('mtc'),box=document.getElementBy
   if(!h)return;const rows=[];for(let e=h;e&&e.id!=='mtx';e=e.nextElementSibling)rows.push(e);let w=c.querySelector(':scope>.mlMine');if(!w){w=document.createElement('div');w.className='mlMine';w.setAttribute('data-nofold','');box.before(w)}w.replaceChildren(...rows)}
 function cta(){const m=document.getElementById('mth');
   try{easy();easyWait();mine()}catch(e){}
-  if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
+  if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'Take a look';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
 const TITLES={sig:'Signals'};
