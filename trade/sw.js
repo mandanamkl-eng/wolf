@@ -18,6 +18,8 @@ self.addEventListener('fetch', e => {
     } catch (err) {
       const m = await caches.match(e.request, { ignoreSearch: u.pathname.endsWith('.json') });
       if (m) return m;
+      // offline, a tapped alert (?buy=, ?radar=) or a ?v= reload is not in the cache under that address: open the app itself (code review 25 Dec 2026)
+      if (e.request.mode === 'navigate') { const h = await caches.match('./') || await caches.match('index.html'); if (h) return h }
       throw err;
     }
   })());

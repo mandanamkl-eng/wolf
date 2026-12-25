@@ -44,5 +44,20 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(e.items===0&&e.bell==='function','with the data 7 s late, the bell works after 4 s '+JSON.stringify(e));
  await p.waitForTimeout(6500);const g=await p.evaluate(()=>({items:Object.keys(window.__wt.D.items||{}).length,cur:window.__ev('cur'),none:!!document.getElementById('symNone'),bk:!!document.getElementById('bk')}));
  ok(g.items>50&&g.cur==='NVDA'&&!g.none&&g.bk,'and the symbol of the link opens when the data arrives '+JSON.stringify(g));await c.close()}
+// T1, T2 (readers): a paused rule and an index give a page no state; 8: date formatters are built once; 12: damaged saved data never blanks Home; 9: price-line alerts are in the backup
+{const {c,p}=await mk('adv','',async p=>{await p.addInitScript(()=>{if(sessionStorage.getItem('z'))return;sessionStorage.setItem('z','1');localStorage.setItem('wt_done','{}');localStorage.setItem('wt_pos','{"NVDA|4h|x":null}')})});
+ await p.addInitScript(()=>{localStorage.setItem('wt_fav','{"a":1}')});await p.reload({waitUntil:'domcontentloaded'});await p.waitForTimeout(3500);
+ const h=await p.evaluate(()=>({len:(document.getElementById('view').innerText||'').length,fav:Array.isArray(window.__wt.FAV)}));ok(h.len>200&&h.fav,'Home is drawn with damaged saved values '+JSON.stringify(h));
+ const st=await p.evaluate(()=>{const f=t=>{const it=window.__wt.D.items[t];return it?window.__ev('actU("'+t+'",D.items["'+t+'"]).a'):'none'};const raw=t=>Object.entries((window.__wt.D.items[t]||{}).sig||{}).filter(([k,v])=>v.state==='sell').map(x=>x[0]).join();return {irdm:f('IRDM'),irdmRaw:raw('IRDM'),vix:f('VIX'),tag:window.__ev('clm("30mb").tag')}});
+ ok(st.irdm==='wait'&&/30m/.test(st.irdmRaw)&&st.tag==='paused'&&st.vix==='wait','paused Scalp gives IRDM no SELL state, VIX has no state '+JSON.stringify(st));
+ const own=await p.evaluate(()=>{window.__ev('POS["IRDM|30mb|2026-12-10 10:00"]={t:"IRDM",px:45,ts:1}');const a=window.__ev('act(D.items.IRDM).a');window.__ev('delete POS["IRDM|30mb|2026-12-10 10:00"]');return a});
+ ok(own==='sell','a reader who holds a trade of the paused rule still sees its SELL ('+own+')');
+ const n=await p.evaluate(()=>{const O=Intl.DateTimeFormat;let k=0;Intl.DateTimeFormat=function(...a){k++;return new O(...a)};Intl.DateTimeFormat.prototype=O.prototype;for(let i=0;i<300;i++){window.__ev('nyParts(new Date('+(1798000000000+i*6e4)+'))');window.__ev('nyMs("2026-12-17 10:30")')}Intl.DateTimeFormat=O;return k});
+ ok(n<=2,'600 New York time calls build at most 2 date formatters (before: one each) '+n);
+ const bk=await p.evaluate(()=>window.__ev('BK.includes("wt_lines")'));ok(bk&&/'wt_ho','wt_lines'\]/.test(fs.readFileSync(require('path').join(__dirname,'..','..','account.js'),'utf8')),'own price-line alerts are in both backup lists');
+ const sw=fs.readFileSync(require('path').join(__dirname,'..','..','sw.js'),'utf8');ok(/mode === 'navigate'/.test(sw)&&/caches\.match\('\.\/'\)/.test(sw),'offline, a tapped alert opens the app from the cache');
+ // D1, D10: rows of data are never folded into an info sign
+ const fo=await p.evaluate(()=>{const v=document.getElementById('view');const d=document.createElement('div');d.className='sum';d.innerHTML='<b>T</b><div class="mdLi">'+'word '.repeat(30)+'</div><div class="jr">'+'word '.repeat(30)+'</div><p>'+'word '.repeat(30)+'</p>';v.appendChild(d);window.__ev('tidyNotes(document.getElementById("view"))');const r={li:!!d.querySelector('details .mdLi'),jr:!!d.querySelector('details .jr'),p:!!d.querySelector('details p')};d.remove();return r});
+ ok(!fo.li&&!fo.jr&&fo.p,'long rows of Models and Journal stay open, a long note still folds '+JSON.stringify(fo));await c.close()}
 ok(errs.length===0,'no page errors '+errs.slice(0,3).join(' | '));
 console.log(`function review: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
