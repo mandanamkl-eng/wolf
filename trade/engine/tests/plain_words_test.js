@@ -1,0 +1,23 @@
+const {chromium}=require('playwright'),fs=require('fs');const TD=process.env.WOLF_TEST_DATA+'/trade/data/';
+let P=0,F=0;const ok=(c,m)=>{c?P++:(F++,console.log('FAIL '+m))};
+// owner 25 Dec 2026: in Simple the front lines use no rule name, no indicator name and no unexplained percentage; the exact words stay one tap away and in Advanced
+(async()=>{const H=fs.readFileSync(process.argv[2],'utf8').replace('window.__wt={','window.__ev=s=>eval(s);window.__wt={'),b=await chromium.launch();
+const A=Date.parse(JSON.parse(fs.readFileSync(TD+'elc.json','utf8')).at);
+for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true}),p=await c.newPage();
+ await p.addInitScript(()=>{try{Object.defineProperty(window,'mlAll',{get:()=>false,set(){},configurable:true})}catch(e){}});
+ await p.clock.install({time:new Date(A+8*6e4)});
+ await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
+ await p.addInitScript(l=>{localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1')},lv);
+ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'domcontentloaded'});await p.clock.runFor(3000);await p.waitForTimeout(600);
+ for(const t of (process.env.SY||'BTC,ETH,PFE,NVDA,TSLA,KO,MU,SO').split(',')){await p.evaluate(t=>window.__ev("open('"+t+"')"),t);for(let i=0;i<5;i++){await p.clock.runFor(900);await p.waitForTimeout(250)}
+  const r=await p.evaluate(()=>{const q=s=>[...new Set([...document.querySelectorAll(s)].map(e=>e.textContent.trim().replace(/\s+/g,' ').slice(0,210)))];return {S:q('.wwS'),H:q('.wwH'),tap:q('details.tap1>summary'),look:q('div.mut[data-nofold]').filter(x=>/Worth a look/.test(x)),w:q('#sec-ans div, .ans div').filter(x=>/^(No buy now|Nothing to do now|No buy or sell)/.test(x))}});
+  const all=r.S.concat(r.H,r.look,r.tap.filter(x=>!/^Risk/.test(x))),J=all.join(' | ');
+  if(lv==='beg'){ok(!/EMA|RSI|MACD|WOLF (Swing|Crypto)|Trend 4h|stars|\d%/.test(J),t+' Simple: no rule name, indicator or percentage in the front lines | '+J);
+   if(t==='BTC'||t==='ETH')ok(/^WOLF is not buying coins now\. Bitcoin is far under its average price of the last 200 days/.test(r.S[0]||''),t+' Simple: the coin sentence | '+r.S);
+   if(t==='PFE')ok(/^PFE is under its average price of the last 200 days/.test(r.S[0]||'')&&/^Worth a look, not a buy:/.test(r.look[0]||''),'PFE Simple: wait sentence and second-rule note | '+r.S+' | '+r.look);
+   if(r.H.length)ok(/^What WOLF is waiting for · \d of \d are there$/.test(r.H[0]),t+' Simple: heading of the conditions | '+r.H);
+   const pt=await p.evaluate(()=>[...document.querySelectorAll('details.tap1 b[data-pt]')].map(e=>e.textContent));
+   if(r.tap.some(x=>/^In the past this won \d+ times of 100/.test(x)))ok(pt.length&&pt.every(x=>/^Past test: \d+% won, [+-]?[\d.]+% a trade\.$/.test(x)),t+' Simple: the exact past test is inside the opened line | '+pt)}
+  else{if(t==='BTC')ok(/daily EMA 200, and Bitcoin is \d+% under it/.test(r.S[0]||'')&&/^What the WOLF Crypto rule needs to buy/.test(r.H[0]||''),'BTC Advanced keeps the exact sentence | '+r.S+' | '+r.H);
+   if(t==='PFE')ok(/Worth a look by another rule, Trend 4h \(2 stars\)/.test(r.look[0]||'')&&r.tap.some(x=>/^Past test: \d+% won, /.test(x)),'PFE Advanced keeps rule name and past test | '+r.look+' | '+r.tap)}}await c.close()}
+await b.close();console.log(`plain words: ${P} passed, ${F} failed`);process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
