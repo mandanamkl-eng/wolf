@@ -441,3 +441,9 @@ html.ml:not(#x) #f input{text-transform:none!important;font-weight:400;letter-sp
 html.ml:not(#x) #f input::placeholder{text-transform:none;color:var(--mut);opacity:.9}
 html.ml:not(#x) .qm i{font:400 12px/1.2 var(--ui)!important;color:var(--mut)!important}
 html.ml:not(#x) .qm svg{width:30px;height:30px;display:block}
+
+/* Simple stock page: two plain lines in the answer, one reading line under each of her charts */
+html.ml:not(#x) .mlPlainS{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+html.ml:not(#x) .mlPlainS p{margin:0 0 8px;font:400 15px/1.5 var(--ui);color:var(--tx)}
+html.ml:not(#x) .mlPlainS b{display:block;font:600 11px/1.5 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+html.ml:not(#x) .mlRead{margin:8px 0 14px;font:400 13px/1.5 var(--ui);color:var(--mut)}
