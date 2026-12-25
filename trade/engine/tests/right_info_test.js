@@ -33,6 +33,9 @@ await ev("open('NVDA')");await p.waitForTimeout(1500);
 const sr=await ev("(()=>{let n=0,b=[];for(const t in D.items)for(const f of ['1h','4h','1d','1w']){const x=(D.items[t].tf||{})[f];if(!x||!x.pc||!x.pc.length||!x.ind)continue;const m=mainSR(x),q=srOne(x,wcSR(x.ind,{}));n++;if(m.r!=null&&q.r[0]!==m.r||m.s!=null&&q.s[0]!==m.s||q.r[1]<=q.r[0]||q.s[1]>=q.s[0])b.push(t+f)}return [n,b]})()");
 ok(sr[0]>0&&!sr[1].length,'one support and resistance per timeframe '+JSON.stringify(sr));console.log('sr',sr[0]);
 const lt=await ev("(()=>{const h=levelsCard(D.items.NVDA).replace(/<[^>]+>/g,' ');return h})()");ok(!/\\b[RS][123]\\b/.test(lt)&&/Not support or resistance/.test(lt)&&/How far the price usually moves/.test(lt),'usual moves are not called R and S '+lt.slice(0,200));
+// one rule, one name on every page (B9)
+const nm=await ev("['m4','M4','m4x','tps','4h','4hb','8h'].map(k=>[sysName(k,'NVDA'),clName(({m4:'swing',M4:'swing',m4x:'intense'})[k]||k)]).concat([[sysName('m4','BTC'),clName('crypto')]])");ok(nm.every(x=>x[0]===x[1]),'one name per rule '+JSON.stringify(nm));
+const rn=await ev("mdlReview(MDL,Object.keys(MDL.models)).replace(/<[^>]+>/g,' ')");ok(!/Trend · WOLF/.test(rn)&&/WOLF Swing/.test(rn),'Review calls it WOLF Swing');
 // a paused rule and a sold model trade give no order to a reader who owns nothing; an index of fear cannot be bought
 const cmd=await ev("Object.keys(D.items).filter(t=>!ownsT(t)).map(t=>[t,actU(t,D.items[t]).a,act(D.items[t]).f]).filter(x=>x[1]==='sell'||/^30m/.test(x[2]))");ok(cmd.length===0,'no SELL and no paused rule for a non-owner: '+JSON.stringify(cmd.slice(0,5)));
 await ev("open('VIX')");await p.waitForTimeout(900);const vx=await view();ok(/Cannot be bought/.test(vx)&&!/Buy ladder|Past test|notification when it comes/i.test(vx),'VIX page has no buy text');
