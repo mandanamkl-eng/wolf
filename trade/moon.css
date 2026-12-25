@@ -463,3 +463,17 @@ html.ml:not(#x) body[data-lv=beg] #nav button.on{font-weight:600!important}
 html.ml:not(#x) body[data-lv=beg] .mlPlainS{margin:16px 0 0;padding-top:12px}
 html.ml:not(#x) body[data-lv=beg] .mlPlainS p{margin:0 0 6px}
 html.ml:not(#x) body[data-lv=beg] .mlPlainS b{line-height:1.3}
+/* Type pass, every page and level (25 Dec 2026): sentences 16 or 14, labels 12; weights 400 and 600. Headlines (Marcellus) and the big prices keep their own scale. Text inside her charts (svg) is not touched. */
+html.ml:not(#x) .ms,html.ml:not(#x) .mku,html.ml:not(#x) .mkd,html.ml:not(#x) .chip,html.ml:not(#x) #nav button:not(.on),html.ml:not(#x) .seg button:not(.on),html.ml:not(#x) .mlTabs button:not([aria-pressed=true]),html.ml:not(#x) .mnW>b,html.ml:not(#x) .mm>b,html.ml:not(#x) .det h2,html.ml:not(#x) #view>h2:not(.mlTitle),html.ml:not(#x) .vh,html.ml:not(#x) .det u,html.ml:not(#x) .symmn u,html.ml:not(#x) .dfT b,html.ml:not(#x) summary.tapB:not(:has(b)),html.ml:not(#x) span.mut,html.ml:not(#x) .mlTkP{font-weight:400!important}
+html.ml:not(#x) #nav button.on,html.ml:not(#x) .seg button.on,html.ml:not(#x) .lvr span,html.ml:not(#x) .chip .emw,html.ml:not(#x) .ppass summary span>span:not(.mut),html.ml:not(#x) details>summary.tapB:has(b) b{font-weight:600!important}
+html.ml:not(#x) .sum>b:not(.dfT b),html.ml:not(#x) .sum>summary,html.ml:not(#x) .fdo>.emw,html.ml:not(#x) b.fdo,html.ml:not(#x) .f2s>b,html.ml:not(#x) summary.chip,html.ml:not(#x) #sgTodo>b,html.ml:not(#x) .mlAns span,html.ml:not(#x) .mlEmpty span,html.ml:not(#x) #mth~* div.mut,html.ml:not(#x) #mth .mut{font-size:16px!important}
+html.ml:not(#x) .seg button,html.ml:not(#x) .lvlrow .chip,html.ml:not(#x) .mlKey,html.ml:not(#x) .det u,html.ml:not(#x) .symmn u,html.ml:not(#x) .ppass .mut,html.ml:not(#x) summary.mut,html.ml:not(#x) summary.tapB{font-size:14px!important}
+html.ml:not(#x) .mlTkT{font-size:12px!important}
+html.ml:not(#x):not(#y) .lvlrow .chip,html.ml:not(#x):not(#y) .mnW>b,html.ml:not(#x):not(#y) .tapB>summary:not(:has(b)){font-weight:400!important}
+html.ml:not(#x):not(#y) .tapB>summary,html.ml:not(#x):not(#y) .sum .emw,html.ml:not(#x):not(#y) summary.chip{font-weight:600!important}
+html.ml:not(#x):not(#y) .tapB>summary{font-size:14px!important}
+html.ml:not(#x):not(#y) #dayHub>summary,html.ml:not(#x):not(#y) summary.chip,html.ml:not(#x):not(#y) .ppass summary b,html.ml:not(#x):not(#y) .sum>div>b:not(.dfT b){font-size:16px!important}
+html.ml:not(#x):not(#y) #mth~* .mut,html.ml:not(#x):not(#y) #mtb>.mut{font-size:16px!important}
+html.ml:not(#x):not(#y) .mnW b,html.ml:not(#x):not(#y) button.chip{font-weight:400!important}
+html.ml:not(#x):not(#y) details.sum>summary,html.ml:not(#x):not(#y) details.sum>summary .emw,html.ml:not(#x):not(#y) .ppass summary span[style*="800"],html.ml:not(#x):not(#y) .mlTk b:not(.mlTkP){font-size:16px!important;font-weight:600!important}
+html.ml:not(#x):not(#y) #mnStrip>b,html.ml:not(#x):not(#y) #mnStrip>div>b,html.ml:not(#x):not(#y) #mnStrip>div:first-child b{font-size:12px!important}
