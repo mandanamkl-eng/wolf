@@ -140,7 +140,7 @@ function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;const q=v.qu
 // Simple, Trade page (owner, 25 Dec 2026: "I showed it to someone, they understood nothing"; "give only what is right, precise and easy"):
 // one plain answer, then every name WOLF watches as one plain card: what it is, why WOLF looks, its record as "x of 100", why it is not a buy, how long.
 // The list is the app's own (todoNow), the numbers are the app's own (clm): nothing is counted here, and a missing value drops its line.
-const LOOKWHY={'4h':'Its momentum was very low and has just turned up.','4hb':'Its momentum was very low and has just turned up.',swing:'It fell for several days, in a stock that has been strong.'};
+const LOOKWHY={'4h':'It fell hard, and the fall has started to ease.','4hb':'It fell hard, and the fall has started to ease.',swing:'It fell for several days, in a stock that has been strong.'};
 function look(){try{if(typeof todoNow!=='function')return [];const seen=new Set(),o=[];for(const w of todoNow().watch||[]){if(!w||seen.has(w[0]))continue;seen.add(w[0]);o.push({t:w[0],k:w[1],d:w[2]||{}})}return o}catch(e){return []}}
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function easy(){const m=document.getElementById('mth');if(!m||ALL)return;{const q=document.getElementById('q'),ph='Search a stock or coin';if(q&&q.placeholder!==ph)q.placeholder=ph}const on=simple()&&has(m,'mlHero')&&!has(m,'mlAct')&&document.body.dataset.pg==='trade',L=on?look():[],b=m.querySelector('b'),sub=m.querySelector(':scope>div>.mut'),box=document.getElementById('mtb');
