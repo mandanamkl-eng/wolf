@@ -137,8 +137,28 @@ function watch(v){if(ALL||document.body.dataset.pg!=='watch')return;const q=v.qu
   for(const r of v.querySelectorAll('.row.srow[data-t]')){const px=r.querySelector('.px');if(!px||!c)continue;const k=r.dataset.t,coin=!!(window.CR&&window.CR[k]);let m=null;try{m=coin?(k==='BTC'?mmCard({k},c):window.coin24?window.coin24(k):null):mmStock(k,c)}catch(e){}let e=r.querySelector('.mlMv');
     const okm=m&&m.ch!=null&&isFinite(m.ch)&&m.st!=='old',up=okm&&m.ch>=0,t=okm?(up?'\u2191 +':'\u2193 \u2212')+Math.abs(m.ch).toFixed(2)+'%'+(coin?' in 24 h':m.st==='pre'?' before the open':m.st==='close'?' at the close':' today'):coin?'no 24 h move yet':'no close to compare yet';
     if(!e){e=document.createElement('span');e.className='mlMv';px.after(e)}e.style.color=okm?(up?'var(--up)':'var(--dn)'):'var(--mut)';if(e.textContent!==t)e.textContent=t}}
+// Simple, Trade page (owner, 25 Dec 2026: "I showed it to someone, they understood nothing"; "give only what is right, precise and easy"):
+// one plain answer, then every name WOLF watches as one plain card: what it is, why WOLF looks, its record as "x of 100", why it is not a buy, how long.
+// The list is the app's own (todoNow), the numbers are the app's own (clm): nothing is counted here, and a missing value drops its line.
+const LOOKWHY={'4h':'Its momentum was very low and has just turned up.','4hb':'Its momentum was very low and has just turned up.',swing:'It fell for several days, in a stock that has been strong.'};
+function look(){try{if(typeof todoNow!=='function')return [];const seen=new Set(),o=[];for(const w of todoNow().watch||[]){if(!w||seen.has(w[0]))continue;seen.add(w[0]);o.push({t:w[0],k:w[1],d:w[2]||{}})}return o}catch(e){return []}}
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function easy(){const m=document.getElementById('mth');if(!m||ALL)return;{const q=document.getElementById('q'),ph='Search a stock or coin';if(q&&q.placeholder!==ph)q.placeholder=ph}const on=simple()&&has(m,'mlHero')&&!has(m,'mlAct')&&document.body.dataset.pg==='trade',L=on?look():[],b=m.querySelector('b'),sub=m.querySelector(':scope>div>.mut'),box=document.getElementById('mtb');
+  let say=m.querySelector('.mlSay'),old=box&&box.querySelector(':scope>.mlLook');
+  if(!L.length){if(say)say.remove();if(old)old.remove();if(sub)sub.classList.remove('mlGone');if(b&&b.dataset.mlB){b.textContent=b.dataset.mlB;delete b.dataset.mlB}delete m.dataset.go;return}
+  const head=L.length===1?`One thing to look at: ${L[0].t}`:`${L.length} things to look at`;if(b&&b.textContent!==head){if(!b.dataset.mlB)b.dataset.mlB=b.textContent;b.textContent=head}
+  if(sub&&/Watching only/.test(sub.textContent))sub.classList.add('mlGone');
+  if(!say){say=document.createElement('div');say.className='mlSay';(sub||b).after(say)}const st='Not a buy. Worth a look, and you decide.';if(say.textContent!==st)say.textContent=st;
+  m.dataset.go='Take a look';
+  if(!box)return;const key=L.map(x=>x.t+x.k).join(',');if(old&&old.dataset.k===key)return;if(old)old.remove();
+  const d=document.createElement('div');d.className='mlLook';d.dataset.k=key;d.setAttribute('data-nofold','');
+  d.innerHTML=L.map(x=>{let c=null,px=null,mn='';try{c=clm(x.k)}catch(e){}try{px=plainOf(x.t).px}catch(e){}if(px==null)try{px=pxNow(x.t)}catch(e){}if(px==null)px=x.d.px;try{mn=moonOf(x.t,40,'4h')||''}catch(e){}
+    const t=(c&&c.test)||{},why=LOOKWHY[x.k],rec=t.win!=null?`Won ${t.win} of 100 times in the past${t.years?`. Tested on ${t.years} years`:''}.`:'',no=c&&c.why?c.why:'',hold=c&&c.hold?`Such a move usually lasts ${/^about/.test(c.hold)?c.hold:'about '+c.hold}.`:'';
+    return `<button type="button" class="mlLk" data-mlk="${esc(x.t)}"><span class="mlLkH">${mn?`<span class="mlLkM">${mn}</span>`:''}<b>${esc(x.t)}</b>${px!=null?`<span class="mlLkP">${esc((+px).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))}</span>`:''}</span><span class="mlLkS">Watching · not a buy</span>${why?`<span class="mlLkW">${why}</span>`:''}${rec?`<span class="mlLkR">${esc(rec)}</span>`:''}${no?`<span class="mlLkN">Why it is not a buy: ${esc(no.charAt(0).toLowerCase()+no.slice(1))}</span>`:''}${hold?`<span class="mlLkN">${esc(hold)}</span>`:''}<span class="mlLkG">Open ${esc(x.t)}</span></button>`}).join('')+'<p class="mlLkF">The past is not a promise. Not financial advice.</p>';
+  d.addEventListener('click',e=>{const k=e.target.closest('[data-mlk]');if(k){e.stopPropagation();const q=document.getElementById('q'),f=document.getElementById('f');if(q&&f){q.value=k.dataset.mlk;f.requestSubmit?f.requestSubmit():f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}))}}});box.prepend(d);d.querySelectorAll('svg.moon').forEach(surface)}
 // one obvious thing to tap under the answer
 function cta(){const m=document.getElementById('mth');
+  try{easy()}catch(e){}
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
