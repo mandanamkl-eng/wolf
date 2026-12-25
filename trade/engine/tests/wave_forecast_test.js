@@ -18,7 +18,7 @@ const r=await p.evaluate(async all=>{const {wfDay,KIND,turnRows,fmtP}=__wt,o={ch
    // one price per date, and no label on another label, on a turn mark or outside the picture
    if(new Set(tx.map(e=>e.firstChild.data.slice(2))).size!==tx.length)say('one date twice: '+tx.map(e=>e.firstChild.data+' '+e.dataset.px).join('|'));
    const bx=tx.map(e=>e.getBBox()),mk=[...el.querySelectorAll('path[stroke-width="1.8"],circle[r="3"]')].map(e=>e.getBBox()),hit=(a,b)=>a.x<b.x+b.width-1&&b.x<a.x+a.width-1&&a.y<b.y+b.height-1&&b.y<a.y+a.height-1;
-   bx.forEach((a,i)=>{if(bx.some((b,j)=>j>i&&hit(a,b))||mk.some(b=>hit(a,b))||a.x<0||a.x+a.width>360||a.y<0||a.y+a.height>300)say('label '+tx[i].textContent+' is covered or cut')});
+   bx.forEach((a,i)=>{if(bx.some((b,j)=>j>i&&hit(a,b))||mk.some(b=>hit(a,{x:b.x-3,y:b.y-3,width:b.width+6,height:b.height+6}))||a.x<0||a.x+a.width>360||a.y<0||a.y+a.height>300)say('label '+tx[i].textContent+' is covered or cut')});
    if(tx.length!==L.length)say(L.length+' steps but '+tx.length+' labels');
    const X=[...el.querySelectorAll('line[stroke-dasharray="3 3"][opacity]')].map(q=>+q.getAttribute('x1'));
    want.forEach((q,i)=>{const a=L.find(l=>Math.abs(l.b[0]-X[i])<.2),b=L.find(l=>Math.abs(l.a[0]-X[i])<.2);if(!a)return say('no line reaches '+q.d);const into=a.a[1]-a.b[1],out=b?b.a[1]-b.b[1]:0,up=KIND[q.k][2];
