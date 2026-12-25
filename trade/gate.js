@@ -11,8 +11,8 @@
 //    key store and cannot be exported (so a copy of the storage, a backup or a sync is useless), and, when the app lock has a PIN,
 //    ALSO with a key made from the PIN: then the keys can only be opened after the PIN was typed in this session.
 //    What this cannot do (a web app has no hardware key safe): code that runs inside this page while the keys are open can use them.
-// 3) Real-money orders: a limit per order and per day on this phone, and a confirm sheet that shows exactly what is sent; a bigger
-//    than usual amount or an order without a stop-loss must be confirmed by typing the amount again.
+// 3) Real-money BUYS are blocked (here, and at the broker bridge once it is deployed); selling stays possible. Demo practice remains available.
+//    Local sizing limits are informational only; they are not a durable financial risk limit.
 (function () {
   var W = {}, subtle = window.crypto && window.crypto.subtle;
   var ITER = 600000, LK = 'wt_lock', LF = 'wt_lockf', EK = 'wt_etoro', DAY = 'wt_etday', CAP = 'wt_etcap';
@@ -86,7 +86,7 @@
   var mem = null, state = 'none', meta = null, lastRaw, gen = 0, readyP = Promise.resolve();
   var acctOf = function (K) { var e = K && K.env === 'real' ? 'real' : 'demo', s = e + '|' + String(K && K.usr || ''), h = 5381; for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return e + ':' + h.toString(36) };
   function rawGet() { try { return localStorage.getItem(EK) } catch (e) { return null } }
-  function rawSet(rec) { try { if (rec == null) localStorage.removeItem(EK); else localStorage.setItem(EK, JSON.stringify(rec)) } catch (e) { } lastRaw = rawGet() }
+  function rawSet(rec) { var expected = rec == null ? null : JSON.stringify(rec); try { if (rec == null) localStorage.removeItem(EK); else localStorage.setItem(EK, expected) } catch (e) { } lastRaw = rawGet(); return lastRaw === expected }
   function fire() { try { document.dispatchEvent(new CustomEvent('wsec')) } catch (e) { } }
   async function seal(k) {
     var g = gen, inner = { api: k.api, usr: k.usr }, pin = null;
@@ -96,7 +96,7 @@
     else if (pin) { rec.iv = inner.p.iv; rec.ct = inner.p.ct; rec.dk = 0 }   // no key store in this browser: the PIN key alone
     else return false;                                                       // no key store and no PIN: nothing to encrypt with
     if (g !== gen || rawGet() !== lastRaw) return false;                     // the keys were changed or removed meanwhile: do not write old ones back
-    rawSet(rec); meta = rec; return true;
+    if (!rawSet(rec)) return false; meta = rec; return true;
   }
   async function reseal() { sync(); if (state === 'open' && mem) await seal(mem) }
   async function openWithPin() {
@@ -123,7 +123,12 @@
     if (!rec || typeof rec !== 'object' || (rec.v !== 2 && !(rec.api && rec.usr))) { mem = null; state = 'none'; meta = null; return }
     if (rec.v !== 2) {                                          // old plain record: use it now, encrypt it in the background
       mem = { api: rec.api, usr: rec.usr, env: rec.env === 'real' ? 'real' : 'demo' }; state = 'open';
-      if (subtle) { var m = mem; readyP = seal(m).catch(function () { }).then(fire) }
+      // Migrate legacy records once; if secure storage cannot be opened, discard the legacy plaintext rather than keeping it.
+      var m = mem, g0 = gen;
+      readyP = (subtle ? seal(m) : Promise.resolve(false)).catch(function () { return false }).then(function (ok) {
+        if (!ok && g0 === gen && rawGet() === raw) { rawSet(null); mem = null; meta = null; state = 'none' }
+        fire()
+      });
       return;
     }
     mem = null; state = 'wait'; var g = gen;
@@ -153,10 +158,13 @@
     return mem;
   };
   W.keysSave = async function (k) {
-    sync(); gen++; mem = { api: String(k.api), usr: String(k.usr), env: k.env === 'real' ? 'real' : 'demo' }; state = 'open';
+    sync(); gen++; var g = gen; mem = { api: String(k.api), usr: String(k.usr), env: k.env === 'real' ? 'real' : 'demo' }; state = 'open';
     var okSeal = false; try { okSeal = subtle ? await seal(mem) : false } catch (e) { }
-    if (!okSeal && state === 'open' && mem) { meta = { env: mem.env, acct: acctOf(mem) }; rawSet({ api: mem.api, usr: mem.usr, env: mem.env }) }   // a browser without a key store and no PIN: as before
-    fire(); return okSeal;
+    if (!okSeal) {
+      if (g === gen) { mem = null; state = 'none'; meta = null; lastRaw = undefined; sync() }
+      fire(); throw new Error('Secure key storage is unavailable; broker keys were not saved.')
+    }
+    fire(); return true;
   };
   W.keysDrop = function () { gen++; mem = null; meta = null; state = 'none'; rawSet(null); lsSet('wt_etrid', null); fire() };
   W.lockedMsg = function (e) { return e && e.wsec === 'lost' ? 'The saved eToro keys cannot be opened on this device any more. Disconnect eToro and connect it again.' : 'eToro is locked. Enter your PIN to use it.' };
@@ -221,12 +229,7 @@
   W.capCheck = function (o) {
     var usd = +o.usd; if (!(usd > 0)) return { ok: false, msg: 'Enter an amount first.' };
     if (o.env !== 'real') return usd > 100000 ? { ok: false, msg: 'That amount is too large for a practice order (max $100,000).' } : { ok: true, retype: false, why: [] };
-    var L = W.capLimits(o), d = W.capDay(), why = [];
-    if (usd > L.order) return { ok: false, msg: 'Not sent. ' + money(usd) + ' is above your limit of ' + money(L.order) + ' for one real-money order. Check the amount (one zero too many?). You can change the limit under eToro in Settings.' };
-    if (d.usd + usd > L.day) return { ok: false, msg: 'Not sent. With this order you would pass your real-money limit of ' + money(L.day) + ' for one day (' + money(d.usd) + ' already bought today).' };
-    if (usd > L.usual * 1.5) why.push('This is more than your usual amount per trade (' + money(L.usual) + ').');
-    if (!o.stop) why.push('This order has NO stop-loss.');
-    return { ok: true, retype: why.length > 0, why: why, limits: L };
+    return { ok: false, msg: 'Real-money buys are switched off in WOLF for now. Nothing was sent. You can still sell here, or buy in eToro itself.' };
   };
   // the last screen before a real-money order. Resolves true only when the person confirmed (and typed the amount when asked).
   W.confirmReal = function (o) {
@@ -280,9 +283,9 @@
   var css = 'html.wg-lock body>*:not(#wgate){display:none!important}html.wg-lock body{overflow:hidden}' +
     '#wgate{position:fixed;inset:0;z-index:2147483000;background:#070b14;color:#eef1f4;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 -apple-system,"Vazirmatn",Segoe UI,Tahoma,sans-serif}' +
     '#wgate .b{width:100%;max-width:360px;text-align:center}#wgate img{width:84px;height:84px;border-radius:20px;box-shadow:0 4px 14px #0009}' +
-    '#wgate h1{margin:14px 0 4px;font-size:22px;color:#ffd84a}#wgate p{margin:6px 0;color:#9aa6b1;font-size:14.5px}' +
+    '#wgate h1{margin:14px 0 4px;font-size:22px;color:#C9A45C}#wgate p{margin:6px 0;color:#9aa6b1;font-size:14.5px}' +
     '#wgate input{width:100%;box-sizing:border-box;margin-top:16px;padding:15px;border-radius:14px;border:1px solid #2b3646;background:#111827;color:#fff;font-size:20px;letter-spacing:.12em;text-align:center;text-transform:uppercase}' +
-    '#wgate button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;background:#ffd84a;color:#141414;font-weight:800;font-size:16px;cursor:pointer}' +
+    '#wgate button{width:100%;margin-top:10px;padding:15px;border:0;border-radius:14px;background:#C9A45C;color:#141414;font-weight:800;font-size:16px;cursor:pointer}' +
     '#wgate button.s{background:transparent;color:#9aa6b1;border:1px solid #2b3646;font-weight:600}#wgate .e{color:#ff8a80;min-height:1.4em;margin-top:8px;font-size:14px}';
   function addCss() { if (document.getElementById('wgcss')) return; var s = document.createElement('style'); s.id = 'wgcss'; s.textContent = css; (document.head || document.documentElement).appendChild(s) }
   function whenBody(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f) }
@@ -299,8 +302,9 @@
       w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>WOLF is private</h1>' +
         '<p>' + (msg || 'This app works only on devices that got their own access code (phone or computer).') + '</p>' +
         '<p>Ask the person who gave you WOLF for a code. Each code works on one device, once.</p>' +
+        (faceOK() ? '<button id="wgF" style="margin-top:14px">🔓 Sign in with Face ID</button><p style="font-size:13px;color:#9aa6b1;margin:6px 0 0">If you turned on Face ID sign-in before, no code is needed.</p>' : '') +
         '<label for="wgC" style="display:block;text-align:start;margin-top:16px;font-size:14px;color:#cfd6dd">Access code for this device</label>' +
-        '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" aria-describedby="wgE">' +
+        '<input id="wgC" style="margin-top:6px" placeholder="XXXXX-XXXXX or XXXXXX-XXXXXX" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="24" aria-describedby="wgE">' +
         '<button id="wgJ">Unlock this device</button><button id="wgP" class="s">Paste code</button><div class="e" id="wgE" role="alert"></div>' +
         '<details style="text-align:start;margin-top:14px;font-size:14px;color:#9aa6b1"><summary style="cursor:pointer;color:#cfd6dd">Need help? New phone, used code, lost phone</summary>' +
         '<p><b>New phone or computer:</b> each device needs its own new code. Ask the owner for one; the old device keeps working until the owner turns it off.</p>' +
@@ -309,18 +313,58 @@
         '<p><b>Code not accepted:</b> check the 10 letters and numbers, and that you are online. Codes expire after 7 days.</p></details></div>';
       w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'WOLF is private');
       var inp = w.querySelector('#wgC'), btn = w.querySelector('#wgJ'), er = w.querySelector('#wgE'), pb = w.querySelector('#wgP');
+      var fb = w.querySelector('#wgF'); if (fb) fb.onclick = function () {
+        fb.disabled = true; er.textContent = '';
+        faceLogin().then(function (j) {
+          if (j.ok && j.token) { setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1'); location.reload(); return }
+          er.textContent = (j.why || 'Face ID sign-in did not work. Use your access code.'); fb.disabled = false
+        }).catch(function (e) { er.textContent = e && e.name === 'NotAllowedError' ? 'Face ID was cancelled or no saved sign-in was found on this phone. Use your access code.' : 'Face ID sign-in did not work. Use your access code.'; fb.disabled = false })
+      };
       pb.onclick = function () { try { navigator.clipboard.readText().then(function (t) { inp.value = String(t || '').trim().slice(0, 14); inp.focus() }).catch(function () { er.textContent = 'Paste was blocked. Long-press the box and paste.' }) } catch (e) { er.textContent = 'Paste was blocked. Long-press the box and paste.' } };
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); btn.click() } });
       btn.onclick = function () {
         var c = inp.value.trim(); if (c.replace(/[^A-Za-z0-9]/g, '').length < 8) { er.textContent = 'Type the whole code.'; return }
         btn.disabled = true; btn.textContent = 'Checking…'; er.textContent = '';
         api('join', { code: c }).then(function (j) {
-          if (j.ok && j.token) { setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1'); location.reload(); return }
+          if (j.ok && j.token) {
+            setDev({ t: j.token, role: j.role, name: j.name, ok: Date.now() }); ls.set(ON, '1');
+            var go = function () { location.reload() };
+            if (faceOK() && confirm('Use Face ID / Touch ID to sign in next time? You will not need a code again on this phone.')) faceRegister(j.token).then(go, go); else go();
+            return
+          }
           er.textContent = j.why ? j.why.charAt(0).toUpperCase() + j.why.slice(1) + '.' : 'That did not work. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device'
         }).catch(function () { er.textContent = 'No connection to the WOLF server. Try again.'; btn.disabled = false; btn.textContent = 'Unlock this device' })
       };
       setTimeout(function () { try { inp.focus() } catch (e) { } }, 200)
     })
+  }
+  // ---------- Face ID / Touch ID sign-in (passkey, 21 Dec 2026) ----------
+  function b64u(buf) { var s = ''; new Uint8Array(buf).forEach(function (c) { s += String.fromCharCode(c) }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+  function unb64u(t) { t = String(t).replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var s = atob(t), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer }
+  function faceOK() { return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create) }
+  function faceRegister(tok) {   // needs this phone's device key; stores only the PUBLIC key on the server
+    return api('pk-reg-begin', {}, tok).then(function (b) {
+      if (!b.ok) throw new Error(b.why || 'no');
+      return navigator.credentials.create({ publicKey: { rp: { id: b.rpId, name: 'WOLF' }, user: { id: unb64u(b.user.id), name: b.user.name, displayName: b.user.displayName }, challenge: unb64u(b.challenge),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' }, attestation: 'none', timeout: 60000,
+        excludeCredentials: (b.exclude || []).map(function (i) { return { type: 'public-key', id: unb64u(i) } }) } });
+    }).then(function (c) {
+      return api('pk-reg-finish', { id: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), attestationObject: b64u(c.response.attestationObject) }, tok);
+    }).then(function (j) { if (!j.ok) throw new Error(j.why || 'no'); return true });
+  }
+  function faceLogin() {
+    return api('pk-login-begin', {}).then(function (b) {
+      if (!b.ok) throw new Error(b.why || 'no');
+      return navigator.credentials.get({ publicKey: { challenge: unb64u(b.challenge), rpId: b.rpId, userVerification: 'required', timeout: 60000 } });
+    }).then(function (c) {
+      return api('pk-login-finish', { id: b64u(c.rawId), clientDataJSON: b64u(c.response.clientDataJSON), authenticatorData: b64u(c.response.authenticatorData), signature: b64u(c.response.signature) });
+    });
+  }
+  function faceSetup() {
+    var d = dev(); if (!d || !d.t) { alert('This phone is not unlocked yet.'); return }
+    if (!faceOK()) { alert('This browser cannot use Face ID / Touch ID sign-in.'); return }
+    faceRegister(d.t).then(function () { alert('Face ID sign-in is on. If this phone is ever logged out, tap "Sign in with Face ID" instead of typing a code.') })
+      .catch(function (e) { alert(e && e.name === 'NotAllowedError' ? 'Face ID was cancelled.' : 'Could not turn on Face ID sign-in' + (e && e.message ? ': ' + e.message : '') + '.') });
   }
   function unlock() { document.documentElement.classList.remove('wg-lock'); var w = document.getElementById('wgate'); if (w) w.remove() }
 
@@ -370,9 +414,10 @@
             (me ? '' : '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">' + (x.off ? '<button style="' + B + '" data-a="allow" data-i="' + x.id + '">Give access back</button><button style="' + B + '" data-a="forget" data-i="' + x.id + '">Remove from list</button>' : '<button style="' + B + ';border-color:#ff6b63;color:#ff6b63" data-a="revoke" data-i="' + x.id + '">⛔ Take access</button>') + '<button style="' + B + '" data-a="rename" data-i="' + x.id + '">Rename</button></div>') + '</div>'
         }).join('');
         if (j.invites.length) h += '<div class="mut" style="font-size:12.5px;margin:14px 0 2px">Codes not used yet</div>' + j.invites.map(function (v) {
-          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span>🎟 ' + esc(v.name) + ' <span class="mut" style="font-size:12.5px">· ends ' + new Date(v.exp).toLocaleDateString() + '</span></span><button style="' + B + '" data-a="cancel" data-i="' + v.id + '">Cancel code</button></div>'
+          return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line,#2b3646)"><span>🎟 ' + esc(v.name) + ' <span class="mut" style="font-size:12.5px">· ' + (v.perm ? 'permanent · ' + (v.devices || 0) + ' phone(s)' : 'ends ' + new Date(v.exp).toLocaleDateString()) + '</span></span><button style="' + B + '" data-a="cancel" data-i="' + v.id + '">Cancel code</button></div>'
         }).join('');
-        h += '<button id="wgN" style="' + B + ';width:100%;margin-top:14px;padding:14px;background:#ffd84a;color:#141414;border:0">＋ New access code for a phone</button><div id="wgCode"></div>' +
+        h += '<button id="wgN" style="' + B + ';width:100%;margin-top:14px;padding:14px;background:#C9A45C;color:#141414;border:0">＋ New access code for a phone</button><div id="wgCode"></div>' +
+          '<button id="wgP" style="' + B + ';width:100%;margin-top:10px;padding:13px">♾ Permanent code for a person (e.g. family)</button>' +
           '<button id="wgX" style="' + B + ';width:100%;margin-top:10px;padding:13px">Close</button>';
         L.innerHTML = h;
         P.querySelector('#wgX').onclick = function () { bg.remove() };
@@ -384,19 +429,21 @@
             b.disabled = true; api(a, body, d.t).then(function (r) { if (!r.ok) alert(r.why || 'Did not work'); draw() }).catch(function () { alert('No connection'); b.disabled = false })
           }
         });
-        P.querySelector('#wgN').onclick = function () {
-          var n = prompt('Whose phone is this for? (e.g. Ali)'); if (!n) return;
-          api('invite', { name: n }, d.t).then(function (r) {
+        function mkCode(perm) {
+          var n = prompt(perm ? 'Whose permanent code? (e.g. Ali)' : 'Whose phone is this for? (e.g. Ali)'); if (!n) return;
+          api('invite', { name: n, perm: perm }, d.t).then(function (r) {
             if (!r.ok) { alert(r.why || 'Did not work'); return }
-            var msg = 'Your WOLF access code: ' + r.code + '\nOpen ' + location.origin + '/wolf/trade/ and type it in. It works on one phone, once.';
+            var msg = 'Your WOLF access code: ' + r.code + '\nOpen ' + location.origin + '/wolf/trade/ and type it in. ' + (r.perm ? 'It is permanent and works on up to 5 of your phones.' : 'It works on one phone, once.');
             var C = P.querySelector('#wgCode');
-            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #ffd84a;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')</div>' +
+            C.innerHTML = '<div style="margin-top:12px;padding:14px;border-radius:14px;border:2px dashed #C9A45C;text-align:center"><div class="mut" style="font-size:13px">Code for ' + esc(n) + (r.perm ? ' (permanent: up to 5 phones, never expires; take it back here any time)' : ' (works once, until ' + new Date(r.exp).toLocaleDateString() + ')') + '</div>' +
               '<div style="font-size:28px;font-weight:800;letter-spacing:.12em;margin:6px 0;user-select:all">' + esc(r.code) + '</div>' +
               '<div style="display:flex;gap:6px"><button id="wgCp" style="' + B + ';flex:1">Copy</button>' + (navigator.share ? '<button id="wgSh" style="' + B + ';flex:1">Send…</button>' : '') + '</div></div>';
             C.querySelector('#wgCp').onclick = function () { try { navigator.clipboard.writeText(msg); this.textContent = 'Copied ✓' } catch (e) { } };
             var sh = C.querySelector('#wgSh'); if (sh) sh.onclick = function () { navigator.share({ text: msg }).catch(function () { }) };
           }).catch(function () { alert('No connection to the WOLF server') })
         }
+        P.querySelector('#wgN').onclick = function () { mkCode(false) };
+        P.querySelector('#wgP').onclick = function () { mkCode(true) };
       }).catch(function () { P.querySelector('#wgL').textContent = 'No connection to the WOLF server.' })
     }
     draw()
@@ -412,7 +459,7 @@
   function vaultUrl(u) {
     var m;
     if (u.host === 'mandanamkl-eng.github.io' || u.origin === location.origin) {
-      if ((m = /^\/wolf\/trade\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/trade/' + m[1];
+      if ((m = /^\/(?:wolf\/trade|preview)\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/trade/' + m[1];   // /preview/ = the owner's private preview on the WOLF server
       if ((m = /^\/wolf\/data\/(.+)$/.exec(u.pathname))) return SRV + '/data/root/' + m[1];
     }
     if (u.host === 'raw.githubusercontent.com' && (m = /^\/mandanamkl-eng\/wolf\/wide\/(.+)$/.exec(u.pathname))) return SRV + '/data/wide/' + m[1];
@@ -447,5 +494,5 @@
       return j._s === 404 ? '?k=' + encodeURIComponent(d.t) : '';
     }, function () { return '' });
   }
-  window.WG = { key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
+  window.WG = { face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
 })();
