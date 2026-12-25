@@ -447,3 +447,19 @@ html.ml:not(#x) .mlPlainS{margin:14px 0 4px;padding-top:12px;border-top:1px soli
 html.ml:not(#x) .mlPlainS p{margin:0 0 8px;font:400 15px/1.5 var(--ui);color:var(--tx)}
 html.ml:not(#x) .mlPlainS b{display:block;font:600 11px/1.5 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
 html.ml:not(#x) .mlRead{margin:8px 0 14px;font:400 13px/1.5 var(--ui);color:var(--mut)}
+/* Simple, type pass (25 Dec 2026): three sizes (16 sentence, 14 second line, 12 label) and two weights (400, 600). No sentence under 14 px. Inter kept. */
+html.ml:not(#x) body[data-lv=beg] .mlLkR,html.ml:not(#x) body[data-lv=beg] .mlPlainS p,html.ml:not(#x) body[data-lv=beg] .actcard>div:not([class]){font-size:16px!important;line-height:1.5!important;font-weight:400!important;color:var(--ink)!important}
+html.ml:not(#x) body[data-lv=beg] .actcard>div:not([class]) b{font-weight:600!important;color:var(--ink)!important}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS b{font-size:12px!important;font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mlLkG{font-size:16px!important}
+html.ml:not(#x) body[data-lv=beg] .mlLkP{font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .actcard details.tap1>summary,html.ml:not(#x) body[data-lv=beg] .mlKey,html.ml:not(#x) body[data-lv=beg] .mlLkF,html.ml:not(#x) body[data-lv=beg] .mlLkN,html.ml:not(#x) body[data-lv=beg] .mlRead,html.ml:not(#x) body[data-lv=beg] .det u,html.ml:not(#x) body[data-lv=beg] .det b+.mut{font-size:14px!important;line-height:1.5!important;font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .ms,html.ml:not(#x) body[data-lv=beg] .mku,html.ml:not(#x) body[data-lv=beg] .mkd,html.ml:not(#x) body[data-lv=beg] .mlTabs button:not([aria-pressed=true]),html.ml:not(#x) body[data-lv=beg] #nav button:not(.on),html.ml:not(#x) body[data-lv=beg] .lvlbar button:not(.on),html.ml:not(#x) body[data-lv=beg] #mth .mlCta.mlQuiet,html.ml:not(#x) body[data-lv=beg] .dfT b,html.ml:not(#x) body[data-lv=beg] #mmTiles b,html.ml:not(#x) body[data-lv=beg] .ppass .mut,html.ml:not(#x) body[data-lv=beg] .chip,html.ml:not(#x) body[data-lv=beg] .det h2,html.ml:not(#x) body[data-lv=beg] .det .vh{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .lvlbar button,html.ml:not(#x) body[data-lv=beg] .lvlrow .chip,html.ml:not(#x) body[data-lv=beg] .ppass .mut{font-size:14px!important}
+html.ml:not(#x) body[data-lv=beg] .ppass summary span>span:not(.mut){font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mmM b,html.ml:not(#x) body[data-lv=beg] .mkg b{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .mmG .mm>b,html.ml:not(#x) body[data-lv=beg] #mth.open .mlCta{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] #nav button.on{font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS{margin:16px 0 0;padding-top:12px}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS p{margin:0 0 6px}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS b{line-height:1.3}
