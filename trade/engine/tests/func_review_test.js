@@ -59,5 +59,11 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  // D1, D10: rows of data are never folded into an info sign
  const fo=await p.evaluate(()=>{const v=document.getElementById('view');const d=document.createElement('div');d.className='sum';d.innerHTML='<b>T</b><div class="mdLi">'+'word '.repeat(30)+'</div><div class="jr">'+'word '.repeat(30)+'</div><p>'+'word '.repeat(30)+'</p>';v.appendChild(d);window.__ev('tidyNotes(document.getElementById("view"))');const r={li:!!d.querySelector('details .mdLi'),jr:!!d.querySelector('details .jr'),p:!!d.querySelector('details p')};d.remove();return r});
  ok(!fo.li&&!fo.jr&&fo.p,'long rows of Models and Journal stay open, a long note still folds '+JSON.stringify(fo));await c.close()}
+// 13: a missing m4.json is not "0 open trades"; 3: Restore from the account also restores "no currency chosen"
+{const {c,p}=await mk('pro','',async p=>{await p.route(/data\/m4\.json/,r=>r.fulfill({status:404,body:'no'}))});await p.waitForTimeout(3000);await p.evaluate(()=>window.__ev("go('sig')"));await p.waitForTimeout(900);
+ const t=await p.evaluate(()=>{document.querySelectorAll('#view .fdH').forEach(e=>e.classList.remove('fdH'));document.querySelectorAll('#view details').forEach(d=>d.open=true);return (document.getElementById('view').innerText||'').replace(/\s+/g,' ')});
+ ok(/has not arrived yet/.test(t)&&!/running now \(0\)/.test(t)&&!/No open trade\./.test(t),'without m4.json Signals says the list has not arrived, not "(0) · No open trade" | '+(t.match(/running now.{0,120}/)||[''])[0]);
+ ok(!/code review|\/\/ /.test(t.slice(0,3000)),'no code comment is printed on the page');
+ ok(!/k!=='wt_lvl'&&k!=='wt_cur'/.test(fs.readFileSync(require('path').join(__dirname,'..','..','account.js'),'utf8')),'account Restore clears the currency when the copy has none');await c.close()}
 ok(errs.length===0,'no page errors '+errs.slice(0,3).join(' | '));
 console.log(`function review: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
