@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798134000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798135000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2724,7 +2724,7 @@ function ansCard(t,it){if(TNOT.test(t))return `<div class="actcard a-wait"><div 
   const off=cr&&a!=='hold'&&a!=='sell'&&(()=>{try{const B=(WH.BTC||{}).w;return !!B&&!B.over}catch(e){return false}})();
   // 25 Dec 2026: PFE showed the conditions of WOLF Swing and under them the record of Trend 4h, with no rule named. Every record now names its rule; while waiting, it is the record of the rule whose conditions stand above
   const rk=lk||(f==='wc'?'crypto':a==='wait'&&!x.model&&!cr&&!NOM4.has(t)?'swing':clm(f)?f:'4h'),rn=k=>`<div class="mut" style="margin-top:8px" data-nofold>${lk&&a==='wait'?(LVL==='beg'?`<b>Worth a look, not a buy:</b> ${E(rulePlain(k))}`:`<b>Worth a look by another rule, ${E((clm(k)||{}).name||k)}${(clm(k)||{}).stars?` (${clm(k).stars} stars)`:''}:</b> ${E(rulePlain(k))}`):`<b>${E(clName(k))}</b>`}</div>`;
-  const rule=cr&&!M4COINS.includes(t)?'':s&&s.n>=30?`<div class="mut" style="margin-top:8px">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%</div>${rn(rk)}<div class="mut">${clLine(rk)}</div>`:`${rn(rk)}<div class="mut">${off?'<b>The coin rule is off now.</b> The numbers below are from the times it was on. ':''}${clLine(rk)}</div>`;
+  const rule=cr&&!M4COINS.includes(t)?'':s&&s.n>=30?`<div class="mut" style="margin-top:8px">${T('onthis')}: ${s.n} ${T('trades')}, ${s.win}% win, ${s.avg>0?'+':''}${s.avg}%</div>${rn(rk)}<div class="mut">${clLine(rk)}</div>`:`${rn(rk)}<div class="mut">${off?(LVL==='beg'?'<span data-offn>These numbers are from the times WOLF was buying coins.</span> ':'<b>The coin rule is off now.</b> The numbers below are from the times it was on. '):''}${clLine(rk)}</div>`;
   return `<div class="actcard a-${a}"><div class="ws-top"><span class="ws-l">WOLF says</span></div><div class="big1">${T('A_'+a)}</div>${ownAns(t)}${lines}${rule}</div>`}
 function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
   const bf=f==='wc'?'4h':f.replace('b','');if(SYMTF!==t){SYMTF=t;CTF=(it.tf||{})[bf]?bf:'4h'}
