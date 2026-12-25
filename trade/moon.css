@@ -537,3 +537,15 @@ html.ml:not(#x) span:has(>.nfoT)+b{white-space:nowrap;flex:none}
 /* Home: my own open trades, moved up under the answer so profit, stop and sell-by date are seen without a tap */
 html.ml:not(#x) #mtc>.mlMine{margin:14px 0 4px;text-align:left}
 html.ml:not(#x) #mtc>.mlMine:empty{display:none}
+
+/* Simple stock page, less text: the rule's conditions and the deeper cards wait behind closed lines (moon.js less()) */
+html.ml:not(#x) .mlLess #wwait>.wwH[role=button]{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;margin:0;padding:6px 0;border-top:1px solid var(--edge);font-size:14px;color:var(--ink);cursor:pointer}
+html.ml:not(#x) .mlLess #wwait>.wwH[role=button]::after,html.ml:not(#x) .mlLess>.mlMoreB::after{content:'';flex:none;width:8px;height:8px;border-right:1.5px solid var(--mut);border-bottom:1.5px solid var(--mut);transform:rotate(45deg);margin:0 6px 4px 0}
+html.ml:not(#x) .mlLess #wwait>.wwH[aria-expanded=true]::after,html.ml:not(#x) .mlLess>.mlMoreB[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-4px}
+html.ml:not(#x) .mlLess #wwait:not(.mlNeedOpen)>.wwR,html.ml:not(#x) .mlLess #wwait:not(.mlNeedOpen)>.wwL{display:none}
+html.ml:not(#x) .mlLess>.mlDeep{display:none!important}
+html.ml:not(#x) .mlLess>.mlMoreB{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:56px;padding:10px 0;margin:6px 0 0;background:none;border:0;border-top:1px solid var(--edge);color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+html.ml:not(#x) .mlLess>.mlMoreB b{display:block;font-size:16px;font-weight:600}
+html.ml:not(#x) .mlLess>.mlMoreB i{display:block;font-style:normal;font-size:14px;color:var(--mut)}
+html.ml:not(#x) .mlLess>.riskR{order:-5}
+html.ml:not(#x) #view[data-ml-cur]:not([data-ml-cur=answer]) .mlLess>.mlMoreB{display:none}
