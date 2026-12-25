@@ -516,3 +516,15 @@ html.ml:not(#x) .pill.off+b[data-t]>details.nfoI[open]>:not(summary){display:blo
 html.ml:not(#x) .tapG[style*="auto 1fr auto auto"]{grid-template-columns:auto minmax(0,1fr) auto auto!important;column-gap:10px}
 html.ml:not(#x) .tapG[style*="auto 1fr auto auto"]>span[style*="nowrap"]{white-space:normal!important;min-width:0}
 html.ml:not(#x) .tapG[style*="auto 1fr auto auto"]>.mut.num{max-width:66px;white-space:normal;text-align:right;line-height:1.25}
+
+/* Wide screens. Stock page: the chart column scrolls inside itself when it is taller than the window; a soft fade at its
+   lower edge now says so (it sits under the last row once the end is reached, so nothing stays covered).
+   Signals: the headline stays in view beside the lists instead of leaving the left half empty. */
+@media (min-width:1100px){
+html.ml:not(#x) .det.mlDet>#wcBox::after{content:'';display:block;position:sticky;bottom:0;height:44px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--bg) 70%)}
+html.ml:not(#x) body[data-pg=sig] #view>.mlTitle{grid-row:2/-1;position:sticky;top:16px}
+html.ml:not(#x) body[data-pg=sig] #view>.mlAns{position:sticky;top:92px}
+}
+
+/* Full-screen chart: the quick names keep room around their letters; the row scrolls sideways instead of squeezing them. */
+html.ml:not(#x) button.chip[data-tvq],html.ml:not(#x) button.chip[data-wcq]{flex:0 0 auto;min-width:52px;padding:5px 12px!important}
