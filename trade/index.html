@@ -3942,15 +3942,15 @@ function wavePath(t,it,x,f,cr,FN){// [{b: candles from now, u: price, k: kind of
   const L=it&&x.fmp&&oneLine(t,it,cr);if(!L)return [];const R=gdSeq(x.fmp).slice(0,4),Q=turnRows(x,f,cr),A=[{b:0,u:L.O.px}];
   turnPath(t,it,cr,Q,f).forEach((v,i)=>{if(v&&R[i][1]<=FN)A.push({b:R[i][1],u:v.px,k:v.kind,d:Q[i].d})});return A}
 function momFcChart(x,f){if(!x||!x.pc||x.pc.length<10||!x.tm)return `<p class="mut">${T('nochart')}</p>`;const t=cur||'',cr=kind(t)==='crypto',HN=Math.min(ZP[CZ][0],x.pc.length),o=x.pc.length-HN,FM=x.fmp&&x.fmp.f?Math.min(x.fmp.f.length,gdEnd(x)):0;
-  const p=x.pc.slice(o),n=p.length,A=FM?wavePath(t,D.items[t],x,f,cr,FM):[],on=A.length>1,FN=on?FM:0,NT=n+FN,W=360,H=300;MR=Math.max(50,N(p[n-1]).length*5.8+14);if(on)p[n-1]=A[0].u;   // the open candle ends at the newest price: the one the card counts from
+  const p=x.pc.slice(o),n=p.length,A=FM?wavePath(t,D.items[t],x,f,cr,FM):[],on=A.length>1,FN=on?FM:0,NT=n+FN,W=360,H=300,MR=Math.max(50,N(tagNow(p[n-1])).length*5.8+14);p[n-1]=on?A[0].u:tagNow(p[n-1]);   // the open candle ends at the newest price: the one the card counts from
   const X=i=>4+i*(W-MR)/(NT-1),halo='stroke="var(--bg2)" stroke-width="3" stroke-linejoin="round" paint-order="stroke"',col=k=>k==null?'var(--mut)':k?'var(--up)':'var(--dn)',dir=(a,b)=>Math.abs(b/a-1)<5e-5?null:b>a;let g='',gl='',grey=false;
   // the labels first: each on the right or the left of its date line, a new row only when both sides are taken; the price area then starts below the rows
   const day=A.map(a=>a.k&&a.d?wfDay(a.d,f):''),hm=TFM[f]<1440&&TFM[f]>=60,LB=[],rows=[0,0],xN=X(n-1);
   A.forEach((a,k)=>{if(!a.k)return;const real=a.k==='g'||a.k==='d',K=KIND[a.k],low=a.k==='g'||!real&&K[2]===0,xx=X(n-1+a.b),pr=fmtP(a.u),
       tx=(real?(low?'▲':'▼'):K[0])+' '+day[k]+(hm&&day.filter(q=>q===day[k]).length>1?', '+a.d.toLocaleTimeString('en-GB',{timeZone:'Europe/Oslo',hour:'2-digit',minute:'2-digit'}):''),tw=Math.max(tx.length*5.3+4,pr.length*6+12);
-    let r=0,q=null;for(;!q&&r<6;r++)for(const x0 of [xx+3,xx-3-tw])if(!q&&x0>xN-1&&x0+tw<W-MR+12&&!LB.some(e=>e.low===low&&e.r===r&&e.x0<x0+tw+3&&e.x0+e.tw+3>x0))q={x0,r,left:x0<xx};
-    if(!q)q={x0:Math.max(xN,Math.min(xx+3,W-MR+12-tw)),r,left:false};rows[low?1:0]=Math.max(rows[low?1:0],q.r+1);LB.push({...q,a,real,K,low,xx,tw,tx,pr})});
-  const PT=20+24*rows[0],PB=22+24*rows[1],all=[...p,...A.map(a=>a.u)].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>PT+(H-PT-PB)*(hi-a)/(hi-lo||1);
+    let r=0,q=null;for(;!q&&r<6;r++)for(const x0 of [xx+3,xx-3-tw])if(!q&&x0>xN-1&&x0+tw<W-2&&!LB.some(e=>e.low===low&&e.r===r&&e.x0<x0+tw+3&&e.x0+e.tw+3>x0))q={x0,r,left:x0<xx};
+    if(!q)q={x0:Math.max(xN,Math.min(xx+3,W-2-tw)),r,left:false};rows[low?1:0]=Math.max(rows[low?1:0],q.r+1);LB.push({...q,a,real,K,low,xx,tw,tx,pr})});
+  const PT=24+24*rows[0],PB=28+24*rows[1],all=[...p,...A.map(a=>a.u)].filter(a=>a!=null&&isFinite(a)),hi=Math.max(...all),lo=Math.min(...all),y=a=>PT+(H-PT-PB)*(hi-a)/(hi-lo||1);
   if(on){
     // colour = the direction of the line, unless the card names the turn otherwise (a bounce, and the next price is a little higher all the same): then neither green nor red
     A.forEach((a,k)=>{const z=A[k+1];if(!z)return;let u=dir(a.u,z.u);const c=a.k?KIND[a.k][2]:null;if(c!=null&&u!=null&&!!c!==u)u=null;if(u==null)grey=true;const x0=X(n-1+a.b),x1=X(n-1+z.b);g+=`<rect data-leg="${u==null?0:u?1:-1}" x="${x0.toFixed(1)}" y="0" width="${(x1-x0).toFixed(1)}" height="${H}" fill="${u==null?'rgba(128,128,128,.10)':u?'rgba(22,163,74,.10)':'rgba(220,38,38,.10)'}"/>`});
@@ -3962,7 +3962,7 @@ function momFcChart(x,f){if(!x||!x.pc||x.pc.length<10||!x.tm)return `<p class="m
       gl+=`<text data-turn="${a.k}" data-px="${pr}" x="${ax}" text-anchor="${left?'end':'start'}" y="${low?H-16-r*24:13+r*24}" font-size="9.5" font-weight="700" fill="${c}" ${halo}>${tx}<tspan x="${ax}" dy="11" font-size="10" fill="var(--ink)">≈ ${pr}</tspan></text>`});
     g+=`<line x1="${xN}" x2="${xN}" y1="0" y2="${H}" stroke="var(--warn)" stroke-width="1" stroke-dasharray="2 3"/><text x="${xN-4}" y="${H-5}" text-anchor="end" font-size="9" fill="var(--warn)">${T('fc_now')}</text>`}
   g+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" points="${p.map((a,i)=>X(i).toFixed(1)+','+y(a).toFixed(1)).join(' ')}"/>${gl}<circle cx="${X(n-1)}" cy="${y(p[n-1])}" r="3.4" fill="var(--ink)"/>`;
-  g+=`<text x="${W-2}" y="${y(p[n-1])+3}" text-anchor="end" font-size="9.5" font-weight="800" fill="var(--ink)" ${halo}>${N(p[n-1])}</text>`;
+  g+=`<text x="${W-2}" y="${y(p[n-1])+3}" text-anchor="end" font-size="9.5" font-weight="800" fill="var(--ink)" data-now="1" ${halo}>${N(tagNow(p[n-1]))}</text>`;   // the price of the page, not a second "now"
   const TX=on?futTimes(x.tm,f,cr,FN):[],at=new Map(A.filter(a=>a.k).map(a=>[TX[a.b-1],a.u])),cid=regCx(X,NT,W,H,x,o,n,f,p,m=>at.get(m)||null);   // under the finger: a price only on the dates that have one in the card
   return `<svg ${cid?`data-cx="${cid}"`:''} viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;background:var(--bg2);border-radius:14px;display:block;touch-action:pan-y">${g}<g class="cx"></g></svg><div class="mut" style="font-size:12px;margin-top:6px">${on?T('fc_key')+(A.some(a=>a.k&&a.k!=='g'&&a.k!=='d')?' '+T('fc_dot'):'')+(grey?' '+T('fc_grey'):''):T('fc_none')}</div>
    ${on?`<details class="mut" style="font-size:12px;margin-top:4px"><summary>${T('howread')}</summary>${T('fc_note')}${TNOT.test(t)?'':' '+T('mf_note').replace('{n}',TPN[cr?'cr':'st'])}</details>`:''}`}
