@@ -157,7 +157,9 @@ def _text(m):
     t = m['t']; res = lambda: f"result {100 * (m['px'] / m['entry'] - 1 - 0.002):+.1f}% after costs"   # the same number as the record (0.2% costs taken off)
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
-            return (f"🔥 INTENSE BUY · QQQ", f"Buy QQQ at tomorrow's open (~{N(m['px'])}). The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}).\n"
+            return (f"👀 Take a look: QQQ · 🔥 INTENSE",   # coordinator's choice for the owner, 25 Dec 2026: the app only watches this rule (10 trades), so the phone does not say BUY
+                    f"QQQ reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\n"
+                    f"The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}). This rule has too few past trades for a buy call. If you buy: WOLF's model buys at tomorrow's open.\n"
                     f"🛑 Stop-loss: none by design (it can fall further first) - keep it small\n🎯 Take profit: SELL alert when the market has recovered (tested average +8%, ≈ {N(m['px'] * 1.08)})\n"
                     f"{AMT}\n📊 Past-price test since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Hold: usually 1-3 months, sells by {_by(85)} at the latest\nX1, not advice.")
         return (f"🔴 SELL · QQQ (INTENSE)", f"Sell QQQ at tomorrow's open (~{N(m['px'])}).\nWhy: the market has recovered\nBought {N(m['entry'])} → {res()}")

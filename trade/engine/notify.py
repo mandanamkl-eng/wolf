@@ -81,9 +81,12 @@ for k, t, tf, s in new:
         l = s['last']
         if l['ev'] == 'buy':
             u = l.get('unit', 1); money = [10, 20, 30, 40][u - 1]
-            title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
+            # coordinator's choice for the owner, 25 Dec 2026 (she can say no before the live move): the app shows WOLF 90 as
+            # "Look · test passed · no stop", so the phone says the same. The alert still arrives with every line; SELL is unchanged.
+            title = f"👀 Take a look: {t} · 🏆 WOLF 90 · step {u}/4"
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
-            msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
+            msg = (f"{t} reached WOLF 90's buy point, ~{l['px']} (step {u} of 4). A look, not a buy call. You decide.\n"
+                   f"This rule passed WOLF's test, but it has no stop. If you buy:\n"
                    f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
                    f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (past-test average +{s.get('avg', 0.9)}%)\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"

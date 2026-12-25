@@ -34,6 +34,7 @@ subs = [{'id': 's:a', 'sub': {'endpoint': 'holder'}, 'pos': []}, {'id': 's:b', '
 for u in (1, 2):
     s = run({'QQQ': {'sig': {'tps': {'state': 'buy', 'last': {'ev': 'buy', 'at': f'2026-12-1{u}', 'px': 600 - u, 'unit': u}}}}}, sf, subs)
     ok(sorted(e for e, d in s) == ['holder', 'other'] and s[0][1]['pid'] == 'QQQ|tps', f'tps step {u} to all')
+    ok('BUY' not in s[0][1]['title'] and 'Take a look' in s[0][1]['title'] and not s[0][1].get('body', '').startswith('Buy '), f"tps step {u}: the phone says take a look, as the app does | {s[0][1]['title']} | {s[0][1].get('body', '')[:90]}")
 subs[0]['pos'] = ['QQQ|tps']
 s = run({'QQQ': {'sig': {'tps': {'state': 'sell', 'last': {'ev': 'sell', 'at': '2026-12-15', 'px': 620, 'entry': 598, 'r': 3.6}}}}}, sf, subs)
 ok([e for e, d in s] == ['holder'] and 'SELL your' in s[0][1]['title'], f'tps sell only holder {[e for e, d in s]}')
