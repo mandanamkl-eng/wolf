@@ -84,7 +84,7 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  const RS='(?:RSI\\(2\\)|2-day momentum score|2-day strength score)',MC=/MACD|Momentum trend|Strength trend/,rs=B.rows.find(r=>new RegExp(RS+' is').test(r[1])),v=rs&&+new RegExp(RS+' is (\\d+)').exec(rs[1])[1];   // Simple says the same numbers in plain words
  ok(rs&&rs[0]===(v<10)&&!MC.test(rs[1]),lv+': the RSI(2) row is marked by its own number only | '+(rs||[]).join(' '));ok(B.rows.filter(r=>MC.test(r[1])).length===1,lv+': MACD has its own row');
  ok(/coin rule is off now/.test(B.a)&&!/must rise about/.test(B.a),lv+': says plainly that the coin rule is off');
- const r2=[...B.all.matchAll(new RegExp(RS+' (?:is|=) (\\d+)','g'))].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:EMA 200|200-day EMA|200-day average)/g)].map(m=>+m[1]);
+ const r2=[...B.all.matchAll(new RegExp(RS+' (?:is|=) (\\d+)','g'))].map(m=>+m[1]),em=[...B.all.matchAll(/(\d+)% (?:under|below) (?:its )?(?:daily )?(?:EMA 200|200-day EMA|200-day average)/g)].map(m=>+m[1]);
  ok(r2.length>=2&&new Set(r2).size===1,lv+': one RSI(2) on the page | '+r2);ok(em.length>=2&&new Set(em).size===1,lv+': one distance to EMA 200 on the page | '+em);
  // ---- item 12: a 24-hour move for every coin, from the ticker that also gives its price
  const c24=await p.evaluate(()=>{const px=__wt.pxNow('ETH');const none=__wt.coin24('ETH');__wt.c24Take('ETH',{o:px/1.05,c:px,E:Date.now()});const q=__wt.coin24('ETH');__wt.c24Take('SOL',{o:10,c:11,E:Date.now()-11*60e3});return {none,ch:q&&q.ch,v:q&&q.v,px,old:__wt.coin24('SOL')}});
