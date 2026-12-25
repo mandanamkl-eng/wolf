@@ -30,4 +30,8 @@ for(const t of ['NVDA','PFE','BTC']){await open('#'+t);const o=await p.evaluate(
 await open('');const td=await p.evaluate(()=>[plainToday(),__wt.todoNow().watch.map(x=>x[0]).sort()]);
 ok(td[0].k==='look'&&td[0].names.slice().sort().join()==='GD,PFE,ZTS'&&td[1].join()==='GD,PFE,ZTS','the list\'s one answer today: three names to look at, the same as the one decision | '+JSON.stringify(td[0]));
 const none=await p.evaluate(()=>plainOf('ZZZNOPE'));ok(none.answer.k==='none'&&none.range===null&&none.strength===null&&none.record===null&&none.money===null,'an unknown name gives empty fields, never a guess | '+JSON.stringify(none));
-ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));console.log(`plain: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
+ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));// judge 25 Dec 2026: one record per name. The stock page prints the record of the rule that put the name on today's list (PFE, ZTS, GD: two stars, 58%), not another rule's (three stars, 62%).
+for(const t of ['PFE','ZTS','GD']){await p.evaluate(t=>{document.getElementById('q').value=t;document.getElementById('f').requestSubmit()},t);await p.waitForTimeout(2500);
+ const r=await p.evaluate(t=>{const a=plainOf(t).answer,C=JSON.parse(JSON.stringify(window.__wt.clT(a.rk)));return {rk:a.rk,win:C.win,avg:C.avg,line:(document.getElementById('view').textContent.match(/Past test: \d+% won, [^ ]+% a trade/g)||[])}},t);
+ ok(r.rk==='4hb'&&r.line.length>=1&&r.line.every(l=>l.includes(r.win+'% won')&&l.includes('+'+r.avg+'%')),t+': the page shows the record of the rule that listed it | '+r.rk+' '+r.win+'% '+r.avg+' | '+r.line.join(' / '))}
+console.log(`plain: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
