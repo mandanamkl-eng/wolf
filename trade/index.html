@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798130000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798131000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2461,7 +2461,7 @@ function c24Tx(t){if(kind(t)!=='crypto'){// a stock: the move of the day against
   let m=null;try{m=t==='BTC'?mmCard({k:t},mmCtx()):coin24(t)}catch(e){}const c=m&&m.st!=='old'?m.ch:null;return c!=null&&isFinite(c)?`<b style="font-size:14px;color:var(--${c>=0?'up':'dn'})">${c>=0?'+':'−'}${Math.abs(c).toFixed(2)}%</b> <span class="mut" style="font-size:12px">in 24 h</span>`:''}
 setInterval(()=>{if(!document.hidden)document.querySelectorAll('[data-c24]').forEach(e=>{const h=c24Tx(e.dataset.c24);if(h&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}})},2000);
 function liveTag(t,it){const cr=kind(t)==='crypto',g=liveTag0(t,it);return cr||stopD(t)?g:g+` <span data-c24="${E(t)}">${c24Tx(t)}</span>`}
-function liveTag0(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(cr)return `${it.live||D.pxat&&Date.now()-new Date(D.pxat)<12*6e4?`<span class="live"></span>${T('live')} `:''}<span data-c24="${E(t)}">${c24Tx(t)}</span>`;if(it.wide&&op&&it.wat>0&&!(pxAge(t)!=null&&pxAge(t)<=PX_MAX_STK))return `<span class="mut" style="font-size:12px" data-wold="1" data-nofold>price of ${hmDay(it.wat)} · this wider list is updated about once an hour, it is not a live price</span>`;   // readers 25 Dec 2026: a name from the wider list was called "live" because the MAIN file was fresh
+function liveTag0(t,it){const cr=kind(t)==='crypto',op=cr||mktOpenNow();if(cr)return `${it.live||D.pxat&&Date.now()-new Date(D.pxat)<12*6e4?`<span class="live"></span>${T('live')} `:''}<span data-c24="${E(t)}">${c24Tx(t)}</span>`;if(it.wide&&op&&it.wat>0&&!(pxAge(t)!=null&&pxAge(t)<=PX_MAX_STK))return `<span class="mut" style="font-size:12px" data-wold="1" data-nofold>price of ${hmDay(it.wat)} · updated hourly, not live</span>`;   // readers 25 Dec 2026: a name from the wider list was called "live" because the MAIN file was fresh
   if(it.live&&op)return `<span class="live"></span>${T('live')}`;const s=usClosed()?'':sesTag(it);if(s&&(op||!/class="live"/.test(s)))return s;return '<span class="mut" style="font-size:12px" data-nofold>'+(op?'live feed not connected · last price':clsSay(t))+'</span>'}
 function usClosed(){try{return mktState().st==='closed'}catch(e){return false}}
 // the charts run on after 16:00 New York, the price on top is the official close: two numbers on one page, so both get their name
@@ -2731,7 +2731,7 @@ function sdetail(t,it){const x=act(it),cr=kind(t)==='crypto',s=x.s,f=x.f;
   const chips=`<div class="tabs" style="margin:0 0 8px;flex-wrap:wrap">${tfShow(TF.filter(k=>(it.tf||{})[k])).map(k=>`<button class="chip ${k===CTF?'on':''}" data-c="${k}">${k}</button>`).join('')}${tfMore('c1')}</div>`;
   // design step 3 (19 Dec 2026): the answer first. Order: price, what WOLF says, where the price is, then the Cycle Line and the depth.
   $('view').innerHTML=`<div class="det sdet"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
+   <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small data-nofold><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2>
    ${turnNote(t,it)}${ansCard(t,it)}${pastBox(t)}
    ${['QQQ','SPY'].includes(t)?w90Card():''}
    ${moonCard(t,it)}${LVL==='pro'?`<details class="tfall"><summary>Every timeframe in detail</summary>${boxes(t,it.tf||{})}</details>`:''}
@@ -4279,12 +4279,12 @@ function limHtml(t,pid,sig,lim){if(!(lim>0)||!(sig>0))return '';const o=oppState
   return `<div class="limL ok">🟢 <b>Buy now</b> · ${nw} · buy only up to <b>${N(lim)}</b>${o.until?` · valid until <b>${E(hmL(o.until))}</b>`:''}.<span class="pxw">${UNPROVEN}</span>${wh}</div>`}
 setInterval(()=>{document.querySelectorAll('[data-lim]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.lim);const h=limHtml(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});document.querySelectorAll('[data-opill]').forEach(e=>{const [t,pid,sig,lim]=JSON.parse(e.dataset.opill);const h=oppPill(t,pid,sig,lim);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}});
   document.querySelectorAll('[data-nums]').forEach(e=>{try{if(e.contains(document.activeElement))return;const w=document.createElement('div');w.innerHTML=numsRow(e.dataset.nums);const x=w.firstElementChild;if(x&&x.innerHTML!==e.dataset.h){e.dataset.h=x.innerHTML;e.innerHTML=x.innerHTML}}catch(x){}})},2000);
-function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it&&SYMNONE===t){symNone(t);return}if(it&&SYMNONE===t)SYMNONE='';if(!it){$('view').innerHTML=`<div class="det" data-nofold style="padding:20px 4px"><b style="font-size:18px">${E(t)}</b><p data-nofold style="margin:8px 0 12px">${D&&D.at?'WOLF has no data for this symbol yet. Check the spelling, for example GOOGL or BTC.':'Loading…'}</p><button class="chip" type="button" onclick="go('trade')">← Home</button></div>`;return}
+function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it&&SYMNONE===t){symNone(t);return}if(it&&SYMNONE===t)SYMNONE='';if(!it){$('view').innerHTML=`<div class="det" data-nofold style="padding:20px 4px"><b style="font-size:18px">${E(t)}</b><p data-nofold style="margin:8px 0 12px">${LOOK===t?'Looking for '+E(t)+' in the wider list (about 1,000 stocks, and coins)…':D&&D.at?'WOLF has no data for this symbol yet. Check the spelling, for example GOOGL or BTC.':'Loading…'}</p><button class="chip" type="button" onclick="go('trade')">← Home</button></div>`;return}
   if(stopD(t))return stopPage(t,it);
   if(MODE==='simple'&&!PROD)return sdetail(t,it);
   const tf=it.tf||{},vals=tfShow(TF).filter(f=>tf[f]).map(f=>boxDir(t,f)),nu=vals.filter(x=>x==='up').length,nf=vals.filter(x=>x==='flat').length;
   $('view').innerHTML=`<div class="det"><div class="symbar"><button class="chip" id="bk">${T('back')}</button><button class="chip" id="fv">${FAV.includes(t)?'★':'☆'} ${T('fav').replace('★ ','')}</button></div>
-   <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${instRow(t)}${earnTag(t)}
+   <h2>${lg(t,36)}${E(t)} ${symMoon(t,it)}<small data-nofold><span data-lp="${E(t)}" style="font-weight:600">${N(it.px)}</span> ${liveTag(t,it)}</small></h2><div id="symImp"></div>${instRow(t)}${earnTag(t)}
    ${turnNote(t,it)}${ansCard(t,it)}${pastBox(t)}
    ${moonCard(t,it)}
    <div class="sum"><b>${T('chart_h')}</b><div class="tabs" style="margin:6px 0;flex-wrap:wrap">${tfShow(TF.filter(f=>tf[f])).map(f=>`<button class="chip ${f===CTF?'on':''}" data-c="${f}">${f}</button>`).join('')}${tfMore('c2')}</div><div id="bc">${pcSlides(tf[CTF],CTF)}${momSlides(tf[CTF],CTF)}</div></div>
@@ -4308,11 +4308,11 @@ function detail(t,it){setTimeout(()=>focBanner(t),0);it=it||D.items[t];if(!it&&S
 // code review 25 Dec 2026: the phone's Back button left WOLF from a stock page. Opening a symbol from a list adds one history step; Back returns to the page before.
 let POPSKIP=0;const bkGo=()=>{if(history.state&&history.state.wt){POPSKIP=1;history.back()}else history.replaceState(null,'',location.pathname);cur=null;render()};
 window.addEventListener('popstate',()=>{if(POPSKIP){POPSKIP=0;return}let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(h==='diag'||/^wl=/.test(h))return;const m=document.getElementById('sheet');if(!h){if(cur){if(m)m.remove();cur=null;render()}}else if(/^[A-Za-z0-9.\-^]{1,14}$/.test(h)&&h.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'')!==cur){if(m)m.remove();open(h)}});
-async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();const was=cur;cur=t;clearInterval(timer);if(!was&&location.hash!=='#'+t)history.pushState({wt:1},'','#'+t);else history.replaceState(history.state,'','#'+t);detail(t);window.scrollTo(0,0);
+let LOOK='';async function open(t){PROD=false;setTimeout(nav,0);t=t.toUpperCase().replace(/-USD$/,'').replace(/^\^/,'').trim();const was=cur;cur=t;clearInterval(timer);if(!was&&location.hash!=='#'+t)history.pushState({wt:1},'','#'+t);else history.replaceState(history.state,'','#'+t);LOOK=!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)?t:'';detail(t);window.scrollTo(0,0);
   // owner, 15 Dec 2026: every stock and coin. Not in the live list: try the wider stock list (~1,000 stocks, refreshed hourly), then any coin on Binance.
   if(!D.items[t]&&!CR[t]&&/^[A-Z0-9.\-]{1,12}$/.test(t)){{const p=$('view').querySelector('.det p');if(p)p.textContent='Looking for '+t+' in the wider list (about 1,000 stocks, and coins)…'}   // readers 25 Dec 2026: say that WOLF is still looking, not that there is no data
     const w=await wideItem(t);if(w){D.items[t]=w;if(cur===t)detail(t)}else if(/^[A-Z0-9]{2,10}$/.test(t)){CR[t]=t+'USDT';const r=await liveCrypto(t).catch(()=>null);if(r&&r.tf&&Object.keys(r.tf).length){D.items[t]=Object.assign({sym:t+'-USD',src:'binance'},r,{tf:r.tf,lv:r.LVL||{}});if(cur===t)detail(t)}else delete CR[t]}}
-  if(cur===t&&!D.items[t]&&!CR[t]){symNone(t);return}
+  if(LOOK===t)LOOK='';if(cur===t&&!D.items[t]&&!CR[t]){symNone(t);return}
   if(D.items[t]&&!D.items[t].ch){try{const ch=await (await fetch((D.items[t].wide?WIDE+'c/':'data/c/')+encodeURIComponent(t)+'.json',{cache:'no-cache'})).json();const it=D.items[t];it.ch=1;Object.entries(ch).forEach(([f,a])=>{if(it.tf[f]&&!it.tf[f].vh)Object.assign(it.tf[f],a)});if(cur===t)detail(t)}catch(e){}}
   if(CR[t]){const go=async()=>{const r=await liveCrypto(t);if(r&&cur===t){const o=D.items[t]||{};D.items[t]=Object.assign({},o,r,{tf:Object.assign({},o.tf||{},r.tf),lv:Object.assign({},o.lv||{},r.LVL||{})});detail(t)}};go();timer=setInterval(go,60000)}}
 const WIDE='https://raw.githubusercontent.com/mandanamkl-eng/wolf/wide/';let WIDEJ=null,WIDE_ERR=false;
