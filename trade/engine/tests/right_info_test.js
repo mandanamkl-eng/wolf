@@ -20,7 +20,18 @@ const dot=await ev("(()=>{const k=[D.pxat,D.ses,D.items.NEAR.live],o=[],F=n=>new
 ok(dot.length===6&&dot.every(x=>x[2]===(x[1]<12)&&x[3]===(x[1]<12)&&!x[4]),'coin live dot '+JSON.stringify(dot));
 // the condition rows are requirements: their titles may not state as a fact what is not true now
 await ev("open('BTC')");await p.waitForSelector('.actcard .wwR',{timeout:15000}).catch(()=>{});const cond=await ev("(()=>{const h=waitHtml('BTC')||'';return [...h.matchAll(/<span><b>(.*?)<\\/b>/g)].map(m=>m[1])})()");
-ok(cond.length===5&&cond.every(x=>/\bmust\b/.test(x)),'condition titles are requirements: '+cond.join(' | '));
+ok(cond.length===4&&cond.every(x=>/\bmust\b/.test(x)),'condition titles are requirements: '+cond.join(' | '));
+// one live record on every page, each signal once (two versions of one rule fired at the same moment: 94 of 480 rows were twins)
+const rec=await ev("(()=>{const J=(JR||MDLJ).closed.filter(q=>typeof q.r==='number'),u=new Set(J.map(q=>q.t+'|'+q.at+'|'+String(q.tf).replace(/b$/,''))),md=((MDL&&MDL.trades)||[]).filter(t=>t.status==='closed'&&t.r!=null).length,m4=((M4&&M4.closed)||[]).filter(x=>!x.past&&typeof x.r==='number').length;return [recAll().length,u.size+md+m4,J.length,recSay()]})()");
+ok(rec[0]===rec[1]&&rec[3].includes(`: ${rec[0]} finished`),'record counts each signal once '+JSON.stringify(rec));console.log('record',rec[3]);
+await ev("cur=null;PAGE='sig';render()");await p.waitForTimeout(1500);const sg=await p.evaluate(()=>document.querySelector('#view').textContent);ok(sg.includes(`${rec[0]} finished`)&&!/no live result yet/.test(sg),'Signals prints the same record');
+// a paused rule and a sold model trade give no order to a reader who owns nothing; an index of fear cannot be bought
+const cmd=await ev("Object.keys(D.items).filter(t=>!ownsT(t)).map(t=>[t,actU(t,D.items[t]).a,act(D.items[t]).f]).filter(x=>x[1]==='sell'||/^30m/.test(x[2]))");ok(cmd.length===0,'no SELL and no paused rule for a non-owner: '+JSON.stringify(cmd.slice(0,5)));
+await ev("open('VIX')");await p.waitForTimeout(900);const vx=await view();ok(/Cannot be bought/.test(vx)&&!/Buy ladder|Past test|notification when it comes/i.test(vx),'VIX page has no buy text');
+// a price carries its own day, also when the whole feed stops
+const day=await ev("(()=>{const k=[D.pxat,D.at,window.PXT,window.OFFP],d=completedSession();let q=prevTd(prevTd(prevTd(d)));D.pxat=D.at=new Date(nyMs(q+' 15:00')).toISOString();window.PXT={};window.OFFP=null;const s=clsSay('NVDA');[D.pxat,D.at,window.PXT,window.OFFP]=k;return [s,dfNice(q),dfNice(d)]})()");ok(day[0].includes('last price '+day[1])&&!day[0].includes(day[2]),'an old price is dated with its own day '+JSON.stringify(day));
+// the Shield and the plan give one market answer when the index is just over its long average
+const mk=await ev("(()=>{const J={at:new Date().toISOString(),shield:{at:new Date().toISOString(),all:'red',idx:{SPY:{px:740.2,sma200:732.8,back:747.5}}}},k=window.PXL;window.PXL={};const r=[mktPlan(J,{bull:true}),shHtml(J).includes(shBand(J)),shBand(J)];window.PXL=k;return r})()");ok(mk[0]===mk[2]&&mk[1]&&/still careful/.test(mk[2]),'one market answer '+JSON.stringify(mk));
 // the past of a coin never holds a jump that only another coin or a broken feed can give
 for(const f of ['ARB','TIA','OP','TAO','SUI','UNI','APT','POL','HYPE']){const y=JSON.parse(fs.readFileSync(__dirname+'/../../past/'+f+'.json')),m=Math.max(...y.s,...y.x);ok(m<5000,f+' largest two-week move '+m/10+'%')}
 ok(!errs.length,'no page errors '+errs);console.log(`right info: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log('test crashed',e.message);process.exit(1)});

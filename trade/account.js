@@ -8,7 +8,6 @@ var $=function(id){return document.getElementById(id)};
 var esc=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 var btn='width:100%;margin-top:8px;padding:13px;font-weight:700';
-var NB='<span class="mut" style="font-size:11px;border:1px solid var(--line);border-radius:8px;padding:1px 6px;margin-inline-start:6px">needs backend/access</span>';
 var bx='margin-top:10px;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.55';
 function open(html){return window.sheet(html)}
 function close(m){return function(){m.remove()}}
@@ -218,7 +217,6 @@ function help(){
    +'<button class="chip" id="hpBug" style="'+btn+'">🐞 Report a problem</button>'
    +'<button class="chip" id="hpL" style="'+btn+'">📘 Practice example (made up)</button>'
    +'<button class="chip" id="hpW" style="'+btn+'">👋 Show the welcome again</button>'
-   +'<div class="mut" style="font-size:12px;margin-top:8px">Live chat / tickets with a person '+NB+'</div>'
    +'<button class="chip" id="hpOk" style="'+btn+'">Close</button>');
   m.querySelector('#hpOk').onclick=close(m);
   m.querySelector('#hpSt').onclick=function(){m.remove();status()};
