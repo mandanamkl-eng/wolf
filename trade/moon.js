@@ -14,7 +14,7 @@ function homeGroup(e){const i=e.id;
   if(/^(mnStrip|mtc|dayHub|dfHome)$/.test(i)||/^Signals now/.test(txt(e)))return 'today';
   if(/^(mk|pack|homeMore|tape)$/.test(i)||/Watchlist · Crypto/.test(txt(e)))return 'market';
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
-  if(/^(pmem|rjrn|prac|den)$/.test(i))return 'record';
+  if(/^(rsc|pmem|rjrn|prac|den)$/.test(i))return 'record';
   return ''}
 function symGroup(e){
   if(e.matches('.symbar,h2'))return '';
@@ -174,8 +174,12 @@ function stockPlain(){if(ALL)return;const v=document.getElementById('view'),det=
   det.querySelectorAll('svg[data-cx]').forEach(g=>{const mo=g.parentElement.id==='bc',k=mo?'mom':'cyc',tx=!mo&&/ in \d+ candles/.test(g.textContent)?RD.cx5.replace(/ The number after[\s\S]*$/,' One candle is the time step chosen above (4h = four hours).'):RD[mo?'cx6':'cx5'],host=mo?g.parentElement:g,nx=host.nextElementSibling,old=det.querySelectorAll('.mlRead[data-mlr="'+k+'"]');if(old.length===1&&old[0]===nx&&nx.textContent===tx)return;old.forEach(e=>e.remove());const d=document.createElement('p');d.className='mlRead';d.dataset.mlr=k;d.dataset.nofold='';d.textContent=tx;host.after(d)})}
 function easyWait(){const box=document.getElementById('mtb');if(!box)return;const on=!!box.querySelector(':scope>.mlLook');for(const e of box.querySelectorAll(':scope>.mut'))if(/something to buy or sell/.test(e.textContent))e.classList.toggle('mlGone',on)}
 // one obvious thing to tap under the answer
+// walk B3: the person's own open trades stand right under the Home answer, in sight without a tap: profit, stop and sell-by date.
+// The app's own rows are moved (not copied) out of the folded list, so their buttons keep working.
+function mine(){const c=document.getElementById('mtc'),box=document.getElementById('mtb');if(!c||!box||ALL)return;let h=null;for(const e of box.children)if(e.tagName==='DIV'&&!e.className&&!e.id&&/font-weight:700/.test(e.getAttribute('style')||'')&&/My trades\s*$/.test(e.textContent)){h=e;break}
+  if(!h)return;const rows=[];for(let e=h;e&&e.id!=='mtx';e=e.nextElementSibling)rows.push(e);let w=c.querySelector(':scope>.mlMine');if(!w){w=document.createElement('div');w.className='mlMine';w.setAttribute('data-nofold','');box.before(w)}w.replaceChildren(...rows)}
 function cta(){const m=document.getElementById('mth');
-  try{easy();easyWait()}catch(e){}
+  try{easy();easyWait();mine()}catch(e){}
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'See my list';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
@@ -194,6 +198,8 @@ function calm(v){for(const h of v.querySelectorAll('.sum>b[data-fd],.sum>b:first
   if(n.nodeType===1&&n.tagName==='svg'&&!has(n,'moon'))n.classList.add('mlI');else if(n.nodeType===3){const t=n.data.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'');if(t!==n.data&&(t||n.nextSibling))n.data=t;const s=n.nextSibling;if(!t&&s&&s.tagName==='svg')s.classList.add('mlI')}}}
 function run(){busy=false;const v=document.getElementById('view'),w=document.querySelector('.wrap');if(!v||!w)return;own(w);plain(w);try{once(v);tfNote(v)}catch(e){}if(!ALL)Promise.resolve().then(fit);
   const det=v.querySelector(':scope>.det'),home=!det&&!!v.querySelector(':scope>#mnStrip:not([hidden])');
+  // walk B2: the person's own finished trades ("My result") belong under My record, not inside "More about the market"; the card is moved, not copied
+  if(home&&!ALL){const hm=document.getElementById('homeMore'),r=hm&&hm.querySelector(':scope>#rsc');if(r){for(const o of v.querySelectorAll(':scope>#rsc'))o.remove();const pm=v.querySelector(':scope>#pmem');if(pm)pm.before(r);else v.appendChild(r)}}
   const list=det?[...det.children]:home?[...w.children,...v.children].filter(e=>e!==v):[];
   let bar=document.getElementById('mlTabs');
   find();
