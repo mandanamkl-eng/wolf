@@ -406,3 +406,5 @@ html.ml #lens .lzS{font-size:17px;color:var(--mut)}
 /* owner, 25 Dec 2026: the yellow line (Elcaro VOL) in the Momentum chart is yellow again in both looks; the gold of the page had turned it ochre, and brown on the light page */
 html.ml svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F7C416}
 html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F2B600;filter:drop-shadow(0 0 .6px #7A5600) drop-shadow(0 0 .6px #7A5600)}
+/* the thin stepped lines of the Momentum chart are white, which vanishes on the milky page: a soft thin yellow there, so the main yellow line still leads (owner, 25 Dec 2026: "in light it was white") */
+html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="rgba(255,255,255,.85)"]{stroke:#B98900;stroke-width:1.3;opacity:.8}
