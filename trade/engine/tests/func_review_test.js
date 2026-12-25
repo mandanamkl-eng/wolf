@@ -65,5 +65,20 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(/has not arrived yet/.test(t)&&!/running now \(0\)/.test(t)&&!/No open trade\./.test(t),'without m4.json Signals says the list has not arrived, not "(0) · No open trade" | '+(t.match(/running now.{0,120}/)||[''])[0]);
  ok(!/code review|\/\/ /.test(t.slice(0,3000)),'no code comment is printed on the page');
  ok(!/k!=='wt_lvl'&&k!=='wt_cur'/.test(fs.readFileSync(require('path').join(__dirname,'..','..','account.js'),'utf8')),'account Restore clears the currency when the copy has none');await c.close()}
+// D6: price tags at the right edge of the candle chart never lie on each other
+{const {c,p}=await mk('pro','#NVDA');await p.waitForTimeout(3500);let n=0,bad=[];
+ for(const t of ['NVDA','TSLA','BTC','AMD']){await p.evaluate(t=>window.__ev("open('"+t+"')"),t);await p.waitForTimeout(1800);await p.evaluate(t=>window.__ev("wolfChart('"+t+"')"),t);await p.waitForTimeout(1500);
+  const r=await p.evaluate(()=>{let n=0,m=99;document.querySelectorAll('svg[data-wcsvg]').forEach(g=>{const R=[...g.querySelectorAll('rect[data-ptag]')].map(e=>+e.getAttribute('y')+(e.getAttribute('fill')==='var(--line)'?.5:0)).sort((a,b)=>a-b);n+=R.length;for(let i=1;i<R.length;i++)m=Math.min(m,R[i]-R[i-1])});return {n,m}});
+  n+=r.n;if(r.n>1&&r.m<12.9)bad.push(t+' '+r.m.toFixed(1));await p.evaluate(()=>{const f=document.getElementById('wcFS');if(f)f.remove()})}
+ ok(n>=6&&!bad.length,'candle chart: '+n+' price tags on 4 names, none closer than one tag height | '+bad.join(', '));await c.close()}
+// 14: closed rows keep their answer line after a title is tapped; T3: "could not look" is said, with Try again and a visible Home button
+{const {c,p}=await mk('beg','',async p=>{await p.addInitScript(()=>{try{Object.defineProperty(window,'mlAll',{get:()=>false,set(){},configurable:true})}catch(e){}})});await p.waitForTimeout(3000);await p.evaluate(()=>{window.__ev("COSYM='NVDA';go('company')")});await p.waitForTimeout(3000);
+ const cnt=()=>p.evaluate(()=>[...document.querySelectorAll('#view .mlH')].filter(e=>e.getBoundingClientRect().height>0&&!e.classList.contains('fdH')).length);
+ const a0=await cnt();await p.evaluate(()=>{const h=[...document.querySelectorAll('#view [data-fd]')].filter(e=>e.getBoundingClientRect().height>0).pop();if(h){h.click();h.click()}});await p.waitForTimeout(600);const a1=await cnt();
+ ok(a0>=1&&a1===a0,'Company: the '+a0+' answer lines of closed rows are still there after a title is opened and closed ('+a1+')');
+ await p.evaluate(()=>window.__ev("open('GOOG')"));await p.waitForTimeout(3500);
+ const g=await p.evaluate(()=>{const b=document.getElementById('bkN'),r=document.getElementById('rtN'),v=e=>!!e&&e.getBoundingClientRect().height>0;return {tx:(document.getElementById('view').innerText||'').replace(/\s+/g,' ').slice(0,200),bk:v(b),rt:v(r),fd:document.querySelectorAll('#symNone .fdH').length}});
+ ok(/could not look for/.test(g.tx)&&!/did not find/.test(g.tx)&&g.bk&&g.rt&&g.fd===0,'a name outside the main list while the wider list does not answer: "could not look", Try again and Home visible '+JSON.stringify(g));
+ await p.evaluate(()=>window.__ev("symNone('ZZZQX')"));const z=await p.evaluate(()=>({bk:document.getElementById('bkN').getBoundingClientRect().height>0,fd:document.querySelectorAll('#symNone .fdH').length}));ok(z.bk&&z.fd===0,'the message page never folds its text and button '+JSON.stringify(z));await c.close()}
 ok(errs.length===0,'no page errors '+errs.slice(0,3).join(' | '));
 console.log(`function review: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});
