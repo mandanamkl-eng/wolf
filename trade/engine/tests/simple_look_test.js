@@ -49,4 +49,12 @@ for(const lv of ['adv','pro']){const p=await(await b.newContext({viewport:{width
  await p.goto('about:blank');await p.goto(URL+'#NVDA');await W(1200);for(const t of ['turns','chart','news','answer','chart']){await p.click(`#mlTabs [data-mt=${t}]`);await W(250);bad.push(...await old());await W(700);bad.push(...await old())}
  await p.evaluate(()=>{const x=[...document.querySelectorAll('#view .tabs button')].find(x=>x.textContent.trim()==='1d');x&&x.click()});await W(300);bad.push(...await old());await W(900);bad.push(...await old());
  ok(!bad.length,lv+': no old name of a WOLF part is visible on any page or after a tab switch '+[...new Set(bad)].slice(0,4).join(' ; '));await p.close()}
+// walk B3 and B2: a person who owns something sees it first. The own open trade stands under the Home answer without a tap
+// (profit and stop in sight), and the own finished trade ("My result") is under My record, once, not inside "More about the market".
+for(const lv of ['beg','pro']){const p=await(await b.newContext({viewport:{width:390,height:844}})).newPage();await p.clock.install({time:new Date('2026-12-17T20:45:00Z')});
+ await p.addInitScript(l=>{try{localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_pos',JSON.stringify({'BBY|m4|2026-12-15':{px:85,amt:1000,cur:'USD',ts:Date.now()}}));localStorage.setItem('wt_done',JSON.stringify([{id:'Dabc',t:'EVRG',pid:'EVRG|m4|2026-12-14',sys:'m4',amt:1000,cur:'USD',in:80,px:88,r:10,pnl:100,kind:'logged sale',src:'typed',ts:Date.now()}]))}catch(e){}},lv);
+ const W=ms=>p.clock.runFor(ms).then(()=>p.waitForTimeout(120));await p.goto('https://mandanamkl-eng.github.io/wolf/trade/index.html');await W(1800);
+ const m=await p.evaluate(()=>{const w=document.querySelector('#mtc>.mlMine'),box=document.getElementById('mtb'),r=document.querySelectorAll('#rsc');return {vis:!!(w&&w.offsetParent),txt:w?w.innerText:'',shut:!box||box.hidden,rsc:r.length,par:r[0]?r[0].parentElement.id:'',mg:r[0]?r[0].dataset.mg:''}});
+ ok(m.vis&&m.shut&&/BBY/.test(m.txt)&&/\+\$\d+/.test(m.txt)&&/Stop/.test(m.txt),lv+': my open trade is in sight on Home without a tap, with profit and stop '+JSON.stringify(m).slice(0,200));
+ ok(m.rsc===1&&m.par==='view'&&(lv==='pro'?m.mg==='record':true),lv+': "My result" stands once, under My record '+JSON.stringify([m.rsc,m.par,m.mg]));await p.close()}
 await b.close();console.log(`simple look: ${P} passed, ${F} failed`);process.exit(F?1:0)})();

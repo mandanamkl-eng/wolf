@@ -533,3 +533,7 @@ html.ml:not(#x) button.chip[data-tvq],html.ml:not(#x) button.chip[data-wcq]{flex
    dot alone after the percentage. It now runs on in the sentence. A rule name beside its sign never breaks in two. */
 html.ml:not(#x):not(#y) #dayHub .mnL a[style*="inline-block"]{display:inline!important;min-height:0!important;padding:11px 0!important}
 html.ml:not(#x) span:has(>.nfoT)+b{white-space:nowrap;flex:none}
+
+/* Home: my own open trades, moved up under the answer so profit, stop and sell-by date are seen without a tap */
+html.ml:not(#x) #mtc>.mlMine{margin:14px 0 4px;text-align:left}
+html.ml:not(#x) #mtc>.mlMine:empty{display:none}
