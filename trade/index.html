@@ -3355,7 +3355,7 @@ setTimeout(()=>{const v=$('view');if(v&&window.MutationObserver){new MutationObs
 // shows only its first short sentence + ⓘ; one tap opens the full text. Nothing is removed, the numbers and actions stay visible.
 const NFO_INL=/^(B|I|EM|STRONG|SPAN|BR|CODE|SMALL|U|SUB|SUP|ABBR|MARK)$/;
 function nfoShort(t){t=t.replace(/\s+/g,' ').trim();const m=t.match(/^(.{8,90}?[.!:;](?=\s|$))/);if(m&&m[1].split(' ').length<=13)return m[1];const w=t.split(' ');return w.slice(0,7).join(' ')+'…'}
-function tidyNotes(root){if(!root)return;root.querySelectorAll('p,div,span,small,li').forEach(el=>{if(el.dataset.nfo||el.closest('.nfo,#sheet,form,[data-card],#mtc,[data-nofold],.mlbar,.tabs,#stl,svg,summary,button,a,.rco,[aria-live],[role=status],[role=alert],[id$=Msg],[id$=msg]'))return;
+function tidyNotes(root){if(!root)return;root.querySelectorAll('p,div,span,small,li').forEach(el=>{if(el.dataset.nfo||el.closest('.nfo,#sheet,form,[data-card],#mtc,[data-nofold],.mlbar,.tabs,#stl,svg,summary,button,a,.rco,.mdLi,.mdL,[aria-live],[role=status],[role=alert],[id$=Msg],[id$=msg]'))return;
   if(el.querySelector('button,a,input,select,canvas,textarea,details,[data-t],[data-cp]')||[...el.children].some(c=>!NFO_INL.test(c.tagName)&&!/^(svg|IMG)$/.test(c.tagName)))return;
   const t=(el.textContent||'').trim(),n=t.split(/\s+/).length,mt=el.classList.contains('mut')||!!el.closest('.mut');if(/⚠|⛔|not (a )?guaranteed|can lose|lose money|risk of loss|financial advice|stop-loss is not/i.test(t))return;   // review 7600 §3: money warnings always visible
   if(n<(mt?12:18)||/^[\d\s.,:$%+\-−·~≈/()]+$/.test(t))return;el.dataset.nfo=1;
@@ -3913,9 +3913,10 @@ function evts(t,it){// event timeline for the same timeframe as the phases card:
   const f=fs.includes(PTF)?PTF:(fs.includes('4h')?'4h':fs[0]),x=it.tf[f],v=x.vh,n=v.length,tm=x.tm||[],o=tm.length-n;if(tm.length<n)return '';
   const sh=x.sh||[],hb=x.hb||[],lb=x.lb||[],p=x.pc||[],tr=x.tr||[],E=[];
   const out1=v.filter((a,i)=>sh[i]!=null&&Math.abs(a)>sh[i]).length,pct=Math.round(100*out1/n);
-  for(let i=1;i<n;i++){const a=v[i-1],b=v[i],s1=sh[i];   // same events Elcaro lists (checked on TSLA 4h, 4 Dec: same bars); below = stretched down = bullish sign 📈, above = 📉
-    if(s1!=null){if(a>=-s1&&b<-s1)E.push([i,'u','ev_s1d']);if(a<=s1&&b>s1)E.push([i,'d','ev_s1u']);if(a>=-2*s1&&b<-2*s1)E.push([i,'u','ev_s2d']);if(a<=2*s1&&b>2*s1)E.push([i,'d','ev_s2u'])}
-    if(lb[i]!=null&&a>=lb[i]&&b<lb[i])E.push([i,'u','ev_lb']);if(hb[i]!=null&&a<=hb[i]&&b>hb[i])E.push([i,'d','ev_hb']);
+  for(let i=1;i<n;i++){const a=v[i-1],b=v[i],s1=sh[i];   // same events Elcaro lists (checked on TSLA 4h, 4 Dec: same bars)
+    // readers 25 Dec 2026: "Crossed below" carried a rising green sign (the contrarian reading) and "Crossed above" a falling red one. Words and sign now say one thing: the direction of the move itself.
+    if(s1!=null){if(a>=-s1&&b<-s1)E.push([i,'d','ev_s1d']);if(a<=s1&&b>s1)E.push([i,'u','ev_s1u']);if(a>=-2*s1&&b<-2*s1)E.push([i,'d','ev_s2d']);if(a<=2*s1&&b>2*s1)E.push([i,'u','ev_s2u'])}
+    if(lb[i]!=null&&a>=lb[i]&&b<lb[i])E.push([i,'d','ev_lb']);if(hb[i]!=null&&a<=hb[i]&&b>hb[i])E.push([i,'u','ev_hb']);
     if(i>=3&&a<v[i-2]&&v[i-2]<v[i-3]&&b>a)E.push([i,'u','ev_turnu']);if(i>=3&&a>v[i-2]&&v[i-2]>v[i-3]&&b<a)E.push([i,'d','ev_turnd'])}
   for(const d of (x.dv||[]))if(d[1]+1<n)E.push([d[1]+1,d[2]==='b'||d[2]==='hb'?'u':'d','ev_dv_'+d[2]]);   // a divergence is confirmed one bar after its second point
   E.sort((a,b)=>b[0]-a[0]);const L8=E.filter(e=>e[0]<n).slice(0,8);if(!L8.length)return '';
