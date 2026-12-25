@@ -29,6 +29,9 @@ for(const t of ['NVDA','PFE','BTC']){await open('#'+t);const o=await p.evaluate(
  ok(!/will|going to|should buy|good time/i.test(JSON.stringify(o)),t+': no field speaks about the future')}
 await open('');const td=await p.evaluate(()=>[plainToday(),__wt.todoNow().watch.map(x=>x[0]).sort()]);
 ok(td[0].k==='look'&&td[0].names.slice().sort().join()==='GD,PFE,ZTS'&&td[1].join()==='GD,PFE,ZTS','the list\'s one answer today: three names to look at, the same as the one decision | '+JSON.stringify(td[0]));
+// moves: the price against the daily close 7 and 91 days earlier, recomputed from the candle files; never a word about what comes next
+for(const t of ['NVDA','BTC','PFE']){const m=await p.evaluate(async t=>{await ensureCh(t);return plainOf(t)},t),I=wolfData('trade/data/c/'+t+'.json')['1d'].ind,n=I.t.length-1,at=d=>{const day=new Date((I.t[n]-d*86400)*1e3).toISOString().slice(0,10);let k=n;while(new Date(I.t[k]*1e3).toISOString().slice(0,10)>day)k--;return 100*(m.px/I.c[k]-1)};
+ ok(m.moves&&Math.abs(m.moves.w-at(7))<.01&&Math.abs(m.moves.q-at(91))<.01&&/^Last week: (up|down|about the same).*\. Last 3 months: (up|down|about the same).*\.$/.test(m.moves.say),t+': price moves of a week and three months | '+JSON.stringify(m.moves)+' vs '+[at(7),at(91)]);if(m.moves)console.log(t,m.moves.say)}
 const none=await p.evaluate(()=>plainOf('ZZZNOPE'));ok(none.answer.k==='none'&&none.range===null&&none.strength===null&&none.record===null&&none.money===null,'an unknown name gives empty fields, never a guess | '+JSON.stringify(none));
 ok(!errs.length,'no page errors '+errs.slice(0,2).join('|'));// judge 25 Dec 2026: one record per name. The stock page prints the record of the rule that put the name on today's list (PFE, ZTS, GD: two stars, 58%), not another rule's (three stars, 62%).
 for(const t of ['PFE','ZTS','GD']){await p.evaluate(t=>{document.getElementById('q').value=t;document.getElementById('f').requestSubmit()},t);await p.waitForTimeout(2500);
