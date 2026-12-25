@@ -8,7 +8,9 @@ async function at(mut){const ctx=await b.newContext({viewport:{width:390,height:
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);return {ctx,p}}
 const open=async p=>{await p.locator('#pmem [data-ledger]').click();await p.waitForTimeout(400);return p.evaluate(()=>{const s=document.getElementById('sheet');return s&&{all:s.innerText.replace(/\s+/g,' '),rules:Object.fromEntries([...s.querySelectorAll('[data-rule]')].map(e=>[e.dataset.rule,{t:e.innerText.replace(/\s+/g,' '),rows:[...e.querySelectorAll('tr')].slice(1).map(r=>[...r.cells].map(c=>c.textContent.trim()))}])),wide:s.firstElementChild.scrollWidth>s.firstElementChild.clientWidth}})};
 const sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2)+'%',has=(q,k)=>q.tf===k||(q.also||[]).includes(k);
-function check(S,J,lab){const c=J.closed.filter(q=>typeof q.r==='number'&&q.out),op=Object.values(J.open||{}),keys=[...new Set([...c,...op].flatMap(q=>[q.tf,...(q.also||[])]))];
+// two versions of one rule at the same moment are one signal: one row in the totals, counted under both rules
+const once=a=>{const m={};for(const q of a){const k=q.t+'|'+q.at+'|'+q.tf.replace(/b$/,'');m[k]=m[k]&&m[k].tf!==q.tf?{...(/b$/.test(m[k].tf)?q:m[k]),also:['30m','30mb','4h','4hb'].filter(x=>(x===q.tf||x===m[k].tf)&&/b$/.test(x))}:m[k]||q}return Object.values(m)};
+function check(S,J,lab){const c=once(J.closed.filter(q=>typeof q.r==='number'&&q.out)),op=once(Object.values(J.open||{})),keys=[...new Set([...c,...op].flatMap(q=>[q.tf,...(q.also||[])]))];
  ok(Object.keys(S.rules).sort().join()===keys.sort().join(),lab+' one block per rule '+Object.keys(S.rules));
  for(const k of keys){const a=c.filter(q=>has(q,k)),o=op.filter(q=>has(q,k)),R=S.rules[k]||{t:'',rows:[]},n=a.length,w=a.filter(q=>q.r>0).length;
   if(n>=30){ok(R.t.includes(`${w} of ${n} ended in profit (${Math.round(100*w/n)}%)`)&&R.t.includes('average '+sg(a.reduce((s,q)=>s+q.r,0)/n))&&R.t.includes('worst '+sg(Math.min(...a.map(q=>q.r)))),lab+' '+k+' totals: '+R.t)}
@@ -17,7 +19,7 @@ function check(S,J,lab){const c=J.closed.filter(q=>typeof q.r==='number'&&q.out)
   ok(JSON.stringify(R.rows)===JSON.stringify(want),lab+' '+k+' exit rows '+JSON.stringify(R.rows)+' want '+JSON.stringify(want));
   if(o.length)ok(R.t.includes(`${o.length} still open, ${o.filter(q=>q.pnl<0).length} of them below entry`),lab+' '+k+' open: '+R.t)}
  const small=op.filter(q=>c.filter(x=>has(x,q.tf)).length<30).length;if(op.length)ok(S.all.includes(`${small} of ${op.length} open signals`),lab+' headline '+small+'/'+op.length);
- const u=new Set(c.map(q=>q.t+'|'+q.tf.replace(/b$/,'')+'|'+q.at)).size;ok(S.all.includes(`${c.length} finished rows, ${u} different trades`),lab+' totals line '+c.length+'/'+u);
+ const tw=c.filter(q=>(q.also||[]).length).length;ok(S.all.includes(`${c.length} finished signals`+(tw?` (${tw} came from two versions`:'')),lab+' totals line '+c.length+'/'+tw);
  ok(!/undefined|NaN|null/.test(S.all),lab+' no undefined/NaN');ok(!S.wide,lab+' no sideways scroll at 390')}
 ok(J.closed.every(q=>Math.abs(q.r-((q.opx/q.px-1)*100-0.2))<0.02),'journal r is price change minus 0.2% cost (the sheet says so)');
 {const {ctx,p}=await at();const S=await open(p);ok(!!S,'sheet opens from the ledger');if(S){check(S,J,'snapshot');if(shot){await p.screenshot({path:shot});await p.evaluate(()=>{const d=document.querySelector('#sheet>div');d.scrollTop=d.scrollHeight});await p.screenshot({path:shot.replace('.png','-bottom.png')})}
