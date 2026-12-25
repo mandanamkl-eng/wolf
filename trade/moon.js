@@ -70,13 +70,13 @@ const PLAIN=[[/EMA\u00a0200/g,'200-candle average'],[/EMA 9\/20\/50\/200(,| ·) 
  [/RSI\(2\)/g,'2-day momentum score'],[/RSI \(daily\)/g,'Momentum score (daily)'],[/\bRSI\b(?! Pullback)/g,'momentum score'],[/\bMACD\b/g,'momentum trend']];
 const JARGON=/σ|RSI|EMA|MACD|ivergence/;
 // Names a first-time reader could not explain back (judge, 23 Dec 2026): plain names in Simple, the app's own names in Advanced and Pro. Never inside the Cycle and Momentum charts.
-const NAMES=/Risk-o(?:ff|n)\b|Decision (Passport|files?)|things? unknown|Line (broke|turning)|signal line|Bounce in decline|Pause in growth|^\s*(Restraint|Prediction memory|The Pack|The Den)\b|Intelligence Rooms|^\s*\d+\s?[mhdwDWM] · (high|low)\s*$/,
+const NAMES=/Risk-o(?:ff|n)\b|Decision (Passport|files?)|things? unknown|Line (broke|turning)|signal line|Bounce starts|Pause starts|^\s*(Restraint|Prediction memory|The Pack|The Den)\b|Intelligence Rooms|^\s*\d+\s?[mhdwDWM] · (high|low|in the middle|near the top|at the bottom)\s*$/,
  PLAIN2=[[/\bRisk-off\b/g,'Weak market'],[/\bRisk-on\b/g,'Strong market'],[/Decision Passport/g,'WOLF\u2019s checklist'],[/Decision files?/g,'My decision notes'],[/(\d+) things? unknown/g,(m,n)=>n+(n==='1'?' thing':' things')+' WOLF cannot know'],
  [/Line broke above (the |its )?upper band/gi,'Price line rose above its usual range'],[/Line broke below (the |its )?lower band/gi,'Price line fell below its usual range'],[/Line turning (up|down)/g,'Price line starts to turn $1'],
- [/(above|under|below) its signal line/g,'$1 its own average'],[/Bounce in decline/g,'Small rise in a fall'],[/Pause in growth/g,'Small dip in a rise'],
+ [/(above|under|below) its signal line/g,'$1 its own average'],[/Bounce starts/g,'Small rise starts'],[/Pause starts/g,'Small dip starts'],
  [/^(\s*)Restraint\b/,'$1Days I waited'],[/^(\s*)Prediction memory\b/,'$1Past WOLF signals'],[/^(\s*)The Pack(?!:| · market groups)\b/,'$1The Pack · market groups'],[/Intelligence Rooms/g,'discussion rooms'],
- [/^(\s*\d+\s?[mhdwDWM]) · high(\s*)$/,'$1 cycle · near its top$2'],[/^(\s*\d+\s?[mhdwDWM]) · low(\s*)$/,'$1 cycle · near its bottom$2']];
-const OWN=/Decision (Passport|files?)|things? unknown|Line (broke|turning)|Bounce in decline|Pause in growth|^\s*(Restraint|Prediction memory|The Pack)\b|Intelligence Rooms/,OWN2=PLAIN2.filter(x=>!/signal line|· high|· low/.test(String(x[0])));
+ [/^(\s*\d+\s?[mhdwDWM]) · (high|low|in the middle|near the top|at the bottom)(\s*)$/,'$1 cycle · $2$3']];
+const OWN=/Decision (Passport|files?)|things? unknown|Line (broke|turning)|Bounce starts|Pause starts|^\s*(Restraint|Prediction memory|The Pack)\b|Intelligence Rooms/,OWN2=PLAIN2.filter(x=>!/signal line|· \(high/.test(String(x[0])));
 function own(root){if(ALL||!root)return;const one=n=>{const d=n.data;if(!OWN.test(d)||(n.parentNode&&n.parentNode.closest&&n.parentNode.closest('svg[data-cx]')))return;let t=d;for(const [r,f] of OWN2)t=t.replace(r,f);if(t!==d)n.data=t};if(root.nodeType===3){one(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())one(n)}
 function plain(root){if(ALL||!simple()||!root)return;if(root.nodeType===3){say(root);return}if(root.nodeType!==1||/^(SCRIPT|STYLE|INPUT|TEXTAREA)$/.test(root.tagName))return;
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())say(n)}
@@ -165,8 +165,8 @@ function easy(){const m=document.getElementById('mth');if(!m||ALL)return;{const 
 function stockPlain(){if(ALL)return;const v=document.getElementById('view'),det=v&&v.querySelector(':scope>.det');if(!det)return;if(!simple()){det.querySelectorAll('.mlPlainS,.mlRead').forEach(e=>e.remove());return}
   const f=n=>pxFmt(n);   // the app's own rule for decimals: PEPE read "0 to 0"
   const card=det.querySelector('.actcard');if(card&&!card.querySelector('.mlPlainS')){let o=null;try{const t=decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0];o=t&&typeof plainOf==='function'?plainOf(t):null}catch(e){}
-    const L=[];let cyc='';try{const u=[...det.querySelectorAll('u')].find(x=>/^4h cycle · near its (top|bottom)$/.test(x.textContent.trim()));if(u)cyc=' In its short 4-hour cycle: near the '+u.textContent.trim().split(' ').pop()+'.'}catch(e){}
-    if(o&&o.range&&o.range.word&&o.range.lo!=null&&o.range.hi!=null)L.push(`<p data-nofold><b>Price</b>Over ${o.range.span||'12 months'}: ${o.range.word==='middle'?'in the middle of':o.range.word+' in'} its range, ${f(o.range.lo)} to ${f(o.range.hi)}.${cyc}</p>`);
+    const L=[];
+    if(o&&o.range&&o.range.word&&o.range.lo!=null&&o.range.hi!=null)L.push(`<p data-nofold><b>Price</b>Over ${o.range.span||'12 months'}: ${o.range.word==='middle'?'in the middle of':o.range.word+' in'} its range, ${f(o.range.lo)} to ${f(o.range.hi)}.</p>`);
     if(o&&o.strength){const S=o.strength,ks=[['p4h','4-hour'],['p1d','daily'],['p1w','weekly']].filter(k=>S[k[0]]);if(ks.length>=2){const w=k=>S[k[0]].replace('in the ',''),x=ks.map((k,i)=>w(k)+' on the '+k[1]+(i?'':' chart')).join(', ').replace(/, ([^,]*)$/,' and $1');L.push(`<p data-nofold><b>Strength</b>${x[0].toUpperCase()+x.slice(1)}.</p>`)}}
     if(o&&o.risk)L.push(`<p data-nofold><b>Mind</b>${String(o.risk).replace(/[<>&]/g,'')}</p>`);
     if(L.length){const d=document.createElement('div');d.className='mlPlainS';d.dataset.nofold='';d.innerHTML=L.join('');const at=card.querySelector('.mlCta');if(at)at.after(d);else card.appendChild(d)}}

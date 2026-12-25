@@ -14,7 +14,8 @@ const T='2026-12-17T21:10:00Z',ms=s=>Date.parse(s);
  ok(r.one[0]===100&&r.one[1]===0.1,'a recorded +0.1% stays +0.1% and a win (costs are not taken off twice) '+r.one);
  // judge 23 Dec 2026: this card said 480 signals and Review said 481. Every count now reads the one list of all finished live signals (journal + models + WOLF Trend).
  const R=await p.evaluate(()=>__wt.recAll().map(q=>q.r)),won=R.filter(x=>x>0).length,avg=R.reduce((s,x)=>s+x,0)/R.length,sg=(avg>=0?'+':'−')+Math.abs(avg).toFixed(1)+'%';
- ok(R.length>=J.length&&J.every(q=>typeof q.r!=='number'||R.includes(+q.r)),'the one record holds every journal trade | '+R.length+' vs journal '+J.length);
+ const J1=new Set(J.filter(q=>typeof q.r==='number').map(q=>q.t+'|'+q.at+'|'+String(q.tf).replace(/b$/,''))).size; // two versions of one rule at the same moment are one signal
+ ok(R.length>=J1&&J.every(q=>typeof q.r!=='number'||R.includes(+q.r)),'the one record holds every journal signal, each once | '+R.length+' vs journal '+J1+' of '+J.length);
  ok(r.mem.includes(Math.round(100*won/R.length)+'% of '+R.length+' finished WOLF signals')&&r.mem.includes(sg)&&!/older WOLF signals/.test(r.mem),'memory shows the numbers of the one record | '+r.mem.replace(/<[^>]+>/g,' ').slice(-330,-150));
  const m=await p.evaluate(()=>{const e=document.querySelector('.mdRvW');return e?e.textContent:''});
  const M=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/models.json','utf8')).trades.filter(t=>t.status==='closed'&&t.r!=null),all=[...J,...M],w=all.filter(q=>q.r>0).length,a=all.reduce((s,q)=>s+q.r,0)/all.length;

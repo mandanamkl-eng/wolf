@@ -435,7 +435,8 @@ html.ml:not(#x) .mlLk:focus-visible{outline:2px solid var(--gold);outline-offset
 @media(max-width:359px) and (max-height:700px){html.ml:not(#x) #mth.mlHero .hmoon svg{width:48px!important;height:48px!important}html.ml:not(#x) #mth.mlHero{gap:4px!important}html.ml:not(#x) #mth.mlHero .hmoon::after{margin-top:6px}}
 html.ml[data-theme=nordic]:not(#x) .mlLkS,html.ml[data-theme=nordic]:not(#x) .mlLkG{color:var(--acc)}
 /* type, calmer (owner, 25 Dec 2026: "fix the fonts, make it premium"): the headline's own figures (a "3" in the same face as its words; prices and tables stay in Inter, easier to read), no shouting capitals in the search box, finer rendering */
-@font-face{font-family:"Marcellus";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0030-0039}
+@font-face{font-family:"MarcellusN";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0030-0039}
+html.ml:not(#x) #mth.mlHero b{font-family:"MarcellusN",var(--serif)!important}  /* the count in the Home headline only; figures elsewhere stay in Inter (a Marcellus 0 reads as the letter O) */
 html.ml{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 html.ml:not(#x) #f input{text-transform:none!important;font-weight:400;letter-spacing:.01em}
 html.ml:not(#x) #f input::placeholder{text-transform:none;color:var(--mut);opacity:.9}
@@ -480,3 +481,23 @@ html.ml:not(#x):not(#y) #mnStrip>b,html.ml:not(#x):not(#y) #mnStrip>div>b,html.m
 
 /* one info sign and one arrow on a folded row: the fold button sits after the title (so the app adds its info sign to the title only) and the app's own arrow is not drawn twice */
 html.ml:not(#x) .mlFold>:first-child .f2a{display:none!important}
+/* design check of the joined build (25 Dec 2026): small look faults only */
+html.ml:not(#x) .sum div[style*="grid-template-columns:84px 14px 1fr"]{grid-template-columns:112px 14px 1fr!important}
+html.ml:not(#x) .sum div[style*="grid-template-columns:84px 14px 1fr"]>.mut:first-child{font-size:12px!important;line-height:1.45!important;white-space:nowrap}
+html.ml:not(#x) .actcard>div:not([class]){font-size:16px!important;line-height:1.5!important;font-weight:400!important;color:var(--ink)!important}
+html.ml:not(#x) .actcard>div:not([class]) b{font-weight:600!important;color:var(--ink)!important}
+html.ml:not(#x) .actcard details.tap1>summary{font-size:14px!important;line-height:1.5!important;font-weight:400!important}
+html.ml:not(#x) .det>.grid+details.nfo:not([open])>summary::before{content:"How these rules were tested";font:400 14px/1.5 var(--ui);color:var(--mut);margin-right:8px}
+html.ml:not(#x) #bk,html.ml:not(#x) .det button.chip{min-width:44px}
+html.ml:not(#x) small .live{margin-right:5px}
+html.ml:not(#x) .det>.grid+details.nfo{margin-left:6px}
+@media(max-width:340px){html.ml:not(#x) #nav button{font-size:11.5px!important;letter-spacing:0!important}}
+
+/* faults from the three-reader walk (25 Dec 2026) */
+html.ml:not(#x):not(#y) .sum>.drT>b,html.ml:not(#x):not(#y) .sum>.pkT>b{font-size:12px!important}
+html.ml:not(#x) .mdRv:has(>div[style*="justify-content:space-between"]){grid-template-columns:1fr!important}
+html.ml:not(#x) .mdRv>div[style*="justify-content:space-between"]{font-size:14px!important;align-items:baseline}
+html.ml:not(#x) .mdRv>div[style*="justify-content:space-between"]>span:last-child{text-align:right;color:var(--mut)}
+html.ml:not(#x) details.mdRvW>summary,html.ml:not(#x) details.mdPl>summary{flex-wrap:wrap!important;row-gap:4px}
+html.ml:not(#x) details.mdRvW>summary>b,html.ml:not(#x) details.mdPl>summary>b{flex:1 0 calc(100% - 40px)}
+html.ml:not(#x) .rrR{grid-template-columns:minmax(0,1fr) 52px 78px!important}
