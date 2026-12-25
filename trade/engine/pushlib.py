@@ -111,6 +111,7 @@ def webpush_all(msgs):
         for m in msgs:
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
+            if m.get('own') and not held: continue   # 25 Dec 2026: a paused rule's SELL goes only to a phone that logged that very trade (also not to old registrations or 'every SELL')
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
             mm = dict(m); mm.pop('lv', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
