@@ -770,8 +770,6 @@ const N=(n,d)=>n==null||isNaN(n)?'—':(d==null&&n!==0&&Math.abs(n)<0.001)?Numbe
 const NFC={},NF=d=>NFC[d]||(NFC[d]=new Intl.NumberFormat('en-US',{maximumFractionDigits:d}));
 const CR={BTC:'BTCUSDT',ETH:'ETHUSDT',SOL:'SOLUSDT',XRP:'XRPUSDT',ADA:'ADAUSDT',DOGE:'DOGEUSDT',BNB:'BNBUSDT',AVAX:'AVAXUSDT',LINK:'LINKUSDT',LTC:'LTCUSDT',SUI:'SUIUSDT',DOT:'DOTUSDT'};window.CR=CR;
 const IDX=['QQQ','SPY','VIX','IWM','SMH'];
-// code review 25 Dec 2026: these two date formatters were built anew on every call (thousands of times while the Advanced Trade page works out its moons: 17 s of computing). Each is built once.
-let NYOF_=null,NYPF_=null;const NYOF=()=>NYOF_||(NYOF_=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'})),NYPF=()=>NYPF_||(NYPF_=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
 let POS={};try{POS=JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}}catch(e){}
 if(!POS||typeof POS!=='object'||Array.isArray(POS))POS={};Object.keys(POS).forEach(k=>{if(!POS[k]||typeof POS[k]!=='object')delete POS[k]});   // code review 25 Dec 2026: a damaged saved value never blanks a page
 let EDIT=false,EQ='';let D={items:{}},tab='all',cur=null,FAV=[],timer=null;try{FAV=JSON.parse(localStorage.getItem('wt_fav')||'[]')||[]}catch(e){}if(!Array.isArray(FAV))FAV=[];FAV=FAV.filter(x=>typeof x==='string'&&x);
@@ -1392,13 +1390,13 @@ function shHtml(J){const S=J.shield;if(!S||!S.idx)return '';const ic=v=>v?'🟢'
   ${tr}<div class="mut" style="font-size:12px">Not financial advice. Every trade has risk; figures are estimates.</div></details>`}
 // owner 18 Dec 2026: 🪽 Hermes card. Outputs only from the private engine (models.json -> hset, hm_on): symbol, buy limit, times and the
 // 5-minute status in words. Steps: ① 4h setup  ② 5-min entry  ③ sell at +1%. No rule or value of the line is in this file.
-const hmLoc=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');const o=NYOF().formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=o.match(/GMT([+-]\d+)/);const t=new Date(d.getTime()-(m?+m[1]:-5)*36e5);return t.toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
+const hmLoc=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');const o=(globalThis.__NYOF||(globalThis.__NYOF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}))).formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=o.match(/GMT([+-]\d+)/);const t=new Date(d.getTime()-(m?+m[1]:-5)*36e5);return t.toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return s}};
 const HM5={falling:['🔻','5-min line still falling','wait'],low:['🟡','5-min line deep low','get ready'],turning:['🟢','5-min line turning up','BUY'],rising:['↗️','5-min line rising','wait for the limit']};
 const hmZn=z=>z<=-2?'very low':z<=-1?'low':z<1?'neutral':z<2?'high':'very high';
 function hmTf(J,sym){const T=((J.hm_tf||{}).s||{})[sym];if(!T)return '';
   return `<div class="hmTf">${['1d','4h','5m'].map(k=>{const x=T[k];if(!x)return `<div class="hmR"><b>${k.toUpperCase()}</b><span class="mut">no data</span></div>`;const up=x[0]==='up',z=x[1],p=Math.max(0,Math.min(100,(z+3)/6*100));
     return `<div class="hmR"><b>${k==='1d'?'Daily':k.toUpperCase()}</b><span class="${up?'hmU':'hmD'}">${up?'▲ rising':'▼ falling'}</span><span class="hmZ">${z>0?'+':''}${z.toFixed(1)}σ <span class="mut" style="font-weight:400">${hmZn(z)}</span></span><div class="hmG"><i style="left:16.7%"></i><i style="left:33.3%"></i><i class="z0" style="left:50%"></i><i style="left:66.7%"></i><i style="left:83.3%"></i><b style="left:${p.toFixed(1)}%;background:${up?'var(--up)':'var(--dn)'}"></b></div></div>`}).join('')}<div class="hmGL"><span>gauge: −3σ</span><span>0</span><span>+3σ</span></div></div>`}
-const hmNY=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');const o=NYOF().formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=o.match(/GMT([+-]\d+)/);return new Date(d.getTime()-(m?+m[1]:-5)*36e5)}catch(e){return null}};
+const hmNY=s=>{try{const d=new Date(String(s).replace(' ','T')+'Z');const o=(globalThis.__NYOF||(globalThis.__NYOF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}))).formatToParts(d).find(x=>x.type==='timeZoneName').value;const m=o.match(/GMT([+-]\d+)/);return new Date(d.getTime()-(m?+m[1]:-5)*36e5)}catch(e){return null}};
 // owner 18 Dec 2026 (review 7600): one state per setup, checked every second. Order: entry time over > data delayed > at the limit > fresh 5-min turn > waiting.
 // A BUY is shown only when the 5-min turn is at most 20 minutes old, the engine data is at most 40 minutes old and the entry window is still open.
 function hmState(J,x,px){const now=Date.now(),ex=hmNY(x.exp),age=J.at?(now-new Date(J.at))/6e4:1e9,t5=x.t5?hmNY(x.t5):null;
@@ -3040,7 +3038,7 @@ function asstCard(){const E2=S.en,av=`<div class="av"><img src="icon180.png" alt
 // ---- review v1.2 §1 (owner, 16 Dec 2026): ONE decision for every place a BUY can appear (page, To do, assistant, alert link, cached page).
 // A BUY is shown only inside its own tested entry window, on fresh data, at a price that still fits. Late entries are not tested, so they are never a BUY.
 // Expired signals never come back when the price falls. Trades already marked as bought (POS) are not touched by this.
-const nyOff=ms=>{try{const p=NYOF().formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return p?+p[1]:-5}catch(e){return -5}};
+const nyOff=ms=>{try{const p=(globalThis.__NYOF||(globalThis.__NYOF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}))).formatToParts(new Date(ms)).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return p?+p[1]:-5}catch(e){return -5}};
 const nyMs=s=>{const b=Date.parse(String(s).replace(' ','T').slice(0,16)+'Z');if(isNaN(b))return NaN;return b-nyOff(b)*36e5};
 function signalTime(v,cr){if(!v)return NaN;let s=String(v).trim().replace(' ','T');
   if(/(?:Z|[+-]\d{2}:\d{2})$/i.test(s))return Date.parse(s);
@@ -4454,7 +4452,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
 
 /* ===================== live layer: market clock, data age, price tape, price flashes ===================== */
 const NYH=['2026-01-01','2026-01-19','2026-02-16','2026-04-03','2026-05-25','2026-06-19','2026-07-03','2026-09-07','2026-11-26','2026-12-25','2027-01-01','2027-01-18','2027-02-15','2027-03-26','2027-05-31','2027-06-18','2027-07-05','2027-09-06','2027-11-25','2027-12-24'],NYE=['2026-11-27','2026-12-24','2027-11-26'];
-const nyParts=d=>{const o={};NYPF().formatToParts(d).forEach(p=>o[p.type]=p.value);return o};
+// code review 25 Dec 2026: this formatter and the New York offset one were built anew on every call (thousands of times while the Advanced Trade page works out its moons: 17 s of computing). Each is built once.
+const nyParts=d=>{const o={};(globalThis.__NYPF||(globalThis.__NYPF=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hourCycle:'h23',weekday:'short',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}))).formatToParts(d).forEach(p=>o[p.type]=p.value);return o};
 // US stock market state from the New York clock (weekends, holidays and half days included). st: open | pre | post | closed; sec = seconds to the next open or close
 function mktState(now){now=now||new Date();const p=nyParts(now),ds=p.year+'-'+p.month+'-'+p.day,sec=(+p.hour)*3600+(+p.minute)*60+(+p.second),wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday);
   const trade=(w,s)=>w>=1&&w<=5&&!NYH.includes(s),O=9.5*3600,C=(NYE.includes(ds)?13:16)*3600;
