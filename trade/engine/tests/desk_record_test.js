@@ -18,7 +18,7 @@ const T='2026-12-17T21:10:00Z',ms=s=>Date.parse(s);
  ok(R.length>=J1&&J.every(q=>typeof q.r!=='number'||R.includes(+q.r)),'the one record holds every journal signal, each once | '+R.length+' vs journal '+J1+' of '+J.length);
  ok(r.mem.includes(Math.round(100*won/R.length)+'% of '+R.length+' finished WOLF signals')&&r.mem.includes(sg)&&!/older WOLF signals/.test(r.mem),'memory shows the numbers of the one record | '+r.mem.replace(/<[^>]+>/g,' ').slice(-330,-150));
  const m=await p.evaluate(()=>{const e=document.querySelector('.mdRvW');return e?e.textContent:''});
- const M=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/models.json','utf8')).trades.filter(t=>t.status==='closed'&&t.r!=null),all=[...J,...M],w=all.filter(q=>q.r>0).length,a=all.reduce((s,q)=>s+q.r,0)/all.length;
+ const M=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/models.json','utf8')).trades.filter(t=>t.status==='closed'&&t.r!=null),seen=new Set(),J2=J.filter(q=>{const k=q.t+'|'+q.at+'|'+String(q.tf).replace(/b$/,'');return !seen.has(k)&&seen.add(k)}),all=[...J2,...M],w=all.filter(q=>q.r>0).length,a=all.reduce((s,q)=>s+q.r,0)/all.length;
  const x=/(\d+) closed signals[^:]*:.*?(\d+)% closed in profit · average ([+-]?[\d.]+)%/.exec(m);
  ok(x&&+x[1]===all.length&&+x[2]===Math.round(100*w/all.length)&&x[3]===a.toFixed(1),'review equals the records '+(x&&x.slice(1))+' vs '+[all.length,Math.round(100*w/all.length),a.toFixed(1)]);
  const pk=await p.evaluate(()=>{const e=document.getElementById('pack');return e?e.textContent:''});ok(/Groups and breadth( as built |: )/.test(pk),'pack says what its figures stand on: '+pk.slice(-160));await ctx.close()}

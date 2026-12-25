@@ -22,7 +22,7 @@ function symGroup(e){
   if(has(e,'mlbar'))return 'chart';
   if(has(e,'moonc')||e.id==='symImp')return 'answer';
   if(e.querySelector('[data-ph]')||/Signal history|Cycle research|^PRIME/.test(txt(e))||e.id==='past')return 'turns';
-  if(e.id==='wcBox'||has(e,'tfg')||e.matches('a.chip')||e.querySelector('[data-c]')||/Levels around/.test(txt(e)))return 'chart';
+  if(e.id==='wcBox'||has(e,'tfg')||e.matches('a.chip')||e.querySelector('[data-c]')||/How far the price usually moves/.test(txt(e)))return 'chart';
   return 'answer'}
 let busy=false,passOpen=false,nid=0;
 const NS='http://www.w3.org/2000/svg';
