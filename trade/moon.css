@@ -528,3 +528,8 @@ html.ml:not(#x) body[data-pg=sig] #view>.mlAns{position:sticky;top:92px}
 
 /* Full-screen chart: the quick names keep room around their letters; the row scrolls sideways instead of squeezing them. */
 html.ml:not(#x) button.chip[data-tvq],html.ml:not(#x) button.chip[data-wcq]{flex:0 0 auto;min-width:52px;padding:5px 12px!important}
+
+/* Today, "Why the big movers moved": the headline was a block of its own, so it started on the next line and left the
+   dot alone after the percentage. It now runs on in the sentence. A rule name beside its sign never breaks in two. */
+html.ml:not(#x):not(#y) #dayHub .mnL a[style*="inline-block"]{display:inline!important;min-height:0!important;padding:11px 0!important}
+html.ml:not(#x) span:has(>.nfoT)+b{white-space:nowrap;flex:none}
