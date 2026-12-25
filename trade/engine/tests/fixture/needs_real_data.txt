@@ -27,3 +27,4 @@ agree_test.js
 # func_review and top_price use real names of the snapshot day (GD, IRDM, SO, NVDA with its candle file): run with the private snapshot (25 Dec 2026)
 func_review_test.js
 top_price_test.js
+plain_words_test.js
