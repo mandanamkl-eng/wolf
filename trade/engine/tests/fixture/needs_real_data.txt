@@ -21,3 +21,5 @@ judge_one_test.js
 plain_test.js
 # moonlight: its "ready" block needs a fresh 4h signal, and the Company and Pack checks need real earnings, insider and group facts (23 Dec 2026)
 moonlight_test.js
+simple_look_test.js
+right_info_test.js

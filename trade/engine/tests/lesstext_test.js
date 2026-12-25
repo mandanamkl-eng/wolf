@@ -8,7 +8,10 @@ await p.addInitScript(()=>{localStorage.setItem('wt_inst','1');localStorage.setI
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'}).catch(()=>{});await p.waitForTimeout(2500);
 ok(!(await p.evaluate(()=>/any stock or coin/.test(document.body.innerText))),'WOLF chart button has no extra subtitle');
 ok(await p.evaluate(()=>{const s=document.getElementById('stl');return !s||!/US market open/.test(s.textContent)}),'status line does not repeat "US market open" from the top bar');
+// 25 Dec 2026: a drawn frame never shows an open help line, also while the page is still being redrawn (they stayed open for about a second after each redraw)
+await p.evaluate(()=>{window.__open=0;window.__fr=0;const f=()=>{window.__fr++;const n=[...document.querySelectorAll('#view details.mut:not(.nfoH)>summary')].filter(s=>/^How to read this chart$/.test(s.textContent)&&s.checkVisibility()).length;if(n>window.__open)window.__open=n;requestAnimationFrame(f)};requestAnimationFrame(f)});
 await p.evaluate(()=>{document.getElementById('q').value='NVDA';document.getElementById('f').requestSubmit()});await p.waitForTimeout(3000);
+await p.waitForTimeout(2500);{const r=await p.evaluate(()=>[window.__open,window.__fr]);ok(r[0]===0&&r[1]>50,'no drawn frame shows an open "How to read this chart" line during the redraws | most open at once '+r[0]+' in '+r[1]+' frames')}
 const loose=await p.evaluate(()=>[...document.querySelectorAll('#view .sum details.nfo:not(.nfoI):not(.nfoF):not(.nfoH)')].filter(d=>d.checkVisibility()).map(d=>d.textContent.trim().slice(0,40)));
 ok(!loose.length,'no loose ⓘ rows inside cards: '+JSON.stringify(loose));
 ok(await p.evaluate(()=>![...document.querySelectorAll('#view summary')].some(s=>s.checkVisibility()&&/How to read this chart/.test(s.textContent))),'no visible "How to read this chart" lines');

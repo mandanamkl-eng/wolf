@@ -112,7 +112,9 @@ html.ml:not(#x) .lvlrow button{flex:0 0 auto!important;width:auto!important;back
 html.ml:not(#x) .lvlrow .seg button:first-child{padding-left:0!important}
 html.ml:not(#x) .lvlrow .lvgb{padding-right:0!important}
 html.ml:not(#x) .lvlrow .seg button.on{color:var(--acc)!important;font-weight:600!important}
-html.ml:not(#x):not(.mlAll) .wrap #f:not(.mlOn){position:absolute!important;left:-300vw!important;width:300px}
+/* owner, 25 Dec 2026 ("where is the search bar on Trade?"): on the Trade page the search box is always in sight; elsewhere it opens from the magnifier */
+html.ml:not(#x):not(.mlAll) body:not([data-pg=trade]) .wrap #f:not(.mlOn),html.ml:not(#x):not(.mlAll) body[data-pg=trade]:has(#view>.det) .wrap #f:not(.mlOn){position:absolute!important;left:-300vw!important;width:300px}
+html.ml:not(#x):not(.mlAll) body[data-pg=trade]:not(:has(#view>.det)) #mlFind{display:none!important}
 html.ml:not(#x) #mlFind{background:none;border:0;color:var(--mut);min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #mlFind svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 @media(max-width:359px){html.ml:not(#x) .hdr{gap:2px!important}html.ml:not(#x) .hdr h1{letter-spacing:.12em!important;font-size:18px!important}}
@@ -391,10 +393,15 @@ html.ml:not(#x) .det.mlDet>.mlbar{order:30;border-top:1px solid var(--edge);padd
 html.ml:not(#x) .det.mlDet>.mlbar>b{font:500 13px/1.2 var(--ui)!important;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
 /* a small moon must show its phase at a glance (judge, 23 Dec 2026): a clear rim round the whole disc, lighter craters, no glow over the edge */
 html.ml:not(#x) .row svg.mlMoon{filter:none!important;box-shadow:none!important}
+html.ml:not(#x) .qm svg.mlMoon{filter:none!important;box-shadow:none!important}
 html.ml:not(#x) .row svg.mlMoon>circle:first-child{stroke:color-mix(in srgb,var(--gold) 80%,transparent);stroke-width:1.5}
+html.ml:not(#x) .qm svg.mlMoon>circle:first-child{stroke:color-mix(in srgb,var(--gold) 80%,transparent);stroke-width:1.5}
 html.ml:not(#x) .row svg.mlMoon g[filter]{opacity:.14}
+html.ml:not(#x) .qm svg.mlMoon g[filter]{opacity:.14}
 html.ml:not(#x):not([data-theme=nordic]) .row svg.mlMoon>circle:first-child{fill:#161C2B}
+html.ml:not(#x):not([data-theme=nordic]) .qm svg.mlMoon>circle:first-child{fill:#161C2B}
 html.ml:not(#x)[data-theme=nordic] .row svg.mlMoon>circle:first-child{fill:#B5A88E}
+html.ml:not(#x)[data-theme=nordic] .qm svg.mlMoon>circle:first-child{fill:#B5A88E}
 /* the hold-to-enlarge glass */
 html.ml #lens{left:auto;right:auto;margin:0;width:max-content;max-width:min(88vw,420px);padding:12px 18px 13px;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:22px;background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);box-shadow:0 16px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10);max-height:44vh}
 html.ml[data-theme=nordic] #lens{box-shadow:0 14px 36px rgba(90,70,30,.22),inset 0 1px 0 rgba(255,255,255,.6)}
@@ -406,3 +413,67 @@ html.ml #lens .lzS{font-size:17px;color:var(--mut)}
 /* owner, 25 Dec 2026: the yellow line (Elcaro VOL) in the Momentum chart is yellow again in both looks; the gold of the page had turned it ochre, and brown on the light page */
 html.ml svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F7C416}
 html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="var(--warn)"]{stroke:#F2B600;filter:drop-shadow(0 0 .6px #7A5600) drop-shadow(0 0 .6px #7A5600)}
+html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="var(--warn)"][stroke-dasharray]{filter:none;stroke:#D99A00}   /* the dashed forecast: no edge, or the dashes run together */
+/* the thin stepped lines of the Momentum chart are white, which vanishes on the milky page: black there (owner, 25 Dec 2026: "make this white line black in the light version"); white stays on the dark page */
+html.ml[data-theme=nordic] svg[data-cx] polyline[stroke="rgba(255,255,255,.85)"]{stroke:#1B1B1F;opacity:.85}
+/* Simple, Trade page: the plain answer and the plain cards of what WOLF watches */
+html.ml:not(#x) #mth.mlHero .mlSay{font:400 16px/1.5 var(--ui);color:var(--mut);margin-top:6px}
+html.ml:not(#x) .mlLook{display:flex;flex-direction:column;gap:12px;margin:14px 0 18px}
+html.ml:not(#x) .mlLk{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;text-align:left;padding:18px 18px 16px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);font:400 15px/1.5 var(--ui);cursor:pointer}
+html.ml:not(#x) .mlLkH{display:flex;align-items:center;gap:12px;width:100%}
+html.ml:not(#x) .mlLkH b{font:400 26px/1.1 var(--serif)}
+html.ml:not(#x) .mlLkM svg{width:40px;height:40px;display:block}
+html.ml:not(#x) .mlLkP{margin-left:auto;font:500 20px/1 var(--ui);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlLkS{font:600 12px/1.2 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+html.ml:not(#x) .mlLkW{font-size:17px;line-height:1.4}
+html.ml:not(#x) .mlLkR{font-size:15px}
+html.ml:not(#x) .mlLkN{font-size:14px;color:var(--mut)}
+html.ml:not(#x) .mlLkG{margin-top:6px;font:600 15px/1 var(--ui);color:var(--gold)}
+html.ml:not(#x) .mlLkG::after{content:" \2192"}
+html.ml:not(#x) .mlLkF{font-size:13px;color:var(--mut);margin:2px 2px 0}
+html.ml:not(#x) .mlLk:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:359px) and (max-height:700px){html.ml:not(#x) #mth.mlHero .hmoon svg{width:48px!important;height:48px!important}html.ml:not(#x) #mth.mlHero{gap:4px!important}html.ml:not(#x) #mth.mlHero .hmoon::after{margin-top:6px}}
+html.ml[data-theme=nordic]:not(#x) .mlLkS,html.ml[data-theme=nordic]:not(#x) .mlLkG{color:var(--acc)}
+/* type, calmer (owner, 25 Dec 2026: "fix the fonts, make it premium"): the headline's own figures (a "3" in the same face as its words; prices and tables stay in Inter, easier to read), no shouting capitals in the search box, finer rendering */
+@font-face{font-family:"Marcellus";font-weight:400;font-display:swap;src:url(fonts/marcellus-latin.woff2) format("woff2");unicode-range:U+0030-0039}
+html.ml{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+html.ml:not(#x) #f input{text-transform:none!important;font-weight:400;letter-spacing:.01em}
+html.ml:not(#x) #f input::placeholder{text-transform:none;color:var(--mut);opacity:.9}
+html.ml:not(#x) .qm i{font:400 12px/1.2 var(--ui)!important;color:var(--mut)!important}
+html.ml:not(#x) .qm svg{width:30px;height:30px;display:block}
+
+/* Simple stock page: two plain lines in the answer, one reading line under each of her charts */
+html.ml:not(#x) .mlPlainS{margin:14px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+html.ml:not(#x) .mlPlainS p{margin:0 0 8px;font:400 15px/1.5 var(--ui);color:var(--tx)}
+html.ml:not(#x) .mlPlainS b{display:block;font:600 11px/1.5 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+html.ml:not(#x) .mlRead{margin:8px 0 14px;font:400 13px/1.5 var(--ui);color:var(--mut)}
+/* Simple, type pass (25 Dec 2026): three sizes (16 sentence, 14 second line, 12 label) and two weights (400, 600). No sentence under 14 px. Inter kept. */
+html.ml:not(#x) body[data-lv=beg] .mlLkR,html.ml:not(#x) body[data-lv=beg] .mlPlainS p,html.ml:not(#x) body[data-lv=beg] .actcard>div:not([class]){font-size:16px!important;line-height:1.5!important;font-weight:400!important;color:var(--ink)!important}
+html.ml:not(#x) body[data-lv=beg] .actcard>div:not([class]) b{font-weight:600!important;color:var(--ink)!important}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS b{font-size:12px!important;font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mlLkG{font-size:16px!important}
+html.ml:not(#x) body[data-lv=beg] .mlLkP{font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .actcard details.tap1>summary,html.ml:not(#x) body[data-lv=beg] .mlKey,html.ml:not(#x) body[data-lv=beg] .mlLkF,html.ml:not(#x) body[data-lv=beg] .mlLkN,html.ml:not(#x) body[data-lv=beg] .mlRead,html.ml:not(#x) body[data-lv=beg] .det u,html.ml:not(#x) body[data-lv=beg] .det b+.mut{font-size:14px!important;line-height:1.5!important;font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .ms,html.ml:not(#x) body[data-lv=beg] .mku,html.ml:not(#x) body[data-lv=beg] .mkd,html.ml:not(#x) body[data-lv=beg] .mlTabs button:not([aria-pressed=true]),html.ml:not(#x) body[data-lv=beg] #nav button:not(.on),html.ml:not(#x) body[data-lv=beg] .lvlbar button:not(.on),html.ml:not(#x) body[data-lv=beg] #mth .mlCta.mlQuiet,html.ml:not(#x) body[data-lv=beg] .dfT b,html.ml:not(#x) body[data-lv=beg] #mmTiles b,html.ml:not(#x) body[data-lv=beg] .ppass .mut,html.ml:not(#x) body[data-lv=beg] .chip,html.ml:not(#x) body[data-lv=beg] .det h2,html.ml:not(#x) body[data-lv=beg] .det .vh{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .lvlbar button,html.ml:not(#x) body[data-lv=beg] .lvlrow .chip,html.ml:not(#x) body[data-lv=beg] .ppass .mut{font-size:14px!important}
+html.ml:not(#x) body[data-lv=beg] .ppass summary span>span:not(.mut){font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mmM b,html.ml:not(#x) body[data-lv=beg] .mkg b{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] .mmG .mm>b,html.ml:not(#x) body[data-lv=beg] #mth.open .mlCta{font-weight:400!important}
+html.ml:not(#x) body[data-lv=beg] #nav button.on{font-weight:600!important}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS{margin:16px 0 0;padding-top:12px}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS p{margin:0 0 6px}
+html.ml:not(#x) body[data-lv=beg] .mlPlainS b{line-height:1.3}
+/* Type pass, every page and level (25 Dec 2026): sentences 16 or 14, labels 12; weights 400 and 600. Headlines (Marcellus) and the big prices keep their own scale. Text inside her charts (svg) is not touched. */
+html.ml:not(#x) .ms,html.ml:not(#x) .mku,html.ml:not(#x) .mkd,html.ml:not(#x) .chip,html.ml:not(#x) #nav button:not(.on),html.ml:not(#x) .seg button:not(.on),html.ml:not(#x) .mlTabs button:not([aria-pressed=true]),html.ml:not(#x) .mnW>b,html.ml:not(#x) .mm>b,html.ml:not(#x) .det h2,html.ml:not(#x) #view>h2:not(.mlTitle),html.ml:not(#x) .vh,html.ml:not(#x) .det u,html.ml:not(#x) .symmn u,html.ml:not(#x) .dfT b,html.ml:not(#x) summary.tapB:not(:has(b)),html.ml:not(#x) span.mut,html.ml:not(#x) .mlTkP{font-weight:400!important}
+html.ml:not(#x) #nav button.on,html.ml:not(#x) .seg button.on,html.ml:not(#x) .lvr span,html.ml:not(#x) .chip .emw,html.ml:not(#x) .ppass summary span>span:not(.mut),html.ml:not(#x) details>summary.tapB:has(b) b{font-weight:600!important}
+html.ml:not(#x) .sum>b:not(.dfT b),html.ml:not(#x) .sum>summary,html.ml:not(#x) .fdo>.emw,html.ml:not(#x) b.fdo,html.ml:not(#x) .f2s>b,html.ml:not(#x) summary.chip,html.ml:not(#x) #sgTodo>b,html.ml:not(#x) .mlAns span,html.ml:not(#x) .mlEmpty span,html.ml:not(#x) #mth~* div.mut,html.ml:not(#x) #mth .mut{font-size:16px!important}
+html.ml:not(#x) .seg button,html.ml:not(#x) .lvlrow .chip,html.ml:not(#x) .mlKey,html.ml:not(#x) .det u,html.ml:not(#x) .symmn u,html.ml:not(#x) .ppass .mut,html.ml:not(#x) summary.mut,html.ml:not(#x) summary.tapB{font-size:14px!important}
+html.ml:not(#x) .mlTkT{font-size:12px!important}
+html.ml:not(#x):not(#y) .lvlrow .chip,html.ml:not(#x):not(#y) .mnW>b,html.ml:not(#x):not(#y) .tapB>summary:not(:has(b)){font-weight:400!important}
+html.ml:not(#x):not(#y) .tapB>summary,html.ml:not(#x):not(#y) .sum .emw,html.ml:not(#x):not(#y) summary.chip{font-weight:600!important}
+html.ml:not(#x):not(#y) .tapB>summary{font-size:14px!important}
+html.ml:not(#x):not(#y) #dayHub>summary,html.ml:not(#x):not(#y) summary.chip,html.ml:not(#x):not(#y) .ppass summary b,html.ml:not(#x):not(#y) .sum>div>b:not(.dfT b){font-size:16px!important}
+html.ml:not(#x):not(#y) #mth~* .mut,html.ml:not(#x):not(#y) #mtb>.mut{font-size:16px!important}
+html.ml:not(#x):not(#y) .mnW b,html.ml:not(#x):not(#y) button.chip{font-weight:400!important}
+html.ml:not(#x):not(#y) details.sum>summary,html.ml:not(#x):not(#y) details.sum>summary .emw,html.ml:not(#x):not(#y) .ppass summary span[style*="800"],html.ml:not(#x):not(#y) .mlTk b:not(.mlTkP){font-size:16px!important;font-weight:600!important}
+html.ml:not(#x):not(#y) #mnStrip>b,html.ml:not(#x):not(#y) #mnStrip>div>b,html.ml:not(#x):not(#y) #mnStrip>div:first-child b{font-size:12px!important}
