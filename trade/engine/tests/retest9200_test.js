@@ -72,7 +72,7 @@ const r6=await p.evaluate(()=>{__wt.ledgerReset();const P_=__wt.POS;for(const k 
   Storage.prototype.setItem=set;const s=document.getElementById('sheet');if(s)s.remove();
   return {open:!!__wt.POS['ZZ|own|1'],done:__wt.DONE.length,ls:JSON.parse(localStorage.getItem('wt_done')||'[]').length,pos:!!JSON.parse(localStorage.getItem('wt_pos')||'{}')['ZZ|own|1']}});
 ok(r6.open&&r6.done===0&&r6.ls===0&&r6.pos,'item 6: wt_pos write fails -> sale not booked, trade still open (also after reload) '+JSON.stringify(r6));
-const r6b=await p.evaluate(pid=>{const P_=__wt.POS;for(const k in P_)delete P_[k];__wt.posSave();askBought(pid,'past');const m=document.getElementById('sheet');m.querySelector('#mtDt').value='2026-12-10';m.querySelector('#mtPx').value='';m.querySelector('#mtA').value='100';m.querySelector('#mtY').click();
+const r6b=await p.evaluate(pid=>{const P_=__wt.POS;for(const k in P_)delete P_[k];__wt.posSave();askBought(pid,'past');const m=document.getElementById('sheet');m.querySelector('#mtDt').value='2026-12-17';m.querySelector('#mtPx').value='';m.querySelector('#mtA').value='100';m.querySelector('#mtY').click();
   const a={saved:!!__wt.POS[pid],still:!!document.getElementById('sheet')};m.querySelector('#mtPx').value='99.5';m.querySelector('#mtY').click();a.px=(__wt.POS[pid]||{}).px;return a},PID);
 ok(!r6b.saved&&r6b.still&&r6b.px===99.5,'item 6: manual buy with an empty price is refused (no estimate), a real price is saved '+JSON.stringify(r6b));
 // ---- review 7600 §4: 4h stock windows stay inside the real NYSE session (16:00 NY; 13:00 on 24 Dec)
