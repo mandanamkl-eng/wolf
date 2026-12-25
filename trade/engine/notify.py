@@ -42,7 +42,11 @@ def webpush_all(msgs):
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
+        nturn = 0
         for m in msgs:
+            if m.get('turn'):   # turn alarm (owner 23 + 25 Dec 2026): only a phone that switched it on; AI stocks, coins and the phone's own watchlist; at most 3 in one run
+                if not np.get('turn') or not (m.get('grp') or m.get('sym') in (s.get('fav') or [])) or nturn >= 3: continue
+                nturn += 1
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
@@ -130,8 +134,13 @@ for k, t, tf, s in new:
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
     PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))
     sent.append(k); print('sent', k)
+# owner 23 Dec 2026: turn alarm (Cycle and Momentum, 4h with daily, closed candles). A message about what happened, never a buy or sell.
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts(PUSH)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import turnalarm
+    for k, m in turnalarm.msgs(d.get('items', {}), sent): PUSH.append(m); sent.append(k); print('turn', k)
+except Exception as e: print('turn alarm fail', type(e).__name__, e)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')])   # the shared inbox holds signals for everyone; a turn alarm goes only to phones that asked for it
 except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))
