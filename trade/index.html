@@ -2543,7 +2543,7 @@ function lvPlain(t,it,R,px,h4,day){if(!R||!R.up||!R.dn||!R.up[0]||!R.dn[0])retur
   const one=(x,nm)=>!x?'none left on this map':x[2]?`${nm} <b>${N(x[0])}</b> was already reached`:stale?`${nm} <b>${N(x[0])}</b> (${pc(x)})`:`${nm} <b>${N(x[0])}</b> (${pc(x)}) was reached in <b>${Math.round(x[1])} of 100</b> past cases ${w}`;
   const x=actU(t,it),a=x.a;const sig=a==='buy'?'🟢 There is a BUY signal now: see the card above for buy, stop and target.':a==='hold'?'🔵 A trade is open: keep the stop; WOLF sends the SELL alert.':a==='sell'?'🔴 The signal says SELL now.':'⚪ No buy signal now. Nothing to do: a research setup alone does not authorize a new entry.';
   return `<div style="margin:2px 0 10px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--acc);font-size:14px;line-height:1.55">🧭 <b>In plain words</b><br>Price now <b>${N(px)}</b>. Next level up: ${one(u,'R'+(ui+1))}. Next level down: ${one(d,'S'+(di+1))}.${stale?' The price has already moved past the first level '+w.replace('in the next 10 days','')+', so the usual odds do not apply from here.':''}<br>${sig}<div class="mut" style="font-size:12px;margin-top:3px">Levels show how far price usually moves, not where it will go. They are not buy or sell signals.</div></div>`}
-function levelsCard(it){const lv=it.lv,px=it.px,t=cur,h4=LVM==='4h',day=LVM==='day'||h4,R=h4?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it),cr=kind(t)==='crypto';if(!lv||!px)return '';
+function levelsCard(it){const lv=it.lv,px=it.px,t=cur,h4=LVM==='4h',day=LVM==='day'||h4,R=h4?hlevels(t,it):LVM==='day'?dlevels(t,it):rlevels(t,it),cr=kind(t)==='crypto',lad=cr&&!LADCOIN?null:lv&&lv.lad;if(!lv||!px)return '';
   if(R){(R.up||[]).forEach(x=>{if(px>=x[0])x[2]=true});(R.dn||[]).forEach(x=>{if(px<=x[0])x[2]=true})}   // owner 17 Dec: R1 below the live price was shown as 'next level up'
   // panel data-QA 3 (19 Dec 2026): the odds are measured from the start of the period (last close / start of the 4h candle). Once the price has left the
   // first band they no longer describe 'from here', so they are not shown; and a level the price is already past is not listed as resistance above / support below.
@@ -2557,8 +2557,8 @@ function levelsCard(it){const lv=it.lv,px=it.px,t=cur,h4=LVM==='4h',day=LVM==='d
    ${R?R.dn.map((x,i)=>row(x,false,i+1)).join(''):''}
    ${passed.length?`<div data-nofold style="margin-top:8px;font-size:12px;color:var(--mut)">Already passed ${h4?'in this 4-hour candle':day?'today':'in this period'}: ${passed.join(' · ')}.${stale?' The price has moved past the first level, so the usual odds for the other levels do not apply from here.':''}</div>`:''}
    <div class="mut" style="margin-top:8px">These numbers count past cases. They are not a forecast and say nothing about profit after costs.</div>${day&&R&&!stale?firstBar(R,px):''}
-   ${lv.lad&&(lv.lad.br||px<lv.lad.lo)?`<div style="margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)"><b>🟠 ${T('ld_h')}</b><div class="mut" style="font-size:12px;margin-top:4px">${T('ld_broken').replace('{l}',N(lv.lad.lo))}</div></div>`:''}${lv.lad&&!(lv.lad.br||px<lv.lad.lo)?ladCard(t,lv.lad,px,cr):''}
-   <details class="mut" style="font-size:12px;margin-top:6px"><summary>${T('howread')}</summary>${T(h4?'lv_note_4':day?'lv_note_d':'lv_note')}${lv.lad&&!(lv.lad.br||px<lv.lad.lo)?' '+T('ld_note').replace('{s}',lv.lad.sw).replace('{h}',N(lv.lad.hi)).replace('{l}',N(lv.lad.lo)):''} ${T('lv_52').replace('{h}',N(lv.hi52)).replace('{l}',N(lv.lo52))}</details></div>`}
+   ${lad&&(lad.br||px<lad.lo)?`<div style="margin-top:14px;padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line)"><b>🟠 ${T('ld_h')}</b><div class="mut" style="font-size:12px;margin-top:4px">${T('ld_broken').replace('{l}',N(lad.lo))}</div></div>`:''}${lad&&!(lad.br||px<lad.lo)?ladCard(t,lad,px,cr):''}
+   <details class="mut" style="font-size:12px;margin-top:6px"><summary>${T('howread')}</summary>${T(h4?'lv_note_4':day?'lv_note_d':'lv_note')}${lad&&!(lad.br||px<lad.lo)?' '+T('ld_note').replace('{s}',lad.sw).replace('{h}',N(lad.hi)).replace('{l}',N(lad.lo)):''} ${T('lv_52').replace('{h}',N(lv.hi52)).replace('{l}',N(lv.lo52))}</details></div>`}
 function chance(t,it){// tested chance that price is higher after 10 trading days
   const x=act(it),cr=kind(t)==='crypto',W={'4h':65,'30m':60,'4hb':57,'8h':54,'30mb':53},ft=it.ft||{},vix=(D.items.VIX||{}).px,sd=((D.items.SPY||{}).ft||{}).dip20,wz=((it.tf||{})['1w']||{}).z;let up,src,why=[];
   if(cr){if(ft.dip20<=-0.30||r2One(t,ft)<5){up=54;why.push(T('cw_crash'))}else up=46;src=T(up>50?'ch_rule':'ch_base_c')}
@@ -2937,6 +2937,8 @@ function ladMoney(t){const o=tradeMoney(null),mine=Object.entries(POS).filter(([
   let L=null;try{L=budLeft()}catch(e){}if(L&&L.unk.length)return {unk:L.unk};if(L&&o.src!=='suggested')return {none:true};return o}
 // The ladder as one trade: three parts of the SAME trade amount, one average price, one stop, one target (from the average price paid, as in the rule).
 // engine/tests/buy_ladder_backtest.py: the stop 3% under step 3 had the smallest losses; wider stops did not earn more.
+// 25 Dec 2026: no ladder for coins. 250 ladders on 13 coins lost 0.4% on average although 71% won (same backtest). To bring it back: LADCOIN=true.
+const LADCOIN=false;
 const LADSTOP=.03,LADTG=.382;
 function ladPlan(lad,px,amt){const st=lad.lo*(1-LADSTOP),n=lad.lv.length;let used=0,sh=0;const cent=amt<20?100:1;
   const steps=lad.lv.map(([p,w],i)=>{const a=i===n-1?Math.round((amt-used)*100)/100:Math.round(amt*w/100*cent)/cent,hit=p>=px,fill=Math.min(p,px);used+=a;sh+=a/fill;const avg=used/sh;return {p,w,a,hit,avg,tg:avg+LADTG*(lad.hi-avg)}});
