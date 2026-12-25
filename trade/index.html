@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798135000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798136000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3216,7 +3216,9 @@ function todayBuys(){return todoNow().ready}
 // on the 4-hour chart (three stars: with the market's long trend up); 8h = the same on the coin's 8-hour chart; Intense = panic drop of the whole market.
 // plain layer: no trading words here (judge 25 Dec 2026: "momentum" is not a Simple word; the page's label for it is "Strength")
 const RULE_PLAIN={swing:'It is in a long uptrend and just had a sharp short drop.',crypto:'The coin is in a long uptrend and just had a sharp short drop, while Bitcoin is in an uptrend too.',tps:'The Nasdaq is in a long uptrend and it fell for a few days in a row.','4h':'Its strength was low on the 4-hour view and has just turned up, with the whole market in a long uptrend.','4hb':'Its strength was low on the 4-hour view and has just turned up.','8h':'The coin\'s strength was low on the 8-hour view and has just turned up.',intense:'The whole market had a deep panic drop.'};
-function rulePlain(k){return RULE_PLAIN[k]||''}
+// owner 25 Dec 2026: Simple names no chart. The 4-hour and 8-hour rules read WOLF's own short-term measure, so that is what the plain sentence says
+const RULE_PLAIN_S={'4h':'Its short-term measure was at a low and has just turned up, with the whole market in a long uptrend.','4hb':'Its short-term measure was at a low and has just turned up.','8h':'The coin\'s short-term measure was at a low and has just turned up.'};
+function rulePlain(k){return (LVL==='beg'&&RULE_PLAIN_S[k])||RULE_PLAIN[k]||''}
 function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:null,answer:{k:'none'},range:null,strength:null,record:null,money:null,risk:''};
   try{const v=pxNow(t);o.px=v>0?v:null}catch(e){}
   try{const T=todoNow(),mine=a=>a.find(x=>x[0]===t),own=T.sell.find(k=>String(k).split('|')[0]===t),rd=mine(T.ready),wa=mine(T.watch),wt=mine(T.wait)||mine(T.over),nm=x=>sysName(x[1]==='M4'?'m4':x[1],x[0]);
