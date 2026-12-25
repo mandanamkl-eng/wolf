@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798117300';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798118500';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet'))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3091,6 +3091,30 @@ function todoNow(){const nb=buyCands(),pr=x=>x[1]==='M4'?0:x[1]==='🔥 INTENSE'
   const isSell=k=>{const q=posState(k);return !!(q&&!q.hold)},sell=Object.keys(POS).filter(k=>!(POS[k]&&POS[k].own)&&isSell(k));
   return {sell,ready,wait,over:all.filter(x=>!ready.includes(x)),watch:nb.filter(x=>!SKIP[x[3]]&&dx(x).why==='watch'),ids:ready.map(x=>x[3])}}
 function todayBuys(){return todoNow().ready}
+// owner 25 Dec 2026: "not everyone knows the details: give only right, exact, easy information". The Simple Trade page (design layer) says a few plain
+// sentences; plainOf(t) is the DATA behind them, from the calculations that already exist. It describes now and the past, never the future:
+//   answer  = the one decision (todoNow / decideX): 'sell' | 'buy' | 'look' | 'wait' | 'none', with the rule's own sentence
+//   range   = where the price is between its lowest and highest price of the last 12 months (the "Where is it now" numbers, WH[t].y); thirds: low / middle / high
+//   strength= last move of the momentum line on the 4-hour and the daily view (mDir): both up = gaining, both down = losing, else mixed / flat
+//   record  = the tested chance card: higher after 10 trading days in `up` of 100 past cases like today, `normal` of 100 on an ordinary day
+//   money   = the buy card's own arithmetic (riskRow): loss at the stop on the user's amount, or on a plain $1,000 example
+//   risk    = the instrument's first risk note
+// A field is null when its data is not loaded; the page must then say nothing about it rather than guess.
+function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:null,answer:{k:'none'},range:null,strength:null,record:null,money:null,risk:''};
+  try{const v=pxNow(t);o.px=v>0?v:null}catch(e){}
+  try{const T=todoNow(),mine=a=>a.find(x=>x[0]===t),own=T.sell.find(k=>String(k).split('|')[0]===t),rd=mine(T.ready),wa=mine(T.watch),wt=mine(T.wait)||mine(T.over),nm=x=>sysName(x[1]==='M4'?'m4':x[1],x[0]);
+    if(own)o.answer={k:'sell',pid:own};
+    else if(rd)o.answer={k:'buy',pid:rd[3],rule:nm(rd),rk:ruleKey(rd),say:lookSay(ruleKey(rd))};
+    else if(wa)o.answer={k:'look',pid:wa[3],rule:nm(wa),rk:ruleKey(wa),say:lookSay(ruleKey(wa))};
+    else if(wt){const d=decideX(wt),ns=d.why==='riskunverified'&&d.rk==='tps';o.answer={k:ns?'look':'wait',pid:wt[3],rule:nm(wt),rk:ruleKey(wt),why:d.why,passed:ns||undefined,say:ns?noStopSay(wt[3]).replace(/<[^>]+>/g,''):''}}}catch(e){}
+  try{const w=WH[t],v=o.px;if(w&&w.y&&v>0){const lo=Math.min(w.y[0],v),hi=Math.max(w.y[1],v);if(hi>lo){const pos=Math.round(100*(v-lo)/(hi-lo));o.range={lo,hi,pos,word:pos<=33?'low':pos>=67?'high':'middle',span:'12 months'}}}}catch(e){}
+  try{const f=['4h','1d'].map(k=>(it.tf||{})[k]).map(x=>x?mDir(x):null);if(f.every(Boolean)){const u=f.filter(d=>d==='up').length,dn=f.filter(d=>d==='dn').length;o.strength={word:u&&!dn?'gaining':dn&&!u?'losing':u&&dn?'mixed':'flat',v4h:f[0],v1d:f[1]}}}catch(e){}
+  try{if(it.tf){const L0=window.LASTCH;chance(t,it);const L=window.LASTCH;window.LASTCH=L0;if(L&&L.t===t&&L.up>0)o.record={up:L.up,normal:cr?46:55,days:10,special:!!(L.why&&L.why.length)}}}catch(e){}
+  try{const pid=o.answer.pid,n=pid&&o.answer.k!=='sell'?tradeNums(pid):null,b=n&&(o.px>0?o.px:n.buy);if(n&&b>0&&n.stop>0&&n.stop<b){let A=null;try{A=sugAmt(pid)}catch(e){}let ow=null;try{ow=CUR==='$'?+localStorage.getItem('wt_amt')||null:null}catch(e){}const B=A>0?A:ow>0?ow:1000;
+      o.money={amount:B,src:A>0?'suggested':ow>0?'own':'example',stop:n.stop,stopPct:Math.round(1000*(1-n.stop/b))/10,loss:Math.round(B*(1-n.stop/b)),gain:n.tg>b?Math.round(B*(n.tg/b-1)):null}}}catch(e){}
+  try{o.risk=instRisk(t)||''}catch(e){}return o}
+// the Trade list in Simple: today's one answer for the whole list, from the same decision
+function plainToday(){try{const T=todoNow(),nm=a=>[...new Set(a.map(x=>Array.isArray(x)?x[0]:String(x).split('|')[0]))];return T.sell.length?{k:'sell',names:nm(T.sell)}:T.ready.length?{k:'buy',names:nm(T.ready)}:T.watch.length?{k:'look',names:nm(T.watch)}:T.wait.length?{k:'wait',names:nm(T.wait)}:{k:'none',names:[]}}catch(e){return {k:'none',names:[]}}}
 // review 9200 item 5: max 2 NEW BUYs per US market day (not just 2 at once). A BUY you skipped still counts, so skipping A does not
 // pull in a third one. Stored per phone by market date + signal id. Exits (SELL) are never capped.
 function dayCap(ok){let day='';try{const p=nyParts(new Date());day=p.year+'-'+p.month+'-'+p.day}catch(e){}let SH={d:day,p:[]};try{const o=JSON.parse(localStorage.getItem('wt_bday')||'null');if(o&&o.d===day&&Array.isArray(o.p))SH=o}catch(e){}
@@ -3697,7 +3721,8 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
       if(o.et.env!=='real')try{localStorage.setItem('wt_etdemo','1')}catch(e){}setTimeout(()=>finish(r.px),1400)}
     catch(e){msg.innerHTML='<b style="color:var(--dn)">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
-window.__wt={turnNote,turnNow,riskRow,lookSay,ruleBuy,clT,clRev:()=>[CLM_REV,CLM&&CLM.rev,!!(CLM&&CLM.old)],noStopSay,clLine,clWhy,MMS,WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK,rulePass,ruleKey,c24Take,coin24,todoNow,decide,pxNow,recAll,dirOne,actU,r2One};   // handle for the automatic tests
+window.plainOf=plainOf;window.plainToday=plainToday;
+window.__wt={plainOf,plainToday,turnNote,turnNow,riskRow,lookSay,ruleBuy,clT,clRev:()=>[CLM_REV,CLM&&CLM.rev,!!(CLM&&CLM.old)],noStopSay,clLine,clWhy,MMS,WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK,rulePass,ruleKey,c24Take,coin24,todoNow,decide,pxNow,recAll,dirOne,actU,r2One};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{M4=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json()}catch(e){M4=M4||{open:{},closed:[]}}return M4}
 const m4pid=(t,p)=>t+'|'+(p.kind==='intense'?'m4x':'m4')+'|'+p.sig_d;
