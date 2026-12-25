@@ -17,12 +17,13 @@ const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.strin
   if(side(moonAt(t,it,f))!==o.up)B(f,'moon side');if(boxDir(t,f)!==(o.up?'up':'dn'))B(f,'square');
   const a=[...div.querySelectorAll('.mnt')].find(e=>e.dataset.c===f);if(a&&a.querySelector('b')&&a.querySelector('b').textContent!==(o.up?'↑':'↓'))B(f,'moon arrow');
   const j=moonJoin(t,it,f);if(!j.includes(o.up?'growth':'decline')||!j.includes(fmtP(o.px)))B(f,'sentence');if(/^Now:/.test(j))R.joined++;if(/Not confirmed/.test(j))R.real++;if(mDir(x)!=='flat'&&(mDir(x)==='up')!==o.up)R.split++;
+  for(const [F,mo] of [[x.fmp,false],[x.fmm,true]])if(F&&F.nt!=null&&(!!F.up!==o.up)!==/All timeframes together/.test(cyLine(F,f,mo)))B(f,'sentence under a chart');
   const Q=turnRows(x,f,cr),Y=turnPath(t,it,cr,Q,f).filter(Boolean).map(v=>v.kind),g=h=>{div.innerHTML=h;return [...div.querySelectorAll('text[data-turn]:not([data-tf])')].map(e=>[e.dataset.turn,e.textContent.trim().split(' ')[0]])};
   const card=div.innerHTML;const pv=g(priceChart(x,f));pv.forEach((q,i)=>{if(q[0]!==Y[i]||!q[1].startsWith(turnMark(Y[i])))B(f,'Price view sign')});
   const wf=g(momFcChart(x,f));wf.forEach(q=>{if(!q[1].startsWith(turnMark(q[0])))B(f,'Wave forecast sign')});if(wf.length&&wf.some((q,i)=>q[0]!==Y[i]))B(f,'Wave forecast turn');div.innerHTML=card;if(!div.querySelector('.mnt'))div.innerHTML=moonCard(t,it)}
  return R})()`);
 const todo=names.slice();await Promise.all(PG.map(async pg=>{for(let t;t=todo.shift();){try{const r=await one(t,pg);for(const k in sum)sum[k]+=r[k];for(const [w,s] of r.bad)(bad[w]=bad[w]||[]).push(s)}catch(e){(bad.error=bad.error||[]).push(t+' '+e.message.slice(0,120))}}}));
-for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
+for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','sentence under a chart','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
 ok(sum.n>names.length*2,'charts compared '+sum.n);
 // the lists end up with the direction of the symbol's own page
 await ev("cur=null;FAV=['NVDA','BTC','KO','TSLA'].filter(t=>D.items[t]);PAGE='watch';render()");await p.waitForTimeout(3500);
