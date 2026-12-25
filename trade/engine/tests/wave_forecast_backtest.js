@@ -19,7 +19,16 @@ const r={};for(const fn of fs.readdirSync(process.argv[2]).filter(f=>/_1[dh]\.js
   // sign agreement of level (above/below 0) and first, and later turn hits
   const T=[];for(let b=1;b<44;b++){const a1=v[e+b]>v[e+b-1],a2=v[e+b+1]>v[e+b];if(a1!==a2)T.push([b,a1?'D':'G'])}
   const hit=(b,k)=>T.some(t=>t[1]===k&&Math.abs(t[0]-b)<=2);
+  if(T.length){(o.first=o.first||[]).push([e/c.length,T[0][0],q[0].b,g.length?g[0][1]:99,x.up?1:0,Math.max(-3,Math.min(2,Math.floor(x.z)))])}
   if(T.length){o.tn++;o.tA+=Math.abs(q[0].b-T[0][0])<=2;if(g.length)o.tB+=Math.abs(g[0][1]-T[0][0])<=2}
   (o.hA=o.hA||[0,0]);(o.hB=o.hB||[0,0]);(o.rn=o.rn||[0,0]);q.slice(1).filter(t=>t.b<42).forEach(t=>{o.hA[1]++;o.hA[0]+=hit(t.b,t.down?'D':'G')});g.filter(t=>t[1]<42&&t[1]>2).forEach(t=>{o.hB[1]++;o.hB[0]+=hit(t[1],t[0])});const rb=3+(e*7919%38);o.rn[1]++;o.rn[0]+=hit(rb,e%2?'D':'G');
  }}
 const p=a=>a?Math.round(100*a[0]/a[1]):null;for(const f in r){const o=r[f];console.log(f,'n',o.n,'dir right old',JSON.stringify(Object.fromEntries(Object.entries(o.A).map(([k,a])=>[k,p(a)]))),'own cycle',JSON.stringify(Object.fromEntries(Object.entries(o.B).map(([k,a])=>[k,p(a)]))),'back-to-zero',JSON.stringify(Object.fromEntries(Object.entries(o.base).map(([k,a])=>[k,p(a)]))),'| first turn ±2 old',p([o.tA,o.tn]),'own',p([o.tB,o.tn]),'| later turns ±2 old',p(o.hA),'own',p(o.hB),'random',p(o.rn))}
+
+// Is the old first turn better than a plain guess? Baselines: "the turn comes in k candles", the same k for every chart; k by direction and height of the line only. Chosen on the first 60% of each history, scored on the rest.
+for(const f in r){const A=r[f].first,tr=A.filter(a=>a[0]<.6),te=A.filter(a=>a[0]>=.6),hit=(S,g,w)=>S.filter(a=>Math.abs(g(a)-a[1])<=w).length/S.length,K=[...Array(20).keys()].map(i=>i+1),best=(S,w)=>K.reduce((b,k)=>hit(S,()=>k,w)>hit(S,()=>b,w)?k:b,1);
+ const pc=v=>Math.round(1000*v)/10,med=[...A].map(a=>a[1]).sort((a,b)=>a-b);console.log(f,'test points',te.length,'real first turn after (10/25/50/75/90%)',[.1,.25,.5,.75,.9].map(q=>med[Math.floor(q*med.length)]).join('/'));
+ for(const w of [2,1]){const k=best(tr,w),G={};for(const a of tr)(G[a[4]+'|'+a[5]]=G[a[4]+'|'+a[5]]||[]).push(a);const kk=Object.fromEntries(Object.entries(G).map(([z,S])=>[z,best(S,w)]));
+  const n=te.length,X=hit(te,a=>a[2],w),B=hit(te,()=>k,w),d=te.map(a=>(Math.abs(a[2]-a[1])<=w)-(Math.abs(k-a[1])<=w)),m=X-B,se=Math.sqrt(d.reduce((s,v)=>s+(v-m)**2,0)/n/n);
+  console.log('  within',w,': old table',pc(X),'| always',k,'candles',pc(B),'| by direction and height',pc(hit(te,a=>kk[a[4]+'|'+a[5]]||k,w)),'| random 1-10',pc(te.reduce((s,a)=>s+K.slice(0,10).filter(j=>Math.abs(j-a[1])<=w).length/10,0)/n),'| own cycle',pc(hit(te,a=>a[3],w)),'| table minus always',pc(m),'+-',pc(2*se))}
+ const mae=g=>(te.reduce((s,a)=>s+Math.abs(g(a)-a[1]),0)/te.length).toFixed(2),mk=[...tr].map(a=>a[1]).sort((a,b)=>a-b)[tr.length>>1];console.log('  mean error in candles: old table',mae(a=>a[2]),'| always',mk,mae(()=>mk),'| own cycle',mae(a=>Math.min(a[3],44)))}
