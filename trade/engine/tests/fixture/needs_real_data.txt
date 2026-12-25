@@ -23,3 +23,4 @@ plain_test.js
 moonlight_test.js
 simple_look_test.js
 right_info_test.js
+agree_test.js
