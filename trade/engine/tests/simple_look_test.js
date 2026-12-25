@@ -33,6 +33,7 @@ for(const [w,vh,look] of [[390,844,'dark'],[320,568,'light']]){const n='beg '+w+
  await p.evaluate(()=>{const b=[...document.querySelectorAll('#mlTabs button,#mlTabs [data-mt]')].find(x=>/Chart/.test(x.textContent));b&&b.click()});await W(900);
  const rd=await p.evaluate(()=>[...document.querySelectorAll('#view svg[data-cx]')].map(g=>{const h=g.parentElement.id==='bc'?g.parentElement:g,nx=h.nextElementSibling;return {cx:g.dataset.cx,r:nx&&nx.classList.contains('mlRead')?nx.textContent:'',inside:!!g.querySelector('.mlRead'),all:document.querySelectorAll('#view .mlRead').length}}));
  ok(rd.length===2&&rd.every(x=>x.r.startsWith('How to read')&&/not a promise/.test(x.r)&&!x.inside&&x.all===2),n+': one reading line under each of her two charts, outside the chart '+JSON.stringify(rd).slice(0,200));
+ const idle=await p.evaluate(()=>new Promise(r=>{let c=0;const o=new MutationObserver(l=>{c+=l.length});o.observe(document.body,{childList:true,subtree:true});setTimeout(()=>{o.disconnect();r(c)},2000)}));ok(idle<20,n+': the page is at rest when nothing happens (no rewrite loop): '+idle+' changes in 2 s');
  await p.evaluate(()=>{const b=[...document.querySelectorAll('#view .tabs button')].find(x=>x.textContent.trim()==='1d');b&&b.click()});await W(900);
  ok(await p.evaluate(()=>document.querySelectorAll('#view .mlRead').length===2),n+': still one line each after changing the timeframe');
  // search: a name finds its symbol, rows carry the real moon
