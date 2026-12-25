@@ -480,3 +480,14 @@ html.ml:not(#x):not(#y) #mnStrip>b,html.ml:not(#x):not(#y) #mnStrip>div>b,html.m
 
 /* one info sign and one arrow on a folded row: the fold button sits after the title (so the app adds its info sign to the title only) and the app's own arrow is not drawn twice */
 html.ml:not(#x) .mlFold>:first-child .f2a{display:none!important}
+/* design check of the joined build (25 Dec 2026): small look faults only */
+html.ml:not(#x) .sum div[style*="grid-template-columns:84px 14px 1fr"]{grid-template-columns:112px 14px 1fr!important}
+html.ml:not(#x) .sum div[style*="grid-template-columns:84px 14px 1fr"]>.mut:first-child{font-size:12px!important;line-height:1.45!important;white-space:nowrap}
+html.ml:not(#x) .actcard>div:not([class]){font-size:16px!important;line-height:1.5!important;font-weight:400!important;color:var(--ink)!important}
+html.ml:not(#x) .actcard>div:not([class]) b{font-weight:600!important;color:var(--ink)!important}
+html.ml:not(#x) .actcard details.tap1>summary{font-size:14px!important;line-height:1.5!important;font-weight:400!important}
+html.ml:not(#x) .det>.grid+details.nfo:not([open])>summary::before{content:"How these rules were tested";font:400 14px/1.5 var(--ui);color:var(--mut);margin-right:8px}
+html.ml:not(#x) #bk,html.ml:not(#x) .det button.chip{min-width:44px}
+html.ml:not(#x) small .live{margin-right:5px}
+html.ml:not(#x) .det>.grid+details.nfo{margin-left:6px}
+@media(max-width:340px){html.ml:not(#x) #nav button{font-size:11.5px!important;letter-spacing:0!important}}
