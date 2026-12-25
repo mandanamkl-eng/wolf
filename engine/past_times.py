@@ -12,6 +12,11 @@ import numpy as np, pandas as pd
 import retest_value as RV
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'trade', 'past'); Y0 = 2005; NOW = pd.Timestamp(dt.date.today())
 VB, MB, ZB = [13, 16, 20, 25, 35], [-1, 1], [-2, -1, 1, 2]   # edges; the app uses the same (PT in index.html)
+# Yahoo gives some coins another ticker: plain ARB-USD is a different, older coin (0.0006 dollars since 2017, Arbitrum is 0.11 since 2023)
+YH = {'ARB': 'ARB11841-USD', 'SUI': 'SUI20947-USD', 'UNI': 'UNI7083-USD', 'TAO': 'TAO22974-USD', 'APT': 'APT21794-USD', 'POL': 'POL28321-USD', 'HYPE': 'HYPE32196-USD'}
+# before these days Yahoo's ticker held another coin or no real price (TIA 0.007 to 7,149 dollars, OP 0.0004), and CHRD held the shares of Oasis Petroleum that became worthless
+START = {'TIA': '2025-03-10', 'OP': '2022-10-07', 'TAO': '2023-03-07', 'CHRD': '2020-11-20'}
+ROUNDED = {'SHIB', 'PEPE'}   # Yahoo rounds these prices to 0.000001: a move of 15% can look like 0%, so no past is shown
 OTHER = {'VIX': '^VIX', 'US10Y': '^TNX', 'DXY': 'DX-Y.NYB', 'OIL': 'CL=F'}
 KER = [float(v) for v in re.search(r'const KER=\[([^\]]+)\]', open(os.path.join(HERE, '..', 'trade', 'index.html'), encoding='utf-8').read()).group(1).split(',')]
 
@@ -78,16 +83,23 @@ def check(R):
     return o
 
 
-def main(cache):
+def main(cache, only=None):
     uni = [x.strip() for x in open(os.path.join(HERE, 'universe.txt')) if x.strip() and not x.startswith('#')]; sy = [x.strip() for x in open(os.path.join(HERE, '..', 'trade', 'engine', 'symbols.txt')) if x.strip() and x[0] not in '#^']
-    coins = [x[:-4] for x in sy if x.endswith('-USD')]; names = sorted((set(uni) | {x for x in sy if not x.endswith('-USD')}) - set(coins)); src = {**{t: t for t in names}, **{t: t + '-USD' for t in coins}, **OTHER}
+    coins = [x[:-4] for x in sy if x.endswith('-USD') and x[:-4] not in ROUNDED]; names = sorted((set(uni) | {x for x in sy if not x.endswith('-USD')}) - set(coins)); src = {**{t: t for t in names}, **{t: YH.get(t, t + '-USD') for t in coins}, **OTHER}
+    if only: src = {t: v for t, v in src.items() if t in only or t in ('SPY', 'VIX')}
     with cf.ThreadPoolExecutor(6) as ex: P = dict(zip(src, ex.map(lambda t: RV.prices(src[t], cache), src)))
     P = {t: p[0] for t, p in P.items() if p is not None and len(p[0]) >= 260}; end = P['SPY'].index[-1]; live = pd.Timestamp.now('America/New_York'); cut = live.normalize().tz_localize(None) if live.hour < 17 else None   # today's candle is not finished
+    if only: cut = pd.Timestamp(json.load(open(os.path.join(OUT, '_home.json')))['to']) + pd.Timedelta(days=1)
     if cut is not None: P = {t: x[x.index < cut] for t, x in P.items()}
+    P = {t: x[x.index >= START[t]] if t in START else x for t, x in P.items()}
     mk = market(P['SPY'], P['VIX']); R = {}
     for t, x in P.items():
         q = one(t, x, mk, t in coins, 'pt' if t == 'US10Y' else '%')
         if q: R[t] = q
+    if only:   # only these files, up to the same last day as the others
+        for t in only:
+            if t in R: json.dump(R[t][0], open(os.path.join(OUT, t + '.json'), 'w'), separators=(',', ':'))
+        have = sorted(x[:-5] for x in os.listdir(OUT) if x.endswith('.json') and x not in ('list.json', '_home.json')); json.dump(have, open(os.path.join(OUT, 'list.json'), 'w'), separators=(',', ':')); return
     shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
     for t, (d, _) in R.items(): json.dump(d, open(os.path.join(OUT, t + '.json'), 'w'), separators=(',', ':'))
     cnt = lambda a: [sum(v is not None for v in a), sum((v or 0) > 0 for v in a)]; NY = NOW.year + 1 - Y0
@@ -97,4 +109,4 @@ def main(cache):
     k = dict(made=str(dt.date.today()), symbols=len(R), method='shares learned 2005-2017, looked at 2018-2026; often = 10 points or more over or under the usual share of that symbol', check=check(R)); json.dump(k, open(os.path.join(HERE, 'past_times.json'), 'w'), indent=1); print(json.dumps(k, indent=1)); return R, mk
 
 
-if __name__ == '__main__': main(sys.argv[1])
+if __name__ == '__main__': main(sys.argv[1], set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None)
