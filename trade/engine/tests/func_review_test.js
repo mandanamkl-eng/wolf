@@ -140,5 +140,8 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(/Looking for GOOG/.test(t1)&&!/Check the spelling/.test(t1),'link to a wider-list stock while the list loads: "Looking for", also after a redraw | '+t1);
  await p.waitForTimeout(6500);const r=await p.evaluate(()=>{const h=document.querySelector('#view h2'),e=h&&h.querySelector('[data-lp]'),d=e&&e.closest('details');return e?{v:e.getBoundingClientRect().height>0,shut:!!d&&!d.open,in:h.innerText.includes(e.textContent.trim())}:{no:1}});
  ok(!r.no&&r.v&&!r.shut&&r.in,'wider-list stock: the price is in sight at the top, not behind an info sign '+JSON.stringify(r));await c.close()}
+// 25 Dec 2026: the Simple word swap made "daily 200-day average" out of "daily EMA 200"
+{const {c,p}=await mk('beg','#BTC',async p=>{await p.addInitScript(()=>{try{Object.defineProperty(window,'mlAll',{get:()=>false,set(){},configurable:true})}catch(e){}})});await p.waitForTimeout(5000);
+ const t=await p.evaluate(()=>document.getElementById('view').textContent);const bad=t.match(/daily \d+-(day|candle) average/g)||[];ok(/200-day average/.test(t)&&!bad.length&&!/EMA/.test((document=>0,t.match(/under its [^.]{0,30}/)||[''])[0]),'Simple Bitcoin page: "200-day average", never "daily 200-day average" | '+bad.slice(0,3).join(', '));await c.close()}
 ok(errs.length===0,'no page errors '+errs.slice(0,3).join(' | '));
 console.log(`function review: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});

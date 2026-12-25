@@ -66,7 +66,7 @@ function hero(){const m=document.getElementById('mth');if(!m||!has(m,'mlAct'))re
 const PLAIN=[[/EMA\u00a0200/g,'200-candle average'],[/EMA 9\/20\/50\/200(,| ·) RSI(,| ·) MACD/g,'averages$1 strength$2 trend'],[/\s*\(≤\s*[−-]\d+(?:\.\d+)?σ\)/g,''],[/Crossed (above|below) σ2/g,(m,a)=>'Very strong move '+(a==='above'?'up':'down')],[/Crossed (above|below) σ1/g,(m,a)=>'Strong move '+(a==='above'?'up':'down')],
  [/The line moved beyond σ1\.?/g,'The line moved further than usual.'],[/Moon and σ/g,'Moon'],[/σ zone/g,'stretch'],[/,?\s*\(?[+−-]?\d+(?:\.\d+)?σ\)?/g,''],
  [/Regular bullish divergence/g,'Sign of a turn up'],[/Regular bearish divergence/g,'Sign of a turn down'],[/Hidden bullish divergence/g,'Sign the rise may go on'],[/Hidden bearish divergence/g,'Sign the fall may go on'],[/divergences/g,'turn signs'],[/divergence/g,'turn sign'],
- [/EMA 200/g,'200-day average'],[/EMA (\d+)/g,'$1-candle average'],[/\bEMA\b/g,'Averages'],
+ [/daily EMA (\d+)/g,'$1-day average'],[/EMA 200/g,'200-day average'],[/EMA (\d+)/g,'$1-candle average'],[/\bEMA\b/g,'Averages'],
  [/RSI\(2\)/g,'2-day momentum score'],[/RSI \(daily\)/g,'Momentum score (daily)'],[/\bRSI\b(?! Pullback)/g,'momentum score'],[/\bMACD\b/g,'momentum trend']];
 const JARGON=/σ|RSI|EMA|MACD|ivergence/;
 // Names a first-time reader could not explain back (judge, 23 Dec 2026): plain names in Simple, the app's own names in Advanced and Pro. Never inside the Cycle and Momentum charts.
