@@ -168,7 +168,9 @@ def _text(m):
         tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (simulation, not real trades): about 69% closed in profit, +0.7% on average after costs'
         tg = f"🎯 Take profit: ~{N(m['tg'])} ({_pc(m['tg'], m['px'])}, the EMA 20 line where WOLF sells) - you also get a SELL alert" if m.get('tg') else '🎯 Take profit: you get a SELL alert when the bounce is done'
         amt = AMT + (' - the market is weak (S&P 500 under its long-term trend): use HALF of your usual money' if m.get('half') else '')
-        return (f"{'🪙' if coin else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])})\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
+        # owner, 25 Dec 2026 ("bale"): the phone says what the app says. Swing and Crypto have not passed WOLF's bar for a buy call,
+        # so the alert still arrives, as "take a look"; the decision is the person's. SELL and STOP alerts are unchanged.
+        return (f"👀 Take a look: {t} · {name}", f"{t} reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\nThis rule has not passed WOLF's test bar for a buy call. If you buy: WOLF's model buys {when}.\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
                 f"⏱ Hold: usually 2-10 days, sells by {_by(29 if not coin else 21)} at the latest\nX1, not advice.")
     if m['why'] == 'stop':
         return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If your stop-loss order was set it is already sold; if not, sell now.\nBought {N(m['entry'])} → {res()} ❌\nThis trade is closed.")

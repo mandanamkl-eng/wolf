@@ -104,14 +104,17 @@ for k, t, tf, s in new:
     if s['state'] == 'buy' and tf in PAUSE:
         sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
-        title = f"🟢 BUY {t} · {nm}"
+        # owner, 25 Dec 2026 ("bale"): the phone says what the app says. These rules have not passed WOLF's bar for a buy call,
+        # so the alert still arrives, as "take a look"; the decision is the person's. SELL and stop alerts are unchanged.
+        title = f"👀 Take a look: {t} · {nm}"
         # owner, 15 Dec 2026: every BUY alert is a full, simple trade card: buy, stop-loss, expected result, how long, when the SELL comes.
         # The numbers are the rule's own tested values (EXPN) and its fixed stop/max hold in elcaro.sig; nothing new is invented here.
         win, avg = EXPN.get(tf, (None, None)); px = s['px']; stp = s.get('stop')
         by = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=MAXD.get(tf, 14))).strftime('%a %d %b')
         # BUY = price, stop-loss, take profit, amount, tested win %, how long (owner, 15 Dec 2026). These rules sell on a signal, not a fixed price,
         # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
-        msg = (f"Buy {t} now ~{px}\n"
+        msg = (f"{t} reached this rule's buy point, ~{px}. A look, not a buy call. You decide.\n"
+               f"This rule has not passed WOLF's test bar for a buy call. If you buy:\n"
                f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
                f"🎯 Take profit: you get a SELL alert when it is time{f' (past-test average +{avg}%)' if avg else ''}\n"
                f"💰 Amount: about 10% of your trading money\n"

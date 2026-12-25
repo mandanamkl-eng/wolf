@@ -45,7 +45,7 @@ push=[x[1] for x in L if x[0]=='push'];ntfy=[x[1] for x in L if x[0]=='ntfy']
 ok(not any('AAA' in p['title'] for p in push),'paused 30m BUY not pushed')
 ok(not any('AAA' in u for u in ntfy) and not any('TWLO' in u for u in ntfy),'paused 30m: nothing to ntfy')
 tw=[p for p in push if 'TWLO' in p['title']];ok(len(tw)==1 and 'SELL your' in tw[0]['title'],'TWLO SELL reaches only the phone that bought it: '+str([p['title'] for p in tw]))
-ok(any('BBB' in p['title'] and 'BUY' in p['title'] for p in push),'4h BUY still pushed')
+ok(any('BBB' in p['title'] and 'Take a look' in p['title'] and 'BUY' not in p['title'] and p['kind']=='buy' and 'Stop-loss' in p['body'] for p in push),'4h BUY still pushed')
 ok(any('BBB' in u for u in ntfy),'4h BUY still to ntfy')
 S=json.load(open(sj));ok('AAA|30m|buy|2026-12-10 11:00' in S,'paused BUY recorded as seen (no flood later)')
 ok(not any('CCC' in p['title'] for p in push),'SELL for a never-sent BUY is not pushed')
