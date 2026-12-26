@@ -325,7 +325,14 @@ def bnk(sym, iv, n=1000):
 
 NO_YAHOO = {'ARB-USD'}   # Yahoo ARB-USD is not Arbitrum (that one is ARB11841-USD there)
 
+DLT = []; ONE_T = {}   # timing only: where the 10 minutes of a full refresh go
+
 def one(sym):
+    t0 = time.time()
+    try: return one_(sym)
+    finally: ONE_T[sym] = time.time() - t0
+
+def one_(sym):
     if sym.endswith('-USD'):
         try:
             if len(bnk(sym, '1d', 5)): return one_bn(sym)
@@ -383,11 +390,13 @@ def one_yf(sym):
     CRX = sym.endswith('-USD')
     try:
         out = {}; SG = {}
+        _t0 = time.time()
         t = yf.Ticker(sym)
         m15 = t.history(period='60d', interval='15m', auto_adjust=True)
         m30 = t.history(period='60d', interval='30m', auto_adjust=True)
         h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True)
         d1 = t.history(period='max', interval='1d', auto_adjust=True)
+        DLT.append(time.time() - _t0)   # timing only (26 Dec 2026): seconds spent in the four main downloads of this name
         cr = sym.endswith('-USD')
         if not cr:   # Yahoo sometimes has no daily candle for a finished session (22 Dec 2026: none for all stocks): built from that day's 15-minute candles
             d1, fd_ = fill_days(d1, m15)
@@ -484,11 +493,14 @@ def one_yf(sym):
 if __name__ == '__main__':
     syms = [x.strip() for x in open(sys.argv[1]) if x.strip() and not x.startswith('#')]
     res = {}
+    T0 = time.time()
     try: market()
     except Exception as e: print('market fail', e)
+    T1 = time.time()
     with cf.ThreadPoolExecutor(4) as ex:
         for s, r in ex.map(one, syms):
             if r and r['tf']: res[s.replace('20947', '').replace('-USD', '').replace('^', '')] = dict(sym=s, **r)
+    T2 = time.time()
     import os
     try: prev = json.load(open(sys.argv[2]))['items']
     except Exception: prev = {}
@@ -512,3 +524,5 @@ if __name__ == '__main__':
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), n=len(res), items=res), open(tmpf, 'w'), separators=(',', ':'), allow_nan=False)
     os.replace(tmpf, sys.argv[2])
     print(len(res), 'of', len(syms))
+    try: print('timing: market %.0f s, names %.0f s (downloads %.0f s summed over 4 workers, rest is calculation), writing %.0f s; slowest %s' % (T1 - T0, T2 - T1, sum(DLT), time.time() - T2, ', '.join('%s %.0f' % (k, v) for k, v in sorted(ONE_T.items(), key=lambda x: -x[1])[:5])), flush=True)
+    except Exception as e: print('timing', e)
