@@ -557,3 +557,11 @@ html.ml:not(#x) .mlLess .mlOthB{display:block;width:100%;min-height:44px;padding
 html.ml:not(#x) .mlKey .mlExF{cursor:pointer;display:inline-block;padding:10px 0;min-height:44px;box-sizing:border-box}
 html.ml:not(#x) .mlKey .mlExF::after{content:' ⓘ';font-size:12px}
 html.ml:not(#x) .mlKey .mlExX:not([hidden]){display:block}
+
+/* Old signal table (technical, 26 Dec 2026): the three new notes in the Moonlight look.
+   Header: the age of the signals goes on a line of its own, so "US market open · closes in …" is not cut.
+   Home: the note is a sentence, not a headline, so it is set as one. Stock page: readable size, the warning colour of the page. */
+html.ml:not(#x) #lvb:has(>[data-tblage]){flex-wrap:wrap;row-gap:2px}
+html.ml:not(#x) #lvb>[data-tblage]{flex:1 0 100%;justify-content:flex-end;color:var(--warn)}
+html.ml:not(#x):not(#y) #mth.mlHero b:has(>[data-tblold]){font:600 20px/1.35 var(--ui)!important;letter-spacing:0;max-width:19em;margin:0 auto}
+html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTodo [data-tblold]{font-size:14px!important;line-height:1.45;color:var(--warn)}
