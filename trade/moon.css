@@ -688,3 +688,19 @@ html.ml:not(#x) .mlSig .mlSgL i{position:absolute;top:50%;transform:translate(-5
 html.ml:not(#x) .mlSig .mlSgL i.stop{color:var(--dn)}html.ml:not(#x) .mlSig .mlSgL i.now{color:var(--acc);font-size:16px}
 html.ml:not(#x) .mlSig .mlSgK{display:flex;flex-wrap:wrap;gap:4px 14px;font:400 14px/1.4 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
 html.ml:not(#x) .mlSig .mlSgK i{font-style:normal;font-size:12px}html.ml:not(#x) .mlSig .mlSgK b{font-weight:600;color:var(--ink)}
+/* Simple Home (coordinator, 26 Dec): the watched names stand as rows under the answer; the gold button is not needed then. Moon legend and money line shrink */
+html.ml:not(#x) .mlNames{display:flex;flex-direction:column;margin:14px 0 4px;border:1px solid var(--tileE);border-radius:16px;background:var(--tile);overflow:hidden}
+html.ml:not(#x) .mlNames button{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;background:none;border:0;border-top:1px solid var(--edge);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:background .12s}
+html.ml:not(#x) .mlNames button:first-child{border-top:0}
+html.ml:not(#x) .mlNames button:active{background:var(--tileP)}
+html.ml:not(#x) .mlNames button svg{flex:none}
+html.ml:not(#x) .mlNames button b{font:600 16px/1.2 var(--ui);letter-spacing:.02em}
+html.ml:not(#x) .mlNames button span{margin-left:auto;font:400 14px/1.2 var(--ui);color:var(--mut)}
+html.ml:not(#x) .mlNames button::after{content:"";width:8px;height:8px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);margin-left:4px}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlNames) #mth .mlCta{display:none!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view>#mlAsk small{display:none}
+html.ml:not(#x) .mlSig .mlSgL i.now.up{transform:translate(-50%,-125%);background:none}
+html.ml:not(#x) .mlNames button svg{flex:none;width:28px;height:28px;min-width:28px}
+html.ml:not(#x):not(#y):not(#z):not(#w) #view>#mlAsk.mlLine{margin-top:8px!important;border:1px solid var(--tileE)!important;border-radius:16px!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF{font-size:0!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF::before{content:"About the moons ";font-size:14px;color:var(--mut)}
