@@ -1742,7 +1742,7 @@ function mmTile(x,A){const m=x.m,chart=['SPY','SMH','QQQ','NVDA','BTC','GLD'].in
   // owner 23 Dec 2026 evening: no green rings, the moon; and never crowded. In front: moon, name, today's move. The past of each market opens with "How?"
   const row=!mmFront().includes(m.k),cy=row?'':moonOf(m.k,44,'1d');
   return `<button type="button" class="mnW mm${row?' mmRow':''}${x.ok?'':' mmOld'}" ${chart?`data-ft="${m.k}"`:`data-mm="${m.k}"`}>${row?'':`<span class="mmI">${cy||pastMoon(null,44)}</span>`}<b>${E(m.n)}</b><span class="mmL">${now}</span>${tag?`<i class="mmT">${tag}</i>`:''}</button>`}
-function mmHTML(){const A=mmAll();if(!PTH)setTimeout(pastHome,0);return `<div class="skyT"><b>The market</b><span>${E(mmWhen(A))}</span></div>
+function mmHTML(){const A=mmAll();if(!PTH)setTimeout(pastHome,0);return `<div class="skyT"><b>The market today</b><span>${E(mmWhen(A))}</span></div>
    <div class="skyM mmG">${mmFront().map(k=>mmTile(A.find(x=>x.m.k===k),A)).join('')}</div>`}
 const mmFront=()=>LVL==='beg'?['SPY','BTC','GLD']:['SPY','QQQ','SMH','VIX','BTC','GLD'];
 function mmMore(){const A=mmAll();return `<div class="mmS">${E(mmSay(A))}</div><div class="mmG2">${A.filter(x=>!mmFront().includes(x.m.k)).map(x=>mmTile(x,A)).join('')}</div><div class="mmK"><button type="button" data-mm="">How to read the moons</button></div>`}

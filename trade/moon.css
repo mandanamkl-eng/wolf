@@ -854,3 +854,28 @@ html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mnh{padding-right:
 html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mlOpen{top:0;height:100%}
 html.ml:not(#x):not(#y) .mlTb i span{white-space:nowrap}
 @media(max-width:359px){html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){padding:0 10px;gap:4px}html.ml:not(#x):not(#y) .mlTb i{font-size:13px}html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:22px!important}}
+/* ── one opening box for the whole app (owner, 26 Dec 2026): large title, one line under it, one gold arrow, one frame. .mlMore and .mlMoreB get the same type ── */
+.mlBx{display:none}
+html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .wwH.mlBxh[aria-expanded=false]{font-size:0!important;line-height:0!important;display:block!important;position:relative;letter-spacing:0;text-transform:none}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>:not(.mlBx):not(.mlOpen):not(b.fdo){display:none!important}
+html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep)>b.fdo{position:absolute!important;inset:0;opacity:0;margin:0!important;height:100%;width:100%;z-index:1}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.wwH.mlBxh[aria-expanded=false])::after,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep)>.mlOpen::after{display:none!important}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>.mlBx{display:block;position:relative;padding:2px 34px 2px 0;text-align:left}
+html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{display:block;font:600 19px/1.25 var(--ui)!important;letter-spacing:-.015em;text-transform:none;color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{display:block;margin-top:3px;font:400 15px/1.35 var(--ui)!important;font-style:normal;letter-spacing:0;text-transform:none;color:var(--mut)}
+html.ml:not(#x):not(#y):not(#z) .mlBx::after,html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after,html.ml:not(#x):not(#y):not(#z) .mlMore::after{content:"";width:11px!important;height:11px!important;border:0 solid var(--acc)!important;border-right-width:2.5px!important;border-bottom-width:2.5px!important;border-radius:1px;transform:rotate(45deg)}
+html.ml:not(#x):not(#y):not(#z) .mlBx::after{position:absolute;right:4px;top:50%;margin-top:-9px}
+html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after{margin:0 4px 5px 0}
+html.ml:not(#x):not(#y):not(#z) :is(.mlMoreB,.mlMore)[aria-expanded=true]::after{transform:rotate(-135deg)!important}
+html.ml:not(#x):not(#y):not(#z) :is(.sum,.riskR,.tapB):is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep)),html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB:not([aria-expanded=true]),html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH.mlBxh[aria-expanded=false],html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:not([open]):has(>summary.mlBxh){box-sizing:border-box;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important;min-height:0!important}
+html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh{padding:0!important;margin:0!important;min-height:44px!important}
+html.ml:not(#x):not(#y):not(#z) .mlMore{border-radius:18px;padding:14px 18px}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{font-size:18px!important}html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{font-size:14px!important}}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlBxh.mlShut:not(.mlDeep)>.mlBx{display:block!important}
+html.ml:not(#x):not(#y):not(#z) :is(#mlAsk,#den){box-sizing:border-box;width:100%;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z) #mlAsk b{font:600 19px/1.25 var(--ui)!important;letter-spacing:-.015em}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh{display:block!important;font-size:0!important;line-height:0!important;position:relative;text-align:left}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh>:not(.mlBx){display:none!important}html.ml:not(#x):not(#y):not(#z) #den.mlBxh::after{display:none!important}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh>.mlBx{display:block;position:relative;padding:2px 34px 2px 0}html.ml:not(#x):not(#y):not(#z) #den .mlBx::after{transform:rotate(-45deg);margin-top:-6px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.mlMoreB,#den,#mlAsk.mlLine){padding:14px 18px!important;border-radius:18px!important;border:1px solid var(--tileE)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlMoreB[aria-expanded=true]{border-color:var(--acc)!important}
