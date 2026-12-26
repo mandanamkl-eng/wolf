@@ -64,8 +64,8 @@ def elc(close, hi=None, lo=None, op=None):
         else: break
     zone = 3 if zn >= 3 else 2 if zn >= 2 else 1 if zn >= 1 else 0 if zn > -1 else -1 if zn > -2 else -2 if zn > -3 else -3
     sN = float(sg.iloc[-1]); W = min(100, len(v)); vv = vol.values; n0 = len(vv) - W
-    hb = [round(float(np.percentile(vv[i - 33:i + 1], 89.5)) / sN, 2) for i in range(n0, len(vv))]
-    lb = [round(float(np.percentile(vv[i - 33:i + 1], 10.5)) / sN, 2) for i in range(n0, len(vv))]
+    w34 = np.lib.stride_tricks.sliding_window_view(vv[n0 - 33:], 34)   # the 34 candles up to each shown candle; one call instead of 200 (26 Dec 2026, same values)
+    hb, lb = ([round(float(x) / sN, 2) for x in q] for q in np.percentile(w34, (89.5, 10.5), axis=1))
     H = (hi.reindex(c.index).values if hi is not None else c.values); L = (lo.reindex(c.index).values if lo is not None else c.values)
     at_ = str(z.index[-1].tz_convert('UTC') if getattr(z.index[-1], 'tzinfo', None) else z.index[-1])[:16]
     return dict(z=round(zn, 2), up=up, zone=zone, bars=k, at=at_, ts=WD.iso_wall(at_, 'UTC'), px=round(float(c.iloc[-1]), 6),
