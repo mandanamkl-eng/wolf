@@ -816,3 +816,41 @@ html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon svg{width:96px!important;hei
 html.ml:not(#x):not(#y) .mlFrC .mlFrO *{color:var(--fg)!important}
 html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>div:has(>b){width:100%;max-width:none;align-self:stretch}
 html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){width:100%;box-sizing:border-box}
+/* ── Pro (owner, 26 Dec 2026: "very professional, clean and direct"): the signal strip, one grid of numbers, then named boxes ── */
+html.ml:not(#x):not(#y) .mlProC>.mlSgP{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 16px;margin:0 0 10px;border-radius:18px}
+html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=buy]{--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=sell]{--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlSgP svg{flex:none;width:44px;height:44px;box-sizing:border-box;padding:4px;border-radius:50%;background:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP svg :is(path,rect):not(.ln){fill:var(--bg)}html.ml:not(#x):not(#y) .mlSgP svg .ln{fill:none;stroke:var(--bg);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .mlSgP b{display:block;font:700 30px/1.1 var(--ui);letter-spacing:-.02em;color:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP b small{font:500 15px/1 var(--ui);letter-spacing:0;margin-left:4px;color:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP span{display:block;margin-top:4px;font:400 14px/1.35 var(--ui);color:var(--fg)}
+html.ml:not(#x):not(#y) .mlProC:not(.mlCardOpen)>*:not(.mlSgP,.mlPro,.big2,[data-own],[data-tblold]){display:none!important}
+html.ml:not(#x):not(#y) .mlProC>:is(.ws-top,.big1){display:none!important}
+html.ml:not(#x):not(#y) .mlProC>.mlPro{grid-template-columns:repeat(3,1fr);margin:0;border-radius:16px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>div{padding:10px 12px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>div:last-child:nth-child(odd):not(.w){grid-column:auto}
+html.ml:not(#x):not(#y) .mlProC>.mlPro span{font:500 12px/1.3 var(--ui);letter-spacing:0;text-transform:none}
+html.ml:not(#x):not(#y) .mlProC>.mlPro p{font-size:15px;line-height:1.35}
+html.ml:not(#x):not(#y) .mlProC>.mlPro p u{font-size:13px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w{display:flex;align-items:baseline;gap:14px}html.ml:not(#x):not(#y) .mlProC>.mlPro>.w p{margin:0}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>#symImp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Pro Home: strip, table, market */
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg]>.hmoon{display:none!important}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:14px 16px;border-radius:18px;font-size:26px!important}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold]))::before{width:44px;height:44px;flex:none}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mtc:has(>.mlNames) #mth .mlCta,html.ml:not(#x):not(#y) body[data-lv=pro] #mtc:has(>.mlNames) #mth .mlSay{display:none!important}
+html.ml:not(#x):not(#y) .mlTb{margin-top:10px}
+html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){display:grid!important;grid-template-columns:1.1fr 1.3fr 1fr 1fr .9fr;gap:6px;align-items:center;padding:0 14px}
+html.ml:not(#x):not(#y) .mlTb .mlTbH{min-height:34px}html.ml:not(#x):not(#y) .mlTb button::after{display:none}
+html.ml:not(#x):not(#y) .mlTb i{font:400 15px/1.3 var(--ui);font-style:normal;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+html.ml:not(#x):not(#y) .mlTb .mlTbH i{font-size:12px;color:var(--mut)}html.ml:not(#x):not(#y) .mlTb .mlTbH i:first-child{text-align:left}
+html.ml:not(#x):not(#y) .mlTb i span{display:block;margin:0;font-size:12px}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>#symImp>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mlH{display:none!important}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w span{white-space:nowrap}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w p{font-size:14px}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut{min-height:56px;display:flex;flex-direction:column;justify-content:center;position:relative}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mnh{padding-right:40px;margin:0}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mlOpen{top:0;height:100%}
+html.ml:not(#x):not(#y) .mlTb i span{white-space:nowrap}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){padding:0 10px;gap:4px}html.ml:not(#x):not(#y) .mlTb i{font-size:13px}html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:22px!important}}

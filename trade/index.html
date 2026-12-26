@@ -849,20 +849,20 @@ function editor(){nav();const ks=Object.keys(D.items).sort((a,b)=>{const o={cryp
   $('done').onclick=()=>{EDIT=false;EQ='';render()}}
 // ================= SIMPLE MODE (default): one clear action per stock =================
 let MODE='simple',PROD=false;try{MODE=localStorage.getItem('wt_mode')||'simple'}catch(e){}
-let LVL='beg';try{LVL=localStorage.getItem('wt_lvl')||(MODE==='pro'?'pro':'beg')}catch(e){};MODE=LVL==='pro'?'pro':'simple';
-function setLvl(l){LVL=l;try{localStorage.setItem('wt_lvl',l)}catch(e){};setMode(l==='pro'?'pro':'simple')}
-// owner, 15 Dec 2026: the three levels must be clearly different, each with a very short guide
+let LVL='beg';try{LVL=localStorage.getItem('wt_lvl')||(MODE==='pro'?'pro':'beg')}catch(e){}
+// owner, 26 Dec 2026: two levels, Simple and Pro. A phone (or a restored backup) that has Advanced saved opens in Pro; nothing else saved on it is touched
+if(LVL!=='beg'&&LVL!=='pro'){LVL='pro';try{localStorage.setItem('wt_lvl','pro')}catch(e){}}MODE=LVL==='pro'?'pro':'simple';
+function setLvl(l){l=l==='beg'?'beg':'pro';LVL=l;try{localStorage.setItem('wt_lvl',l)}catch(e){};setMode(l==='pro'?'pro':'simple')}
+// owner, 15 Dec 2026: the levels must be clearly different, each with a very short guide
 const LVG={en:{beg:['🌱 <b>Simple</b> · only trades that are still valid right now.','🟢 BUY alert → a signal to review: read what speaks against it, then decide.','🔴 SELL alert → the rule says the trade is over. No alert = do nothing.','🔍 Small text? Hold your finger on any number or chart for a second: it opens large.'],
-  adv:['📈 <b>Advanced</b> · Simple + the reasons behind each trade.','📊 Every stock: WOLF chart with EMA 20/50/200, RSI, MACD and volume, plus the Cycle Line.','✅ Live result of each rule, Trend (4h) alerts, 🔔 your own price alerts.','🔍 Small text? Hold your finger on any number or chart for a second: it opens large.'],
-  pro:['🎯 <b>Pro</b> · everything, for experienced traders.','⏱ Charts from 5m to 1M where data exists, research results and journal.','🧪 Test rules (marked), exact indicator values on the chart.','🔍 Small text? Hold your finger on any number or chart for a second: it opens large.']},
+  pro:['🎯 <b>Pro</b> · everything, with the reasons behind each trade.','📊 Every stock: WOLF chart with EMA 20/50/200, RSI, MACD and volume, plus the Cycle Line.','✅ Live result of each rule, Trend (4h) alerts, 🔔 your own price alerts.','⏱ Charts from 5m to 1M where data exists, research results and journal.','🧪 Test rules (marked), exact indicator values on the chart.','🔍 Small text? Hold your finger on any number or chart for a second: it opens large.']},
  fa:{beg:['🌱 <b>ساده</b> · فقط سیگنال‌هایی که هنوز معتبرند.','🟢 هشدار خرید ← سیگنالی برای بررسی. اول دلیل‌های مخالف را بخوان، بعد خودت تصمیم بگیر.','🔴 هشدار فروش ← قانون می‌گوید معامله تمام شده. هشدار نیامد = کاری نکن.'],
-  adv:['📈 <b>پیشرفته</b> · ساده + دلیل هر معامله.','📊 هر سهم: چارت WOLF با EMA 20/50/200، RSI، MACD و حجم، به‌اضافهٔ خط چرخه.','✅ نتیجهٔ زندهٔ هر قانون، هشدارهای Trend (۴ ساعته)، 🔔 هشدار قیمتِ خودت.'],
-  pro:['🎯 <b>حرفه‌ای</b> · همه‌چیز، برای تریدرهای باتجربه.','⏱ همهٔ تایم‌فریم‌ها از ۱۵ دقیقه تا ۱ ماه، عددهای کامل بک‌تست و دفترچه.','🧪 قانون‌های آزمایشی (با برچسب)، عدد دقیق اندیکاتورها روی چارت.']}};
+  pro:['🎯 <b>حرفه‌ای</b> · همه‌چیز، با دلیل هر معامله.','📊 هر سهم: چارت WOLF با EMA 20/50/200، RSI، MACD و حجم، به‌اضافهٔ خط چرخه.','✅ نتیجهٔ زندهٔ هر قانون، هشدارهای Trend (۴ ساعته)، 🔔 هشدار قیمتِ خودت.','⏱ همهٔ تایم‌فریم‌ها از ۱۵ دقیقه تا ۱ ماه، عددهای کامل بک‌تست و دفترچه.','🧪 قانون‌های آزمایشی (با برچسب)، عدد دقیق اندیکاتورها روی چارت.']}};
 let LVGO=false;
 const lvlGuide=()=>{const g=(LVG[L]||LVG.en)[LVL]||LVG.en.beg;return LVGO?`<div class="lvg" style="font-size:14px;line-height:1.5"><div>${g[0]}</div><div class="mut" style="margin-top:4px">${g.slice(1).map(x=>`<div style="margin:3px 0">${x}</div>`).join('')}</div></div>`:''};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvgo]');if(b){LVGO=!LVGO;render()}});
 const lvlBar=()=>`<div class="lvlrow">${lvlBar0()}<button class="chip lvgb${LVGO?' on':''}" data-lvgo="1" aria-expanded="${LVGO}">${L==='fa'?'راهنما':'Guide'}</button></div>`+lvlGuide();
-const lvlBar0=()=>`<div class="seg lvlbar" role="group" aria-label="App level">${[['beg',T('lv_beg')],['adv',T('lv_adv')],['pro',T('lv_pro')]].map(([k,n])=>`<button data-lvl="${k}" class="${LVL===k?'on':''}" aria-pressed="${LVL===k}">${n}</button>`).join('')}</div>`;
+const lvlBar0=()=>`<div class="seg lvlbar" role="group" aria-label="App level">${[['beg',T('lv_beg')],['pro',T('lv_pro')]].map(([k,n])=>`<button data-lvl="${k}" class="${LVL===k?'on':''}" aria-pressed="${LVL===k}">${n}</button>`).join('')}</div>`;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-lvl]');if(b)setLvl(b.dataset.lvl)});
 const RN={'30m':'short','4h':'swing','8h':'cexp','4hb':'swing2','30mb':'short1',tps:'w90n',wc:'wcn'};
 const HOLD={'30m':'hold30','4h':'hold4','8h':'hold8','4hb':'hold4','30mb':'hold30',wc:'holdwc'};
@@ -1001,7 +1001,7 @@ function setSheet(){const r=(id,ic,t,d)=>`<button class="row" data-st="${id}" st
     ${r('lock','🔒','Face ID lock',(()=>{try{return localStorage.getItem('wt_lock')?'On · tap to turn off':'Ask for Face ID / Touch ID when the app opens'}catch(e){return ''}})())}
     ${r('policy','📜','App policy','Not financial advice. Every trade has risk; figures are estimates')}
     <div class="mut" style="font-size:12px;margin:14px 0 6px">Appearance</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${[['dark','🌙 Dark'],['light','☀️ Light'],['auto','🖥 Auto']].map(([k,n])=>`<button class="chip${wtLook()===k?' on':''}" data-look="${k}" style="padding:11px;font-weight:700">${n}</button>`).join('')}</div>
-    <div class="mut" style="font-size:12px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('adv','📈 Advanced')}${lv('pro','🎯 Pro')}</div>
+    <div class="mut" style="font-size:12px;margin:14px 0 6px">App level</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${lv('beg','🌱 Simple')}${lv('pro','🎯 Pro')}</div>
     <button class="chip" id="stOk" style="width:100%;margin-top:14px;padding:13px;font-weight:700">Close</button>`);
   m.querySelector('#stOk').onclick=()=>m.remove();
   m.querySelectorAll('[data-stl]').forEach(b=>b.onclick=()=>{m.remove();setLvl(b.dataset.stl)});
