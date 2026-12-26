@@ -565,3 +565,86 @@ html.ml:not(#x) #lvb:has(>[data-tblage]){flex-wrap:wrap;row-gap:2px}
 html.ml:not(#x) #lvb>[data-tblage]{flex:1 0 100%;justify-content:flex-end;color:var(--warn)}
 html.ml:not(#x):not(#y) #mth.mlHero b:has(>[data-tblold]){font:600 20px/1.35 var(--ui)!important;letter-spacing:0;max-width:19em;margin:0 auto}
 html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTodo [data-tblold]{font-size:14px!important;line-height:1.45;color:var(--warn)}
+
+/* ───── Tiles (owner, 26 Dec 2026, with her drawings): everything that opens is a fine tinted box that reads as a button,
+   with its short subtitle; it answers the finger (press), and when open its edge and title light up in gold.
+   Only the closed row and its frame change. What is inside, and her charts, are untouched. ───── */
+html.ml{--tile:color-mix(in srgb,var(--acc) 9%,var(--card));--tileE:color-mix(in srgb,var(--acc) 36%,transparent);--tileP:color-mix(in srgb,var(--acc) 16%,var(--card))}
+/* closed */
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum:not([open]),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#mnStrip) details.tapB,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]{background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:16px!important;padding:8px 14px!important;margin:8px 0!important;box-shadow:none;transition:background .12s,border-color .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut>.mlOpen{left:0;right:0;border-radius:16px;height:100%}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut>.mlOpen::after{right:18px}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB{padding:10px 14px!important}
+/* press */
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut:has(>.mlOpen:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum:not([open]):has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) .det details.tapB:has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB:active,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]:active{background:var(--tileP)!important;border-color:var(--acc)!important;transform:scale(.985)}
+/* open: gold edge and gold title */
+html.ml:not(#x):not(#y):not(#z) .det details.tapB[open],
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1[open],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB[aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[aria-expanded=true]{border-color:var(--acc)!important}
+html.ml:not(#x):not(#y):not(#z) .det details.tapB[open]>summary,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1[open]>summary,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB[aria-expanded=true] b,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlFold:not(.mlShut)>:first-child,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum>b[data-fd][aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum[open]>summary b{color:var(--acc)!important}
+/* the arrow is gold on every tile */
+html.ml:not(#x):not(#y):not(#z) .det .mlOpen::after,
+html.ml:not(#x):not(#y):not(#z) .det .f2a::after,html.ml:not(#x):not(#y):not(#z) .det .fdb::after,
+html.ml:not(#x):not(#y):not(#z) .det details.tapB>summary::after,html.ml:not(#x):not(#y):not(#z) .det details.tap1>summary::after,html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum>summary::after,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]::after,html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after{border-color:var(--acc)!important;border-right-width:2px!important;border-bottom-width:2px!important}
+
+/* Simple stock page: price as a picture (a dot on its 12-month range) and what it did lately as two small marks */
+html.ml:not(#x) .mlViz{margin:2px 0 10px}
+html.ml:not(#x) .mlViz .mlVzT{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+html.ml:not(#x) .mlViz .mlVzT b{display:inline;font:600 12px/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+html.ml:not(#x) .mlViz .mlVzT span{font:400 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x) .mlViz .mlVzBar{position:relative;height:6px;border-radius:3px;margin:14px 7px 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc) 55%,transparent))}
+html.ml:not(#x) .mlViz .mlVzBar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg),0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
+html.ml:not(#x) .mlViz .mlVzE{display:flex;justify-content:space-between;font:400 12px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlViz .mlVzC{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+html.ml:not(#x) .mlViz .mlVzC span{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;font:600 14px/1.3 var(--ui);font-variant-numeric:tabular-nums;border:1px solid var(--edge)}
+html.ml:not(#x) .mlViz .mlVzC span.up{color:var(--up)}html.ml:not(#x) .mlViz .mlVzC span.dn{color:var(--dn)}
+html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:12px;color:var(--mut)}
+
+/* What she circled (26 Dec): the search, the Watchlist button and the four tabs must read as things to press */
+html.ml:not(#x):not(#y) .det .mlTabs{gap:6px;border-bottom:0;padding:6px 0}
+html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 1 auto;min-height:44px;padding:0 8px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y) .det .mlTabs button:active{transform:scale(.97);background:var(--tileP)}
+html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#14110A;font-weight:600}
+html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]::after{display:none}
+@media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 4px}}
+@media(min-width:900px){html.ml:not(#x):not(#y) .det .mlTabs{gap:10px}html.ml:not(#x):not(#y) .det .mlTabs button{flex:0 0 auto;padding:0 20px}}
+html.ml:not(#x):not(#y) .symbar #fv{border:1px solid var(--acc)!important;background:var(--tile)!important;color:var(--acc)!important;border-radius:999px!important;padding:0 14px!important;min-height:40px;font-weight:600}
+html.ml:not(#x):not(#y) .symbar #fv:active{background:var(--tileP)!important;transform:scale(.97)}
+html.ml:not(#x):not(#y) #f input{border:1px solid var(--tileE)!important;background:var(--tile)!important}
+html.ml:not(#x):not(#y) #f input:focus{border-color:var(--acc)!important;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+html.ml:not(#x):not(#y) #f button{background:var(--acc)!important;border-color:var(--acc)!important;color:#14110A!important;font-weight:600}
+/* Wolf Moon: the one tile with a gold edge already when shut */
+html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
+
+/* Simple Home: Buy, Sell, Look, one number each */
+html.ml:not(#x) .mlTok{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
+html.ml:not(#x) .mlTok button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px;padding:10px 4px;border-radius:16px;border:1px solid var(--edge);background:none;color:var(--mut);cursor:pointer;transition:transform .12s,background .12s}
+html.ml:not(#x) .mlTok button:active{transform:scale(.97);background:var(--tileP)}
+html.ml:not(#x) .mlTok button i{font-style:normal;font-size:10px;line-height:1}
+html.ml:not(#x) .mlTok button b{font:600 24px/1.1 var(--ui);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlTok button span{font:600 12px/1.2 var(--ui);letter-spacing:.08em;text-transform:uppercase}
+html.ml:not(#x) .mlTok button.on{border-color:var(--acc);background:var(--tile);color:var(--ink);box-shadow:0 0 16px color-mix(in srgb,var(--acc) 16%,transparent)}
+html.ml:not(#x) .mlTok button.on i,html.ml:not(#x) .mlTok button.on span{color:var(--acc)}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px solid var(--tileE);border-radius:16px;padding:8px 14px;margin:8px 0;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}

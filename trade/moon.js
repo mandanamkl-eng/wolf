@@ -190,10 +190,12 @@ function stockPlain(){if(ALL)return;const v=document.getElementById('view'),det=
   const f=n=>pxFmt(n);   // the app's own rule for decimals: PEPE read "0 to 0"
   const card=det.querySelector('.actcard');{const ex=card&&card.querySelector('.mlPlainS');if(ex&&!ex.querySelector('.mlLately')&&ex.dataset.t){let m=null;try{m=plainOf(ex.dataset.t).moves}catch(e){}if(m&&m.say)ex.remove()}}if(card&&!card.querySelector('.mlPlainS')){let o=null,T='';try{const t=decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0];T=t;o=t&&typeof plainOf==='function'?plainOf(t):null}catch(e){}
     const L=[];
-    if(o&&o.range&&o.range.word&&o.range.lo!=null&&o.range.hi!=null){const w=o.range.word,sp=o.range.span||'12 months',W=w==='middle'?`Now in the middle of the range of the last ${sp}`:`Now near the ${w} of the last ${sp}`;L.push(`<p data-nofold><b>Price</b>${W} (${f(o.range.lo)} to ${f(o.range.hi)}).</p>`)}   // judge, 25 Dec: "Low …: between A and B" read as if the low lay between the two numbers
+    if(o&&o.range&&o.range.word&&o.range.lo!=null&&o.range.hi!=null){const w=o.range.word,sp=o.range.span||'12 months',W=w==='middle'?`in the middle of the range of the last ${sp}`:`near the ${w} of the last ${sp}`,ps=Math.max(2,Math.min(98,+o.range.pos||0)),mv=o.moves||null,chip=(v,l)=>v==null||!isFinite(v)?'':`<span class="${v>=0?'up':'dn'}">${v>=0?'\u25B2':'\u25BC'} ${Math.abs(v)<0.5?'0':Math.round(Math.abs(v))}% <u>${l}</u></span>`;
+      // owner, 26 Dec 2026: visual, not sentences. Where the price stands in its 12-month range is a dot on a bar; what it did lately is two small marks with an arrow (arrow and colour, so it reads without colour too)
+      L.push(`<div class="mlViz" data-nofold role="img" aria-label="Price now ${W} (${f(o.range.lo)} to ${f(o.range.hi)}).${mv&&mv.say?' '+String(mv.say).replace(/[<>&"]/g,''):''}"><div class="mlVzT"><b>Price</b><span>${W}</span></div><div class="mlVzBar"><i style="left:${ps}%"></i></div><div class="mlVzE"><span>${f(o.range.lo)}</span><span>${f(o.range.hi)}</span></div>${mv?`<div class="mlVzC mlLately">${chip(mv.w,'last week')}${chip(mv.q,'last 3 months')}</div>`:''}</div>`)}   // judge, 25 Dec: the words "near the low of" stay, so the low is not read as lying between the two numbers
     if(o&&o.strength){const S=o.strength,ks=[['p4h','4-hour'],['p1d','daily'],['p1w','weekly']].filter(k=>S[k[0]]);if(ks.length>=2){const w=k=>S[k[0]].replace('in the ',''),x=ks.map((k,i)=>w(k)+' on the '+k[1]+(i?'':' chart')).join(', ').replace(/, ([^,]*)$/,' and $1');// front line = real past prices from plainOf.moves (information thread, 25 Dec 2026: "strong / weak" is not a true reading of the strength line and reads as a promise);
       // the strength sentence stays one tap behind, under its own name
-      const mv=o.moves&&o.moves.say?String(o.moves.say).replace(/[<>&]/g,''):'';if(mv)L.push(`<p data-nofold class="mlLately"><b>Lately</b>${mv}</p>`);
+      
       L.push(`<p data-nofold class="mlExP"><span class="mlExF" role="button" tabindex="0" aria-expanded="false">Strength on three charts</span><span class="mlExX" hidden>${x[0].toUpperCase()+x.slice(1)}. This is where the strength line stands, not where the price goes next.</span></p>`)}}
     if(o&&o.risk)L.push(`<p data-nofold><b>Mind</b>${String(o.risk).replace(/[<>&]/g,'')}</p>`);
     if(L.length){const d=document.createElement('div');d.className='mlPlainS';d.dataset.nofold='';d.dataset.t=T;d.innerHTML=L.join('');const at=card.querySelector('.mlCta');if(at)at.after(d);else card.appendChild(d);try{less(det)}catch(e){}}}
@@ -205,7 +207,14 @@ function easyWait(){const box=document.getElementById('mtb');if(!box)return;cons
 // The app's own rows are moved (not copied) out of the folded list, so their buttons keep working.
 function mine(){const c=document.getElementById('mtc'),box=document.getElementById('mtb');if(!c||!box||ALL)return;let h=null;for(const e of box.children)if(e.tagName==='DIV'&&!e.className&&!e.id&&/font-weight:700/.test(e.getAttribute('style')||'')&&/My trades\s*$/.test(e.textContent)){h=e;break}
   if(!h)return;const rows=[];for(let e=h;e&&e.id!=='mtx';e=e.nextElementSibling)rows.push(e);let w=c.querySelector(':scope>.mlMine');if(!w){w=document.createElement('div');w.className='mlMine';w.setAttribute('data-nofold','');box.before(w)}w.replaceChildren(...rows)}
-function cta(){const m=document.getElementById('mth');
+// owner, 26 Dec 2026 (inventor's sketch): Simple opens with three marks, Buy, Sell, Look, one number each, read at a glance.
+// The numbers are the app's own list (todoNow): Buy = ready under WOLF's rules, Sell = own trades with an exit, Look = watched, not a buy. Sign and word, never colour alone.
+function tokens(m){const c=document.getElementById('mtc');let b=c&&c.querySelector(':scope>.mlTok');if(!m||!c||ALL||!simple()||typeof todoNow!=='function'){if(b)b.remove();return}
+  let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length,v=[['buy','\u25B2','Buy',n('ready')],['sell','\u25BC','Sell',n('sell')],['look','\u25CF','Look',n('watch')+n('wait')]];
+  const h=v.map(([k,g,l,x])=>`<button type="button" data-tok="${k}" class="${x?'on':''}" aria-label="${l}: ${x}"><i aria-hidden="true">${g}</i><b>${x}</b><span>${l}</span></button>`).join('');
+  if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.after(b);b.addEventListener('click',e=>{if(e.target.closest('button')&&typeof go==='function')go('sig')})}
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
+function cta(){const m=document.getElementById('mth');tokens(m);
   try{easy();easyWait();mine()}catch(e){}
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':(typeof tblOld==='function'&&tblOld())?'See what WOLF waits for':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'Take a look';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
