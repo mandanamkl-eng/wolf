@@ -16,6 +16,10 @@ for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,h
    if(t==='BTC'||t==='ETH')ok(/^WOLF is not buying coins now\. Bitcoin is far under its average price of the last 200 days/.test(r.S[0]||''),t+' Simple: the coin sentence | '+r.S);
    if(t==='BTC'){const on=await p.evaluate(()=>{const e=document.querySelector('[data-offn]');return [e?e.textContent:'',/coin rule is off/.test(document.getElementById('view').textContent)]});ok((on[0]===''||on[0]==='These numbers are from the times WOLF was buying coins.')&&!on[1],'BTC Simple: the note above the past test has no rule word | '+on)}
    if(t==='PFE')ok(/^Worth a look, not a buy: Its short-term measure was at a low and has just turned up\.$/.test(r.look[0]||''),'PFE Simple: the second-rule note names no chart | '+r.look);
+   {const o=await p.evaluate(t=>{const o=plainOf(t);return {sh:o.answer.short||'',k:o.answer.k,sg:o.answer.signal||null}},t);
+    if(r.S.length&&!/Every condition/.test(r.S[0]))ok(o.sh&&o.sh.split(/\s+/).length<=10&&!/EMA|RSI|rule|\d/.test(o.sh),t+': a short reason of at most ten words, no rule or indicator name | '+o.sh);
+    if(t==='BTC')ok(o.sh==='Bitcoin is under its long average. WOLF waits.','BTC: the short reason says the same fact as the full sentence | '+o.sh);
+    if(t==='PFE')ok(o.k==='look'&&o.sg&&o.sg.price>0&&o.sg.stop>0&&o.sg.stop<o.sg.price&&Math.abs(o.sg.stopPct-100*(1-o.sg.stop/o.sg.price))<0.06&&o.sg.noGoal===true&&o.sg.known>o.sg.start&&o.sg.ends>=o.sg.known,'PFE: the watched signal gives price, stop, no goal, the time it was known and its end | '+JSON.stringify(o.sg))}
    if(t==='PFE')ok(/^PFE is under its average price of the last 200 days/.test(r.S[0]||'')&&/^Worth a look, not a buy:/.test(r.look[0]||''),'PFE Simple: wait sentence and second-rule note | '+r.S+' | '+r.look);
    if(r.H.length)ok(/^What WOLF is waiting for · \d of \d are there$/.test(r.H[0]),t+' Simple: heading of the conditions | '+r.H);
    const pt=await p.evaluate(()=>[...document.querySelectorAll('details.tap1 b[data-pt]')].map(e=>e.textContent));
