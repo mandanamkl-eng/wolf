@@ -11,6 +11,7 @@ const ORD={lvb:-40,f:-38,mlTabs:-37,mtc:-36,mnStrip:-35,foot:41};
 const pick={};try{Object.assign(pick,JSON.parse(sessionStorage.getItem('wt_ml')||'{}'))}catch(e){}
 const has=(e,c)=>e.classList.contains(c),txt=e=>(e.textContent||'').trim().slice(0,60);
 function homeGroup(e){const i=e.id;
+  if(simple()&&/^(dayHub|mlAsk)$/.test(i))return 'market';   // coordinator, 26 Dec: Simple Home is the hero and the market moons; the day's notes and the money question wait under More
   if(/^(mnStrip|mtc|dayHub|dfHome)$/.test(i)||/^Signals now/.test(txt(e)))return 'today';
   if(/^(mk|pack|homeMore|tape)$/.test(i)||/Watchlist · Crypto/.test(txt(e)))return 'market';
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
@@ -231,7 +232,7 @@ function tokens(m){const c=document.getElementById('mtc');let b=c&&c.querySelect
   let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length;let own=0;try{own=Object.keys(JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}).length}catch(_){}
   // expert, 26 Dec: "Sell 0" with no trade logged reads as "nothing to sell" to someone who owns shares elsewhere. It says what it counts.
   // reader, 26 Dec: "0 to buy now" repeated "Not a buy". One quiet line is left, about what the user owns
-  const h=own?`<button type="button" data-tok="sell" class="${n('sell')?'on':''}"><i aria-hidden="true">\u25BC</i><span><b>${n('sell')}</b> to sell <u>of your ${own}</u></span></button>`:`<button type="button" data-tok="own"><span><u>Add what you own</u></span></button>`;
+  const h=own?`<button type="button" data-tok="sell" class="${n('sell')?'on':''}"><i aria-hidden="true">\u25BC</i><span><b>${n('sell')}</b> to sell <u>of your ${own}</u></span></button>`:'';if(!h){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.after(b);b.addEventListener('click',e=>{if(e.target.closest('button')&&typeof go==='function')go('sig')})}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
 function cta(){const m=document.getElementById('mth');tokens(m);

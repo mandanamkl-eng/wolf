@@ -675,3 +675,4 @@ html.ml:not(#x):not(#y) #view[data-ml-cur=turns] .mlLess>.mlMoreB[data-g=researc
 html.ml:not(#x) #wwait>.mlShort{display:block;font:600 16px/1.4 var(--ui);color:var(--ink);margin:2px 0 6px}
 @media(max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;padding:0 5px;letter-spacing:0}}
 @media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs{gap:2px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 2px;border-color:transparent}}
+html.ml:not(#x):not(#y):not(#z) #view>#mlAsk.mlLine{margin-top:8px!important;border-top:1px solid var(--tileE)!important;border-radius:16px!important}
