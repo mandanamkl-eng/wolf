@@ -670,3 +670,5 @@ html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
 html.ml:not(#x) button.mlNP{background:none;cursor:pointer;min-height:32px}
 html.ml:not(#x) button.mlNP:active{transform:scale(.96)}
 html.ml:not(#x):not(#y) .det .mlTabs button.mlDot::before{content:"";position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+/* Advanced and Pro: boxes by question. Each shows on its own tab only */
+html.ml:not(#x):not(#y) #view[data-ml-cur=turns] .mlLess>.mlMoreB[data-g=research]:not([data-mz-off]){display:flex}

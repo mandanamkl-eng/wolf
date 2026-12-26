@@ -16,7 +16,7 @@ function homeGroup(e){const i=e.id;
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
   if(/^(rsc|pmem|rjrn|prac|den)$/.test(i))return 'record';
   return ''}
-function symGroup(e){
+function symGroup(e){if(e.classList.contains('mlMoreB')&&e.dataset.g==='research')return 'turns';
   if(e.matches('.symbar,h2'))return '';
   if(/^(symNews|snews)$/.test(e.id)||/^\W*Company News/.test(txt(e)))return 'news';
   if(has(e,'mlbar'))return 'chart';
@@ -173,7 +173,16 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
   for(const ls of det.querySelectorAll(':scope>.sum>.list')){const rows=[...ls.querySelectorAll(':scope>button.row[data-t]')],me=rows.find(r=>r.dataset.t===sym);if(!me||rows.length<2)continue;const op=LESS.oth.has(sym),ot=rows.filter(r=>r!==me);for(const r of ot)r.classList.toggle('mlOth',!op);
     let b=ls.nextElementSibling;if(!b||!b.classList.contains('mlOthB')){b=document.createElement('button');b.type='button';b.className='mlOthB';ls.after(b)}const t=(op?'Hide ':'Also in this rule: ')+ot.map(r=>r.dataset.t).join(', ');if(b.textContent!==t){b.textContent=t;b.setAttribute('aria-expanded',op)}}
   if(card){const ws=card.querySelector('#wwait>.wwS');for(const e of card.querySelectorAll(':scope>.mut')){const b=e.firstElementChild;if(b&&b.tagName==='B'&&ws&&e.children.length>1&&ws.textContent.trim().startsWith(b.textContent.trim()))b.classList.add('mlGone')}}   // the same sentence stood twice in one card (all levels)
-  if(!on){det.querySelectorAll(':scope>.mlMoreB').forEach(e=>e.remove());det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP').forEach(e=>e.remove());det.querySelectorAll(':scope>.mlDeep').forEach(e=>e.classList.remove('mlDeep'));return}
+  if(!on){det.querySelectorAll(':scope>.mlMoreB:not([data-g])').forEach(e=>e.remove());det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP').forEach(e=>e.remove());
+    // owner and expert, 26 Dec: Advanced and Pro too show less at once. In sight stay the answer, important news, risk and Wolf Moon (the next turn); the rest waits in boxes named after the question they answer
+    const kids=[...det.children],G=[
+      ['rules','answer','Rules','checklist and each rule\u2019s last signal',kids.filter(e=>e.dataset.mg==='answer'&&(e.matches('.ppass,.grid')||(e.matches('details.nfo')&&e.previousElementSibling&&e.previousElementSibling.matches('.grid'))))],
+      ['numbers','answer','Numbers and notes','averages and levels, my decision notes',kids.filter(e=>e.dataset.mg==='answer'&&e.matches('#symWhere,#dfile'))],
+      ['research','turns','Research','times like this, signal history, cycle research',kids.filter(e=>e.dataset.mg==='turns'&&e.matches('.sum:not(.mlGd)'))]];
+    const keep=new Set();for(const [k,tab,t,sub,els] of G){let b=det.querySelector(`:scope>.mlMoreB[data-g=${k}]`);if(!els.length){if(b)b.remove();continue}const op=LESS.more.has(sym+'|'+k);for(const e of els){e.classList.toggle('mlDeep',!op);keep.add(e)}
+      if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB';b.dataset.g=k;b.dataset.mg=tab}if(b.nextElementSibling!==els[0])els[0].before(b);if(b.dataset.t!==t+op){b.dataset.t=t+op;b.setAttribute('aria-expanded',op);b.innerHTML=`<span><b>${t}</b><i>${sub}</i></span>`}}
+    det.querySelectorAll(':scope>.mlDeep').forEach(e=>{if(!keep.has(e))e.classList.remove('mlDeep')});return}
+  det.querySelectorAll(':scope>.mlMoreB[data-g]').forEach(e=>e.remove());
   if(card){const m=[...card.querySelectorAll(':scope>.mut')];
     for(const e of m){const nx=e.nextElementSibling,dt=nx&&nx.matches('.mut')&&nx.querySelector('details.tap1>div');if(dt&&e.children.length===1&&e.firstElementChild.tagName==='B'&&e.textContent.trim().length<40){const st=e.querySelectorAll('svg').length,nm=e.textContent.trim()+(st?', '+st+' star'+(st>1?'s':''):'');if(!dt.querySelector('.mlRn')){const sp=document.createElement('b');sp.className='mlRn';sp.textContent='Rule: '+nm+'. ';dt.prepend(sp)}e.classList.add('mlGone')}}   // the rule's name is not a front line for a beginner; it opens with the past test
     const mind=[...card.querySelectorAll('.mlPlainS>p')].find(p=>/^Mind/.test(p.textContent));if(mind&&det.querySelector(':scope>.riskR'))mind.classList.add('mlGone')}   // the Risk line under the card says the same
@@ -185,11 +194,11 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
     // expert, 26 Dec: the past result waits behind the box too, but its warning does not: when the app's own line says "not proven", those two words stay beside the answer
     const pt=card.querySelector(':scope>.mut>details.tap1'),pm=pt&&pt.parentElement,np=pt&&/not proven/i.test((pt.querySelector(':scope>summary')||pt).textContent),top=card.querySelector(':scope>.ws-top');let tg=card.querySelector('.mlNP');
     if(pm)pm.classList.toggle('mlDeepC',!!np&&!op);if(np&&top){if(!tg){tg=document.createElement('button');tg.type='button';tg.className='mlNP';tg.textContent='Past test: not proven \u203A';tg.setAttribute('aria-label','Past test: not proven. Open the numbers');top.append(tg)}}else if(tg)tg.remove()}
-  let b=det.querySelector(':scope>.mlMoreB');if(!deep.length){if(b)b.remove();return}
+  let b=det.querySelector(':scope>.mlMoreB:not([data-g])');if(!deep.length){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB';b.dataset.mg='answer'}const at=deep[0];if(b.nextElementSibling!==at)at.before(b);
   const t=`More about ${sym}`,sub='what WOLF waits for, news, cycle, averages, notes';if(b.dataset.t!==t+op){b.dataset.t=t+op;b.setAttribute('aria-expanded',op);b.innerHTML=`<span><b>${esc(t)}</b><i>${sub}</i></span>`}
   const cur=det.closest('#view')&&document.getElementById('view').dataset.mlCur;b.classList.toggle('mlGone',!!cur&&cur!=='answer')}
-document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.mlLess #wwait>.wwH[role=button],.mlLess>.mlMoreB,.mlLess .mlOthB,.mlLess .mlNP');if(!h)return;const sym=(()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0]}catch(e){return ''}})(),S=h.classList.contains('mlMoreB')||h.classList.contains('mlNP')?LESS.more:h.classList.contains('mlOthB')?LESS.oth:LESS.need;S.has(sym)?S.delete(sym):S.add(sym);const det=document.querySelector('#view>.det');if(det)try{less(det)}catch(x){}});
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.mlLess #wwait>.wwH[role=button],.mlLess>.mlMoreB,.mlLess .mlOthB,.mlLess .mlNP');if(!h)return;const sym=(()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0]}catch(e){return ''}})(),S=h.classList.contains('mlMoreB')||h.classList.contains('mlNP')?LESS.more:h.classList.contains('mlOthB')?LESS.oth:LESS.need;const id=h.dataset.g?sym+'|'+h.dataset.g:sym;S.has(id)?S.delete(id):S.add(id);const det=document.querySelector('#view>.det');if(det)try{less(det)}catch(x){}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.mlLess #wwait>.wwH[role=button],.mlExF')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('.mlExF');if(!f)return;const x=f.nextElementSibling;if(x){x.hidden=!x.hidden;f.setAttribute('aria-expanded',!x.hidden)}});
 function stockPlain(){if(ALL)return;const v=document.getElementById('view'),det=v&&v.querySelector(':scope>.det');if(!det)return;try{less(det)}catch(e){}if(!simple()){det.querySelectorAll('.mlPlainS,.mlRead').forEach(e=>e.remove());return}
