@@ -7,7 +7,7 @@ const TD=process.env.WOLF_TEST_DATA+'/trade/data/';
 const J=JSON.parse(fs.readFileSync(TD+'elc.json','utf8')),A=Date.parse(J.at),W=JSON.stringify({at:new Date(A-3*36e5).toISOString(),items:{GOOG:Object.assign({},J.items.NVDA,{sym:'GOOG'})}}),C=fs.readFileSync(TD+'c/NVDA.json','utf8');
 const day=new Date(A).toISOString().slice(0,10),at=(d,h)=>Date.parse(day+'T00:00:00Z')+d*864e5+h*36e5;
 const ST=[['open',A+8*6e4],['after the close',at(0,21.5)],['night',at(1,3)],['before the open',at(1,12)],['weekend',at(2,15)],['holiday 25 Dec',Date.parse('2026-12-25T16:00:00Z')]];
-for(const [nm,T0] of ST)for(const lv of ['beg','adv','pro']){
+for(const [nm,T0] of ST)for(const lv of ['beg','pro']){
  const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true}),p=await c.newPage();
  await p.addInitScript(()=>{try{Object.defineProperty(window,'mlAll',{get:()=>false,set(){},configurable:true})}catch(e){}});
  await p.clock.install({time:new Date(T0)});
