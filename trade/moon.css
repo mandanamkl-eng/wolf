@@ -614,17 +614,17 @@ html.ml:not(#x) .mlViz .mlVzT b{display:inline;font:600 12px/1.3 var(--ui);lette
 html.ml:not(#x) .mlViz .mlVzT span{font:400 14px/1.3 var(--ui);color:var(--mut)}
 html.ml:not(#x) .mlViz .mlVzBar{position:relative;height:6px;border-radius:3px;margin:14px 7px 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc) 55%,transparent))}
 html.ml:not(#x) .mlViz .mlVzBar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg),0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
-html.ml:not(#x) .mlViz .mlVzE{display:flex;justify-content:space-between;font:400 12px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlViz .mlVzE{display:flex;justify-content:space-between;font:400 14px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
 html.ml:not(#x) .mlViz .mlVzC{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 html.ml:not(#x) .mlViz .mlVzC span{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;font:600 14px/1.3 var(--ui);font-variant-numeric:tabular-nums;border:1px solid var(--edge)}
 html.ml:not(#x) .mlViz .mlVzC span.up{color:var(--up)}html.ml:not(#x) .mlViz .mlVzC span.dn{color:var(--dn)}
-html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:12px;color:var(--mut)}
+html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:14px;color:var(--mut)}
 
 /* What she circled (26 Dec): the search, the Watchlist button and the four tabs must read as things to press */
 html.ml:not(#x):not(#y) .det .mlTabs{gap:6px;border-bottom:0;padding:6px 0}
 html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 1 auto;min-height:44px;padding:0 8px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
 html.ml:not(#x):not(#y) .det .mlTabs button:active{transform:scale(.97);background:var(--tileP)}
-html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#14110A;font-weight:600}
+html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100A;font-weight:600}
 html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]::after{display:none}
 @media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 4px}}
 @media(min-width:900px){html.ml:not(#x):not(#y) .det .mlTabs{gap:10px}html.ml:not(#x):not(#y) .det .mlTabs button{flex:0 0 auto;padding:0 20px}}
@@ -632,7 +632,7 @@ html.ml:not(#x):not(#y) .symbar #fv{border:1px solid var(--acc)!important;backgr
 html.ml:not(#x):not(#y) .symbar #fv:active{background:var(--tileP)!important;transform:scale(.97)}
 html.ml:not(#x):not(#y) #f input{border:1px solid var(--tileE)!important;background:var(--tile)!important}
 html.ml:not(#x):not(#y) #f input:focus{border-color:var(--acc)!important;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-html.ml:not(#x):not(#y) #f button{background:var(--acc)!important;border-color:var(--acc)!important;color:#14110A!important;font-weight:600}
+html.ml:not(#x):not(#y) #f button{background:var(--gold)!important;border-color:var(--gold)!important;color:#14100A!important;font-weight:600}
 /* Wolf Moon: the one tile with a gold edge already when shut */
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
 
@@ -649,8 +649,24 @@ html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px 
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}
 
-/* reader, 26 Dec: when every row is its own gold box nothing stands out. Rows that follow each other are one quiet box with hairlines; gold is kept for the pressed and the open row */
-html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine):has(+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
-html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine){margin-top:0!important;border-top-color:var(--edge)!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
-html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine){margin-top:0!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+/* reader, 26 Dec: when every row is its own gold box nothing stands out. Rows that truly follow each other are one quiet box with hairlines; gold is kept for the pressed and the open row.
+   Only where the order on screen is the order in the page (the stock page orders its cards with CSS, so no joining there) */
+html.ml:not(#x):not(#y):not(#z) :is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine):has(+:is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine)){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
+html.ml:not(#x):not(#y):not(#z) :is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine)+:is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine){margin-top:0!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{box-shadow:none}
+html.ml:not(#x) .mlLess .actcard .mlDeepC{display:none!important}
+/* Simple Home: the three marks are the answer; the headline that said the same stays for screen readers only */
+html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlTok)>#mth.mlHero>b{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html.ml:not(#x) .mlTok{margin:6px 0 14px}
+
+/* Explanations (owner, 26 Dec): what WOLF explains is told apart from a signal at once: a fine frame with a gold edge and its own quieter type.
+   The sign that opens it is gold and clearly seen, one style on every page, 44 px to the finger. */
+html.ml:not(#x):not(#y) .nfoT,html.ml:not(#x):not(#y) details.nfo>summary::after,html.ml:not(#x):not(#y) .mlExF{color:var(--acc)!important;font-size:17px!important;font-weight:500!important;opacity:1!important}
+html.ml:not(#x):not(#y) .mlExF{font-size:14px!important;color:var(--mut)!important}
+html.ml:not(#x):not(#y) .nfoT:active,html.ml:not(#x):not(#y) details.nfo>summary:active{transform:scale(.9)}
+html.ml:not(#x):not(#y) #view details.nfo[open],html.ml:not(#x):not(#y) .mlExX:not([hidden]){display:block;margin:8px 0!important;padding:10px 12px 10px 14px!important;border:1px solid var(--tileE)!important;border-left:2px solid var(--acc)!important;border-radius:4px 14px 14px 4px!important;background:var(--tile)!important;font:400 14px/1.55 var(--ui)!important;letter-spacing:.01em;color:color-mix(in srgb,var(--ink) 82%,var(--acc))!important;text-transform:none!important}
+html.ml:not(#x):not(#y) #view details.nfo[open] *{font-size:14px!important;font-weight:400!important;color:inherit!important;letter-spacing:.01em!important;text-transform:none!important}
+html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlTok) #mth.mlHero b:not(.mlCta):not(.mlCta *){position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:359px){html.ml:not(#x) .mlTok{margin:2px 0 6px}html.ml:not(#x) .mlTok button{min-height:56px;padding:6px 2px}html.ml:not(#x) .mlTok button b{font-size:20px}}
+@media(max-width:359px){html.ml:not(#x) .mlTok button i{display:none}html.ml:not(#x) .mlTok button{min-height:48px;flex-direction:row;justify-content:center;gap:6px;align-items:baseline}html.ml:not(#x) .mlTok button span{font-size:11px;letter-spacing:.04em}}
