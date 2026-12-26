@@ -781,3 +781,38 @@ html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>.lvlrow{orde
 html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>#mtc{order:-36}
 }
 @media(min-width:1100px){html.ml:not(#x) .det.mlDet.mlSolo>.symbar{order:-11}}
+/* the big answer in the plain, bold letter (coordinator's choice 26 Dec, waiting for the owner's word). Undo: delete this block; the WOLF name keeps its own letter */
+html.ml:not(#x):not(#y) #mth.mlHero b:not(:has(>[data-tblold])){font-family:var(--ui)!important;font-weight:700!important;letter-spacing:-.02em!important}
+html.ml:not(#x):not(#y) .mlFrW b,html.ml:not(#x):not(#y) .det .actcard .big1{font-family:var(--ui)!important;font-weight:700!important;letter-spacing:-.03em!important}
+html.ml:not(#x):not(#y) .mlAns b{font-family:var(--ui);font-weight:700;letter-spacing:-.01em}
+/* closed Home in Simple: the answer only. The count line and the person's running trades wait in More; a trade to sell is the headline itself */
+html.ml:not(#x):not(#y) body.mlSoloH #mth>div>.mut,html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlMine,html.ml:not(#x):not(#y) body.mlSoloH #mth.mlAct~.mlTok{display:none!important}
+html.ml:not(#x):not(#y) body.mlSoloH #mth:not(.mlAct) .mlCta{display:none!important}
+/* the signal is the first thing the eye meets (owner, 26 Dec 2026): one filled panel. Buy green with an arrow up, Sell red with an arrow down, Wait grey with a pause: colour, sign and word together */
+html.ml{--sgB:#3ddc9f;--sgBi:#04150e;--sgS:#ff6f61;--sgSi:#1c0503;--sgW:#2b3347;--sgWi:#f4f1ea;--sgWl:#5a6580}
+html.ml:not(#x):not(#y) .mlFrC{--bg:var(--sgW);--fg:var(--sgWi);background:var(--bg);color:var(--fg);border:1px solid var(--sgWl);padding:22px 16px 18px}
+html.ml:not(#x):not(#y) .mlFrC:has([data-k=buy]){--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrC:has([data-k=sell]){--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrC :is(.mlFrW b,p,.mlFrS,.mlFrS *,.mlFrO,.mlFrN){color:var(--fg)!important}
+html.ml:not(#x):not(#y) .mlFrC .mlFrN{border-color:currentColor;background:none}
+html.ml:not(#x):not(#y) .mlFrW b:not(.lg){font-size:84px}
+html.ml:not(#x):not(#y) .mlFrW svg{width:64px;height:64px;flex:none;border:0;background:var(--fg);border-radius:50%;color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrW svg :is(path,rect):not(.ln){fill:var(--bg)!important;stroke:none}
+html.ml:not(#x):not(#y) .mlFrW svg .ln{fill:none!important;stroke:var(--bg)!important;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .mlFrS{border-color:color-mix(in srgb,var(--fg) 30%,transparent)}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlFrW b:not(.lg){font-size:62px}html.ml:not(#x):not(#y) .mlFrW svg{width:48px;height:48px}html.ml:not(#x):not(#y) .mlFrC{padding:14px 10px 12px}}
+/* the same panel on Home, above the moon */
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]{--bg:var(--sgW);--fg:var(--sgWi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM17 13h4v22h-6V13zm10 0h6v22h-6z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg=buy]{--bg:var(--sgB);--fg:var(--sgBi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM21.5 38V17.5L14 25l-3.5-3.5L24 8l13.5 13.500L34 25l-7.500-7.500V38z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg=sell]{--bg:var(--sgS);--fg:var(--sgSi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM21.500 10v20.500L14 23l-3.500 3.500L24 40l13.500-13.500L34 23l-7.500 7.500V10z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]{display:flex!important;flex-direction:column;align-items:stretch}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon{order:2;align-self:center;margin-top:18px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.mlCta{order:1;align-self:center}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);color:var(--fg)!important;border:1px solid var(--sgWl);border-radius:24px;padding:24px 8px;font-size:33px!important;line-height:1.1!important;text-align:center}
+html.ml:not(#x):not(#y) #mth.mlHero:is([data-sg=buy],[data-sg=sell]) b{border-color:var(--bg);font-size:46px!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold]))::before{content:"";width:64px;height:64px;background:var(--fg);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon svg{width:96px!important;height:96px!important}
+@media(max-width:359px){html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:29px!important;padding:16px 10px;gap:10px}html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b::before{width:48px!important;height:48px!important}}
+html.ml:not(#x):not(#y) .mlFrC .mlFrO *{color:var(--fg)!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>div:has(>b){width:100%;max-width:none;align-self:stretch}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){width:100%;box-sizing:border-box}
