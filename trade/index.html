@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798138000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798139000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3182,7 +3182,8 @@ function lookN(){const w=[...new Set((todoNow().watch||[]).map(x=>x[0]))];return
 function gateWhy(){
   // panel engineering 1 (19 Dec 2026): no data on the phone is never "scan complete"
   if(!(Date.parse(D&&D.at||'')>0))return `⚠️ <b>WOLF data has not arrived yet.</b> Nothing was checked, so no BUY is shown. <span role="button" tabindex="0" class="chip" style="padding:3px 10px;margin-left:4px;display:inline-block" onclick="event.stopPropagation();this.textContent='…';window.wtRetry&&wtRetry()">↻ Try again</span>`;
-  if(GATE.nodata)return `⚠️ <b>Scan incomplete · entry paused.</b> Last WOLF scan ${dataAge()}. No BUY is shown until a fresh scan arrives.`;
+  if(tblOld()&&LVL==='beg')return `<span data-tblsub>Nothing new is shown until WOLF's next check arrives. You do not need to do anything.</span>`;   // design, 26 Dec 2026: with an old table this line said 'Deadline passed for COST, AAPL …', which a beginner cannot say back
+  if(GATE.nodata||tblOld())return `⚠️ <b>Scan incomplete · entry paused.</b> Last WOLF scan ${dataAge()}. No BUY is shown until a fresh scan arrives.`;
   const se=[...new Set(GATE.session)],ex=[...new Set(GATE.expired)];if(ex.length&&se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')} · ⌛ deadline passed for ${ex.slice(0,4).map(E).join(', ')}.`;
   if(se.length)return `🟡 <b>Waiting for the US open</b> (${E(usOpenLocal())}) for ${se.slice(0,4).map(E).join(', ')}. Checked again with the first market-hours price.`;
   const nm=a=>[...new Set(a)].slice(0,4).map(E).join(', ');
