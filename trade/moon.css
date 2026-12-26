@@ -622,7 +622,7 @@ html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:1
 
 /* What she circled (26 Dec): the search, the Watchlist button and the four tabs must read as things to press */
 html.ml:not(#x):not(#y) .det .mlTabs{gap:4px;border-bottom:0;padding:6px 0}
-html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 0 auto;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
 html.ml:not(#x):not(#y) .det .mlTabs button:active{transform:scale(.97);background:var(--tileP)}
 html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100A;font-weight:600}
 html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]::after{display:none}
@@ -669,11 +669,12 @@ html.ml:not(#x):not(#y) #view details.nfo[open] *{font-size:14px!important;font-
 html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
 html.ml:not(#x) button.mlNP{background:none;cursor:pointer;min-height:32px}
 html.ml:not(#x) button.mlNP:active{transform:scale(.96)}
-html.ml:not(#x):not(#y) .det .mlTabs button.mlDot::before{content:"";position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+html.ml:not(#x):not(#y) .det .mlTabs button.mlNws::before{content:"";position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
 /* Advanced and Pro: boxes by question. Each shows on its own tab only */
 html.ml:not(#x):not(#y) #view[data-ml-cur=turns] .mlLess>.mlMoreB[data-g=research]:not([data-mz-off]){display:flex}
 html.ml:not(#x) #wwait>.mlShort{display:block;font:600 16px/1.4 var(--ui);color:var(--ink);margin:2px 0 6px}
 @media(max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;padding:0 5px;letter-spacing:0}}
 @media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs{gap:2px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 2px;border-color:transparent}}
 html.ml:not(#x):not(#y):not(#z) #view>#mlAsk.mlLine{margin-top:8px!important;border-top:1px solid var(--tileE)!important;border-radius:16px!important}
-@media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;border-color:var(--tileE)}}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) .det .mlTabs{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;border-color:var(--tileE)}}
+@media(min-width:360px) and (max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:3px}html.ml:not(#x):not(#y) .det .mlTabs button{padding:0 3px}}
