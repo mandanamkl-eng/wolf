@@ -4,7 +4,8 @@
 const L=document.createElement('link');L.rel='stylesheet';L.href='moon.css?v='+BUILD;document.head.appendChild(L);document.documentElement.classList.add('ml');
 // window.mlAll is set only by the browser tests that read whole pages: every section open on one long page
 const ALL=!!window.mlAll;if(ALL)document.documentElement.classList.add('mlAll');
-const HOME4=[['today','Today'],['market','Market'],['rules','Rules'],['record','My record']],HOME2=[['today','Today'],['more','More']];
+
+const HOME4=[['today','Today'],['market','Market'],['rules','Rules'],['record','My record']],HOME2=[['more','More']];
 const simple=()=>document.body.dataset.lv==='beg';
 const SYM=[['answer','Answer'],['turns','Growth & Decline'],['chart','Chart'],['news','News']];
 const ORD={lvb:-40,f:-38,mlTabs:-37,mtc:-36,mnStrip:-35,foot:41};
@@ -12,6 +13,7 @@ const pick={};try{Object.assign(pick,JSON.parse(sessionStorage.getItem('wt_ml')|
 const has=(e,c)=>e.classList.contains(c),txt=e=>(e.textContent||'').trim().slice(0,60);
 function homeGroup(e){const i=e.id;
   if(simple()&&i==='dayHub')return 'market';   // coordinator, 26 Dec: Simple Home is the hero and the market moons; the day's notes and the money question wait under More
+  if(simple()&&(i==='asst'||i==='mlAsk'))return 'market';
   if(/^(mnStrip|mtc|dayHub|dfHome)$/.test(i)||/^Signals now/.test(txt(e)))return 'today';
   if(/^(mk|pack|homeMore|tape)$/.test(i)||/Watchlist · Crypto/.test(txt(e)))return 'market';
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
@@ -90,7 +92,7 @@ let askOpen=false;
 function ask(v){const a=document.getElementById('asst'),on=!ALL&&a&&has(a,'ask');let r=document.getElementById('mlAsk');
   if(!on){if(r)r.remove();askOpen=false;if(a)a.classList.remove('mlFull');document.documentElement.classList.remove('mlLock');return}
   if(!r){r=document.createElement('button');r.type='button';r.id='mlAsk';r.className='mlLine';r.innerHTML='<span>Set my money<small>WOLF then sizes every idea for you</small></span>';r.onclick=()=>{askOpen=true;ask();const i=document.getElementById('asA');if(i)i.focus()}}
-  if(a.previousElementSibling!==r)a.before(r);r.dataset.mg=a.dataset.mg||'';r.toggleAttribute('data-mz-off',a.hasAttribute('data-mz-off'));
+  if(a.previousElementSibling!==r)a.before(r);r.dataset.mg=a.dataset.mg||'';{const q=a.hasAttribute('data-mz-off');r.toggleAttribute('data-mz-off',q);r.inert=q}
   a.classList.toggle('mlFull',askOpen);a.classList.toggle('mlHide',!askOpen);document.documentElement.classList.toggle('mlLock',askOpen);
   if(askOpen&&!a.querySelector('.mlX')){const x=document.createElement('button');x.type='button';x.className='mlX';x.setAttribute('aria-label','Close');x.textContent='Close';x.onclick=()=>{askOpen=false;ask()};a.prepend(x)}}
 // a closed line answers before it is opened: its few words (a date, a count, a direction) stand under the title. Read from the card itself, nothing is calculated here.
@@ -202,30 +204,36 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
         for(const e of card.querySelectorAll(':scope>.mut')){if(e.children.length===1&&e.firstElementChild.tagName==='B'&&!e.querySelector('details')&&e.textContent.trim().length<40)e.classList.add('mlGone')}}}   // the rule's name stands in the block
     return}
   {const bx=det.querySelector('.actcard>.mlPro');if(bx)bx.remove()}
-  det.querySelectorAll(':scope>.mlMoreB[data-g]').forEach(e=>e.remove());
   if(card){const m=[...card.querySelectorAll(':scope>.mut')];
     for(const e of m){const nx=e.nextElementSibling,dt=nx&&nx.matches('.mut')&&nx.querySelector('details.tap1>div');if(dt&&e.children.length===1&&e.firstElementChild.tagName==='B'&&e.textContent.trim().length<40){const st=e.querySelectorAll('svg').length,nm=e.textContent.trim()+(st?', '+st+' star'+(st>1?'s':''):'');if(!dt.querySelector('.mlRn')){const sp=document.createElement('b');sp.className='mlRn';sp.textContent='Rule: '+nm+'. ';dt.prepend(sp)}e.classList.add('mlGone')}}   // the rule's name is not a front line for a beginner; it opens with the past test
     const mind=[...card.querySelectorAll('.mlPlainS>p')].find(p=>/^Mind/.test(p.textContent));if(mind&&det.querySelector(':scope>.riskR'))mind.classList.add('mlGone')}   // the Risk line under the card says the same
   {const nt=document.querySelector('#mlTabs [data-mt=news]'),imp=det.querySelector(':scope>#symImp');if(nt){const has=!!(imp&&imp.textContent.trim());if(nt.classList.contains('mlNws')!==has)nt.classList.toggle('mlNws',has)}}   // reader, 26 Dec: important news went behind the box; a dot on the News tab says there is some
-  const deep=[...det.children].filter(e=>e.dataset.mg==='answer'&&(e.matches('.moonc,#symWhere,.ppass,#dfile,#symImp,#more')||(!e.id&&(!e.className||e.className==='mlDeep')&&e.children.length===1&&/^\s*News\s*$/.test(e.textContent))));
-  const op=LESS.more.has(sym);for(const e of deep)e.classList.toggle('mlDeep',!op);
-  // coordinator and reader, 26 Dec: one screen in Simple. In front stay the answer, the price picture, the past result with "not proven" and the risk line; the conditions, the strength line and the note wait behind the one box
-  if(card){for(const e of card.querySelectorAll(':scope>#wwait>.wwH,.mlPlainS>.mlExP'))e.classList.toggle('mlDeepC',!op);
-    // expert, 26 Dec: one reason of at most ten words in front. The words are the technical thread's (plainOf.answer.short); the full sentence opens with the box. No short one, the full one stays
-    {const ws=card.querySelector(':scope>#wwait>.wwS');let sh='';try{sh=(plainOf(sym).answer||{}).short||''}catch(_){}let e=card.querySelector(':scope>#wwait>.mlShort');
-      if(ws&&sh){if(!e){e=document.createElement('b');e.className='mlShort';e.setAttribute('data-nofold','');ws.before(e)}if(e.textContent!==sh)e.textContent=sh;e.classList.toggle('mlGone',op);ws.classList.toggle('mlDeepC',!op)}else{if(e)e.remove();if(ws)ws.classList.remove('mlDeepC')}}
-    // with the signal line in sight ("Watch \u00B7 not a buy", stop, signal, now) the sentence that says the same waits behind the box; without the line it stays
-    {const sg=card.querySelector('.mlPlainS>.mlSig');if(sg)sg.classList.toggle('mlDeepC',!op);for(const e of card.querySelectorAll(':scope>.mut.mlDeepC:not(:has(details))'))e.classList.remove('mlDeepC')}   // reader, 26 Dec: stop, signal and now are trader words and read as a trade to make; in Simple the line waits behind the box, the app's own not-a-buy words stay in front
-    // expert, 26 Dec: the past result waits behind the box too, but its warning does not: when the app's own line says "not proven", those two words stay beside the answer
-    const pt=card.querySelector(':scope>.mut>details.tap1'),pm=pt&&pt.parentElement,np=pt&&/not proven/i.test((pt.querySelector(':scope>summary')||pt).textContent),top=card.querySelector(':scope>.ws-top');let tg=card.querySelector('.mlNP');
-    if(pm)pm.classList.toggle('mlDeepC',!!np&&!op);if(np&&top){if(!tg){tg=document.createElement('button');tg.type='button';tg.className='mlNP';tg.textContent='Past test: not proven \u203A';tg.setAttribute('aria-label','Past test: not proven. Open the numbers');top.append(tg)}}else if(tg)tg.remove()}
-  let b=det.querySelector(':scope>.mlMoreB:not([data-g])');if(!deep.length){if(b)b.remove();return}
-  if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB';b.dataset.mg='answer'}const at=deep[0];if(b.nextElementSibling!==at)at.before(b);
-  const t=`More about ${sym}`,sub='what WOLF waits for, news, cycle, averages, notes';if(b.dataset.t!==t+op){b.dataset.t=t+op;b.setAttribute('aria-expanded',op);b.innerHTML=`<span><b>${esc(t)}</b><i>${sub}</i></span>`}
-  const cur=det.closest('#view')&&document.getElementById('view').dataset.mlCur;b.classList.toggle('mlGone',!!cur&&cur!=='answer')}
+  // 26 Dec: the page itself opens with one box (front(), below), so inside it nothing is folded a second time
+  det.querySelectorAll('.mlDeep').forEach(e=>e.classList.remove('mlDeep'));det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP,.mlShort,:scope>.mlMoreB').forEach(e=>e.remove())}
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.mlLess #wwait>.wwH[role=button],.mlLess>.mlMoreB,.mlLess .mlOthB,.mlLess .mlNP');if(!h)return;const sym=(()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0]}catch(e){return ''}})(),S=h.classList.contains('mlMoreB')||h.classList.contains('mlNP')?LESS.more:h.classList.contains('mlOthB')?LESS.oth:LESS.need;const id=h.dataset.g?sym+'|'+h.dataset.g:sym;S.has(id)?S.delete(id):S.add(id);const det=document.querySelector('#view>.det');if(det)try{less(det)}catch(x){}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.mlLess #wwait>.wwH[role=button],.mlExF')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('.mlExF');if(!f)return;const x=f.nextElementSibling;if(x){x.hidden=!x.hidden;f.setAttribute('aria-expanded',!x.hidden)}});
+// ───── Simple, one screen (owner, 26 Dec 2026: "much less"; "those on Simple want only the buy and sell signals, they understand nothing else").
+// In front stand only: the search, the name with its price and moon, ONE word (Buy, Sell or Wait) with its own shape, one short reason, and one box "More".
+// Everything else is still on the page, behind that box. The word is read from the app's own answer card and the reason from plainOf: nothing is decided or counted here.
+const SOLO={sym:''},hashSym=()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&\/]/)[0]}catch(e){return ''}};
+const SHAPE={buy:'<path d="M24 11l13 23H11z"/>',sell:'<path d="M24 37L11 14h26z"/>',hold:'<path d="M12 25l8 8 16-18" class="ln"/>',wait:'<rect x="15" y="13" width="6" height="22" rx="2"/><rect x="27" y="13" width="6" height="22" rx="2"/>',none:'<path d="M12 24h24" class="ln"/>'};
+function front(det){const card=det.querySelector(':scope>.actcard'),h2=det.querySelector(':scope>h2'),big=card&&card.querySelector(':scope>.big1');let f=det.querySelector(':scope>.mlFront');
+  if(ALL||!simple()||!big||!h2){if(f)f.remove();det.classList.remove('mlSolo','mlOpened');return}
+  const t=hashSym(),raw=big.dataset.ans||'none',k={watch:'wait',soon:'wait'}[raw]||raw,word={buy:'Buy',sell:'Sell',wait:'Wait',hold:'Hold'}[k]||big.textContent.trim(),open=!!t&&SOLO.sym===t;
+  let o=null;try{o=plainOf(t)}catch(e){}const A=(o&&o.answer)||{},old=card.querySelector(':scope>[data-tblold]'),line=(()=>{const e=[...card.children].find(e=>e.tagName==='DIV'&&!e.className&&!e.id&&!e.dataset.own&&e.textContent.trim());return e?e.textContent.replace(/^\s*No buy now\.\s*/,'').trim():''})();
+  const why=old?old.textContent.trim():k==='wait'?(/The moment to buy has passed/.test(line)?'The moment to buy has passed.':/WOLF.s model sold/.test(line)?'WOLF has no signal to buy now.':A.tiny||line.split(/(?<=[.!?])\s/)[0]):k==='buy'?A.why||'':k==='sell'?'WOLF\u2019s rule says sell what you own.':line.split('. ')[0].replace(/\.?$/,'.');
+  const own=card.querySelector(':scope>[data-own]'),np=/not proven/i.test((card.querySelector('details.tap1>summary')||{}).textContent||''),M=k==='buy'?o&&o.money:null,sg=k==='buy'&&A.pid?A:null;
+  const stop=k!=='buy'?'':M&&M.stop>0?`<div class="mlFrS"><span>Stop: sell if it falls to</span><b>${pxFmt(M.stop)}</b></div>`:sg?'<div class="mlFrS"><span>No stop</span><b>This rule has none</b></div>':'';
+  const sub=k==='buy'||k==='sell'?'the plan, charts and news':'why, charts and news';
+  const html=`<div class="mlFrW" data-k="${esc(SHAPE[k]?k:'none')}"><svg viewBox="0 0 48 48" aria-hidden="true">${SHAPE[k]||SHAPE.none}</svg><b class="${word.length>6?'lg':''}">${esc(word)}</b></div>${why?`<p>${esc(why)}</p>`:''}${stop}${own?`<div class="mlFrO">${own.innerHTML}</div>`:''}${np?'<span class="mlFrN">Past test: not proven</span>':''}`;
+  if(!f){f=document.createElement('section');f.className='mlFront';f.setAttribute('data-nofold','');f.setAttribute('aria-label','WOLF\u2019s answer');f.innerHTML='<div class="mlFrC"></div><button type="button" class="mlMore"></button>';h2.after(f);f.lastChild.onclick=()=>{const s=hashSym(),on=SOLO.sym===s;SOLO.sym=on?'':s;if(!on)go('sym','answer');else run();if(on)window.scrollTo(0,0)}}
+  if(f.dataset.h!==html){f.dataset.h=html;f.firstChild.innerHTML=html}
+  const b=f.lastChild,bk=open+sub;if(b.dataset.k!==bk){b.dataset.k=bk;b.setAttribute('aria-expanded',open);b.innerHTML=`<span><b>${open?'Less':'More'}</b><i>${open?'back to the short answer':sub}</i></span>`}
+  det.classList.toggle('mlSolo',!open);det.classList.toggle('mlOpened',open)}
+// the company's own name under its letters (reader, 26 Dec: "PFE is only letters")
+function named(det){const h=det.querySelector(':scope>h2');if(!h||ALL)return;const t=hashSym();let n='';try{n=((window.NAMES||{})[t]||(typeof coName==='function'?coName(D,t):'')||'')}catch(e){}n=String(n).replace(/,? (Inc|Corp|Corporation|Incorporated|Company|Co|Ltd|plc|N\.V|S\.A|Holdings?)\.?$/i,'').trim();let e=h.querySelector('.mlNm');if(!n||n===t){if(e)e.remove();return}
+  if(!e){e=document.createElement('span');e.className='mlNm';h.append(e)}if(e.textContent!==n)e.textContent=n}
 function stockPlain(){if(ALL)return;const v=document.getElementById('view'),det=v&&v.querySelector(':scope>.det');if(!det)return;try{less(det)}catch(e){}if(!simple()){det.querySelectorAll('.mlPlainS,.mlRead').forEach(e=>e.remove());return}
   const f=n=>pxFmt(n);   // the app's own rule for decimals: PEPE read "0 to 0"
   const card=det.querySelector('.actcard');{const ex=card&&card.querySelector('.mlPlainS');if(ex&&!ex.querySelector('.mlLately')&&ex.dataset.t){let m=null;try{m=plainOf(ex.dataset.t).moves}catch(e){}if(m&&m.say)ex.remove()}}if(card&&!card.querySelector('.mlPlainS')){let o=null,T='';try{const t=decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0];T=t;o=t&&typeof plainOf==='function'?plainOf(t):null}catch(e){}
@@ -255,11 +263,11 @@ function mine(){const c=document.getElementById('mtc'),box=document.getElementBy
 // owner, 26 Dec 2026 (inventor's sketch): Simple opens with three marks, Buy, Sell, Look, one number each, read at a glance.
 // The numbers are the app's own list (todoNow): Buy = ready under WOLF's rules, Sell = own trades with an exit, Look = watched, not a buy. Sign and word, never colour alone.
 function tokens(m){const c=document.getElementById('mtc');let b=c&&c.querySelector(':scope>.mlTok');if(!m||!c||ALL||!simple()||typeof todoNow!=='function'){if(b)b.remove();return}
-  let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length;let own=0;try{own=Object.keys(JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}).length}catch(_){}
+  let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length;let own=0,typed=0;try{const P=JSON.parse(localStorage.getItem('wt_pos')||'{}')||{};own=Object.keys(P).filter(k=>!(P[k]&&P[k].own)).length;typed=Object.keys(P).length-own}catch(_){}   // typed-in trades have no WOLF rule that gives a sell signal: they are not counted as checked
   // expert, 26 Dec: "Sell 0" with no trade logged reads as "nothing to sell" to someone who owns shares elsewhere. It says what it counts.
   // reader, 26 Dec: "0 to buy now" repeated "Not a buy". One quiet line is left, about what the user owns
-  const h=own?`<button type="button" data-tok="sell" class="${n('sell')?'on':''}"><i aria-hidden="true">\u25BC</i><span><b>${n('sell')}</b> to sell <u>of your ${own}</u></span></button>`:'';if(!h){if(b)b.remove();return}
-  if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.after(b);b.addEventListener('click',e=>{if(e.target.closest('button')&&typeof go==='function')go('sig')})}
+  const h=own?`<button type="button" data-tok="sell" class="${n('sell')?'on':''}"><i aria-hidden="true">\u25BC</i><span><b>${n('sell')}</b> to sell <u>of your ${own}</u></span></button>`:typed?'':'<button type="button" data-tok="add"><span>+ Add what you own</span></button>';if(!h){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.after(b);b.addEventListener('click',e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.tok==='add'){try{OWNF=true;render();setTimeout(()=>{const i=document.getElementById('ofT');if(i){i.scrollIntoView({block:'center'});i.focus()}},60)}catch(_){}return}if(typeof window.go==='function')window.go('sig')})}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
 function cta(){const m=document.getElementById('mth');tokens(m);
   try{easy();easyWait();mine()}catch(e){}
@@ -287,30 +295,32 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   let bar=document.getElementById('mlTabs');
   find();
   if(!list.length){pages(v);if(bar)bar.remove();document.querySelectorAll('[data-mz-off]').forEach(e=>{e.removeAttribute('data-mz-off');e.inert=false});return}
-  if(det){det.classList.add('mlDet');surface(det.querySelector(':scope>h2 .symmn svg'));const p=det.querySelector(':scope>h2 [data-lp]');if(p){const n=p.textContent.length;p.style.setProperty('--px',(n>9?34:n>7?42:54)+'px')}
+  if(det){try{named(det);front(det)}catch(e){}det.classList.add('mlDet');surface(det.querySelector(':scope>h2 .symmn svg'));const p=det.querySelector(':scope>h2 [data-lp]');if(p){const n=p.textContent.length;p.style.setProperty('--px',(n>9?34:n>7?42:54)+'px')}
     const ph=det.querySelector('[data-ph]');wave(ph&&ph.closest('.sum'));const pw=ph&&ph.closest('.det>*');if(pw)pw.classList.add('mlGdW');det.querySelectorAll('.moonc svg.moon,.ppass>summary svg').forEach(surface)}
   else{document.querySelectorAll('#mnStrip .mmI svg:not([aria-hidden])').forEach(surface);const mg=document.querySelector('#mnStrip .mmG');if(mg&&!ALL&&!(mg.nextElementSibling&&has(mg.nextElementSibling,'mlKey'))){const k=document.createElement('p');k.className='mlKey';k.dataset.nofold='';k.innerHTML='<span class="mlExF" role="button" tabindex="0" aria-expanded="false">Dark moon = low in its cycle. Full moon = high.</span><span class="mlExX" hidden></span>';k.lastChild.textContent='The moon shows where each cycle stands, not today\u2019s move. Dark = at its bottom, full = at its top. Lit on the right = the price line goes up next; lit on the left = down.';mg.after(k)}const mt=document.getElementById('mth'),bw=mt&&mt.querySelector('.bellw');
     if(bw&&!ALL&&!mt.querySelector('.hmoon')&&typeof moonOf==='function'){const sv=moonOf('SPY',44,'1d');if(sv){const sp=document.createElement('span');sp.className='hmoon';sp.title='Market cycle: S&P 500, daily';sp.innerHTML=sv;bw.before(sp);mt.classList.add('mlAct')}}
-    const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),c=m.title+' · '+(h.getAttribute('aria-label')||'');if(m.dataset.cap!==c)m.dataset.cap=c}}
-  const kind=det?'sym':'home',tabs=det?SYM:simple()?HOME2:HOME4,cur=tabs.some(t=>t[0]===pick[kind])?pick[kind]:tabs[0][0];
+    const h=document.querySelector('#mth .hmoon svg');if(h){h.closest('#mth').classList.add('mlHero');surface(h);const m=h.closest('.hmoon'),al=h.getAttribute('aria-label')||'',c=simple()&&!ALL?'US market cycle: '+al.replace(/^cycle /,''):m.title+' · '+al;if(m.dataset.cap!==c)m.dataset.cap=c}}
+  const kind=det?'sym':'home',tabs=det?SYM:simple()?HOME2:HOME4,cur=tabs.some(t=>t[0]===pick[kind])?pick[kind]:tabs===HOME2?'today':tabs[0][0];
   const wide=matchMedia('(min-width:1100px)').matches;v.dataset.mlCur=cur;
   if(bar&&(bar.dataset.k!==kind||bar.children.length!==tabs.length)){bar.remove();bar=null}
   if(!bar){bar=document.createElement('div');bar.id='mlTabs';bar.className='mlTabs';bar.dataset.k=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label','Sections');
     bar.innerHTML=tabs.map(t=>`<button type="button" data-mt="${t[0]}">${t[1].replace('&','&amp;')}</button>`).join('')}
-  if(det){const at=det.querySelector(':scope>h2');if(at&&at.nextSibling!==bar)at.after(bar)}else if(bar.parentNode!==v)v.appendChild(bar);
+  if(det){const at=det.querySelector(':scope>h2');const fr=det.querySelector(':scope>.mlFront'),a2=fr||at;if(a2&&a2.nextSibling!==bar)a2.after(bar)}else if(bar.parentNode!==v)v.appendChild(bar);
   for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);
-  for(const e of list){if(e===bar)continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&g!=='today')g='more';const off=!ALL&&!!g&&g!==cur;e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
+  bar.classList.toggle('mlOne',tabs===HOME2);if(tabs===HOME2){const b=bar.firstChild,on=cur==='more';if(b.dataset.on!==String(on)){b.dataset.on=on;b.className='mlMore';b.setAttribute('aria-expanded',on);b.innerHTML=`<span><b>${on?'Less':'More'}</b><i>${on?'back to the short answer':'names to watch, the market, my money'}</i></span>`}}
+  document.body.classList.toggle('mlSoloH',!det&&!ALL&&tabs===HOME2&&cur!=='more');
+  for(const e of list){if(e===bar||has(e,'mlFront'))continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&e.id!=='mtc')g='more';const off=!ALL&&(det&&has(det,'mlSolo')?!e.matches('h2,.symbar'):!!g&&g!==cur&&!(!det&&simple()&&cur==='more'));e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(!det){bar.style.order=ORD.mlTabs;ask();const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
-function go(kind,g){pick[kind]=g;try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
+function go(kind,g){pick[kind]=g;if(kind==='sym'&&simple())SOLO.sym=hashSym();try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
 // a slide box keeps the height of the slide it shows: measured again whenever the layout gives it another width (a tab, the desktop columns)
 const FW=new WeakMap(),FO=typeof ResizeObserver=='function'?new ResizeObserver(l=>{for(const e of l){const c=e.target,w=Math.round(e.contentRect.width);if(w&&FW.get(c)!==w){FW.set(c,w);try{pcsFit(c)}catch(q){}}}}):null;
 function fit(){if(!FO)return;try{document.querySelectorAll('#view .pcs').forEach(c=>{if(!FW.has(c)){FW.set(c,0);FO.observe(c)}})}catch(e){}}
 function calmIn(){const r=document.querySelector('#view .det')||document.getElementById('view');if(!r||ALL)return;for(const e of r.children){if(e.id==='mlTabs'||e.id==='wcBox'||e.hasAttribute('data-mz-off')||!e.getClientRects().length||e.getBoundingClientRect().top<(document.getElementById('mlTabs')||e).getBoundingClientRect().bottom-2)continue;e.classList.remove('mlIn');void e.offsetWidth;e.classList.add('mlIn')}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mlTabs [data-mt]');if(!b)return;const bar=b.parentNode,h=bar.previousElementSibling,stuck=bar.dataset.k==='sym'&&h?h.getBoundingClientRect().bottom<60:scrollY>150;
-  go(bar.dataset.k,b.dataset.mt);if(stuck){const t=bar.dataset.k==='sym'?h.getBoundingClientRect().bottom+scrollY-58:150;window.scrollTo(0,t)}calmIn()});
+  go(bar.dataset.k,bar.classList.contains('mlOne')&&b.getAttribute('aria-expanded')==='true'?'today':b.dataset.mt);if(bar.classList.contains('mlOne')){if(pick.home!=='more')window.scrollTo(0,0);return}if(stuck){const t=bar.dataset.k==='sym'?h.getBoundingClientRect().bottom+scrollY-58:150;window.scrollTo(0,t)}calmIn()});
 // a button elsewhere in the app that jumps to a card opens its section first
 const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg);return siv.apply(this,a)};
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame

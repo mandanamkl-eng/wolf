@@ -716,3 +716,68 @@ html.ml:not(#x) .mlPro p b{font-weight:600}
 html.ml:not(#x) .mlPro p u{text-decoration:none;color:var(--mut)}
 html.ml:not(#x) .mlPro p i{display:inline-block;width:14px}
 html.ml:not(#x) .mlPro p em{font-style:normal;font-weight:600;display:inline-block;margin-right:18px}html.ml:not(#x) .mlPro p em.up{color:var(--up)}html.ml:not(#x) .mlPro p em.dn{color:var(--dn)}html.ml:not(#x) .mlPro p em u{font-weight:400;margin-right:2px}
+
+/* ───── Simple, one screen (owner, 26 Dec 2026: "much less", "only the buy and sell signals", "the search must be fully clear and first").
+   moon.js front() builds .mlFront on a stock page; on Home the answer (#mtc) stands alone. One box "More" holds all the rest. ───── */
+/* search: first under the header, large and clear, on every page and at every level */
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap{display:flex;flex-direction:column}
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap>.hdr{order:-42!important}
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap>#f,html.ml:not(#x):not(#y):not(.mlAll) body[data-pg=trade]:has(#view>.det) .wrap>#f{position:relative!important;left:auto!important;width:auto!important;display:flex!important;order:-41!important;margin:6px 0 10px!important}
+html.ml:not(#x):not(#y):not(.mlAll) #mlFind{display:none!important}
+html.ml:not(#x):not(#y):not(#z) #f input{height:56px!important;min-height:56px!important;font-size:17px!important;padding:0 14px 0 48px!important;border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent)!important;border-radius:18px!important;background:color-mix(in srgb,var(--ink) 9%,var(--card))!important;color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) #f input::placeholder{color:color-mix(in srgb,var(--ink) 74%,transparent)!important;opacity:1}
+html.ml:not(#x):not(#y):not(#z) #f button.go{height:56px!important;min-height:56px!important;border-radius:18px!important;padding:0 20px!important;font-size:16px}
+html.ml:not(#x):not(#y) #f::before{content:"";position:absolute;left:17px;top:18px;width:14px;height:14px;border:2px solid var(--acc);border-radius:50%;z-index:1;pointer-events:none}
+html.ml:not(#x):not(#y) #f::after{content:"";position:absolute;left:31px;top:35px;width:8px;height:2px;border-radius:2px;background:var(--acc);transform:rotate(45deg);z-index:1;pointer-events:none}
+/* the one box */
+html.ml:not(#x):not(#y):not(#z) .mlMore{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:10px 18px;border:1px solid var(--tileE)!important;border-radius:18px!important;background:var(--tile)!important;color:var(--ink)!important;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) .mlMore span{flex:1;min-width:0}
+html.ml:not(#x):not(#y):not(#z) .mlMore b{display:block;font:600 17px/1.3 var(--ui)!important;color:inherit}
+html.ml:not(#x):not(#y):not(#z) .mlMore i{display:block;font:400 14px/1.4 var(--ui)!important;color:var(--mut)}
+html.ml:not(#x):not(#y):not(#z) .mlMore::after{content:""!important;display:block!important;position:static!important;flex:none;width:9px;height:9px;margin:-5px 4px 0 0;border:0;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);border-radius:0;background:none;box-shadow:none;transform:rotate(45deg);transition:transform .15s}
+html.ml:not(#x):not(#y):not(#z) .mlMore:active{background:var(--tileP)!important;border-color:var(--acc)!important;transform:scale(.985)}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true]{border-color:var(--acc)!important}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true] b{color:var(--acc)}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:5px}
+/* a stock: one word */
+.mlDet>.mlFront{order:-9}
+html.ml:not(#x) .det.mlSolo>.mlTabs{display:none!important}
+html.ml:not(#x) .det.mlOpened>.actcard>:is(.ws-top,.big1,[data-tblold]){display:none!important}
+html.ml:not(#x) .mlFront{margin:14px 0 10px;max-width:688px}
+html.ml:not(#x) .mlFrC{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px 24px;margin-bottom:14px;text-align:center;border-radius:26px;--k:var(--mut);background:color-mix(in srgb,var(--k) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--k) 30%,transparent)}
+html.ml:not(#x) .mlFrC:has([data-k=buy]){--k:var(--up)}html.ml:not(#x) .mlFrC:has([data-k=sell]){--k:var(--dn)}html.ml:not(#x) .mlFrC:has([data-k=hold]){--k:var(--acc)}
+html.ml:not(#x) .mlFrW{display:flex;align-items:center;justify-content:center;gap:16px}
+html.ml:not(#x) .mlFrW svg{flex:none;width:60px;height:60px;box-sizing:border-box;padding:5px;border-radius:50%;border:2px solid var(--k);fill:var(--k)}
+html.ml:not(#x) .mlFrW svg .ln{fill:none;stroke:var(--k);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x) .mlFrW b{font:400 76px/1 var(--serif);color:var(--ink)}
+html.ml:not(#x) .mlFrC:has([data-k=buy]) b,html.ml:not(#x) .mlFrC:has([data-k=sell]) .mlFrW b{color:var(--k)}
+html.ml:not(#x) .mlFrW b.lg{font-size:30px;line-height:1.15}
+html.ml:not(#x) .mlFrC p{margin:0;font:400 17px/1.45 var(--ui);color:var(--ink);max-width:22em}
+html.ml:not(#x) .mlFrS{display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;font:400 16px/1.4 var(--ui);color:var(--ink)}
+html.ml:not(#x) .mlFrS b{font-weight:600;font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlFrO{font:400 16px/1.4 var(--ui);color:var(--ink)}
+html.ml:not(#x) .mlFrN{font:600 14px/1.3 var(--ui);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:999px;padding:3px 10px}
+html.ml:not(#x) .det>h2:has(>.mlNm){row-gap:4px}
+html.ml:not(#x) .det>h2>.mlNm{grid-column:1/3;grid-row:2;font:400 15px/1.3 var(--ui);letter-spacing:0;color:var(--mut)}
+html.ml:not(#x) .det>h2:has(>.mlNm)>small{grid-row:3}html.ml:not(#x) .det>h2:has(>.mlNm)>.symmn{grid-row:1/4}
+/* the page foot in front: only the line that must stay; the time of the data stands at the top, the guide opens with the box */
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot{font-size:0!important;text-align:center;margin:6px 0 0}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot *{display:none!important}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
+/* Home in Simple: the answer alone */
+html.ml:not(#x):not(#y) body[data-lv=beg] #mlTabs.mlOne{display:block;border:0;padding:0;margin:18px 0 10px;order:-36!important}
+html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlNames,html.ml:not(#x):not(#y) body.mlSoloH #mth .mlSay,html.ml:not(#x):not(#y) body.mlSoloH #mth .nxt{display:none!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] .lvb .mc{display:none}
+html.ml:not(#x):not(#y):not(#z) .mlMore{white-space:normal}
+html.ml:not(#x) .mlFrW b.lg{font-size:26px;white-space:normal;overflow:visible;text-overflow:clip;text-align:left}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) #f input{font-size:16px!important;padding:0 6px 0 38px!important}html.ml:not(#x):not(#y) #f::before{left:12px}html.ml:not(#x):not(#y) #f::after{left:26px}html.ml:not(#x):not(#y):not(#z) #f button.go{padding:0 12px!important}
+html.ml:not(#x) .mlFrC{padding:14px 12px;gap:6px}html.ml:not(#x) .mlFrW b{font-size:54px}html.ml:not(#x) .mlFrW b.lg{font-size:22px}html.ml:not(#x) .mlFrW svg{width:44px;height:44px}html.ml:not(#x) .mlFront{margin:4px 0 8px}}
+@media(max-height:700px){html.ml:not(#x) .det.mlSolo>h2{margin:6px 0 8px!important}}
+/* a computer screen in Simple: the same one column, in the middle */
+@media(min-width:1100px){
+html.ml:not(#x) .det.mlDet>h2{order:-10}
+html.ml:not(#x):not(#y) body[data-lv=beg][data-pg=trade] #view:has(>.mlTabs.mlOne),html.ml:not(#x):not(#y) #view>.det.mlDet.mlSolo{display:flex!important;flex-direction:column;align-items:stretch;width:100%;max-width:600px;margin:0 auto}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>.lvlrow{order:-39}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>#mtc{order:-36}
+}
+@media(min-width:1100px){html.ml:not(#x) .det.mlDet.mlSolo>.symbar{order:-11}}

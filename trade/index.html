@@ -3238,6 +3238,9 @@ function ansWord(t,a){return a==='wait'&&watched(t)?'WATCH':T('A_'+a)}
 function waitShort(t){try{const cr=kind(t)==='crypto';if(cr&&!M4COINS.includes(t))return '';if(!cr&&NOM4.has(t))return '';const w=(WH[t]||{}).w,B=t==='BTC'?w:(WH.BTC||{}).w;if(!w||cr&&!B)return '';
   if(cr&&!B.over)return 'Bitcoin is under its long average. WOLF waits.';if(!w.trend)return w.over?t+"'s longer trend points down. WOLF waits.":t+' is under its long average. WOLF waits.';
   return 'The trend is good. WOLF waits for a cheaper moment.'}catch(e){return ''}}
+// waitTiny (26 Dec 2026, Mandana: "much less"): the same cases in at most six words for the one-screen Simple level. "Usual level" = the average price of the last 200 days, the only thing the rule reads there
+function waitTiny(t){try{const cr=kind(t)==='crypto';if(cr&&!M4COINS.includes(t)||!cr&&NOM4.has(t))return '';const w=(WH[t]||{}).w,B=t==='BTC'?w:(WH.BTC||{}).w;if(!w||cr&&!B)return '';
+  if(cr&&!B.over)return 'Bitcoin is below its usual level.';if(!w.trend)return w.over?'Its longer trend points down.':'The price is below its usual level.';return 'WOLF waits for a cheaper moment.'}catch(e){return ''}}
 // sigFacts: what one signal holds. at = START of the signal candle (as stored); known = the moment that candle closed, which is when WOLF could first know it; ends = end of the entry window (entryDeadline)
 function sigFacts(x){try{const [t,tf,sg,pid]=x,n=tradeNums(pid),at=String((sg&&sg.last&&sg.last.at)||''),cr=!!CR[t];let st=NaN,kn=NaN;
   if(at){if(cr){st=Date.parse(at.replace(' ','T')+'Z');kn=st+(tf==='8h'?8:4)*36e5}else{const d=at.slice(0,10),hm=at.slice(11,16)||'09:30';st=nyMs(d+' '+hm);kn=tf==='tps'||hm>='13:30'?nyMs(nyClose(d)):nyMs(nyHalf(d)?nyClose(d):d+' 13:30')}}
@@ -3250,7 +3253,7 @@ function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:
     else if(rd)o.answer={k:'buy',pid:rd[3],rule:nm(rd),rk:ruleKey(rd),say:lookSay(ruleKey(rd)),why:rulePlain(ruleKey(rd)),hold:(clm(ruleKey(rd))||{}).hold||''};
     else if(wa)o.answer={k:'look',signal:sigFacts(wa),pid:wa[3],rule:nm(wa),rk:ruleKey(wa),say:lookSay(ruleKey(wa)),why:rulePlain(ruleKey(wa)),hold:(clm(ruleKey(wa))||{}).hold||''};
     else if(wt){const d=decideX(wt),ns=d.why==='riskunverified'&&d.rk==='tps';o.answer={k:ns?'look':'wait',pid:wt[3],rule:nm(wt),rk:ruleKey(wt),state:d.why,why:rulePlain(ruleKey(wt)),hold:(clm(ruleKey(wt))||{}).hold||'',passed:ns||undefined,say:ns?noStopSay(wt[3]).replace(/<[^>]+>/g,''):''}}}catch(e){}
-  try{if(o.answer.k==='wait'||o.answer.k==='none'||o.answer.k==='look'){const sh=waitShort(t);if(sh)o.answer.short=sh}}catch(e){}
+  try{if(o.answer.k==='wait'||o.answer.k==='none'||o.answer.k==='look'){const sh=waitShort(t);if(sh)o.answer.short=sh;const ty=waitTiny(t);if(ty)o.answer.tiny=ty}}catch(e){}
   // Pro block (expert list D): label and number, null where the data is not there
   try{const rk=o.answer.rk||(cr?'crypto':'swing'),T_=clT(rk)||{},w=(WH[t]||{}).w,B=cr?(t==='BTC'?w:(WH.BTC||{}).w):null,up=f=>{const d=dirNow(t,it,f);return d==null?null:d?'up':'down'};
     let block=null;if(cr&&B&&!B.over){const p=pxNow('BTC')||B.c;block={label:'Bitcoin under daily EMA 200',pct:+(100*(1-p/B.e200)).toFixed(0)}}else if(w&&!w.over&&w.e200>0){const p=pxNow(t)||w.c;block={label:'under daily EMA 200',pct:+(100*(1-p/w.e200)).toFixed(1)}}else if(w&&w.over&&!w.trend)block={label:'daily EMA 50 under daily EMA 200',pct:null};
@@ -4180,7 +4183,7 @@ function mnPT(tf){const fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f);return fs.leng
 /* owner 22 Dec 2026: the moon and its sigma beside the name of every stock and coin, on its page and in the search list. Same timeframe and same numbers as the WOLF moon card. */
 function symMoonIn(it,s,t,list){const tf=(it&&it.tf)||{},f=mnPT(tf),x=tf[f],p=!x?null:list?moonP(x,moonLast(t,f)):moonAt(t,it,f);if(p==null)return null;if(list)moonAsk(t,f);
   return {f,w:moonPos(p),say:`${f} cycle: ${moonPos(p)}${LVL==='beg'?'':', '+sg1(x.z)}`,h:`${list?moonL(t,f,p,s):moon(p,s)}<i>${sg1(x.z)}</i>`}}
-function symMoon(t,it){try{const m=symMoonIn(it,32,t);return m?`<button type="button" class="symmn" data-symmn="${E(t)}" title="${E(m.say)}"><span aria-hidden="true">${m.h}<u>${LVL==='beg'?m.f+' · '+m.w:m.f+' cycle<br>'+m.w}</u></span><span class="vh">${E(m.say)}</span></button> `:''}catch(e){return ''}}
+function symMoon(t,it){try{const m=symMoonIn(it,32,t);return m?`<button type="button" class="symmn" data-symmn="${E(t)}" title="${E(m.say)}"><span aria-hidden="true">${m.h}<u>${LVL==='beg'?(m.f==='4h'?'Short-term swing<br>'+m.w:m.f+' · '+m.w):m.f+' cycle<br>'+m.w}</u></span><span class="vh">${E(m.say)}</span></button> `:''}catch(e){return ''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-symmn]');if(!b)return;const c=document.querySelector('.moonc');if(c)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else open(b.dataset.symmn)});
 function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f),PT=mnPT(tf);const x=tf[PT];if(!x)return '';
   const cr=kind(t)==='crypto',wt=PT!=='1d'&&PT!=='1w',p=moonAt(t,it,PT);let nx=[];
