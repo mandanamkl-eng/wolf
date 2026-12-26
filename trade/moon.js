@@ -173,14 +173,17 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
   for(const ls of det.querySelectorAll(':scope>.sum>.list')){const rows=[...ls.querySelectorAll(':scope>button.row[data-t]')],me=rows.find(r=>r.dataset.t===sym);if(!me||rows.length<2)continue;const op=LESS.oth.has(sym),ot=rows.filter(r=>r!==me);for(const r of ot)r.classList.toggle('mlOth',!op);
     let b=ls.nextElementSibling;if(!b||!b.classList.contains('mlOthB')){b=document.createElement('button');b.type='button';b.className='mlOthB';ls.after(b)}const t=(op?'Hide ':'Also in this rule: ')+ot.map(r=>r.dataset.t).join(', ');if(b.textContent!==t){b.textContent=t;b.setAttribute('aria-expanded',op)}}
   if(card){const ws=card.querySelector('#wwait>.wwS');for(const e of card.querySelectorAll(':scope>.mut')){const b=e.firstElementChild;if(b&&b.tagName==='B'&&ws&&e.children.length>1&&ws.textContent.trim().startsWith(b.textContent.trim()))b.classList.add('mlGone')}}   // the same sentence stood twice in one card (all levels)
-  if(!on){det.querySelectorAll(':scope>.mlMoreB').forEach(e=>e.remove());det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll(':scope>.mlDeep').forEach(e=>e.classList.remove('mlDeep'));return}
+  if(!on){det.querySelectorAll(':scope>.mlMoreB').forEach(e=>e.remove());det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP').forEach(e=>e.remove());det.querySelectorAll(':scope>.mlDeep').forEach(e=>e.classList.remove('mlDeep'));return}
   if(card){const m=[...card.querySelectorAll(':scope>.mut')];
     for(const e of m){const nx=e.nextElementSibling,dt=nx&&nx.matches('.mut')&&nx.querySelector('details.tap1>div');if(dt&&e.children.length===1&&e.firstElementChild.tagName==='B'&&e.textContent.trim().length<40){const st=e.querySelectorAll('svg').length,nm=e.textContent.trim()+(st?', '+st+' star'+(st>1?'s':''):'');if(!dt.querySelector('.mlRn')){const sp=document.createElement('b');sp.className='mlRn';sp.textContent='Rule: '+nm+'. ';dt.prepend(sp)}e.classList.add('mlGone')}}   // the rule's name is not a front line for a beginner; it opens with the past test
     const mind=[...card.querySelectorAll('.mlPlainS>p')].find(p=>/^Mind/.test(p.textContent));if(mind&&det.querySelector(':scope>.riskR'))mind.classList.add('mlGone')}   // the Risk line under the card says the same
   const deep=[...det.children].filter(e=>e.dataset.mg==='answer'&&(e.matches('.moonc,#symWhere,.ppass,#dfile,#symImp,#more')||(!e.id&&(!e.className||e.className==='mlDeep')&&e.children.length===1&&/^\s*News\s*$/.test(e.textContent))));
   const op=LESS.more.has(sym);for(const e of deep)e.classList.toggle('mlDeep',!op);
   // coordinator and reader, 26 Dec: one screen in Simple. In front stay the answer, the price picture, the past result with "not proven" and the risk line; the conditions, the strength line and the note wait behind the one box
-  if(card)for(const e of card.querySelectorAll(':scope>#wwait>.wwH,:scope>.mut:not(.mlGone):not(:has(details)),.mlPlainS>.mlExP'))e.classList.toggle('mlDeepC',!op);
+  if(card){for(const e of card.querySelectorAll(':scope>#wwait>.wwH,.mlPlainS>.mlExP'))e.classList.toggle('mlDeepC',!op);
+    // expert, 26 Dec: the past result waits behind the box too, but its warning does not: when the app's own line says "not proven", those two words stay beside the answer
+    const pt=card.querySelector(':scope>.mut>details.tap1'),pm=pt&&pt.parentElement,np=pt&&/not proven/i.test((pt.querySelector(':scope>summary')||pt).textContent),top=card.querySelector(':scope>.ws-top');let tg=card.querySelector('.mlNP');
+    if(pm)pm.classList.toggle('mlDeepC',!!np&&!op);if(np&&top){if(!tg){tg=document.createElement('span');tg.className='mlNP';tg.textContent='Past result: not proven';top.append(tg)}}else if(tg)tg.remove()}
   let b=det.querySelector(':scope>.mlMoreB');if(!deep.length){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB';b.dataset.mg='answer'}const at=deep[0];if(b.nextElementSibling!==at)at.before(b);
   const t=`More about ${sym}`,sub='what WOLF waits for, news, cycle, averages, notes';if(b.dataset.t!==t+op){b.dataset.t=t+op;b.setAttribute('aria-expanded',op);b.innerHTML=`<span><b>${esc(t)}</b><i>${sub}</i></span>`}
@@ -212,9 +215,11 @@ function mine(){const c=document.getElementById('mtc'),box=document.getElementBy
 // owner, 26 Dec 2026 (inventor's sketch): Simple opens with three marks, Buy, Sell, Look, one number each, read at a glance.
 // The numbers are the app's own list (todoNow): Buy = ready under WOLF's rules, Sell = own trades with an exit, Look = watched, not a buy. Sign and word, never colour alone.
 function tokens(m){const c=document.getElementById('mtc');let b=c&&c.querySelector(':scope>.mlTok');if(!m||!c||ALL||!simple()||typeof todoNow!=='function'){if(b)b.remove();return}
-  let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length,v=[['buy','\u25B2','Buy',n('ready')],['sell','\u25BC','Sell',n('sell')],['look','\u25CF','Look',n('watch')+n('wait')]];
-  const h=v.map(([k,g,l,x])=>`<button type="button" data-tok="${k}" class="${x?'on':''}" aria-label="${l}: ${x}"><i aria-hidden="true">${g}</i><b>${x}</b><span>${l}</span></button>`).join('');
-  if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.before(b);b.addEventListener('click',e=>{if(e.target.closest('button')&&typeof go==='function')go('sig')})}
+  let t;try{t=todoNow()}catch(_){return}const n=k=>(t&&t[k]||[]).length;let own=0;try{own=Object.keys(JSON.parse(localStorage.getItem('wt_pos')||'{}')||{}).length}catch(_){}
+  // expert, 26 Dec: "Sell 0" with no trade logged reads as "nothing to sell" to someone who owns shares elsewhere. It says what it counts.
+  const sell=own?`<b>${n('sell')}</b> to sell <u>of your ${own}</u>`:`<u>Sell: add what you own</u>`,buy=`<b>${n('ready')}</b> to buy now`;
+  const h=`<button type="button" data-tok="buy" class="${n('ready')?'on':''}"><i aria-hidden="true">\u25B2</i><span>${buy}</span></button><button type="button" data-tok="sell" class="${n('sell')?'on':''}"><i aria-hidden="true">\u25BC</i><span>${sell}</span></button>`;
+  if(!b){b=document.createElement('div');b.className='mlTok';b.setAttribute('data-nofold','');m.after(b);b.addEventListener('click',e=>{if(e.target.closest('button')&&typeof go==='function')go('sig')})}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}}
 function cta(){const m=document.getElementById('mth');tokens(m);
   try{easy();easyWait();mine()}catch(e){}

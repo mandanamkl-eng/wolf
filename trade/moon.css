@@ -636,15 +636,17 @@ html.ml:not(#x):not(#y) #f button{background:var(--gold)!important;border-color:
 /* Wolf Moon: the one tile with a gold edge already when shut */
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
 
-/* Simple Home: Buy, Sell, Look, one number each */
-html.ml:not(#x) .mlTok{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 4px}
-html.ml:not(#x) .mlTok button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px;padding:10px 4px;border-radius:16px;border:1px solid var(--edge);background:none;color:var(--mut);cursor:pointer;transition:transform .12s,background .12s}
+/* Simple Home: under the hero two small quiet marks, what there is to buy and to sell; gold only when there is one */
+html.ml:not(#x) .mlTok{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+html.ml:not(#x) .mlTok button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:none;color:var(--mut);font:400 14px/1.2 var(--ui);cursor:pointer;transition:transform .12s,background .12s}
 html.ml:not(#x) .mlTok button:active{transform:scale(.97);background:var(--tileP)}
-html.ml:not(#x) .mlTok button i{font-style:normal;font-size:10px;line-height:1}
-html.ml:not(#x) .mlTok button b{font:600 24px/1.1 var(--ui);font-variant-numeric:tabular-nums}
-html.ml:not(#x) .mlTok button span{font:600 12px/1.2 var(--ui);letter-spacing:.08em;text-transform:uppercase}
-html.ml:not(#x) .mlTok button.on{border-color:var(--acc);background:var(--tile);color:var(--ink);box-shadow:0 0 16px color-mix(in srgb,var(--acc) 16%,transparent)}
-html.ml:not(#x) .mlTok button.on i,html.ml:not(#x) .mlTok button.on span{color:var(--acc)}
+html.ml:not(#x) .mlTok button i{font-style:normal;font-size:9px}
+html.ml:not(#x) .mlTok button b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlTok button u{text-decoration:none}
+html.ml:not(#x) .mlTok button.on{border-color:var(--acc);background:var(--tile);color:var(--ink)}
+html.ml:not(#x) .mlTok button.on i{color:var(--acc)}
+html.ml:not(#x) .actcard .ws-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.ml:not(#x) .mlNP{font:600 14px/1.3 var(--ui);letter-spacing:.01em;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:999px;padding:3px 9px;text-transform:none}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px solid var(--tileE);border-radius:16px;padding:8px 14px;margin:8px 0;transition:background .12s,transform .12s}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}
@@ -656,8 +658,6 @@ html.ml:not(#x):not(#y):not(#z) :is(details.tapB:not([open]),#view>details.sum:n
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{box-shadow:none}
 html.ml:not(#x) .mlLess .actcard .mlDeepC{display:none!important}
 /* Simple Home: the three marks are the answer; the headline that said the same stays for screen readers only */
-html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlTok)>#mth.mlHero>b{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-html.ml:not(#x) .mlTok{margin:6px 0 14px}
 
 /* Explanations (owner, 26 Dec): what WOLF explains is told apart from a signal at once: a fine frame with a gold edge and its own quieter type.
    The sign that opens it is gold and clearly seen, one style on every page, 44 px to the finger. */
@@ -667,6 +667,3 @@ html.ml:not(#x):not(#y) .nfoT:active,html.ml:not(#x):not(#y) details.nfo>summary
 html.ml:not(#x):not(#y) #view details.nfo[open],html.ml:not(#x):not(#y) .mlExX:not([hidden]){display:block;margin:8px 0!important;padding:10px 12px 10px 14px!important;border:1px solid var(--tileE)!important;border-left:2px solid var(--acc)!important;border-radius:4px 14px 14px 4px!important;background:var(--tile)!important;font:400 14px/1.55 var(--ui)!important;letter-spacing:.01em;color:color-mix(in srgb,var(--ink) 82%,var(--acc))!important;text-transform:none!important}
 html.ml:not(#x):not(#y) #view details.nfo[open] *{font-size:14px!important;font-weight:400!important;color:inherit!important;letter-spacing:.01em!important;text-transform:none!important}
 html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
-html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlTok) #mth.mlHero b:not(.mlCta):not(.mlCta *){position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:359px){html.ml:not(#x) .mlTok{margin:2px 0 6px}html.ml:not(#x) .mlTok button{min-height:56px;padding:6px 2px}html.ml:not(#x) .mlTok button b{font-size:20px}}
-@media(max-width:359px){html.ml:not(#x) .mlTok button i{display:none}html.ml:not(#x) .mlTok button{min-height:48px;flex-direction:row;justify-content:center;gap:6px;align-items:baseline}html.ml:not(#x) .mlTok button span{font-size:11px;letter-spacing:.04em}}
