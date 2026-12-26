@@ -621,8 +621,8 @@ html.ml:not(#x) .mlViz .mlVzC span.up{color:var(--up)}html.ml:not(#x) .mlViz .ml
 html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:14px;color:var(--mut)}
 
 /* What she circled (26 Dec): the search, the Watchlist button and the four tabs must read as things to press */
-html.ml:not(#x):not(#y) .det .mlTabs{gap:6px;border-bottom:0;padding:6px 0}
-html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 1 auto;min-height:44px;padding:0 8px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y) .det .mlTabs{gap:4px;border-bottom:0;padding:6px 0}
+html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
 html.ml:not(#x):not(#y) .det .mlTabs button:active{transform:scale(.97);background:var(--tileP)}
 html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100A;font-weight:600}
 html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]::after{display:none}
@@ -632,7 +632,7 @@ html.ml:not(#x):not(#y) .symbar #fv{border:1px solid var(--acc)!important;backgr
 html.ml:not(#x):not(#y) .symbar #fv:active{background:var(--tileP)!important;transform:scale(.97)}
 html.ml:not(#x):not(#y) #f input{border:1px solid var(--tileE)!important;background:var(--tile)!important}
 html.ml:not(#x):not(#y) #f input:focus{border-color:var(--acc)!important;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-html.ml:not(#x):not(#y) #f button{background:var(--gold)!important;border-color:var(--gold)!important;color:#14100A!important;font-weight:600}
+html.ml:not(#x):not(#y) #f button{background:var(--tile)!important;border:1px solid var(--acc)!important;color:var(--acc)!important;font-weight:600}
 /* Wolf Moon: the one tile with a gold edge already when shut */
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
 
@@ -667,3 +667,6 @@ html.ml:not(#x):not(#y) .nfoT:active,html.ml:not(#x):not(#y) details.nfo>summary
 html.ml:not(#x):not(#y) #view details.nfo[open],html.ml:not(#x):not(#y) .mlExX:not([hidden]){display:block;margin:8px 0!important;padding:10px 12px 10px 14px!important;border:1px solid var(--tileE)!important;border-left:2px solid var(--acc)!important;border-radius:4px 14px 14px 4px!important;background:var(--tile)!important;font:400 14px/1.55 var(--ui)!important;letter-spacing:.01em;color:color-mix(in srgb,var(--ink) 82%,var(--acc))!important;text-transform:none!important}
 html.ml:not(#x):not(#y) #view details.nfo[open] *{font-size:14px!important;font-weight:400!important;color:inherit!important;letter-spacing:.01em!important;text-transform:none!important}
 html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
+html.ml:not(#x) button.mlNP{background:none;cursor:pointer;min-height:32px}
+html.ml:not(#x) button.mlNP:active{transform:scale(.96)}
+html.ml:not(#x):not(#y) .det .mlTabs button.mlDot::before{content:"";position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
