@@ -697,10 +697,11 @@ html.ml:not(#x) .mlNames button svg{flex:none}
 html.ml:not(#x) .mlNames button b{font:600 16px/1.2 var(--ui);letter-spacing:.02em}
 html.ml:not(#x) .mlNames button span{margin-left:auto;font:400 14px/1.2 var(--ui);color:var(--mut)}
 html.ml:not(#x) .mlNames button::after{content:"";width:8px;height:8px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);margin-left:4px}
-html.ml:not(#x):not(#y) body[data-lv=beg] #mtc:has(>.mlNames) #mth .mlCta{display:none!important}
+html.ml:not(#x):not(#y) body:is([data-lv=beg],[data-lv=adv]) #mtc:has(>.mlNames) #mth .mlCta{display:none!important}
 html.ml:not(#x):not(#y) body[data-lv=beg] #view>#mlAsk small{display:none}
 html.ml:not(#x) .mlSig .mlSgL i.now.up{transform:translate(-50%,-125%);background:none}
 html.ml:not(#x) .mlNames button svg{flex:none;width:28px;height:28px;min-width:28px}
 html.ml:not(#x):not(#y):not(#z):not(#w) #view>#mlAsk.mlLine{margin-top:8px!important;border:1px solid var(--tileE)!important;border-radius:16px!important}
 html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF{font-size:0!important}
 html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF::before{content:"About the moons ";font-size:14px;color:var(--mut)}
+html.ml:not(#x) .mlNames button span.up{color:var(--up);font-variant-numeric:tabular-nums}html.ml:not(#x) .mlNames button span.dn{color:var(--dn);font-variant-numeric:tabular-nums}
