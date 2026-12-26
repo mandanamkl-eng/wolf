@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798140000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798141000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3228,13 +3228,24 @@ const RULE_PLAIN={swing:'It is in a long uptrend and just had a sharp short drop
 // owner 25 Dec 2026: Simple names no chart. The 4-hour and 8-hour rules read WOLF's own short-term measure, so that is what the plain sentence says
 const RULE_PLAIN_S={'4h':'Its short-term measure was at a low and has just turned up, with the whole market in a long uptrend.','4hb':'Its short-term measure was at a low and has just turned up.','8h':'The coin\'s short-term measure was at a low and has just turned up.'};
 function rulePlain(k){return (LVL==='beg'&&RULE_PLAIN_S[k])||RULE_PLAIN[k]||''}
+// design round of 26 Dec 2026 (expert list A3, A6, B): data only, nothing here is drawn by the page itself.
+// waitShort: the wait reason in at most ten words, same cases as the full sentence under "Wait" (waitHtml)
+function waitShort(t){try{const cr=kind(t)==='crypto';if(cr&&!M4COINS.includes(t))return '';if(!cr&&NOM4.has(t))return '';const w=(WH[t]||{}).w,B=t==='BTC'?w:(WH.BTC||{}).w;if(!w||cr&&!B)return '';
+  if(cr&&!B.over)return 'Bitcoin is under its long average. WOLF waits.';if(!w.trend)return w.over?t+"'s longer trend points down. WOLF waits.":t+' is under its long average. WOLF waits.';
+  return 'The trend is good. WOLF waits for a cheaper moment.'}catch(e){return ''}}
+// sigFacts: what one signal holds. at = START of the signal candle (as stored); known = the moment that candle closed, which is when WOLF could first know it; ends = end of the entry window (entryDeadline)
+function sigFacts(x){try{const [t,tf,sg,pid]=x,n=tradeNums(pid),at=String((sg&&sg.last&&sg.last.at)||''),cr=!!CR[t];let st=NaN,kn=NaN;
+  if(at){if(cr){st=Date.parse(at.replace(' ','T')+'Z');kn=st+(tf==='8h'?8:4)*36e5}else{const d=at.slice(0,10),hm=at.slice(11,16)||'09:30';st=nyMs(d+' '+hm);kn=tf==='tps'||hm>='13:30'?nyMs(nyClose(d)):nyMs(nyHalf(d)?nyClose(d):d+' 13:30')}}
+  const en=entryDeadline(x),b=n.buy>0?n.buy:null,sp=n.stop>0&&b&&n.stop<b?n.stop:null;
+  return {price:b,stop:sp,stopPct:sp?+(100*(1-sp/b)).toFixed(1):null,noStop:!sp,goal:n.tg>0?n.tg:null,noGoal:!(n.tg>0),start:st>0?st:null,known:kn>0?kn:null,ends:isFinite(en)&&en>0?en:null}}catch(e){return null}}
 function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:null,answer:{k:'none'},range:null,strength:null,record:null,money:null,risk:''};
   try{const v=pxNow(t);o.px=v>0?v:null}catch(e){}
   try{const T=todoNow(),mine=a=>a.find(x=>x[0]===t),own=T.sell.find(k=>String(k).split('|')[0]===t),rd=mine(T.ready),wa=mine(T.watch),wt=mine(T.wait)||mine(T.over),nm=x=>sysName(x[1]==='M4'?'m4':x[1],x[0]);
     if(own)o.answer={k:'sell',pid:own};
     else if(rd)o.answer={k:'buy',pid:rd[3],rule:nm(rd),rk:ruleKey(rd),say:lookSay(ruleKey(rd)),why:rulePlain(ruleKey(rd)),hold:(clm(ruleKey(rd))||{}).hold||''};
-    else if(wa)o.answer={k:'look',pid:wa[3],rule:nm(wa),rk:ruleKey(wa),say:lookSay(ruleKey(wa)),why:rulePlain(ruleKey(wa)),hold:(clm(ruleKey(wa))||{}).hold||''};
+    else if(wa)o.answer={k:'look',signal:sigFacts(wa),pid:wa[3],rule:nm(wa),rk:ruleKey(wa),say:lookSay(ruleKey(wa)),why:rulePlain(ruleKey(wa)),hold:(clm(ruleKey(wa))||{}).hold||''};
     else if(wt){const d=decideX(wt),ns=d.why==='riskunverified'&&d.rk==='tps';o.answer={k:ns?'look':'wait',pid:wt[3],rule:nm(wt),rk:ruleKey(wt),state:d.why,why:rulePlain(ruleKey(wt)),hold:(clm(ruleKey(wt))||{}).hold||'',passed:ns||undefined,say:ns?noStopSay(wt[3]).replace(/<[^>]+>/g,''):''}}}catch(e){}
+  try{if(o.answer.k==='wait'||o.answer.k==='none'||o.answer.k==='look'){const sh=waitShort(t);if(sh)o.answer.short=sh}}catch(e){}
   try{const w=WH[t],v=o.px;if(w&&w.y&&v>0){const lo=Math.min(w.y[0],v),hi=Math.max(w.y[1],v);if(hi>lo){const pos=Math.round(100*(v-lo)/(hi-lo));o.range={lo,hi,pos,word:pos<=33?'low':pos>=67?'high':'middle',span:'12 months'}}}}catch(e){}
   // what the price really did, for a first-time reader (25 Dec 2026). A high strength line is not "has risen a lot": on 17 Dec, 11 of 49 names with a high daily line stood lower than 10 days before. So this line reads prices, not the strength line
   try{const i=((it.tf||{})['1d']||{}).ind,n=i&&i.t?i.t.length-1:-1,v=o.px;if(v>0&&n>0&&!stopD(t)){const ago=d=>{const w=i.t[n]-d*86400;let k=n;while(k>=0&&i.t[k]>w+7200)k--;return k>=0&&w-i.t[k]<=5*86400&&i.c[k]>0?100*(v/i.c[k]-1):null},w=ago(7),q=ago(91),wd=x=>Math.abs(x)<1?'about the same':(x>0?'up ':'down ')+Math.abs(x).toFixed(0)+'%';
