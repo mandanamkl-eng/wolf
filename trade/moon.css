@@ -564,4 +564,4 @@ html.ml:not(#x) .mlKey .mlExX:not([hidden]){display:block}
 html.ml:not(#x) #lvb:has(>[data-tblage]){flex-wrap:wrap;row-gap:2px}
 html.ml:not(#x) #lvb>[data-tblage]{flex:1 0 100%;justify-content:flex-end;color:var(--warn)}
 html.ml:not(#x):not(#y) #mth.mlHero b:has(>[data-tblold]){font:600 20px/1.35 var(--ui)!important;letter-spacing:0;max-width:19em;margin:0 auto}
-html.ml:not(#x):not(#y) .actcard>.mut[data-tblold]{font-size:14px!important;line-height:1.45;color:var(--warn)}
+html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTodo [data-tblold]{font-size:14px!important;line-height:1.45;color:var(--warn)}
