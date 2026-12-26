@@ -99,7 +99,8 @@ def run(cmd, env=None, to=900):
     except Exception as ex: print('run failed', cmd[:3], ex, flush=True); return 1
 def full():
     t = time.time()
-    if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=600) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
+    # 26 Dec 2026: the refresh needs 591 to 604 s; at 600 it was cut off on whole days (21 Dec: 7 of 7), which left the table un-renewed
+    if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=780) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
         run([sys.executable, os.path.join(ENG, 'journal.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'journal.json')])
         run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h,tps'})
         # data-QA review 6: 'Check these first' was built once before the open and shown as 'today' all day. It now follows every refresh
