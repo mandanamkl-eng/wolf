@@ -673,3 +673,5 @@ html.ml:not(#x):not(#y) .det .mlTabs button.mlDot::before{content:"";position:ab
 /* Advanced and Pro: boxes by question. Each shows on its own tab only */
 html.ml:not(#x):not(#y) #view[data-ml-cur=turns] .mlLess>.mlMoreB[data-g=research]:not([data-mz-off]){display:flex}
 html.ml:not(#x) #wwait>.mlShort{display:block;font:600 16px/1.4 var(--ui);color:var(--ink);margin:2px 0 6px}
+@media(max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;padding:0 5px;letter-spacing:0}}
+@media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs{gap:2px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 2px;border-color:transparent}}
