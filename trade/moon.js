@@ -184,7 +184,7 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
   if(card){const ws=card.querySelector('#wwait>.wwS');for(const e of card.querySelectorAll(':scope>.mut')){const b=e.firstElementChild;if(b&&b.tagName==='B'&&ws&&e.children.length>1&&ws.textContent.trim().startsWith(b.textContent.trim()))b.classList.add('mlGone')}}   // the same sentence stood twice in one card (all levels)
   if(!on){det.querySelectorAll(':scope>.mlMoreB:not([data-g])').forEach(e=>e.remove());det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP,.mlShort').forEach(e=>e.remove());
     // owner and expert, 26 Dec: Advanced and Pro too show less at once. In sight stay the answer, important news, risk and Wolf Moon (the next turn); the rest waits in boxes named after the question they answer
-    const kids=[...det.children],G=[
+    const kids=[...det.children].filter(e=>!has(e,'mlHb')),G=[
       ['why','answer','Why and full test','conditions of the rule, its past test',card?[card]:[]],
       ['rules','answer','Rules','checklist and each rule\u2019s last signal',kids.filter(e=>e.dataset.mg==='answer'&&(e.matches('.ppass,.grid')||(e.matches('details.nfo')&&e.previousElementSibling&&e.previousElementSibling.matches('.grid'))))],
       ['numbers','answer','Numbers and notes','averages and levels, my decision notes',kids.filter(e=>e.dataset.mg==='answer'&&e.matches('#symWhere,#dfile'))],
@@ -219,8 +219,8 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
     const mind=[...card.querySelectorAll('.mlPlainS>p')].find(p=>/^Mind/.test(p.textContent));if(mind&&det.querySelector(':scope>.riskR'))mind.classList.add('mlGone')}   // the Risk line under the card says the same
   {const nt=document.querySelector('#mlTabs [data-mt=news]'),imp=det.querySelector(':scope>#symImp');if(nt){const has=!!(imp&&imp.textContent.trim());if(nt.classList.contains('mlNws')!==has)nt.classList.toggle('mlNws',has)}}   // reader, 26 Dec: important news went behind the box; a dot on the News tab says there is some
   // 26 Dec: the page itself opens with one box (front(), below), so inside it nothing is folded a second time
-  det.querySelectorAll('.mlDeep').forEach(e=>e.classList.remove('mlDeep'));det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP,.mlShort,:scope>.mlMoreB').forEach(e=>e.remove())}
-document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.mlLess #wwait>.wwH[role=button],.mlLess>.mlMoreB,.mlLess .mlOthB,.mlLess .mlNP');if(!h)return;const sym=(()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0]}catch(e){return ''}})(),S=h.classList.contains('mlMoreB')||h.classList.contains('mlNP')?LESS.more:h.classList.contains('mlOthB')?LESS.oth:LESS.need;const id=h.dataset.g?sym+'|'+h.dataset.g:sym;S.has(id)?S.delete(id):S.add(id);const det=document.querySelector('#view>.det');if(det)try{less(det)}catch(x){}});
+  det.querySelectorAll('.mlDeep').forEach(e=>e.classList.remove('mlDeep'));det.querySelectorAll('.mlDeepC').forEach(e=>e.classList.remove('mlDeepC'));det.querySelectorAll('.mlNP,.mlShort,:scope>.mlMoreB:not(.mlHb)').forEach(e=>e.remove())}
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('.mlLess #wwait>.wwH[role=button],.mlLess>.mlMoreB:not(.mlHb),.mlLess .mlOthB,.mlLess .mlNP');if(!h)return;const sym=(()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&]/)[0]}catch(e){return ''}})(),S=h.classList.contains('mlMoreB')||h.classList.contains('mlNP')?LESS.more:h.classList.contains('mlOthB')?LESS.oth:LESS.need;const id=h.dataset.g?sym+'|'+h.dataset.g:sym;S.has(id)?S.delete(id):S.add(id);const det=document.querySelector('#view>.det');if(det)try{less(det)}catch(x){}});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.mlLess #wwait>.wwH[role=button],.mlExF')){e.preventDefault();e.target.click()}});
 document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest('.mlExF');if(!f)return;const x=f.nextElementSibling;if(x){x.hidden=!x.hidden;f.setAttribute('aria-expanded',!x.hidden)}});
 // ───── Simple, one screen (owner, 26 Dec 2026: "much less"; "those on Simple want only the buy and sell signals, they understand nothing else").
@@ -229,6 +229,7 @@ document.addEventListener('click',e=>{const f=e.target.closest&&e.target.closest
 const px2=v=>+v>=1?(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):pxFmt(+v);
 const SOLO={sym:''},hashSym=()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&\/]/)[0]}catch(e){return ''}};
 const SHAPE={buy:'<path d="M24 38V12M12 23l12-12 12 12" class="ln"/>',sell:'<path d="M24 10v26M12 25l12 12 12-12" class="ln"/>',hold:'<path d="M12 25l8 8 16-18" class="ln"/>',wait:'<rect x="15" y="13" width="6" height="22" rx="2"/><rect x="27" y="13" width="6" height="22" rx="2"/>',none:'<path d="M12 24h24" class="ln"/>'};
+const k0=det=>{const w=det.querySelector(':scope>.mlFront .mlFrW');return w?w.dataset.k:'wait'};
 function front(det){const card=det.querySelector(':scope>.actcard'),h2=det.querySelector(':scope>h2'),big=card&&card.querySelector(':scope>.big1');let f=det.querySelector(':scope>.mlFront');
   if(ALL||!simple()||!big||!h2){if(f)f.remove();det.classList.remove('mlSolo','mlOpened');return}
   const t=hashSym(),raw=big.dataset.ans||'none',k={watch:'wait',soon:'wait'}[raw]||raw,word={buy:'Buy',sell:'Sell',wait:'Wait',hold:'Hold'}[k]||big.textContent.trim(),open=!!t&&SOLO.sym===t;
@@ -238,7 +239,7 @@ function front(det){const card=det.querySelector(':scope>.actcard'),h2=det.query
   const stop=k!=='buy'?'':M&&M.stop>0?`<div class="mlFrS"><span>Stop: sell if it falls to</span><b>${pxFmt(M.stop)}</b></div>`:sg?'<div class="mlFrS"><span>No stop</span><b>This rule has none</b></div>':'';
   const sub=k==='buy'||k==='sell'?'the plan, charts and news':'why, charts and news';
   const html=`<div class="mlFrW" data-k="${esc(SHAPE[k]?k:'none')}"><svg viewBox="0 0 48 48" aria-hidden="true">${SHAPE[k]||SHAPE.none}</svg><b class="${word.length>6?'lg':''}">${esc(word)}</b></div>${why?`<p>${esc(why)}</p>`:''}${stop}${own?`<div class="mlFrO">${own.innerHTML}</div>`:''}${k==='buy'?'<span class="mlFrN">Profit not proven</span>':np?'<span class="mlFrN">Profit not proven</span>':''}`;
-  if(!f){f=document.createElement('section');f.className='mlFront';f.setAttribute('data-nofold','');f.setAttribute('aria-label','WOLF\u2019s answer');f.innerHTML='<div class="mlFrC"></div><button type="button" class="mlMore"></button>';h2.after(f);f.lastChild.onclick=()=>{const s=hashSym(),on=SOLO.sym===s;SOLO.sym=on?'':s;if(!on)go('sym','answer');else run();if(on)window.scrollTo(0,0)}}
+  if(!f){f=document.createElement('section');f.className='mlFront';f.setAttribute('data-nofold','');f.setAttribute('aria-label','WOLF\u2019s answer');f.innerHTML='<div class="mlFrC"></div><button type="button" class="mlMore"></button>';h2.after(f);f.lastChild.onclick=()=>{const s=hashSym(),on=SOLO.sym===s;SOLO.sym=on?'':s;if(!on)go('sym','answer',s&&k0(det)==='wait'?'':'why');else run();if(on)window.scrollTo(0,0)}}
   if(f.dataset.h!==html){f.dataset.h=html;f.firstChild.innerHTML=html}
   const b=f.lastChild,bk=open+sub;if(b.dataset.k!==bk){b.dataset.k=bk;b.setAttribute('aria-expanded',open);b.innerHTML=`<span><b>${open?'Less':'More'}</b><i>${open?'back to the short answer':sub}</i></span>`}
   det.classList.toggle('mlSolo',!open);det.classList.toggle('mlOpened',open)}
@@ -332,6 +333,18 @@ function homeBoxes(v,list,cur){const on=!ALL&&simple()&&cur==='more',L=[...list]
   HBX.forEach(([k,t,sub],i)=>{let b=v.querySelector(`:scope>.mlHb[data-g=h${k}]`);const op=HOP.has(k);if(!G[i].length){if(b)b.remove();return}
     if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB mlHb';b.dataset.g='h'+k;b.innerHTML=`<span><b>${t}</b><i>${sub}</i></span>`;b.style.order=2*i+1;b.onclick=()=>{HOP.has(k)?HOP.delete(k):HOP.add(k);run();window.dispatchEvent(new Event('resize'))};v.appendChild(b)}
     b.setAttribute('aria-expanded',op);for(const e of G[i]){e.dataset.hb=k;e.classList.toggle('mlHid',!op&&!has(e,'mlFull'));e.style.order=2*i+2}})}
+// owner and coordinator, 26 Dec 2026: "More" on a stock in Simple is five boxes, all closed, one open at a time. No tab row, nothing loose between the boxes, nothing removed.
+// The answer card holds the reason AND the price marks: it belongs to two boxes and shows the half that is asked for (moon.css, data-sbo).
+const SB={t:'',k:''},SBX=[['why','answer','Why','what WOLF is waiting for'],['price','answer','Price and risk','high or low now, and the risk'],['turns','turns','When could it turn?','an estimate, not a promise'],['chart','chart','Chart','the price, drawn'],['news','news','News','what is written about it']];
+const sbOf=e=>has(e,'actcard')?'why price':e.matches('.riskR,#symWhere')?'price':has(e,'moonc')?'turns':e.id==='more'?'chart':e.id==='symImp'||/^\W*News\s*$/.test(txt(e))?'news':(g=>g==='answer'?'why':g)(symGroup(e));
+function stockBoxes(det,on){
+  if(!on){for(const b of det.querySelectorAll(':scope>.mlHb'))b.remove();for(const e of det.querySelectorAll(':scope>[data-sb]')){delete e.dataset.sb;e.style.order=''}if(det.dataset.sbo!==undefined)delete det.dataset.sbo;return}
+  if(det.dataset.sbo!==SB.k)det.dataset.sbo=SB.k;const buy=k0(det);
+  SBX.forEach(([k,tab,t,sub],i)=>{let b=det.querySelector(`:scope>.mlHb[data-g=s${k}]`);const op=SB.k===k,M=[...det.children].filter(e=>e.dataset.sb&&e.dataset.sb.split(' ').includes(k));if(!M.length){if(b)b.remove();return}
+    if(k==='why'&&buy==='buy'){t='The plan';sub='the price, the stop, past results'}else if(k==='why'&&buy!=='wait')sub='the reason, and past results';
+    if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB mlHb';b.dataset.g='s'+k;b.innerHTML='<span><b></b><i></i></span>';b.style.order=2*i+1;b.onclick=()=>{const y=b.getBoundingClientRect().top;go('sym',tab,SB.k===k?'':k);const n=document.querySelector(`#view>.det>.mlHb[data-g=s${k}]`);if(n)window.scrollBy(0,n.getBoundingClientRect().top-y)};det.appendChild(b)}
+    const x=b.firstChild;if(x.firstChild.textContent!==t)x.firstChild.textContent=t;if(x.lastChild.textContent!==sub)x.lastChild.textContent=sub;if(b.getAttribute('aria-expanded')!==String(op))b.setAttribute('aria-expanded',op);
+    for(const e of M)if(op||e.dataset.sb===k)e.style.order=2*i+2})}
 // headings are words: the small picture in front of them goes, the words stay
 function calm(v){for(const h of v.querySelectorAll('.sum>b[data-fd],.sum>b:first-child,details>summary')){if(h.dataset.mlC)continue;let n=h.firstChild;while(n&&n.nodeType===1&&n.classList.contains('emw'))n=n.firstChild;if(!n)continue;h.dataset.mlC=1;
   if(n.nodeType===1&&n.tagName==='svg'&&!has(n,'moon'))n.classList.add('mlI');else if(n.nodeType===3){const t=n.data.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u,'');if(t!==n.data&&(t||n.nextSibling))n.data=t;const s=n.nextSibling;if(!t&&s&&s.tagName==='svg')s.classList.add('mlI')}}}
@@ -339,7 +352,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   const det=v.querySelector(':scope>.det'),home=!det&&!!v.querySelector(':scope>#mnStrip:not([hidden])');
   // walk B2: the person's own finished trades ("My result") belong under My record, not inside "More about the market"; the card is moved, not copied
   if(home&&!ALL){const hm=document.getElementById('homeMore'),r=hm&&hm.querySelector(':scope>#rsc');if(r){for(const o of v.querySelectorAll(':scope>#rsc'))o.remove();const pm=v.querySelector(':scope>#pmem');if(pm)pm.before(r);else v.appendChild(r)}}
-  const list=det?[...det.children]:home?[...w.children,...v.children].filter(e=>e!==v):[];
+  const list=det?[...det.children].filter(e=>!has(e,'mlHb')):home?[...w.children,...v.children].filter(e=>e!==v):[];
   let bar=document.getElementById('mlTabs');
   find();
   if(!list.length){pages(v);if(bar)bar.remove();document.querySelectorAll('[data-mz-off]').forEach(e=>{e.removeAttribute('data-mz-off');e.inert=false});return}
@@ -357,12 +370,14 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
   for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);
   bar.classList.toggle('mlOne',tabs===HOME2);if(tabs===HOME2){const b=bar.firstChild,on=cur==='more';if(b.dataset.on!==String(on)){b.dataset.on=on;b.className='mlMore';b.setAttribute('aria-expanded',on);b.innerHTML=`<span><b>${on?'Less':'More'}</b><i>${on?'back to the short answer':'names to watch, the market, my money'}</i></span>`}}
   document.body.classList.toggle('mlSoloH',!det&&!ALL&&tabs===HOME2&&cur!=='more');
-  for(const e of list){if(e===bar||has(e,'mlFront'))continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&e.id!=='mtc')g='more';const off=!ALL&&(det&&has(det,'mlSolo')?!e.matches('h2,.symbar'):!!g&&g!==cur&&!(!det&&simple()&&cur==='more'));e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
+  const sbx=!!det&&!ALL&&simple()&&has(det,'mlOpened');if(sbx&&SB.t!==hashSym()){SB.t=hashSym();SB.k=k0(det)==='wait'?'':'why'}
+  for(const e of list){if(e===bar||has(e,'mlFront'))continue;let g=det?symGroup(e):homeGroup(e);if(det&&wide&&e.id==='wcBox')g='';if(!det&&simple()&&g&&e.id!=='mtc')g='more';const off=!ALL&&(det&&has(det,'mlSolo')?!e.matches('h2,.symbar'):sbx?!!g&&!(e.dataset.sb=sbOf(e)).split(' ').includes(SB.k):!!g&&g!==cur&&!(!det&&simple()&&cur==='more'));e.dataset.mg=g;if(det?e.id==='past'||e.id==='dfile'||has(e,'moonc')||/Signal history|Cycle research/.test(txt(e)):simple()&&/^(pack|rare|pmem|rjrn|mdl)$/.test(e.id))shut(e);e.toggleAttribute('data-mz-off',off);e.inert=off;
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
+  if(det)stockBoxes(det,sbx);
   if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
-function go(kind,g){pick[kind]=g;if(kind==='sym'&&simple())SOLO.sym=hashSym();try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
+function go(kind,g,box){pick[kind]=g;if(kind==='sym'&&simple()){SOLO.sym=hashSym();SB.t=SOLO.sym;SB.k=box!==undefined?box:g==='answer'?'why':g}try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
 // a slide box keeps the height of the slide it shows: measured again whenever the layout gives it another width (a tab, the desktop columns)
 const FW=new WeakMap(),FO=typeof ResizeObserver=='function'?new ResizeObserver(l=>{for(const e of l){const c=e.target,w=Math.round(e.contentRect.width);if(w&&FW.get(c)!==w){FW.set(c,w);try{pcsFit(c)}catch(q){}}}}):null;
 function fit(){if(!FO)return;try{document.querySelectorAll('#view .pcs').forEach(c=>{if(!FW.has(c)){FW.set(c,0);FO.observe(c)}})}catch(e){}}
@@ -370,7 +385,7 @@ function calmIn(){const r=document.querySelector('#view .det')||document.getElem
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#mlTabs [data-mt]');if(!b)return;const bar=b.parentNode,h=bar.previousElementSibling,stuck=bar.dataset.k==='sym'&&h?h.getBoundingClientRect().bottom<60:scrollY>150;
   go(bar.dataset.k,bar.classList.contains('mlOne')&&b.getAttribute('aria-expanded')==='true'?'today':b.dataset.mt);if(bar.classList.contains('mlOne')){if(pick.home!=='more')window.scrollTo(0,0);return}if(stuck){const t=bar.dataset.k==='sym'?h.getBoundingClientRect().bottom+scrollY-58:150;window.scrollTo(0,t)}calmIn()});
 // a button elsewhere in the app that jumps to a card opens its section first
-const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg);const q=this.closest&&this.closest('.mlHid');if(q){HOP.add(q.dataset.hb);run()}return siv.apply(this,a)};
+const siv=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(...a){const h=this.closest&&this.closest('[data-mz-off]'),bar=document.getElementById('mlTabs');if(h&&bar&&h.dataset.mg)go(bar.dataset.k,h.dataset.mg,h.dataset.sb&&simple()&&bar.dataset.k==='sym'?h.dataset.sb.split(' ')[0]:undefined);const q=this.closest&&this.closest('.mlHid');if(q){HOP.add(q.dataset.hb);run()}return siv.apply(this,a)};
 // a redrawn page is laid out before it is painted (no flash, no jump); small live updates wait for the next frame
 const mo=new MutationObserver(l=>{const v=document.getElementById('view');if(l.some(m=>m.target===v||m.target===v.parentNode||has(m.target,'det')||m.target.id==='past')){run();mo.takeRecords()}else soon()});   // #past fills itself after its file arrives: laid out at once, so its closed line has its sentence without waiting for a frame
 mo.observe(document.querySelector('.wrap')||document.body,{childList:true,subtree:true});soon();
