@@ -28,3 +28,4 @@ agree_test.js
 func_review_test.js
 top_price_test.js
 plain_words_test.js
+old_table_test.js
