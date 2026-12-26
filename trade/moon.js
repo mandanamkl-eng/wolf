@@ -11,7 +11,7 @@ const ORD={lvb:-40,f:-38,mlTabs:-37,mtc:-36,mnStrip:-35,foot:41};
 const pick={};try{Object.assign(pick,JSON.parse(sessionStorage.getItem('wt_ml')||'{}'))}catch(e){}
 const has=(e,c)=>e.classList.contains(c),txt=e=>(e.textContent||'').trim().slice(0,60);
 function homeGroup(e){const i=e.id;
-  if(simple()&&/^(dayHub|mlAsk)$/.test(i))return 'market';   // coordinator, 26 Dec: Simple Home is the hero and the market moons; the day's notes and the money question wait under More
+  if(simple()&&i==='dayHub')return 'market';   // coordinator, 26 Dec: Simple Home is the hero and the market moons; the day's notes and the money question wait under More
   if(/^(mnStrip|mtc|dayHub|dfHome)$/.test(i)||/^Signals now/.test(txt(e)))return 'today';
   if(/^(mk|pack|homeMore|tape)$/.test(i)||/Watchlist · Crypto/.test(txt(e)))return 'market';
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
