@@ -569,7 +569,7 @@ html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTo
 /* ───── Tiles (owner, 26 Dec 2026, with her drawings): everything that opens is a fine tinted box that reads as a button,
    with its short subtitle; it answers the finger (press), and when open its edge and title light up in gold.
    Only the closed row and its frame change. What is inside, and her charts, are untouched. ───── */
-html.ml{--tile:color-mix(in srgb,var(--acc) 9%,var(--card));--tileE:color-mix(in srgb,var(--acc) 36%,transparent);--tileP:color-mix(in srgb,var(--acc) 16%,var(--card))}
+html.ml{--tile:color-mix(in srgb,var(--acc) 6%,var(--card));--tileE:color-mix(in srgb,var(--acc) 14%,var(--edge));--tileP:color-mix(in srgb,var(--acc) 16%,var(--card))}
 /* closed */
 html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut,
 html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo),
@@ -648,3 +648,9 @@ html.ml:not(#x) .mlTok button.on i,html.ml:not(#x) .mlTok button.on span{color:v
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px solid var(--tileE);border-radius:16px;padding:8px 14px;margin:8px 0;transition:background .12s,transform .12s}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}
+
+/* reader, 26 Dec: when every row is its own gold box nothing stands out. Rows that follow each other are one quiet box with hairlines; gold is kept for the pressed and the open row */
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine):has(+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine){margin-top:0!important;border-top-color:var(--edge)!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore,#mnStrip,.sum)>:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine)+:is(.sum.mlShut,.sum:has(>b.fdo),details.sum:not([open]),details.tapB:not([open]),.mlLine){margin-top:0!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
+html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{box-shadow:none}
