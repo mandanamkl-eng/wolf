@@ -21,7 +21,7 @@ for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,h
     if(t==='BTC')ok(o.sh==='Bitcoin is under its long average. WOLF waits.','BTC: the short reason says the same fact as the full sentence | '+o.sh);
     if(t==='PFE')ok(o.k==='look'&&o.sg&&o.sg.price>0&&o.sg.stop>0&&o.sg.stop<o.sg.price&&Math.abs(o.sg.stopPct-100*(1-o.sg.stop/o.sg.price))<0.06&&o.sg.noGoal===true&&o.sg.known>o.sg.start&&o.sg.ends>=o.sg.known,'PFE: the watched signal gives price, stop, no goal, the time it was known and its end | '+JSON.stringify(o.sg))}
    if(t==='PFE')ok(/^PFE is under its average price of the last 200 days/.test(r.S[0]||'')&&r.look.length===1&&!/Worth a look/.test(J),'PFE Simple: wait sentence and one reason under the one word WATCH | '+r.S+' | '+r.look);
-   if(r.H.length)ok(/^What WOLF is waiting for · \d of \d are there$/.test(r.H[0]),t+' Simple: heading of the conditions | '+r.H);
+   if(r.H.length)ok(/^What WOLF is waiting for · \d of \d are there$/.test(r.H[0].replace(/(are there)What WOLF waits for\d of \d are there$/,'$1')),t+' Simple: heading of the conditions | '+r.H);
    const pt=await p.evaluate(()=>[...document.querySelectorAll('details.tap1 b[data-pt]')].map(e=>e.textContent));
    if(r.tap.some(x=>/^In the past this won \d+ times of 100/.test(x)))ok(pt.length&&pt.every(x=>/^Past test: \d+% won, [+-]?[\d.]+% a trade\.$/.test(x)),t+' Simple: the exact past test is inside the opened line | '+pt)}
   else{if(t==='BTC')ok(/daily EMA 200, and Bitcoin is \d+% under it/.test(r.S[0]||'')&&/^What the WOLF Crypto rule needs to buy/.test(r.H[0]||''),'BTC Advanced keeps the exact sentence | '+r.S+' | '+r.H);

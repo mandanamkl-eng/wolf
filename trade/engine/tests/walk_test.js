@@ -5,7 +5,8 @@ const pw=require('playwright');const fs=require('fs');(async()=>{const H=fs.read
 const b=await pw.chromium.launch();let P=0,F=0;const fails=[];const rows=[];
 const ok=(c,scr,m)=>{if(c)P++;else{F++;fails.push(scr+': '+m)}};
 const SYMS=(process.env.WALK_SYMS||'NVDA,MU,BTC,SPY').split(',');
-for(const dark of [true,false])for(const lvl of ['beg','adv','pro']){
+// WALK_ONLY=dark/beg runs one look and level, so that the parts can run beside each other. Two levels since 26 Dec 2026 (Advanced became Pro)
+for(const dark of [true,false])for(const lvl of ['beg','pro']){if(process.env.WALK_ONLY&&process.env.WALK_ONLY!==(dark?'dark':'light')+'/'+lvl)continue;
  const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',colorScheme:dark?'dark':'light',hasTouch:true});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource|net::|ERR_/.test(m.text()))errs.push('console: '+m.text())});
  await wolfReady(p,{px:{},clock:true,elc:false});await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
  await p.addInitScript(([l,d])=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_welcomed','1');localStorage.setItem('wt_lvl',l);localStorage.setItem('wt_look',d?'dark':'light')},[lvl,dark]);

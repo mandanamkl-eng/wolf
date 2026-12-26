@@ -4442,7 +4442,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const tg=(id,on,t,d)=>`<button class="row" data-np="${id}" style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;width:100%;text-align:start;padding:12px;margin-top:6px;border-radius:14px"><span><b style="font-size:16px">${t}</b><div class="mut" style="font-size:12px;line-height:1.35">${d}</div></span><span style="font-size:14px;font-weight:700;color:${on?'var(--up)':'var(--mut)'}">${on?'ON':'OFF'}</span></button>`;
     const draw=()=>{const m=sheet(`<div style="font-size:28px">🔔</div><b style="font-size:20px">${E2.np_h}</b>
       <div class="mut" style="font-size:12px;margin:10px 0 0">${E2.np_which}</div>
-      ${tg('S',np.lv.includes('S'),'🌱 Simple',E2.np_s)}${tg('A',np.lv.includes('A'),'📈 Advanced',E2.np_a)}${tg('P',np.lv.includes('P'),'🎯 Pro',E2.np_p)}
+      ${tg('S',np.lv.includes('S'),'🌱 Simple',E2.np_s)}${tg('A',np.lv.includes('A'),'📈 Trend',E2.np_a)}${tg('P',np.lv.includes('P'),'🎯 Pro',E2.np_p)}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_sellh}</div>
       ${tg('allsell',np.allsell,E2.np_all,E2.np_alld)}
       <div class="mut" style="font-size:12px;margin:12px 0 0">Your Cycle and Momentum charts</div>

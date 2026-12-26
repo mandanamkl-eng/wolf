@@ -651,10 +651,6 @@ html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px 
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
 html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}
 
-/* reader, 26 Dec: when every row is its own gold box nothing stands out. Rows that truly follow each other are one quiet box with hairlines; gold is kept for the pressed and the open row.
-   Only where the order on screen is the order in the page (the stock page orders its cards with CSS, so no joining there) */
-html.ml:not(#x):not(#y):not(#z) :is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine):has(+:is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine)){margin-bottom:0!important;border-bottom-left-radius:0!important;border-bottom-right-radius:0!important}
-html.ml:not(#x):not(#y):not(#z) :is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine)+:is(details.tapB:not([open]),#view>details.sum:not([open]),#view>.mlLine){margin-top:0!important;border-top:0!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{box-shadow:none}
 html.ml:not(#x) .mlLess .actcard .mlDeepC{display:none!important}
 /* Simple Home: the three marks are the answer; the headline that said the same stays for screen readers only */
@@ -741,7 +737,7 @@ html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true] b{color:var(--acc)}
 html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:5px}
 /* a stock: one word */
 .mlDet>.mlFront{order:-9}
-html.ml:not(#x) .det.mlSolo>.mlTabs{display:none!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det.mlSolo>.mlTabs{display:none!important}
 html.ml:not(#x) .det.mlOpened>.actcard>:is(.ws-top,.big1,[data-tblold]){display:none!important}
 html.ml:not(#x) .mlFront{margin:14px 0 10px;max-width:688px}
 html.ml:not(#x) .mlFrC{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px 24px;margin-bottom:14px;text-align:center;border-radius:26px;--k:var(--mut);background:color-mix(in srgb,var(--k) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--k) 30%,transparent)}
@@ -879,3 +875,21 @@ html.ml:not(#x):not(#y):not(#z) #den.mlBxh>:not(.mlBx){display:none!important}ht
 html.ml:not(#x):not(#y):not(#z) #den.mlBxh>.mlBx{display:block;position:relative;padding:2px 34px 2px 0}html.ml:not(#x):not(#y):not(#z) #den .mlBx::after{transform:rotate(-45deg);margin-top:-6px}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.mlMoreB,#den,#mlAsk.mlLine){padding:14px 18px!important;border-radius:18px!important;border:1px solid var(--tileE)!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .mlMoreB[aria-expanded=true]{border-color:var(--acc)!important}
+/* Colour families of the boxes (owner, 26 Dec 2026 14:12): a thin soft border and one small line drawing in the colour of what is inside.
+   Never the green or red of Buy and Sell. The mix with --ink keeps the drawing readable in the dark and the light look */
+html.ml :is([data-bc=risk]){--c:#E39A45;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.500L22 20.500H2zM12 10v4.500M12 17.500v.1'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=moon]){--c:#DDB95A;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=market],.mlMoreB[data-g=numbers]){--c:#7DA3DC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5.500-6 4 3.500L21 6M3 21h18'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=sig],.mlMoreB[data-g=rules],.mlMoreB[data-g=why],.mlMore){--c:#A9B8D6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h.1M9 6h11M4 12h.1M9 12h11M4 18h.1M9 18h11'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=past],.mlMoreB[data-g=research]){--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0zM12 7v5l3.500 2'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=mine],#mlAsk){--c:#CB95BC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500l3.500 3.500'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],.mlMoreB:not([aria-expanded=true]),.mlMore,#den,#mlAsk.mlLine){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important;background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,.mlMore)[aria-expanded=true]{border-color:color-mix(in srgb,var(--c,var(--acc)) 85%,var(--ink))!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],#den.mlBxh)>.mlBx{padding-left:38px!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlBx,.mlMoreB,#mlAsk)::before{content:""!important;display:block;flex:none;width:23px;height:23px;background:color-mix(in srgb,var(--c,var(--acc)) 78%,var(--ink));-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlBx::before{position:absolute;left:0;top:50%;margin-top:-12px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk){gap:0!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)::before{margin-right:15px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)>span{flex:1 1 auto;min-width:0;text-align:left}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlProC>.mlPro>.w{flex-wrap:wrap;gap:2px 12px}html.ml:not(#x):not(#y) .mlProC>.mlPro>.w span{flex:none}}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(#mdl>details:not([open]):has(>summary.mlBxh),#view>details.sum:not([open]):has(>summary.mlBxh)){margin:10px 0!important}
