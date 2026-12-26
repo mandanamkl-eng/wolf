@@ -187,7 +187,21 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
       ['research','turns','Research','times like this, signal history, cycle research',kids.filter(e=>e.dataset.mg==='turns'&&e.matches('.sum:not(.mlGd)'))]];
     const keep=new Set();for(const [k,tab,t,sub,els] of G){let b=det.querySelector(`:scope>.mlMoreB[data-g=${k}]`);if(!els.length){if(b)b.remove();continue}const op=LESS.more.has(sym+'|'+k);for(const e of els){e.classList.toggle('mlDeep',!op);keep.add(e)}
       if(!b){b=document.createElement('button');b.type='button';b.className='mlMoreB';b.dataset.g=k;b.dataset.mg=tab}if(b.nextElementSibling!==els[0])els[0].before(b);if(b.dataset.t!==t+op){b.dataset.t=t+op;b.setAttribute('aria-expanded',op);b.innerHTML=`<span><b>${t}</b><i>${sub}</i></span>`}}
-    det.querySelectorAll(':scope>.mlDeep').forEach(e=>{if(!keep.has(e))e.classList.remove('mlDeep')});return}
+    det.querySelectorAll(':scope>.mlDeep').forEach(e=>{if(!keep.has(e))e.classList.remove('mlDeep')});
+    // expert, 26 Dec: Advanced and Pro see the important and sensitive facts as label and number, no sentence. Every value is the technical thread's (plainOf.pro, answer.signal); a missing one leaves its cell out
+    if(card){let P=null,g=null;try{const o=plainOf(sym);P=o&&o.pro;g=o&&o.answer&&o.answer.signal}catch(_){}let bx=card.querySelector(':scope>.mlPro');
+      if(!P){if(bx)bx.remove()}else{const ar={up:'\u2197',down:'\u2198'},tw=k=>P.trend&&P.trend[k]?`<em class="${P.trend[k]==='up'?'up':'dn'}"><u>${k==='4h'?'4h':k==='1d'?'1D':'1W'}</u> ${esc(P.trend[k])}</em>`:'',n=v=>typeof pxFmt==='function'?pxFmt(v):String(v),tm=ms=>{try{return new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Oslo'})+' Oslo'}catch(_){return ''}},C=[];
+        if(P.rule)C.push(['Rule',esc(String(P.rule).replace(/\u2B50/g,'\u2605'))]);
+        if(P.block&&P.block.label)C.push(['Blocked by',esc(P.block.label)+(isFinite(+P.block.pct)?` \u00B7 <b>${(+P.block.pct).toFixed(+P.block.pct<10?1:0)}%</b>`:'')]);
+        if(g&&isFinite(+g.price)){C.push(['Signal price',`<b>${n(+g.price)}</b>`]);C.push(['Stop',g.noStop?'No stop':`<b>${n(+g.stop)}</b>`+(isFinite(+g.stopPct)?` \u00B7 ${+g.stopPct}% under`:'')]);C.push(['Goal',g.noGoal?'No fixed goal':`<b>${n(+g.goal)}</b>`]);if(isFinite(+g.ends))C.push([+g.ends>Date.now()?'Signal ends':'Signal ended',tm(+g.ends)])}
+        if(P.worst!=null&&isFinite(+P.worst))C.push(['Worst trade in the test',`<b>${String(+P.worst).replace('-','\u2212')}%</b>`]);
+        if(isFinite(+P.n)&&isFinite(+P.years))C.push(['Tested on',`<b>${(+P.n).toLocaleString('en-US')}</b> trades \u00B7 ${+P.years} years`]);
+        const tr=['4h','1d','1w'].map(tw).filter(Boolean).join('');if(tr)C.push(['Trend',tr,1]);
+        const h=C.map(c=>`<div${c[2]?' class="w"':''}><span>${c[0]}</span><p>${c[1]}</p></div>`).join('');
+        if(!bx){bx=document.createElement('div');bx.className='mlPro';bx.setAttribute('data-nofold','');const at=card.querySelector(':scope>#wwait');if(at)at.after(bx);else card.append(bx)}if(bx.dataset.h!==h){bx.dataset.h=h;bx.innerHTML=h}
+        for(const e of card.querySelectorAll(':scope>.mut')){if(e.children.length===1&&e.firstElementChild.tagName==='B'&&!e.querySelector('details')&&e.textContent.trim().length<40)e.classList.add('mlGone')}}}   // the rule's name stands in the block
+    return}
+  {const bx=det.querySelector('.actcard>.mlPro');if(bx)bx.remove()}
   det.querySelectorAll(':scope>.mlMoreB[data-g]').forEach(e=>e.remove());
   if(card){const m=[...card.querySelectorAll(':scope>.mut')];
     for(const e of m){const nx=e.nextElementSibling,dt=nx&&nx.matches('.mut')&&nx.querySelector('details.tap1>div');if(dt&&e.children.length===1&&e.firstElementChild.tagName==='B'&&e.textContent.trim().length<40){const st=e.querySelectorAll('svg').length,nm=e.textContent.trim()+(st?', '+st+' star'+(st>1?'s':''):'');if(!dt.querySelector('.mlRn')){const sp=document.createElement('b');sp.className='mlRn';sp.textContent='Rule: '+nm+'. ';dt.prepend(sp)}e.classList.add('mlGone')}}   // the rule's name is not a front line for a beginner; it opens with the past test
