@@ -8,6 +8,7 @@ on:
       body:  { required: true, type: string }
       sym:   { required: false, type: string, default: "" }
       ntfy:  { required: false, type: string, default: "1" }
+      held:  { required: false, type: string, default: "0" }   # 1 = drop warning: only phones that hold this symbol
 permissions:
   contents: read    # security review 12: least privilege
   id-token: write   # proves to the WOLF server that this is our job (list of phones that have access)
@@ -32,14 +33,21 @@ jobs:
           if os.environ.get('IN_NTFY') != '1': os.environ['NTFY_TOPIC'] = ''   # the server already sent ntfy itself
           sym = os.environ.get('IN_SYM') or None
           url = 'https://mandanamkl-eng.github.io/wolf/trade/' + (('?s=' + sym) if sym else '')
-          m = [dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)]
-          pushlib.webpush_all(m)   # owner 18 Dec: news is not BUY/SELL, so this sends nothing to phones now (kept for PUSH_ALL_KINDS=1)
+          m = dict(title=os.environ['IN_TITLE'][:120], body=os.environ['IN_BODY'][:900], sym=sym, kind='news', url=url)
+          # owner 18 Dec card: the server dispatches only what she chose for phones (📰 NEWS, max 6/day; drop warning for holders),
+          # so this job passes the buy/sell-only filter. The phone lock (access check) in pushlib still applies.
+          os.environ['PUSH_ALL_KINDS'] = '1'
+          if os.environ.get('IN_HELD') == '1' and sym:
+              os.environ['PUSH_HOLD_SYM'] = sym.upper()   # drop warning counts as SELL: only phones that hold this symbol
+              m['kind'] = 'sell'
+          pushlib.webpush_all([m])
           PY
         env:
           IN_TITLE: ${{ inputs.title }}
           IN_BODY: ${{ inputs.body }}
           IN_SYM: ${{ inputs.sym }}
           IN_NTFY: ${{ inputs.ntfy }}
+          IN_HELD: ${{ inputs.held }}
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"   # security review 3: a secret now (a long random name); the old shared variable is no longer read
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"

@@ -37,8 +37,10 @@ const NAMES = { NVDA: 'nvidia', AMD: 'advanced micro devices', AVGO: 'broadcom',
   SMCI: 'super micro computer', DELL: 'dell technologies', VRT: 'vertiv', GEV: 'ge vernova', CEG: 'constellation energy', VST: 'vistra',
   ETN: 'eaton', PWR: 'quanta services', TLN: 'talen energy', OKLO: 'oklo', SMR: 'nuscale', NBIS: 'nebius', CRWV: 'coreweave',
   IREN: 'iren limited', ORCL: 'oracle', PLTR: 'palantir', MPWR: 'monolithic power', QCOM: 'qualcomm', INTC: 'intel' };
+// headline words that can move a stock (company news is pushed only if one of these is in the headline)
+const STRONG = /\b(upgrade[sd]?|downgrade[sd]?|price target|initiat\w* (coverage|at)|acqui(re|res|red|sition)|merger|buyout|takeover|guidance|outlook|forecast|raises|cuts|earnings|results|revenue|beats?|miss(es|ed)?|offering|convertible|contract|orders?|deal|agreement|\$\d|billion|exports?|ban|sanctions?|tariffs?|China|probe|investigation|DOJ|FTC|antitrust|recall|halt\w*|CEO|resigns?|layoffs?|split|buyback|repurchase|FDA|approval|bankrupt\w*|default|hack\w*|outage|(partner\w*|deal|supply) with (Nvidia|NVIDIA|Microsoft|OpenAI|Google|Alphabet|Amazon|AWS|Meta|Apple|Oracle|Anthropic|Tesla|AMD|Broadcom|TSMC|xAI))\b/i;
 // routine items that never move a stock
-const NOISE = /\b(to (present|participate|host|attend)|participation in|investor conferences?|fireside chat|inducement grants?|webcast|annual meeting|proxy|schedules? (its )?(earnings|conference call)|to report .* results on|declares (quarterly|regular) dividend|form 4|13g|13d\/a|s-8)\b/i;
+const NOISE = /(shareholder notice|class action|investors (who|with) (lost|substantial)|law (firm|offices)|reminds investors|lead plaintiff|securities fraud lawsuit|investigation on behalf|holdings notification|voting rights|market growth|market (size|report|forecast)|showcases?)|\b(to (present|participate|host|attend)|participation in|investor conferences?|fireside chat|inducement grants?|webcast|annual meeting|proxy|schedules? (its )?(earnings|conference call)|to report .* results on|declares (quarterly|regular) dividend|form 4|13g|13d\/a|s-8)\b/i;
 // test results shown inside the alerts (computed 17 Dec 2026 on our data; see research REPORT in project files)
 const ST_NEWS = 'Past test (2026, 50 AI names): buying 2 min after a free-feed headline averaged ~0 after cost. Info only - check the price first.';
 const ST_DROP = 'Past test (2026, 50 AI names): news + 2% drop in 5 min -> stock fell another 1.1% by close and 3.8% in 3 days (n=80); a 2% drop without news fell only 0.2% by close.';
@@ -61,14 +63,25 @@ const lastNews = new Map();   // sym -> {h, t, src}
 // ---------- push ----------
 // a topic name nobody can guess: 22+ characters, letters/digits/-/_ only, and mixed enough that it is not a word or a repeated pattern
 const ntfyStrong = t => /^[A-Za-z0-9_-]{22,64}$/.test(t) && new Set(t).size >= 10 && /[0-9]/.test(t) && /[A-Za-z]/.test(t);
-async function push(title, body, sym) {
-  body = (body.trim() + '\n' + DISC).slice(0, 900);
+async function push(title, body, sym, held = false, news = false) {
+  // owner 18 Dec 2026: "phone notifications only for buy and sell for now; news only on the stock page and the News page".
+  // So this service sends nothing to phones unless NEWS_PUSH=1 is set in /etc/wolf/wolf.env (it keeps logging what it would send).
+  // A drop warning on a stock someone HOLDS counts as a sell alert: it goes only to the phones that hold it (held = true).
+  // Owner chose (18 Dec card): important news comes as its OWN clearly marked 📰 NEWS push, at most a few a day (news = true).
+  if (news) {
+    const day = new Date().toISOString().slice(0, 10); st.nday = st.nday && st.nday.d === day ? st.nday : { d: day, n: 0 };
+    if (st.nday.n >= +(ENV.NEWS_DAY_MAX || 6)) { log('news day cap, not pushed:', title); return; }
+    st.nday.n++;
+  } else if (!held && (ENV.NEWS_PUSH || '0') !== '1') { log('not pushed (owner: buy/sell + news only):', title); return; }
+  // owner 18 Dec 2026: one short line per alert (title + one line); the app adds the disclaimer itself, ntfy gets it here
+  body = body.replace(/\s+/g, ' ').trim().slice(0, 110);
+  const nbody = body + '\n' + DISC;
   const url = APP + (sym ? '?s=' + encodeURIComponent(sym) : '');
   st.sent.push(Date.now());
   if (st.sent.filter(t => t > Date.now() - 36e5).length > +(ENV.NEWS_MAX_HOUR || 25)) { log('hour cap, skip', title); return; }
   log('PUSH', title, '|', body.split('\n')[0]);
   // owner 18 Dec 2026: phone pushes only for BUY/SELL for now. News/move alerts reach the phone again only with NEWS_PHONE=1.
-  if (ENV.NEWS_PHONE !== '1') { save(); return; }
+  if (ENV.NEWS_PHONE !== '1' && !news && !held && (ENV.NEWS_PUSH || '0') !== '1') { save(); return; }   // 18 Dec card: 📰 NEWS + held drop warnings still go
   // Security review 3 (19 Dec 2026): ntfy.sh topics are PUBLIC: whoever knows the name reads everything sent to it, and taking a
   // phone's access back does not stop that. So ntfy is used only when the topic is a long random name nobody can guess (22+ letters
   // and digits, made by a generator) or when it is locked with an ntfy access token (NTFY_TOKEN). A short or word-like name is refused.
@@ -76,10 +89,10 @@ async function push(title, body, sym) {
   let topic = (ENV.NTFY_TOPIC || '').trim();
   const ntok = (ENV.NTFY_TOKEN || '').trim(), nurl = (ENV.NTFY_URL || 'https://ntfy.sh').replace(/\/+$/, '');
   if (topic && !ntok && !ntfyStrong(topic)) { if (!push.warned) { push.warned = 1; log('ntfy OFF: the topic name is short or guessable. Use a long random name (see DEPLOY-STEPS).'); } topic = ''; }
-  if (topic) {
+  if (topic && !held) {
     try {
       const q = new URLSearchParams({ title, priority: '5', click: url, tags: 'zap' });
-      const r = await fetch(`${nurl}/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body: body.split('\n')[0].slice(0, 160), headers: ntok ? { Authorization: 'Bearer ' + ntok } : {}, signal: AbortSignal.timeout(10000) });
+      const r = await fetch(`${nurl}/${encodeURIComponent(topic)}?${q}`, { method: 'POST', body: nbody, headers: ntok ? { Authorization: 'Bearer ' + ntok } : {}, signal: AbortSignal.timeout(10000) });
       if (!r.ok) log('ntfy', r.status);
     } catch (e) { log('ntfy', e.message); }
   }
@@ -89,7 +102,7 @@ async function push(title, body, sym) {
       const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/newspush.yml/dispatches`, {
         method: 'POST', signal: AbortSignal.timeout(15000),
         headers: { Authorization: 'Bearer ' + gh, Accept: 'application/vnd.github+json', 'User-Agent': 'wolf-server' },
-        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body.slice(0, 900), sym: sym || '', ntfy: topic ? '0' : '1' } }) });
+        body: JSON.stringify({ ref: 'main', inputs: { title: title.slice(0, 120), body: body, sym: sym || '', ntfy: topic || held ? '0' : '1', held: held ? '1' : '0' } }) });
       if (r.status !== 204) log('dispatch', r.status);
     } catch (e) { log('dispatch', e.message); }
   }
@@ -108,18 +121,17 @@ async function onNews({ id, h, t, syms, src, link }) {
   for (const s of mine) lastNews.set(s, { h, t, src });
   const age = ageS(t);
   if (age > MAX_AGE || age < -300) return;        // stale (or clock nonsense): keep for move alerts only
-  if (NOISE.test(h)) return;
+  if (NOISE.test(h) || !STRONG.test(h)) return;   // owner 18 Dec 2026: only news that can move a stock, not company PR
   const sym = mine[0];
   const key = 'n:' + sym; if (st.fired[key] && Date.now() - st.fired[key] < 5 * 60e3 && st.last[sym] === h) return;
   st.fired[key] = Date.now(); st.last[sym] = h;
   const p = quote.get(sym);
-  const pl = p && p.pc ? `\nPrice ${p.p} (${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}% today)` : '';
-  await push(`📰 ${mine.slice(0, 3).join(' ')} news (${Math.max(0, Math.round(age))}s old)`,
-    `${h}\n${src} · ${hm(t)} Oslo${pl}\n${ST_NEWS}`, sym);
+  const pl = p && p.pc ? ` ${p.p >= p.pc ? '+' : ''}${(100 * (p.p / p.pc - 1)).toFixed(1)}%` : '';
+  await push(`📰 NEWS · ${mine.slice(0, 3).join(' ')}${pl}`, h, sym, false, true);
 }
 
 // big-picture news with no single company (owner 17 Dec: US-China, Iran/Hormuz, White House ... move the whole AI group)
-const MACRO = /\b(China|Chinese|Beijing|Xi|Taiwan|export (controls?|curbs|rules|licen[cs]es?)|chip (ban|exports?)|Lutnick|Commerce Department|White House|Trump|tariffs?|sanctions?|Iran|Hormuz|Israel|OPEC|oil (surges?|jumps?|spikes?)|Fed(eral Reserve)?|Powell|rate (hike|cut)|CPI|inflation|jobs report|payrolls|recession|war|ceasefire|missile|strike on)\b/i;
+const MACRO = /\b(China|Chinese|Beijing|Xi|Taiwan|export (controls?|curbs|rules|licen[cs]es?)|chip (ban|exports?)|Lutnick|Commerce Department|White House|Trump|tariffs?|sanctions?|Iran|Hormuz|Israel|OPEC|oil (surges?|jumps?|spikes?)|Fed(eral Reserve)?|Powell|rate (hike|cut)|CPI (report|data|rose|fell|jump\w*|cool\w*|hot)|consumer prices|inflation (report|data)|jobs report|payrolls|recession|war|ceasefire|missile|strike on)\b/i;
 async function onMacro({ h, t, src }) {
   if (!MACRO.test(h) || NOISE.test(h)) return;
   const age = ageS(t); if (age > MAX_AGE || age < -300) return;
@@ -127,7 +139,8 @@ async function onMacro({ h, t, src }) {
   st.fired.macro = Date.now();
   const q = s => { const x = quote.get(s); return x && x.pc ? `${s} ${x.p >= x.pc ? '+' : ''}${(100 * (x.p / x.pc - 1)).toFixed(1)}%` : ''; };
   const m = ['SMH', 'QQQ', 'NVDA', 'MU'].map(q).filter(Boolean).join(' · ');
-  await push(`🌍 Big-picture news (${Math.max(0, Math.round(age))}s old)`, `${h}\n${src} · ${hm(t)} Oslo${m ? '\nNow: ' + m : ''}\nCan move the whole AI group. Check SMH before acting.`, 'SMH');
+  const sq = quote.get('SMH'), sl = sq && sq.pc ? ` · SMH ${sq.p >= sq.pc ? '+' : ''}${(100 * (sq.p / sq.pc - 1)).toFixed(1)}%` : '';
+  await push(`🌍 NEWS · World${sl}`, h, 'SMH', false, true);
 }
 
 // (a) Alpaca news websocket
@@ -257,7 +270,7 @@ async function pollStocks() {
           const key = `d:${s}:${n.day}:${ln0.t}`;
           if (dd <= -0.02 && !st.fired[key]) {
             st.fired[key] = Date.now();
-            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% in 5 min after news`, `${ln0.h} (${ln0.src}, ${hm(ln0.t)} Oslo)\n${s} ${lt.p}. If you hold it, think about selling or tightening the stop.\n${ST_DROP}`, s);
+            await push(`🔻 ${s} ${(100 * dd).toFixed(1)}% after news · you hold it`, ln0.h, s, true);
           }
         }
         const ch = lt.p / pc - 1, vr = pv ? v / (pv * volPace(n.hm)) : 0;
@@ -265,10 +278,10 @@ async function pollStocks() {
         if (!lvl) continue;
         const key = `m:${s}:${n.day}:${lvl}`; if (st.fired[key]) continue;
         st.fired[key] = Date.now();
-        const ln = lastNews.get(s), nl = ln && Date.now() - ln.t < 864e5 ? `\nNews: ${ln.h} (${ln.src}, ${hm(ln.t)} Oslo)` : '\nNo headline found in our feeds.';
+        const ln = lastNews.get(s), nl = ln && Date.now() - ln.t < 864e5 ? ln.h : 'No news found';
         const pre = n.hm < 570 ? ' premarket' : n.hm >= 960 ? ' after-hours' : '';
         await push(`⚡ ${s} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}%${pre}${vr ? ` · vol ${vr.toFixed(1)}x` : ''}`,
-          `${s} ${lt.p} vs close ${pc}.${nl}\n${ST_MOVE[lvl]}`, s);
+          nl, s);
       }
     } catch (e) { log('snap', e.message); }
   }
@@ -286,8 +299,8 @@ async function pollCoins() {
       const ch = p / h[0][1] - 1; if (Math.abs(ch) < 0.04) continue;
       const key = `c:${c}:${day}:${Math.sign(ch)}:${Math.floor(new Date().getUTCHours() / 6)}`; if (st.fired[key]) continue;
       st.fired[key] = now;
-      const ln = lastNews.get(c), nl = ln && now - ln.t < 6 * 36e5 ? `\nNews: ${ln.h} (${ln.src})` : '\nNo headline found in our feeds.';
-      await push(`⚡ ${c} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}% in 1 hour`, `${c} ${p}.${nl}\nCrypto at eToro costs ~1% per side: short trades rarely pay.`, c);
+      const ln = lastNews.get(c), nl = ln && now - ln.t < 6 * 36e5 ? ln.h : 'No news found';
+      await push(`⚡ ${c} ${ch >= 0 ? '+' : ''}${(100 * ch).toFixed(1)}% in 1 hour`, nl, c);
     }
   } catch (e) { log('coins', e.message); }
 }

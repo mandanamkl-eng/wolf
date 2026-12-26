@@ -106,6 +106,8 @@ def webpush_all(msgs):
     gone = []
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
+        hs = os.environ.get('PUSH_HOLD_SYM', '').upper()   # news drop warning (newspush.yml held=1): only phones that hold this symbol
+        if hs and hs not in ({str(o.get('t', '')).upper() for o in (s.get('own') or []) if isinstance(o, dict)} | {str(p).split('|')[1].upper() for p in (s.get('pos') or []) if str(p).count('|') >= 1}): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
