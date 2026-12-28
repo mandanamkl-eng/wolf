@@ -21,7 +21,8 @@ def log_alerts(msgs, path=None):
     try: old = json.load(open(path)).get('items', [])
     except Exception: old = []
     at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
-    new = [dict(at=at, title=m.get('title', ''), body=disc(m.get('body', '')), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url')) for m in msgs]
+    new = [dict(at=at, title=m.get('title', ''), body=disc(m.get('body', '')), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url'),
+                **{k: m[k] for k in ('pid', 'src', 'ev') if m.get(k)}) for m in msgs]   # pid, src and ev ([[name, way, rule], ...]) are for the message record (msglog.py)
     try:
         with open(path + '.tmp', 'w') as f: json.dump(dict(at=at, items=(new[::-1] + old)[:300]), f, ensure_ascii=False, separators=(',', ':'))
         os.replace(path + '.tmp', path)

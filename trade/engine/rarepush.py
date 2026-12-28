@@ -12,11 +12,11 @@ def message(idx, now=None, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     try: at = _dt.datetime.fromisoformat(str(idx.get('at')).replace('Z', '+00:00')); at = at if at.tzinfo else at.replace(tzinfo=_dt.timezone.utc)
     except Exception: return None
     if not 0 <= (now - at).total_seconds() <= 86400: return None
-    v = [x for x in (idx.get('items') or {}).values() if not x.get('old') and not x.get('crypto')]; L = []
+    v = [x for x in (idx.get('items') or {}).values() if not x.get('old') and not x.get('crypto')]; L = []; ev = []
     for _, n, f in NAMES:
         s = [str(x.get('t')) for x in v if f(x)]
-        if s: L.append((n, s))
+        if s: L.append((n, s)); ev += [[t, 1, n] for t in s[:30]]
     if not L: return None
-    return dict(kind='info', info=1, sym=None, url=base, title=f"🌑 Rare fear signal: {', '.join(n for n, _ in L[:2])}{f' +{len(L) - 2} more' if len(L) > 2 else ''}",
+    return dict(kind='info', info=1, sym=None, ev=ev, url=base, title=f"🌑 Rare fear signal: {', '.join(n for n, _ in L[:2])}{f' +{len(L) - 2} more' if len(L) > 2 else ''}",
                 body=' · '.join(f"{n}: {len(s)} stock{'s' if len(s) > 1 else ''} ({', '.join(s[:2])}{'…' if len(s) > 2 else ''})" for n, s in L)
                 + '\nRead from daily closes. These names fit a rare WOLF rule. That is not a buy call. Open Rare rules on Home for the tested results. You decide.')

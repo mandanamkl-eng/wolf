@@ -117,7 +117,7 @@ def next_run():
                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
         urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
     except Exception as ex: print('could not start next run', ex, flush=True)
-last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''; lastclose = ''; lastrare = ''; rtry = 0
+last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''; lastclose = ''; lastrare = ''; rtry = 0; lastlog = 0
 try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
 except Exception: pass
 first = True
@@ -187,5 +187,10 @@ while time.time() - T0 < MAXS:
         if time.time() - lastown > 300:   # personal alerts for each phone's own trades (every 5 min, 24/7 for coins)
             run([sys.executable, os.path.join(ENG, 'owncheck.py'), DD], to=120); lastown = time.time()
     except Exception as ex: print('own error', ex, flush=True)
+    try:   # owner 28 Dec 2026: every message saved with its price and what came after (sent-alerts.json); in market hours only in the quiet minutes, never at a candle close
+        if time.time() - lastlog > 1500 and (not mkt or 12 <= pd.Timestamp.now(tz='UTC').minute % 30 <= 22):
+            lastlog = time.time()
+            if run([sys.executable, os.path.join(ENG, 'msglog.py'), DD], to=180) == 0: git_push('message record')
+    except Exception as ex: print('message record error', ex, flush=True)
     first = False; time.sleep(15)
 next_run(); print('done')
