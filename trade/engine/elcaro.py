@@ -17,6 +17,15 @@ def hma(x, n=25):
     return wma(2 * wma(x, n // 2) - wma(x, n), int(round(math.sqrt(n))))
 K = np.array([0.128392022, 0.214377162, 0.261649749, 0.276058555, 0.264431790, 0.233725439, 0.190445617, 0.140293709, 0.087985060, 0.037196658, -0.009394748, -0.050016049, -0.083668122, -0.109982474, -0.129078185, -0.141428618, -0.147743678, -0.148870557, -0.145713743, -0.139173596, -0.130101823, -0.119271612, -0.107359971, -0.094939806, -0.082479416, -0.070347357, -0.058820899, -0.048096626, -0.038302052, -0.029507371, -0.021736732, -0.014978626, -0.009195140, -0.004329963, -0.000315121, 0.002923499, 0.005461755, 0.007373861, 0.008729868, 0.009593899, 0.010022996, 0.010066491, 0.009765783, 0.009154460, 0.008258684, 0.007097802, 0.005685131, 0.004028912, 0.002133383])   # exact Elcaro VOL kernel (49 taps on price changes), corr 1.000 with TradingView
 
+def cut(d, rule, off, agg):
+    """Hourly candles into longer ones, always at the same New York clock time (stocks: 09:30 and 13:30 for 4h), summer and winter.
+    28 Dec 2026: resample() on an index with a time zone counts real hours from the first day of the 700 days, so after a clock change every
+    candle was cut an hour off: in summer 06:30, 10:30, 14:30 (three a day), and from 7 Feb 2027 the winter candles would have been 08:30 and 12:30."""
+    z = d.index.tz
+    if z is None or str(z) == 'UTC': return d.resample(rule, origin='start_day', offset=off).agg(agg).dropna()
+    x = d.copy(); x.index = d.index.tz_localize(None); r = x.resample(rule, origin='start_day', offset=off).agg(agg).dropna()
+    r.index = r.index.tz_localize(z, ambiguous=np.ones(len(r), bool), nonexistent='shift_forward'); return r
+
 def vol_of(c):
     d = c.diff().fillna(0).values; v = np.convolve(d, K)[:len(d)]; v[:50] = np.nan
     return pd.Series(v, index=c.index)
@@ -231,12 +240,12 @@ def tps(d1, fin=True):
 def market():
     t = yf.Ticker('SPY'); h1 = t.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); m30 = t.history(period='60d', interval='30m', auto_adjust=True)
     zz = lambda c: vol_of(c) / vol_of(c).rolling(100).std(ddof=0)
-    MKT['4h'] = zz(h1['Close'].resample('4h', origin='start_day', offset='9h30min').last().dropna())
+    MKT['4h'] = zz(cut(h1['Close'], '4h', '9h30min', 'last'))
     MKT['30m'] = zz(m30['Close'].dropna())
     b8 = bnk('BTC-USD', '8h', 1000); bd = bnk('BTC-USD', '1d', 1200)
     if len(b8) < 300:
         b = yf.Ticker('BTC-USD'); bh = b.history(start=(pd.Timestamp.now('UTC') - pd.Timedelta(days=700)).strftime('%Y-%m-%d'), interval='1h', auto_adjust=True); bd = b.history(period='3y', interval='1d', auto_adjust=True)
-        b8 = bh.resample('8h', origin='start_day').agg(AG).dropna()
+        b8 = cut(bh, '8h', '0h', AG)
     MKT['btc8h'] = zz(b8['Close'])
     bt = (bd['Close'] > bd['Close'].ewm(span=200).mean()).shift(1); bt.index = bt.index.tz_convert('UTC') if bt.index.tz is not None else bt.index.tz_localize('UTC')
     MKT['btcT'] = bt
@@ -411,8 +420,8 @@ def one_yf(sym):
         if not cr and len(m30) and '30m' in MKT: SG['30m'] = sig(m30['Close'], m30['High'], m30['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=MKT['30m'], mz=-1.5, op=m30['Open'])
         if len(h1):
             off = '0h' if cr else '9h30min'   # stocks: TradingView starts intraday bars at the 09:30 open
-            h4 = h1.resample('4h', origin='start_day', offset=off).agg(AG).dropna()
-            h8 = h1.resample('8h', origin='start_day', offset=off).agg(AG).dropna()
+            h4 = cut(h1, '4h', off, AG)
+            h8 = cut(h1, '8h', off, AG)
             # cycle charts for stocks use extended hours (04:00-20:00 ET, like Elcaro): their future dates then land where Elcaro's do. Signals below keep the tested regular-hours bars.
             hx = h1
             if not cr:
@@ -421,10 +430,10 @@ def one_yf(sym):
                     if len(hx) < len(h1): hx = h1
                 except Exception: hx = h1
             out['1h'] = E(hx, '1h', CRX)
-            out['4h'] = E(h4 if hx is h1 else hx.resample('4h', origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), '4h', CRX)
+            out['4h'] = E(h4 if hx is h1 else cut(hx, '4h', '0h', AGV if 'Volume' in hx else AG), '4h', CRX)
             out['8h'] = E(h8, '8h', CRX)
             for k_, r_ in (('2h', '2h'), ('3h', '3h')):   # owner 18 Dec 2026: 2h and 3h boxes, same hours as the 4h cycle chart
-                try: out[k_] = E(h1.resample(r_, origin='start_day', offset=off).agg(AG).dropna() if hx is h1 else hx.resample(r_, origin='start_day', offset='0h').agg(AGV if 'Volume' in hx else AG).dropna(), k_, CRX)
+                try: out[k_] = E(cut(h1, r_, off, AG) if hx is h1 else cut(hx, r_, '0h', AGV if 'Volume' in hx else AG), k_, CRX)
                 except Exception as e: print(k_, sym, e)
             if cr and 'btc8h' in MKT and len(h8) > 300:   # experimental crypto rule (8h), see tests/RESULTS.md
                 h8u = h8.copy(); h8u.index = h8u.index.tz_convert('UTC') if h8u.index.tz is not None else h8u.index.tz_localize('UTC')
@@ -477,7 +486,7 @@ def one_yf(sym):
         except Exception: pass
         try:   # 4-hour levels: last finished 4h close and the normal size of one 4h candle
             if LV is not None and len(h1):
-                q4 = h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna()
+                q4 = cut(h1, '4h', '0h' if sym.endswith('-USD') else '9h30min', AG)
                 now = pd.Timestamp.now(tz=q4.index.tz) if q4.index.tz is not None else pd.Timestamp.now()
                 fin = q4.iloc[:-1] if q4.index[-1] + pd.Timedelta('4h') > now else q4
                 r4 = np.diff(np.log(fin['Close'].values[-41:]))
@@ -486,7 +495,7 @@ def one_yf(sym):
                     if len(fin) < len(q4): LV['h4h'] = round(float(q4['High'].iloc[-1]), 6); LV['h4l'] = round(float(q4['Low'].iloc[-1]), 6)
         except Exception: pass
         try:
-            if LV is not None and len(h1): LV['lad'] = ladder(h1.resample('4h', origin='start_day', offset='0h' if sym.endswith('-USD') else '9h30min').agg(AG).dropna())
+            if LV is not None and len(h1): LV['lad'] = ladder(cut(h1, '4h', '0h' if sym.endswith('-USD') else '9h30min', AG))
         except Exception: pass
         return sym, dict(px=round(px, 6) if px else None, lv=LV, ft=FT, inst=WD.instrument(sym.replace('^', '').replace('-USD', ''), sym)['type'], tf={k: v for k, v in out.items() if v}, sig={k: v for k, v in SG.items() if v})
     except Exception as e:
