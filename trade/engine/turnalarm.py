@@ -9,7 +9,7 @@ says what turned and "take a look"; it never says buy or sell.
 
 Yellow line (owner, 28 Dec 2026: "MU is turning up on 4h and daily, I mean the yellow volume line, with its sigma"): the VOL line itself, not
 the two forecasts above. It rings when the line has just turned so that 4h and daily now go the same way, on closed candles, with the sigma of
-both. AI stocks and coins: only a turn that starts 1 sigma or more from the middle. A phone's own watchlist: every such turn.
+both. Only AI stocks and coins (owner 28 Dec 2026, for now): a turn that starts 1 sigma or more from the middle; of those on a phone's own watchlist every turn.
 One run sends each phone ONE message with all names in it."""
 import os
 import datetime as _dt
@@ -78,12 +78,13 @@ def yellow_turns(items, sent, now=None):
     for t, it in (items or {}).items():
         tf = it.get('tf') or {}; q = [(k, (tf.get(k) or {}).get('turn') or {}) for k in ('4h', '1d')]
         if any(not x.get('y') or not x.get('end') for _, x in q): continue
-        s = q[0][1]['y']['s']
+        s = q[0][1]['y']['s']; g = _grp(t, it, AI)
+        if not g: continue   # owner 28 Dec 2026: for now only coins and AI stocks, up and down
         if q[1][1]['y']['s'] != s: continue
         new = [(k, x) for k, x in q if x['y']['p'] != s and (now - pd.Timestamp(x['end'])).total_seconds() <= FRESH and f"{t}|vol|{k}|{x['at']}" not in sent]
         if not new: continue
         far = any(-s * x['y']['z0'] >= 1 for _, x in new); a, d = (x['y']['z'] for _, x in q)
-        out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new], dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=_grp(t, it, AI) if far else None, far=far)))
+        out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new], dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=g if far else None, far=far)))
     return out
 
 # for a reader who does not know the chart
