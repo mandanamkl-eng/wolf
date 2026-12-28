@@ -1,6 +1,7 @@
-name: wolf-dips
-# Buy and sell signals of two tested stock rules on live prices. NOT STARTED: no schedule, and the server starts it only when DIPS=dry or DIPS=live is set there.
-# The rules are PRIVATE: they are read from the private engine repo with ENGINE_TOKEN; only outputs are published (trade/data/dips.json and phone messages).
+name: wolf-signals
+# Follows US stocks and coins on live prices: buy and sell of two tested stock rules, and "take a look" on unusual moves.
+# NOT STARTED: no schedule here, and the server starts it only when SIGNALS=dry or SIGNALS=live is set there.
+# The rules are PRIVATE: they are read from the private engine repo with ENGINE_TOKEN; only outputs are published (dips.json, moves.json, phone messages).
 # mode dry (default) prints what it would send and publishes nothing.
 on:
   workflow_dispatch:
@@ -9,11 +10,11 @@ on:
 permissions:
   contents: read
   id-token: write   # proves to the WOLF server that this is our job (data vault)
-concurrency: { group: wolf-dips, cancel-in-progress: false }   # the afternoon run waits until the morning run has handed over
+concurrency: { group: wolf-signals, cancel-in-progress: false }   # one runs, one waits and takes over
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with: { ref: main }
@@ -29,7 +30,7 @@ jobs:
       - run: pip install -q --require-hashes -r .github/requirements-engine.txt
       - name: follow prices
         env:
-          DIPS_LIVE: "${{ inputs.mode == 'live' && '1' || '0' }}"
+          WOLF_LIVE: "${{ inputs.mode == 'live' && '1' || '0' }}"
           ALPACA_KEY_ID: "${{ secrets.ALPACA_KEY_ID }}"
           ALPACA_SECRET_KEY: "${{ secrets.ALPACA_SECRET_KEY }}"
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"
@@ -38,4 +39,4 @@ jobs:
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
           PUSH_ALLOW_LEGACY: "${{ vars.PUSH_ALLOW_LEGACY || '1' }}"
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
-        run: python -u engine-private/dips_job.py trade
+        run: python -u engine-private/live_job.py trade
