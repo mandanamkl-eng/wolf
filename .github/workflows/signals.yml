@@ -2,12 +2,10 @@ name: wolf-signals
 # Follows US stocks and coins on live prices: buy and sell of two tested stock rules, and "take a look" on unusual moves.
 # OFF: trade/engine/signals.txt on main says off. No server step is needed.
 #   one trial evening   start this workflow by hand with mode dry: one run of about four hours (longer around the New York close), prints titles, sends nothing
-#   on                  signals.txt = live, then start once with mode live; each run starts the next one, the hourly clock below is only a safety net
+#   on                  signals.txt = live, add an hourly schedule here as a safety net, then start once with mode live; each run starts the next one
 #   off                 signals.txt = off, and cancel the run that is still going
 # The rules are PRIVATE: they are read from the private engine repo with ENGINE_TOKEN; only outputs are published (dips.json, moves.json, phone messages).
 on:
-  schedule:
-    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       mode: { description: "dry | live (live works only when signals.txt says live)", default: "dry" }
