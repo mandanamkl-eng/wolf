@@ -835,6 +835,36 @@ html.ml:not(#x):not(#y) #mth.mlHero[data-p4]::after{display:none!important}
 html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.mlCta{display:none!important}
 html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon{order:-1;margin:0 0 12px}
 html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon svg{width:64px!important;height:64px!important}
+/* the two tested rules for a beginner (beginner.js): two lines on Home, each opens one sheet. Never the green of a Buy: the short trades are being tested */
+html.ml:not(#x):not(#y) .bgR{display:grid;gap:10px;margin:14px 0 4px}
+html.ml:not(#x):not(#y) .bgR>button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:9px 40px 9px 16px;text-align:left;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A24F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right 14px center/20px no-repeat;color:var(--ink);cursor:pointer;--c:#7DA3DC}
+html.ml:not(#x):not(#y) .bgR>button[data-bg=short]{--c:#A9B8D6}
+html.ml:not(#x):not(#y) .bgR>button[data-st=unknown]{--c:var(--warn);border-style:dashed}
+html.ml:not(#x):not(#y) .bgR>button:active{transform:scale(.985)}
+html.ml:not(#x):not(#y) .bgR svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .bgR b{display:block;font:700 18px/1.25 var(--ui)}
+html.ml:not(#x):not(#y) .bgR i{display:block;font:500 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) .bgB{display:flex;flex-direction:column;align-items:stretch;gap:12px;font:500 15px/1.4 var(--ui);color:var(--ink);--bg:var(--card)}
+html.ml:not(#x):not(#y) .bgB p{margin:0;font-size:15px}
+html.ml:not(#x):not(#y) #mlTabs.mlOne{z-index:1}
+html.ml:not(#x):not(#y):not(#z):not(#w) .bgB .bgH{font:700 24px/1.2 var(--ui)!important}
+html.ml:not(#x):not(#y) .bgB .mlFrN{align-self:flex-start}
+html.ml:not(#x):not(#y) .bgC{padding:12px 14px 4px;border-radius:18px;border:1px solid var(--line)}
+html.ml:not(#x):not(#y) .bgC.smp{border:2px dashed var(--warn)}
+html.ml:not(#x):not(#y) .bgC h3{margin:4px 0 8px;font:700 20px/1.2 var(--ui)!important}
+html.ml:not(#x):not(#y) #bgL{display:grid;gap:12px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait] b:not(:has(>[data-tblold])){padding:14px 8px;gap:8px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait] b:not(:has(>[data-tblold]))::before{width:48px;height:48px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait]>.hmoon{margin-top:10px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait]>.hmoon svg{width:68px!important;height:68px!important}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR)>.mlTok{margin:6px 0 0}
+html.ml:not(#x):not(#y) .bgC .bgS{font-weight:700;color:var(--warn)}
+html.ml:not(#x):not(#y) .bgB label{display:block;font-size:15px}
+html.ml:not(#x):not(#y) .bgB input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:5px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 19px/1.2 var(--ui)}
+html.ml:not(#x):not(#y) .bgF,html.ml:not(#x):not(#y) .bgK{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.ml:not(#x):not(#y) .bgK button{min-height:52px;padding:6px 8px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 16px/1.25 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .bgK button[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+html.ml:not(#x):not(#y) .bgB summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
 /* ── Pro (owner, 26 Dec 2026: "very professional, clean and direct"): the signal strip, one grid of numbers, then named boxes ── */
 html.ml:not(#x):not(#y) .mlProC>.mlSgP{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 16px;margin:0 0 10px;border-radius:18px}
 html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=buy]{--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=sell]{--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}

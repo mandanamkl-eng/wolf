@@ -389,7 +389,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(det)stockBoxes(det,sbx);
-  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}readTx()}ideas();hero();homePlan();cta();calm(v);hints(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}readTx()}ideas();hero();homePlan();if(window.WBEG)WBEG.home();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g,box){pick[kind]=g;if(kind==='sym'&&simple()){SOLO.sym=hashSym();SB.t=SOLO.sym;SB.k=box!==undefined?box:g==='answer'?'why':g}try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
 // a slide box keeps the height of the slide it shows: measured again whenever the layout gives it another width (a tab, the desktop columns)
