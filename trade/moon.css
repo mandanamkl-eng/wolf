@@ -1008,3 +1008,12 @@ html.ml:not(#x):not(#y) .cwF{padding:14px 16px;border:1px solid var(--line);bord
 html.ml:not(#x):not(#y) .cwF b{display:block;font:700 19px/1.25 var(--ui)}
 html.ml:not(#x):not(#y) .cwF p{margin:6px 0 0;font-size:16px}
 html.ml:not(#x):not(#y) .cwC .rmL{display:flex;justify-content:space-between;align-items:center}
+/* pocket.js inside Simple (beginner.js moneySheet): the guide of money and goal in the look of the other sheets */
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .pk{gap:14px;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP h2{font:700 24px/1.2 var(--ui)!important;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP section h3{margin:0 0 2px;font:600 16px/1.3 var(--ui)!important;color:var(--mut);text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .b{margin:0 0 10px;font:700 21px/1.2 var(--ui)!important;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP :is(legend,p,summary){text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP u{color:var(--acc)}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .m>summary{color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .c button{padding:8px 12px}
