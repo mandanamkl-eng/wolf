@@ -6,7 +6,7 @@
 (function(root){
 const DAY=864e5,b36=n=>Math.max(0,Math.round(n||0)).toString(36);
 // what is due for one trade. p {st,tg,end}, x {rule: true = the rule itself sells, px, now, no: {reason: 1} answered "Not now", hit: 'stop'|'price' = already reached before}
-function due(p,x){const q=x.px>0?x.px:null,L=[];if(x.rule||x.hit==='rule')L.push('rule');if(p.st>0&&(x.hit==='stop'||q&&q<=p.st))L.push('stop');if(p.end>0&&x.now>=p.end)L.push('time');if(p.tg>0&&(x.hit==='price'||q&&q>=p.tg))L.push('price');
+function due(p,x){const q=x.px>0?x.px:null,L=[];if(x.rule||x.hit==='rule')L.push('rule');if(p.st>0&&(x.hit==='stop'||q&&q<=p.st))L.push('stop');if(x.hit==='time'||p.end>0&&x.now>=p.end)L.push('time');if(p.tg>0&&(x.hit==='price'||q&&q>=p.tg))L.push('price');
   if(p.end>0&&x.now<p.end&&x.now>=p.end-14*36e5)L.push('day');const k=L.find(r=>!(x.no||{})[r]);return k?{k}:L.length?{k:'later',of:L[0]}:null}
 // n = 0, 1, 2 for trades with the same name and the same end (one ms apart, so that each has its own id). After "Not now" on the time nothing is left to say: null
 function entry(sym,p,o,no,n){no=no||{};if(no.time)return null;const c=o.px,r=v=>+v.toFixed(4);return {id:`S|${sym}|${p.end>0?b36(p.end+(n||0)):'0'}`,t:sym,px:c,tp:p.tg>c&&!no.price?r(100*(p.tg/c-1)):null,sl:p.st>0&&p.st<c&&!no.stop?r(100*(1-p.st/c)):null,wx:!no.rule}}
@@ -15,7 +15,7 @@ const ask=(sym,s)=>({id:`Q|${sym}|${b36(s.end)}`,t:sym,px:s.px,tp:null,sl:null,w
 const open=(s,now)=>!!s&&!s.done&&now>=s.end&&now<s.end+3*DAY;
 const api={due,entry,ask,open};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
-const X=root.WREMX;if(!X)return;const {posState,pxNow,pxStale,posSave,tradeNums,sellEnd,decide,plainOf,askBought,askSold,skipBuy,sugAmt,sheet,render,go,ETK}=X;
+const X=root.WREMX;if(!X)return;const {posState,pxNow,pxStale,posSave,tradeNums,sellEnd,decide,plainOf,askBought,askSold,skipBuy,sugAmt,sheet,render,go,ETK,isDip}=X;
 const E=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),sym=pid=>pid.split('|')[0],beg=()=>document.body.dataset.lv==='beg',simple=()=>beg()&&!window.mlAll;
 let R={seen:{},no:{},hit:{}};try{const j=JSON.parse(localStorage.getItem('wt_rem')||'null');if(j)R={seen:j.seen||{},no:j.no||{},hit:j.hit||{}}}catch(e){}
 function save(sync){const now=Date.now();for(const k in R.seen)if(now>R.seen[k].end+14*DAY)delete R.seen[k];for(const m of [R.no,R.hit])for(const k in m)if(!X.POS[k])delete m[k];
@@ -26,17 +26,20 @@ function plan(pid){const n=tradeNums(pid),w=(X.POS[pid]||{}).w||{},s=R.seen[pid]
 function price(t){const p=pxNow(t);if(!(p>0))return null;try{if(!pxStale(t))return p;if(!X.CR[t]&&mktState().st!=='open'&&!tblOld(t))return p}catch(e){}return null}
 function check(pid){const o=X.POS[pid];if(!o||o.own)return null;const q=posState(pid),t=sym(pid);const px=price(t),p=plan(pid);if(p.tg<=o.px)p.tg=null;   // paid above the goal: the goal says nothing for this trade, here and on the phone
   if(q&&!q.unknown&&!o.w){const n=tradeNums(pid);if(n.stop||n.tg){o.w={st:n.stop||null,tg:n.tg||null};try{localStorage.setItem('wt_pos',JSON.stringify(X.POS))}catch(e){}}}   // a trade from before 28 Dec 2026 gets its plan written down too
-  const d=due(p,{rule:!!(q&&!q.hold),px,now:Date.now(),no:R.no[pid],hit:R.hit[pid]});
+  const d=due(p,{rule:!!(q&&!q.hold&&!q.why),px,now:Date.now(),no:R.no[pid],hit:q&&!q.hold&&q.why||R.hit[pid]});
   if(d&&(d.k==='stop'||d.k==='price')&&R.hit[pid]!==d.k){R.hit[pid]=d.k;save()}return d?{...d,plan:p}:{k:q&&!q.unknown&&(px>0||!(p.st>0))?'keep':'unknown',plan:p}}
 const WHY={rule:'WOLF\u2019s rule now says sell.',stop:'It fell to the stop price. Sell to limit the loss.',time:'The time is up: sell whatever the price is.',price:'It reached your sell price.',day:'Today is the last day to sell.'};
 // ---- "Did you buy it?"
 function shown(pid,P){if(!simple()||document.hidden||X.POS[pid]||R.seen[pid])return;const d=decide(pid);if(d.k!=='READY')return;const n=tradeNums(pid),now=Date.now();R.seen[pid]={px:d.px,st:n.stop||null,tg:n.tg||null,at:now,end:d.until>now?d.until:now+DAY};save(true)}
 const asks=()=>Object.keys(R.seen).filter(k=>!X.POS[k]&&!X.SKIP[k]&&open(R.seen[k],Date.now()));
 function ids(){const M={},n={};for(const k of Object.keys(X.POS).sort()){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const p=plan(k),b=sym(k)+'|'+(p.end||0);n[b]=n[b]===undefined?0:n[b]+1;const e=entry(sym(k),p,o,R.no[k],n[b]);if(e)M[k]=e}return M}
+// (a dip trade: its own job sends the sale; the reminder is the second line and stays quiet once that message has gone to the phone: engine/remind.py finds the id in the list "pos")
 // the push server gets the list only when prices and trades are loaded (or, when a file stays away, once every trade has its plan written down)
 const t0=Date.now(),ready=()=>!!(X.D.at&&window.__wt.M4)||Date.now()-t0>6e4&&Object.values(X.POS).every(o=>!o||o.own||o.w);let last='';const sig=()=>JSON.stringify([entries(),Object.keys(X.POS)]),sent=s=>{last=s};
 setInterval(()=>{try{if(!document.hidden&&isOn()&&ready()&&sig()!==last&&window.pushSync)window.pushSync()}catch(e){}},60e3);   // a changed goal, a sale made offline: sent as soon as it can be
-function entries(){const now=Date.now(),L=[];for(const k in X.POS){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const e=ids()[k];if(e)L.push(e)}
+const am=()=>{try{return !!(JSON.parse(localStorage.getItem('wt_np')||'{}')||{}).am}catch(e){return false}};
+function entries(){const now=Date.now(),L=am()?[{id:'M|DAILY|0',t:'SPY',px:1,tp:null,sl:null,wx:false}]:[];   // the morning message, only when the reader switched it on
+  for(const k in X.POS){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const e=ids()[k];if(e)L.push(e)}
   for(const k in R.seen){const s=R.seen[k];if(!s.done&&!X.POS[k]&&!X.SKIP[k]&&now<s.end+3*DAY)L.push(ask(sym(k),s))}return L}
 const dayN=ms=>new Date(ms).toLocaleDateString('en-GB',{weekday:'long',timeZone:'Europe/Oslo'});
 function done(pid){if(R.seen[pid]){R.seen[pid].done=1;save(true)}}
@@ -49,8 +52,11 @@ async function turnOn(){if(needApp())return say('First add WOLF to your Home Scr
   const own=owns()?' '+OWN:'';if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window)||!window.pushReg)return say('This phone cannot get alerts','Open WOLF once a day to see what to do.');
   let p='';try{p=await Notification.requestPermission()}catch(e){}if(p!=='granted')return say('Your phone blocks WOLF',`Switch it on in your phone: Settings, Notifications, WOLF.${own}`);
   let np0=null;try{np0=localStorage.getItem('wt_np');if(!beg()){const n=JSON.parse(np0||'{}')||{};n.turn=true;localStorage.setItem('wt_np',JSON.stringify(n))}}catch(e){}   // Pro: the turn alarm goes on with it
-  try{await Promise.race([window.pushReg(false),new Promise((r,j)=>setTimeout(()=>j(new Error('time')),15e3))]);say('This phone is connected','WOLF can now send you messages. The first one shows now. If you do not see it, open your phone\u2019s Settings, Notifications, WOLF.')}   // pushReg resolves only when the server answered ok
+  try{await Promise.race([window.pushReg(false),new Promise((r,j)=>setTimeout(()=>j(new Error('time')),15e3))]);say('This phone is connected','WOLF can now send you messages. The first one shows now. If you do not see it, open your phone\u2019s Settings, Notifications, WOLF.');morning()}   // pushReg resolves only when the server answered ok
   catch(e){try{np0==null?localStorage.removeItem('wt_np'):localStorage.setItem('wt_np',np0)}catch(x){}say('Not connected yet',`WOLF could not reach its message server. Try again later.${own}`)}home()}
+// offered once, on the sheet that says the phone is connected
+function morning(){const x=document.querySelector('#sheet #rmX');if(!x||am()||!beg())return;const b=document.createElement('button');b.type='button';b.className='rmN rmBig';b.id='rmA';b.textContent='Also one short message every morning';x.before(b);
+  b.onclick=()=>{try{const n=JSON.parse(localStorage.getItem('wt_np')||'{}')||{};n.am=true;localStorage.setItem('wt_np',JSON.stringify(n))}catch(e){return}b.outerHTML='<p role="status">Yes: one message every morning. You can stop it with the bell.</p>';try{window.pushSync()}catch(e){}}}
 const owns=()=>Object.values(X.POS).some(o=>o&&!o.own);
 // the one step of a first visit, both levels (owner, 28 Dec 2026: every new user is told to switch the alarm on)
 function alarm(){if(isOn())return;const S=beg(),n=needApp();const m=sheet(`<div class="bgB" data-nofold><b class="bgH">${S?'Tell me when to buy and sell':'Turn on your alerts'}</b><p>${S?'WOLF watches the market. Your phone tells you when there is something to do. Most days there is nothing.':'Buy, sell, stop and info alerts come to this phone, also when WOLF is closed.'}</p>${n?'<p>Your iPhone needs one step first: tap Share (the square with an arrow), then \u201cAdd to Home Screen\u201d. Open WOLF from there and it asks again.</p><button type="button" class="mlDo" id="rmX">I will do that</button>':`<button type="button" class="mlDo" id="rmY">${S?'Yes, tell me':'Turn on alerts'}</button><button type="button" class="rmN" id="rmX">Not now</button>`}</div>`);
@@ -60,7 +66,7 @@ function strip(){const c=document.getElementById('mtc');if(!c)return;let r=c.que
   const h=`<span>${owns()?'Reminders to sell are off':'Phone alerts are off'}. <u>Switch on</u></span>`;if(!r){r=document.createElement('button');r.type='button';r.className='rmL rmOff';r.dataset.ron='1';r.dataset.nofold=''}const b=c.querySelector(":scope>.bgR"),a=c.querySelector(":scope>.mlTok");if(b&&a?a.nextElementSibling!==r:c.lastElementChild!==r)b&&a?a.after(r):c.append(r);if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h}}
 // after "I bought it": one sentence about what WOLF does and does not do, and one button
 function saved(pid){const o=X.POS[pid];if(!o)return;try{if(!JSON.parse(localStorage.getItem('wt_pos')||'{}')[pid])return}catch(e){return}   // not stored (posSave has said so): never "Saved"
-  const s=R.seen[pid]||{},n=tradeNums(pid),t=sym(pid);o.w={st:n.stop||s.st||null,tg:n.tg||s.tg||null};done(pid);posSave();if(!simple())return;const c=check(pid),h=c&&WHY[c.k]?`Saved. Now sell ${E(t)}`:`Saved. Keep ${E(t)}`,x='WOLF cannot sell for you. You sell in your bank or broker.';
+  const s=R.seen[pid]||{},n=tradeNums(pid),t=sym(pid);o.w={st:n.stop||s.st||null,tg:n.tg||s.tg||null,...(isDip(pid)?{last:(WDIPS.get(pid)||{}).last_day||null}:{})};done(pid);posSave();if(!simple())return;const c=check(pid),h=c&&WHY[c.k]?`Saved. Now sell ${E(t)}`:`Saved. Keep ${E(t)}`,sp=plan(pid).st,x=`WOLF cannot sell for you.${sp>0&&h.startsWith('Saved. Keep')?` Set the stop in your bank or broker now, so that it can sell for you: <b>${pxFmt(sp)}</b>. In a fast fall you can get less.`:' You sell in your bank or broker.'}`;
   if(isOn())return say(h,`${x} Your phone will tell you when.`);
   const m=sheet(`<div class="bgB" data-nofold><b class="bgH">${h}</b><p>${x}</p><button type="button" class="mlDo" id="rmY">Remind me to sell</button><button type="button" class="rmN" id="rmX">Not now</button></div>`);m.querySelector('#rmX').onclick=()=>m.remove();m.querySelector('#rmY').onclick=()=>{m.remove();turnOn()}}
 // the short forms of Simple: the app's own form (same checks, same saving) with one field; everything else in it stays in Pro
@@ -69,7 +75,8 @@ function form(m,pid,sell,past){if(!simple()||ETK())return;const t=sym(pid),d=m.f
   const lab=(i,x)=>{const l=document.createElement('label');l.textContent=x;l.append(i);i.removeAttribute('style');return l},y=q(sell?'mtS':'mtY'),n=q('mtN'),er=q('mtEr'),dl=q('mtD'),dt=q('mtDt');
   box.append(h);if(dt){if(s)dt.value=new Date(s.at).toLocaleDateString('en-CA');box.append(lab(dt,'The day you bought it'))}
   box.append(lab(f,sell?`Price for one ${cr?'coin':'share'}, in dollars`:`Price you paid for one ${cr?'coin':'share'}, in dollars`));if(!f.value)f.placeholder='See your bank or broker';if(f.value){const p=document.createElement('p');p.textContent='This is the price now. Change it if yours was different.';box.append(p)}
-  const a=q('mtA');if(a){a.type='hidden';a.value=sugAmt(pid)||'';box.append(a)}if(er)box.append(er);
+  const a=q('mtA');if(a){let set=1;try{set=localStorage.getItem('wt_cur')||Object.values(X.POS).some(o=>o&&o.amt)||X.DONE.some(d=>d.amt);if(!set&&Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Oslo')X.CUR='kr'}catch(e){}   // a first amount in Norway is in kroner
+    a.value=sugAmt(pid)||'';box.append(lab(a,`Money you put in, in ${X.CUR==='kr'?'kr':X.CUR==='€'?'euro':'dollars'} (you can skip this)`))}if(er)box.append(er);
   y.className='mlDo';y.removeAttribute('style');y.textContent='Save';n.className='rmN';n.removeAttribute('style');n.textContent='Cancel';n.onclick=()=>m.remove();box.append(y,n);if(dl){dl.className='rmN';dl.removeAttribute('style');dl.textContent=`I never bought ${t}. Remove it`;box.append(dl)}d.replaceChildren(box)}
 // "+ Add what you own" in Simple (judge, 28 Dec 2026: it unfolded the whole form of Pro): name and price paid, nothing else. Saved like the form of Pro with its own
 // starting values (up 5%, and the turn down after a high), and the sheet after it says in plain words what WOLF will tell

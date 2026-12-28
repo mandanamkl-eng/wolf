@@ -1006,6 +1006,21 @@ html.ml:not(#x):not(#y) .bgB>.bgS{font-weight:700;color:var(--warn)}
 html.ml:not(#x):not(#y) .bgN{display:flex;align-items:center;justify-content:space-between;color:var(--mut)}
 html.ml:not(#x):not(#y) .bgN button{min-width:48px;min-height:44px;border:0;background:none;color:var(--acc);font:600 26px/1 var(--ui);cursor:pointer}
 html.ml:not(#x):not(#y) .bgN button:disabled{opacity:.3}
+/* calm.js: a falling day and the week, quiet on purpose: no red, no green */
+html.ml:not(#x):not(#y) .cwC{display:grid;gap:10px;margin:10px 0 4px}
+html.ml:not(#x):not(#y) .cwF{padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:500 16px/1.4 var(--ui);text-align:left}
+html.ml:not(#x):not(#y) .cwF b{display:block;font:700 19px/1.25 var(--ui)}
+html.ml:not(#x):not(#y) .cwF p{margin:6px 0 0;font-size:16px}
+html.ml:not(#x):not(#y) .cwC .rmL{display:flex;justify-content:space-between;align-items:center}
+/* pocket.js inside Simple (beginner.js moneySheet): the guide of money and goal in the look of the other sheets */
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .pk{gap:14px;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP h2{font:700 24px/1.2 var(--ui)!important;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP section h3{margin:0 0 2px;font:600 16px/1.3 var(--ui)!important;color:var(--mut);text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .b{margin:0 0 10px;font:700 21px/1.2 var(--ui)!important;text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP :is(legend,p,summary){text-align:left}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP u{color:var(--acc)}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .m>summary{color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .c button{padding:8px 12px}
 
 /* 28 Dec 2026: the moon of a symbol page, its words under it, and a thin line round every row that opens */
 html.ml:not(#x):not(#y) .det>h2:has(.mnDial){margin:4px 0 12px!important;grid-template-rows:56px 1fr auto;row-gap:2px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.mlNm{align-self:start}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.symmn{grid-row:1/3;margin:0 0 6px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>small{grid-row:3;grid-column:1/-1}
