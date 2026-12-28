@@ -18,7 +18,7 @@ for(const [nm,T0] of ST)for(const lv of ['beg','pro']){
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'domcontentloaded'});await p.clock.runFor(3000);await p.waitForTimeout(600);
  for(const t of ['NVDA','GOOG','BTC']){await p.evaluate(t=>window.__ev("open('"+t+"')"),t);for(let i=0;i<5;i++){await p.clock.runFor(900);await p.waitForTimeout(250)}
   const r=await p.evaluate(()=>{const h=document.querySelector('#view h2'),e=h&&h.querySelector('[data-lp]');if(!e)return {no:1,tx:(document.getElementById('view').innerText||'').slice(0,80)};const bx=e.getBoundingClientRect(),d=e.closest('details');
-   return {v:bx.height>0&&bx.width>0,shut:!!d&&!d.open,n:parseFloat(e.textContent.replace(/,/g,'')),in:h.innerText.replace(/\s+/g,' ').includes(e.textContent.trim()),h:h.innerText.replace(/\s+/g,' ').slice(0,110),wold:!!h.querySelector('[data-wold]')}});
+   return {v:bx.height>0&&bx.width>0,shut:!!d&&!d.open,n:parseFloat(e.textContent.replace(/,/g,'')),in:h.innerText.replace(/\s+/g,' ').includes(e.textContent.trim()),h:(e.closest('h2>small')||h).innerText.replace(/\s+/g,' '),wold:!!h.querySelector('[data-wold]')}});
   ok(!r.no&&r.v&&!r.shut&&r.n>0&&r.in,nm+' · '+lv+' · '+t+': the price stands in sight at the top '+JSON.stringify(r));
   if(t==='BTC'){const g=await p.evaluate(()=>{const h=document.querySelector('#view h2');return {live:!!h.querySelector('.live'),cold:(h.querySelector('[data-cold]')||{}).textContent||''}});
    ok(g.live||/last price .*\d\d:\d\d Oslo/.test(g.cold),nm+' · '+lv+' · BTC: the price is either live or carries its time '+JSON.stringify(g));
