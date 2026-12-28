@@ -31,11 +31,19 @@ except Exception: pass
 try:   # stocks found by the Gap Radar (may be outside the app list)
     for k, v in json.load(open(os.path.join(DD, 'radar.json'))).get('px', {}).items(): px.setdefault(k, v)
 except Exception: pass
+# 28 Dec 2026: AT&T (T), Seagate (STX) and Citigroup (C) share their letters with coins on Binance and got the COIN's price here.
+# A name is a coin only when WOLF's own list says so, or when WOLF has no stock price for it.
+try: _L = {x.strip() for x in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'symbols.txt'))}
+except Exception: _L = set()
+_stk = set(px); bp = {}
+def coin(t):
+    if not _L: return t + 'USDT' in bp   # the list could not be read
+    return t + '-USD' in _L or (t not in _stk and t not in _L and '.' not in t and t + 'USDT' in bp)
 try:
     bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
     for s in subs:
         for o in s['own']:
-            if o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']; pxat[o['t']] = time.time()
+            if coin(o['t']) and o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']; pxat[o['t']] = time.time()
 except Exception as e: print('own: binance fail', e)
 _ex = {}
 def wolf_exit(t):
