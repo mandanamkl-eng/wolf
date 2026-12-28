@@ -65,9 +65,6 @@ function jobsToday(now = new Date()) {
   }
   add('crypto', hm('00:10'), 'models.yml', 'crypto', 'utc');
   for (let h = 0; h < 24; h += 3) add('cwatch-' + h, h * 60 + 40, 'models.yml', 'watch', 'utc');
-  // live signals for stocks and coins (signals.yml), around the clock; off unless SIGNALS is set on this server. A run lasts about four hours; every
-  // two hours a new one is put in line, so one is always waiting to take over
-  if (['dry', 'live'].includes(ENV.SIGNALS)) for (let h = 1; h < 24; h += 2) add('signals-' + h, h * 60, 'signals.yml', ENV.SIGNALS, 'utc');
   return J;
 }
 
@@ -93,7 +90,7 @@ async function tick() {
   for (const j of jobsToday(now)) {
     const cur = j.clock === 'ny' ? n.hm : u.hm;
     if (st.fired[j.key] || cur < j.at || cur >= j.at + 10) continue;   // fire once, within 10 min of its time
-    try { await dispatch(j.wf, j.wf === 'signals.yml' ? { mode: j.mode } : { mode: j.mode, force: '0' }); st.fired[j.key] = Date.now(); st.last = { key: j.key, at: now.toISOString() }; save(); }
+    try { await dispatch(j.wf, { mode: j.mode, force: '0' }); st.fired[j.key] = Date.now(); st.last = { key: j.key, at: now.toISOString() }; save(); }
     catch (e) { log('dispatch failed', j.key, e.message); st.err = { key: j.key, msg: e.message, at: now.toISOString() }; save(); }
   }
   // keep the always-on wolf-live job alive in market hours (its own hourly cron is only a slow safety net)
