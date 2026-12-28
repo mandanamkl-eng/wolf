@@ -122,6 +122,8 @@ def webpush_all(msgs):
     # If the WOLF server cannot be asked right now, phones that proved their access when they registered still get their alerts.
     # A registration without an id (made by an old app version) is skipped, unless PUSH_ALLOW_LEGACY=1 (only for the changeover days).
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
+    except Exception: remind = None
     gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
@@ -139,11 +141,13 @@ def webpush_all(msgs):
             mm = dict(m); mm.pop('lv', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id'])
+            if remind and s.get('own') and remind.hold(s, m, trade_of(m) if 'trade_of' in globals() else m.get('pid')): continue
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); told = remind.mark(s, m) if remind and s.get('own') else []
             except Exception as e:
-                badn += 1
+                badn += 1; told = []
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))   # never the full error: it can hold the phone's push address
+            if told: s['fired'] = (s.get('fired') or []) + told; remind.store(url, key, s['id'], told)
     print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
