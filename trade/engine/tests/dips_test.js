@@ -9,6 +9,7 @@ const sold=(o={})=>file({trades:[],closed:[tr({state:'sold_target',exit:105.2,ex
 const ms=s=>Date.parse(s);
 ok(W.isDip(ID)&&!W.isDip('ZZT|m4|2026-12-16')&&!W.isDip('dips|ZZT|2026-12-16'),'the id: name first, then dips, then the day');
 ok(W.status(null,'2026-12-16')==='off'&&W.status(file(),'2026-12-16')==='ok'&&W.status(file(),'2026-12-17')==='unknown'&&W.status(file({ok:false}),'2026-12-16')==='unknown'&&W.status({trades:[]},'2026-12-16')==='unknown','no file = off, old or not ok = unknown');
+for(const [m,o] of [['no list of buys',{check:{at:'2026-12-16T20:32:00Z'}}],['a list that is no list',{check:{at:'2026-12-16T20:32:00Z',buy:{}}}],['an unreadable time',{check:{at:'soon',buy:[]}}],['a time in the future',{check:{at:'2027-03-01T20:32:00Z',buy:[]}}]])ok(W.status(file(o),'2026-12-16',ms('2026-12-17T07:00:00Z'))==='unknown','bad file: '+m);
 ok(W.buys(file(),ms('2026-12-17T15:00:00Z')).length===1&&W.buys(file(),ms('2026-12-17T15:30:00Z')).length===0&&W.buys(file({trades:[tr({state:'sell_at_open'})]}),ms('2026-12-17T15:00:00Z')).length===0,'to buy only inside its time and while it is open');
 ok(W.until(file(),ID)===ms('2026-12-17T15:30:00Z')&&isNaN(W.until(file(),'ZZT|dips|2026-12-10')),'the end of the buy time belongs to this trade only');
 ok(W.state(file(),ID,'2026-12-16').hold&&!W.state(file(),ID,'2026-12-16').unknown&&W.state(file(),ID,'2026-12-17').unknown&&W.state(file(),'ZZQ|dips|2026-12-16','2026-12-16').unknown,'keep only with a good check; not in the file = unknown');

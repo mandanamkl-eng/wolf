@@ -17,4 +17,7 @@ for(const o of[{amount:0},{amount:-1},{amount:NaN},{amount:'x'},{years:0},{gain:
 const p={fund:2000,bank:8000,sellAt:10102,date:'2027-12-28',day};ok(P.now(p).act==='keep'&&P.now({...p,fund:2102}).why==='goal'&&P.now({...p,day:'2027-12-28'}).why==='date','sale signal');ok(P.now({...p,fund:900}).act==='keep','no sale because of a fall');
 for(const q of[null,{},{...p,fund:NaN},{...p,fund:undefined},{...p,bank:null},{...p,day:''},{...p,sellAt:0}])ok(P.now(q).act==='unknown','missing price is unknown');
 let t=P.trades(1e4,10);ok(!t.ok&&t.min===66700,'10,000 kr is too little');t=P.trades(66700,10);ok(t.ok,'minimum passes');ok(!P.trades(66500,10).ok,'under minimum fails');near(P.trades(5000,10).fees,2486,'fees a year');ok(P.trades(1e5,0,.007).min===0&&!P.trades(1e5,0,.007).ok,'dear currency never passes');
+// judge 28 Dec 2026: an empty sum is an example, and the fee behind "too high" is named, as an example or as the reader's own
+for(const A of[1e4,1e5]){const e=P.answer({amount:A,goal:'sum',day}),f=P.answer({amount:A,goal:'sum',sum:A*1.2,day});ok(e.example.goal===true&&e.gain===.1,'empty sum is an example');ok(f.example.goal===false&&Math.abs(f.gain-.2)<1e-9,'typed sum is not')}
+{const x=P.answer({day}).trade,y=P.answer({fee:0,day}).trade,z=P.answer({fee:39,day}).trade;ok(x.exFee&&x.fee===10&&!y.exFee&&y.fee===0&&y.ok&&!z.exFee&&z.fee===39&&!z.ok&&z.min===260000,'the fee and whose it is '+JSON.stringify([x,y,z]))}
 ok(P.bankMonths(.01,0)===null&&P.bankMonths(.12,12)===12,'bank months');console.log('pocket ok',n);

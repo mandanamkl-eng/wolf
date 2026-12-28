@@ -25,12 +25,12 @@ function answer(o){o=o||{};
   for(const k of ['amount','gain','sum','years'])if(o[k]!=null&&!pos(o[k]))return {error:k};
   for(const k of ['loss','rate','fee'])if(o[k]!=null&&!(o[k]===0||pos(o[k])))return {error:k};
   if(o.loss>1)return {error:'loss'};
-  const ex={amount:o.amount==null,goal:o.goal==null,loss:o.loss==null},A=ex.amount?EX.amount:o.amount,rate=o.rate==null?EX.rate:o.rate,loss=ex.loss?EX.loss:o.loss,day=o.day||new Date().toISOString().slice(0,10);
+  const ex={amount:o.amount==null,goal:o.goal==null||o.goal==='sum'&&o.sum==null,loss:o.loss==null},A=ex.amount?EX.amount:o.amount,rate=o.rate==null?EX.rate:o.rate,loss=ex.loss?EX.loss:o.loss,day=o.day||new Date().toISOString().slice(0,10);
   const years=o.years==null?(o.goal==='profit'?1:o.goal==='grow'?10:EX.years):o.years,grow=o.goal==='grow';
   let gain=o.goal==='sum'&&o.sum!=null?o.sum/A-1:o.gain==null?(o.goal==='profit'?.01:EX.gain):o.gain;
   const date=addYears(day,years),r={amount:A,years,date,gain:grow?null:gain,example:ex,rate,bank:{end:A*(1+rate/100)**years,months:grow?null:bankMonths(gain,rate),cover:A<=RULE.guarantee}};
   r.bank.reaches=!grow&&r.bank.months!=null&&r.bank.months<=years*12+1e-9;
-  r.trade=trades(A,o.fee==null?EX.fee:o.fee);
+  r.trade={...trades(A,o.fee==null?EX.fee:o.fee),fee:o.fee==null?EX.fee:o.fee,exFee:o.fee==null};
   if(!grow&&gain<=0){r.note='have';return r}
   if(loss===0){r.note='noloss';return r}
   if(years<1){r.note='short';return r}
@@ -79,7 +79,7 @@ function mount(el,opt){if(!el)return;opt=opt||{};let v={amount:null,goal:null,ga
     if(L)W.push(card('Leave it to grow',`Middle past result: ${about(L.middle)}`,[['In a world fund',kr(L.fund)],L.bank>=1&&['Stays in the bank',kr(L.bank)],['Sell on',day(a.date)],['Ended with a loss',`${L.below} of 100`],['Worst past end',about(L.worst)],['Worst on the way',about(L.low)]]));
     const note={noloss:'If nothing may be lost, the bank is the only one of the three that fits.',short:'Under one year is too short for a fund.',toobig:'More than doubling the money was not tested. No way here shows it.'}[a.note];
     return `<p>${ex}${a.example.goal?`Example goal: +${kr(A*a.gain)} in ${yr(a.years)}. `:''}${a.example.loss?`Example loss limit: ${kr(A*EX.loss)}. `:''}${goal&&B.reaches?`<b>At ${a.rate}% interest, the bank gets there in ${span(B.months)}.</b>`:''}${note?E(note):''}</p><div class="w">${W.join('')}</div>
-      ${opt.trades===false?'':`<p><b>WOLF\u2019s share trades:</b> ${T.ok?'fees are low enough with this amount.':`fees are too high under ${kr(T.min)}.`}</p>`}
+      ${opt.trades===false?'':`<p><b>WOLF\u2019s share trades:</b> with ${T.exFee?'an example fee':'your fee'} of ${n(T.fee)}\u00a0kr for each buy and each sale, costs are ${T.ok?'low enough with this amount':`too high under ${kr(T.min)}`}.</p>`}
       <details><summary><u>How sure is this?</u></summary><p class="s">This is what happened from 1972 to 2026, not a promise. A world fund owns shares in many companies all over the world. Few separate periods stand behind it: about 18 of 3 years, 5 of 10 years. A bank rate of ${a.rate}% is used for all years; rates change. Before tax.${L?` In harder times (USA from 1927, Japan from 1985) \u201cLeave it to grow\u201d could end at ${about(L.hard)}, and stand lower on the way.`:''} General information, not personal advice.</p></details>`}
   function draw(){const A=v.amount||EX.amount,g=v.goal,m=el.querySelector('.m'),open=m&&m.open;
     el.innerHTML=`<div class="pk"><h2>What can my money do?</h2>${chips('amount',[[10000,'10,000 kr'],[50000,'50,000 kr'],[100000,'100,000 kr'],[200000,'200,000 kr'],['other','Other'],['null','I don\u2019t know yet']],'How much money?')}
