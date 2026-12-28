@@ -10,7 +10,9 @@ let [p,ctx]=await open('2026-12-17T15:00:00Z');
 let t=await p.evaluate(()=>{const e=document.getElementById('whH');return e?e.innerText.replace(/\s+/g,' '):null});
 ok(t&&/WOLF HOUR/.test(t)&&/US market close/.test(t)&&/06:00/.test(t),'wolf hour: close in 06:00 -> '+t);
 ok(/\d\d:\d\d Oslo/.test(t||''),'wolf hour shows Oslo time');
+await p.evaluate(()=>{localStorage.setItem('wt_brief','1');go('news')});await p.waitForTimeout(2000);
 let m=await p.evaluate(()=>{const e=document.getElementById('dayHub');return e?e.innerText.replace(/\s+/g,' '):''});
+await p.evaluate(()=>go('trade'));await p.waitForTimeout(1200);
 
 ok(!/σ/.test(m),'no sigma outside Pro');
 const n=await p.evaluate(()=>document.querySelectorAll('#mnStrip [data-ft]').length);ok(n>=1,'moon row has symbols: '+n);

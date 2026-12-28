@@ -23,7 +23,8 @@ function symGroup(e){if(e.classList.contains('mlMoreB')&&e.dataset.g==='research
   if(e.matches('.symbar,h2'))return '';
   if(/^(symNews|snews)$/.test(e.id)||/^\W*Company News/.test(txt(e)))return 'news';
   if(has(e,'mlbar'))return 'chart';
-  if(has(e,'moonc')||e.id==='symImp')return 'answer';
+  if(e.id==='symImp')return 'news';   // owner, 28 Dec 2026: news is for who wants to read, at both levels (a dot on the News tab says there is some)
+  if(has(e,'moonc'))return 'answer';
   if(e.querySelector('[data-ph]')||/Signal history|Cycle research|^PRIME/.test(txt(e))||e.id==='past')return 'turns';
   if(e.id==='wcBox'||has(e,'tfg')||e.matches('a.chip')||e.querySelector('[data-c]')||/How far the price usually moves/.test(txt(e)))return 'chart';
   return 'answer'}
@@ -288,7 +289,7 @@ function tokens(m){const c=document.getElementById('mtc');let b=c&&c.querySelect
 // (Trend 4h: MSTR 5 Aug 2024, stop 139.53, open 103.30; Swing: MDGL Feb 2009, stop 214.20, open 52.85). The tests ran with the same stop as the plan.
 const GAPW=/^(Trend 4h|WOLF Swing)/;
 const BXT=(e,q)=>{const x=e.querySelector(q);if(!x)return '';const c=x.cloneNode(true);c.querySelectorAll('.nfoT,.mlBx,svg,button').forEach(n=>n.remove());return c.textContent.replace(/\s+/g,' ').trim()};
-const BXS=[['#mnStrip details.tapB',()=>['The market moons','every one, and what moves it']],['#view>#dayHub',e=>['Calendar and news',(BXT(e,'summary').split('\u00B7')[1]||'').trim().replace(/$/,', what is due today')]],
+const BXS=[['#mnStrip details.tapB',()=>['The market moons','every one, and what moves it']],['#view>#dayHub',()=>['Today\u2019s brief','calendar, headlines and what moved']],
  ['#focC',e=>{const n=/\((\d+)\)/.exec(BXT(e,'summary'));return ['Check first today',(n?n[1]+' names':'names')+' that moved or have news']}],
  ['#view>details.fold2:not(#focC)',e=>{if(e.dataset.f2==='all')return ['All names','coins, stocks, indexes and your watchlist'];return ['Seen by a WOLF rule',sigSay(e)]}],
  ['#view>#homeMore,#homeMore',()=>['Models and results','with focus list, radar and guide']],['#view>#prac',()=>['Practice account','trade with play money, coach']],
@@ -315,9 +316,13 @@ function cta(){const m=document.getElementById('mth');tokens(m);signalHome(m);bo
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':(typeof tblOld==='function'&&tblOld())?'See what WOLF waits for':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'Take a look';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}
   const a=document.querySelector('.mlDet>.actcard');
   if(a&&!a.querySelector('.mlCta,button.go,.pri')&&document.querySelector('[data-ph]')){const b=document.createElement('button');b.type='button';b.className='mlCta';b.textContent='When could it turn?';b.onclick=()=>go('sym','turns');a.appendChild(b)}}
+// owner, 28 Dec 2026: "people have no patience for long reading": on Trade every explaining paragraph is one short line, the text opens on a tap. The numbers and "not a promise" stay in sight
+const RDX=[['#pack>.pkS:not(.mut)','What this means'],['#rare>.drN','Past test, not a promise'],['#pmem>.drN','Losses included, not a promise'],['#rjrn>.drN','What the marks mean']];
+function readTx(){if(ALL)return;for(const [q,t] of RDX)for(const e of document.querySelectorAll(q)){if(e.dataset.rd)continue;e.dataset.rd=1;e.hidden=true;const b=document.createElement('button');b.type='button';b.className='mlRdB';b.setAttribute('aria-expanded',RDO.has(q));b.textContent=t;if(RDO.has(q))e.hidden=false;b.onclick=()=>{const on=e.hidden;e.hidden=!on;b.setAttribute('aria-expanded',on);on?RDO.add(q):RDO.delete(q)};e.before(b)}}
+const RDO=new Set();
 const TITLES={sig:'Signals'};
 function pages(v){const t=TITLES[document.body.dataset.pg];if(t&&v.firstElementChild&&!v.querySelector(':scope>.mlTitle')){const h=document.createElement('h2');h.className='mlTitle';h.textContent=t;v.prepend(h)}
-  if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);
+  if(document.body.dataset.pg==='sig'&&!ALL)sigTop(v);if(document.body.dataset.pg==='news')boxes();
   v.querySelectorAll('.row svg.moon,h2 .symmn svg').forEach(surface);calm(v);hints(v);watch(v);days(v);tfNote(v);trades(v)}
 // Signals answers first, from the same list as Home: what there is to do now. Then the running signals, open.
 function sigTop(v){const f=v.querySelector(':scope>details[data-fold=open]'),h=v.querySelector(':scope>.mlTitle');if(!f||!h)return;let S=window.WOLFST;try{if(S&&typeof todayBuys==='function')S=Object.assign({},S,{ready:todayBuys().length})}catch(e){}
@@ -375,7 +380,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(det)stockBoxes(det,sbx);
-  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}const d=document.getElementById('dayHub');if(d&&!ALL&&!d.dataset.mlD){d.dataset.mlD=1;let k=null;try{k=localStorage.getItem('wt_day_'+(document.body.dataset.lv||'beg'))}catch(e){}if(k==null)d.open=false}}ideas();hero();cta();calm(v);hints(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}readTx()}ideas();hero();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g,box){pick[kind]=g;if(kind==='sym'&&simple()){SOLO.sym=hashSym();SB.t=SOLO.sym;SB.k=box!==undefined?box:g==='answer'?'why':g}try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
 // a slide box keeps the height of the slide it shows: measured again whenever the layout gives it another width (a tab, the desktop columns)
