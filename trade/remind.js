@@ -32,8 +32,8 @@ const WHY={rule:'WOLF\u2019s rule now says sell.',stop:'It fell to the stop pric
 // ---- "Did you buy it?"
 function shown(pid,P){if(!simple()||document.hidden||X.POS[pid]||R.seen[pid])return;const d=decide(pid);if(d.k!=='READY')return;const n=tradeNums(pid),now=Date.now();R.seen[pid]={px:d.px,st:n.stop||null,tg:n.tg||null,at:now,end:d.until>now?d.until:now+DAY};save(true)}
 const asks=()=>Object.keys(R.seen).filter(k=>!X.POS[k]&&!X.SKIP[k]&&open(R.seen[k],Date.now()));
-function ids(){const M={},n={};for(const k of Object.keys(X.POS).sort()){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const p=plan(k),b=sym(k)+'|'+(p.end||0);n[b]=n[b]===undefined?0:n[b]+1;const e=entry(sym(k),p,o,R.no[k],n[b]);if(e&&isDip(k))Object.assign(e,{tp:null,sl:null,wx:false});if(e)M[k]=e}return M}
-// (a dip trade: its own job sends the sale by price, stop and rule; from here only the last day, so that nothing rings twice)
+function ids(){const M={},n={};for(const k of Object.keys(X.POS).sort()){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const p=plan(k),b=sym(k)+'|'+(p.end||0);n[b]=n[b]===undefined?0:n[b]+1;const e=entry(sym(k),p,o,R.no[k],n[b]);if(e)M[k]=e}return M}
+// (a dip trade: its own job sends the sale; the reminder is the second line and stays quiet once that message has gone to the phone: engine/remind.py finds the id in the list "pos")
 // the push server gets the list only when prices and trades are loaded (or, when a file stays away, once every trade has its plan written down)
 const t0=Date.now(),ready=()=>!!(X.D.at&&window.__wt.M4)||Date.now()-t0>6e4&&Object.values(X.POS).every(o=>!o||o.own||o.w);let last='';const sig=()=>JSON.stringify([entries(),Object.keys(X.POS)]),sent=s=>{last=s};
 setInterval(()=>{try{if(!document.hidden&&isOn()&&ready()&&sig()!==last&&window.pushSync)window.pushSync()}catch(e){}},60e3);   // a changed goal, a sale made offline: sent as soon as it can be
