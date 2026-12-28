@@ -53,6 +53,6 @@ g['webpush_all'](four + [dict(kind='buy', sym='KO', title='BUY KO', body='b', pi
 ends = [e for e, d in got if d.get('turn')]
 ok(ends == ['on+follows'] * 3, 'turn alarm: only the phone that asked and follows the name, at most 3 in a run: ' + str(ends))
 ok(sorted(e for e, d in got if d.get('kind') == 'buy') == sorted(s['sub']['endpoint'] for s in subs), 'other alerts are untouched')
-ok("log_alerts([m for m in PUSH if not m.get('turn')])" in src, 'a turn alarm is personal: not written to the shared inbox')
+ok("log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)" in src and "if e['grp']])] if m]" in src, 'a turn alarm is personal: not written to the shared inbox')
 wk = open(os.path.join(ENG, 'push', 'worker.js')).read(); ok('turn: !!b.np.turn' in wk, 'the push server keeps the switch of each phone')
 print(f'turn alarm: {P} passed, {F} failed'); sys.exit(1 if F else 0)

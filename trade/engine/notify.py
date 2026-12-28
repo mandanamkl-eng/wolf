@@ -29,7 +29,8 @@ except Exception:
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
-    if not (msgs and url and key and priv): return
+    YEL = globals().get('YELLOW') or []
+    if not ((msgs or YEL) and url and key and priv): return
     try:
         from pywebpush import webpush, WebPushException
         rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
@@ -37,14 +38,17 @@ def webpush_all(msgs):
     except Exception as e: print('push list fail', type(e).__name__); return
     # phone lock (same rule as pushlib.webpush_all): only phones that registered with their WOLF access key and still have access
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
-    gone = []
+    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
-        nturn = 0
-        for m in msgs:
-            if m.get('turn'):   # turn alarm (owner 23 + 25 Dec 2026): only a phone that switched it on; AI stocks, coins and the phone's own watchlist; at most 3 in one run
+        nturn = 0; mine = []
+        if np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks, coins and the phone's own watchlist
+            import turnalarm
+            mine = [turnalarm.yellow_message([dict(e, mine=e['sym'] in (s.get('fav') or [])) for e in YEL if e['grp'] or e['sym'] in (s.get('fav') or [])])]
+        for m in [x for x in mine if x] + list(msgs or []):
+            if m.get('turn') and m not in mine:   # turn alarm (owner 23 + 25 Dec 2026): only a phone that switched it on; AI stocks, coins and the phone's own watchlist; at most 3 in one run
                 if not np.get('turn') or not (m.get('grp') or m.get('sym') in (s.get('fav') or [])) or nturn >= 3: continue
                 nturn += 1
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
@@ -55,11 +59,12 @@ def webpush_all(msgs):
             mm = dict(m); mm.pop('lv', None)
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id'])
             except Exception as e:
+                badn += 1
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
-    print('push sent to', len(subs) - skipped, 'phones,', len(msgs), 'messages' + (f' ({skipped} skipped: no WOLF access or old registration)' if skipped else ''))
+    print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass
@@ -146,8 +151,15 @@ try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import turnalarm
     for k, m in turnalarm.msgs(d.get('items', {}), sent): PUSH.append(m); sent.append(k); print('turn', k)
 except Exception as e: print('turn alarm fail', type(e).__name__, e)
+# owner 28 Dec 2026: the yellow VOL line turned on 4h with daily (sigma of both in the text). Information only.
+YELLOW = []; YINBOX = []   # YINBOX: AI stocks and coins, the same for everyone; names only on one phone's watchlist stay off the shared list
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')])   # the shared inbox holds signals for everyone; a turn alarm goes only to phones that asked for it
+    for ks, e in turnalarm.yellow_turns(d.get('items', {}), sent): YELLOW.append(e); sent.extend(ks)
+    YINBOX = [m for m in [turnalarm.yellow_message([e for e in YELLOW if e['grp']])] if m]
+    if YELLOW: print('yellow line', len(YELLOW), 'names', sum(1 for e in YELLOW if e['grp']), 'for every phone with info alerts on')
+except Exception as e: print('yellow line fail', type(e).__name__, e)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)   # the shared inbox holds signals for everyone; a turn alarm goes only to phones that asked for it
 except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))

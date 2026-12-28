@@ -5,7 +5,12 @@ state  = +1 when the Cycle chart (fm.gprice) and the Momentum chart (fm.gmomentu
 It is read on CLOSED candles only, so an alarm describes something that has happened and the running candle cannot take it back.
 alarm  = the 4h state has just become +1 (or -1) on the last closed 4h candle AND the last closed daily candle has the same state.
 Tested point in time (tests/turn_alarm_backtest.py): after an alarm the price was not higher more often than at any moment. The message therefore
-says what turned and "take a look"; it never says buy or sell."""
+says what turned and "take a look"; it never says buy or sell.
+
+Yellow line (owner, 28 Dec 2026: "MU is turning up on 4h and daily, I mean the yellow volume line, with its sigma"): the VOL line itself, not
+the two forecasts above. It rings when the line has just turned so that 4h and daily now go the same way, on closed candles, with the sigma of
+both. AI stocks and coins: only a turn that starts 1 sigma or more from the middle. A phone's own watchlist: every such turn.
+One run sends each phone ONE message with all names in it."""
 import os
 import datetime as _dt
 import numpy as np, pandas as pd
@@ -34,6 +39,12 @@ def _end(ts, tf, cr):
     day = raw.date() if raw.tzinfo is None else raw.tz_convert('America/New_York').date()   # a daily stock candle is labelled with its New York day
     return (pd.Timestamp(day).tz_localize('America/New_York') + pd.Timedelta(hours=16)).tz_convert('UTC')
 
+def yellow(v):
+    """The yellow line on closed candles: s = way now, p = way one candle earlier, z = its sigma now, z0 = its sigma one candle earlier (where a fresh turn began)."""
+    y = fm.hvv(v[-400:]); sd = lambda a: float(np.std(a[-100:])); a, b = sd(y), sd(y[:-1])   # sigma over 100 candles, like the chart
+    if not np.isfinite(y[-103:]).all() or not a or not b: return None
+    return dict(s=1 if y[-1] > y[-2] else -1, p=1 if y[-2] > y[-3] else -1, z=round(float(y[-1]) / a, 2), z0=round(float(y[-2]) / b, 2))
+
 def turn(df, tf, cr, now=None):
     """{'s': state on the last closed candle, 'prev': state one closed candle earlier, 'at': start of that candle (UTC, minute)} or None."""
     try:
@@ -43,7 +54,10 @@ def turn(df, tf, cr, now=None):
         now = now.tz_localize('UTC') if now.tzinfo is None else now.tz_convert('UTC')
         if _end(c.index[-1], tf, cr) > now: c = c.iloc[:-1]   # the running candle is not counted
         v = c.values; ix = c.index[-1]; ix = ix.tz_localize('UTC') if ix.tzinfo is None else ix.tz_convert('UTC')
-        return dict(s=int(state(v)), prev=int(state(v[:-1])), at=ix.strftime('%Y-%m-%d %H:%M'))
+        r = dict(s=int(state(v)), prev=int(state(v[:-1])), at=ix.strftime('%Y-%m-%d %H:%M'), end=_end(c.index[-1], tf, cr).strftime('%Y-%m-%dT%H:%M:%SZ'))
+        y = yellow(v)
+        if y: r['y'] = y
+        return r
     except Exception as e:
         print('turn', tf, type(e).__name__, e); return None
 
@@ -51,6 +65,40 @@ def ai_names():
     """The project's AI stock list (ai_symbols.txt, the same file the AI meter uses)."""
     try: return set(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ai_symbols.txt')).read().split())
     except Exception: return set()
+
+def _grp(t, it, AI):
+    return 'coin' if it.get('inst') == 'crypto' or it.get('src') == 'binance' or str(it.get('sym') or t).endswith('-USD') else 'ai' if t in AI else None
+
+def SIG(z): z = round(z, 1); return f"{'+' if z > 0 else '−' if z < 0 else ''}{abs(z):.1f}σ"
+FRESH = 6 * 3600   # a candle that closed longer ago is no news any more (first run after a stop or a holiday)
+
+def yellow_turns(items, sent, now=None):
+    """[(keys, entry)] for every name whose yellow line has just begun to go the same way on 4h and daily. A key belongs to one turned candle, so nothing comes twice."""
+    out = []; AI = ai_names(); now = pd.Timestamp(now) if now is not None else pd.Timestamp.now('UTC')
+    for t, it in (items or {}).items():
+        tf = it.get('tf') or {}; q = [(k, (tf.get(k) or {}).get('turn') or {}) for k in ('4h', '1d')]
+        if any(not x.get('y') or not x.get('end') for _, x in q): continue
+        s = q[0][1]['y']['s']
+        if q[1][1]['y']['s'] != s: continue
+        new = [(k, x) for k, x in q if x['y']['p'] != s and (now - pd.Timestamp(x['end'])).total_seconds() <= FRESH and f"{t}|vol|{k}|{x['at']}" not in sent]
+        if not new: continue
+        far = any(-s * x['y']['z0'] >= 1 for _, x in new); a, d = (x['y']['z'] for _, x in q)
+        out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new], dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=_grp(t, it, AI) if far else None, far=far)))
+    return out
+
+def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
+    """One message for one phone. The first sentence is all a locked phone shows, so it carries the names and the sigmas."""
+    if not L: return None
+    ar = lambda e: '↗' if e['way'] > 0 else '↘'
+    L = sorted(L, key=lambda e: (not e.get('mine'), -abs(e['z4']) - abs(e['zd'])))   # own watchlist first, then the strongest
+    if len(L) == 1:
+        e = L[0]; up = e['way'] > 0; w = 'up' if up else 'down'; g = 'rising' if up else 'falling'
+        part = lambda k, n, z: f"{n} just turned {w} {SIG(z)}" if k in e['new'] else f"{n} already {g} {SIG(z)}"
+        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: yellow line {g} on 4h and Daily",
+                    body=f"{part('4h', '4h', e['z4'])}, {part('1d', 'Daily', e['zd'])}.\nClosed candles. Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
+    n = [f"{e['sym']} {ar(e)}" for e in L]; one = lambda e: f"{e['sym']} {ar(e)} 4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"
+    return dict(kind='look', turn='both', sym=None, title=f"🌙 Yellow line turned: {', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}",
+                body=f"{' · '.join(one(e) for e in L[:2])}{' …' if len(L) > 2 else ''}\n" + '\n'.join(one(e) for e in L[2:]) + ('\n' if len(L) > 2 else '') + 'The line goes the same way on 4h and Daily, on closed candles. Information, not a buy or sell signal. You decide.', url=base)
 
 def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     """[(key, push message)] for every symbol whose 4h state has just turned with the daily state behind it. One per turn: the key carries the candle."""
@@ -60,7 +108,8 @@ def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
         if not a or not d or a['s'] == 0 or a['s'] == a['prev'] or d['s'] != a['s']: continue
         way = 'up' if a['s'] > 0 else 'down'; k = f"{t}|turn|{way}|{a['at']}"
         if k in sent: continue
-        grp = 'coin' if it.get('inst') == 'crypto' or it.get('src') == 'binance' or str(it.get('sym') or t).endswith('-USD') else 'ai' if t in AI else None   # owner 25 Dec 2026: the alarm covers the AI stocks and the coins (and a phone's own watchlist)
+        if any((x.get('y') or {}).get('s', a['s']) != a['s'] for x in (a, d)): continue   # 28 Dec 2026: never "turned up" while the yellow line itself still falls
+        grp = _grp(t, it, AI)   # owner 25 Dec 2026: the alarm covers the AI stocks and the coins (and a phone's own watchlist)
         out.append((k, dict(kind='look', turn=way, sym=t, grp=grp, title=f"{'🌙↗' if way == 'up' else '🌙↘'} {t}: Cycle and Momentum turned {way}",
                             body=f"4h and daily, on closed candles. Take a look. Not a {'buy' if way == 'up' else 'sell'} signal.", url=f"{base}?turn={way}#{t}")))
     return out

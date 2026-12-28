@@ -14,6 +14,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolfdata as W, pxsrc
 
+PHONE_GAP = 2 * 3600   # owner 28 Dec 2026: jumps reach the phone again, joined: at most one message in two hours (one per jump was too noisy, 18 Dec)
 GMIN, BIG, PMIN, DVMIN, MAXPUSH = 0.08, 0.15, 5.0, 10e6, 5   # DVMIN: normal money traded per day (20-day average)
 ET = 'America/New_York'
 
@@ -212,12 +213,12 @@ def ai_meter(bars, base, now, AIS):
 
 def ai_message(a):
     if a['k'] == 'panic':
-        return dict(title=f"🧲 AI PANIC DAY · AI stocks {a['sec']:+.1f}% today", kind='info', url='https://mandanamkl-eng.github.io/wolf/trade/',
+        return dict(title=f"🧲 AI PANIC DAY · AI stocks {a['sec']:+.1f}% today", kind='info', info=1, url='https://mandanamkl-eng.github.io/wolf/trade/',
                     body=(f"The AI and chip stocks are down {abs(a['sec']):.1f}% on average today ({a['br']}% of them fell 5% or more). Tested 2005-2026 (24 such days): "
                           "the chip fund SMH was up the next day 79% of the time, +2.9% on average; the stocks that fell most bounced most. "
                           f"Hardest hit now: {', '.join(t for t, _ in a['worst'][:4])}. One-day idea: buy near the close, sell tomorrow at the close. Small money, 1 time in 5 it fell further. Not advice."))
     if a['k'] == 'first':
-        return dict(title=f"⚠️ AI stocks {a['sec']:+.1f}% · do not buy the dip yet", kind='info', url='https://mandanamkl-eng.github.io/wolf/trade/',
+        return dict(title=f"⚠️ AI stocks {a['sec']:+.1f}% · do not buy the dip yet", kind='info', info=1, url='https://mandanamkl-eng.github.io/wolf/trade/',
                     body=(f"First big drop of the AI stocks this week ({a['sec']:+.1f}% on average). Tested 2005-2026 (27 such days): SMH was up the next day only 26% of the time, "
                           "-1.3% on average. The tested bounce comes after a panic day (7% or more), not after the first drop. Not advice."))
     return None
@@ -234,6 +235,14 @@ def message(j, news=None):
             f"Past-price test, 977 stocks 2005-2026, bought at the open of the jump day, costs in: {tested} Information, not a buy signal. If you buy: small money, safety stop -20% (~{stop:,.2f}), sell after 40 trading days at the latest."
             + (f" News: {news}" if news else '') + ' Not advice.')
     return dict(title=title, body=body, url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", sym=j['t'], kind='info')
+
+def joined(js):
+    """One phone message for all jumps since the last one: biggest first, AI names marked."""
+    js = sorted(js, key=lambda j: -j['g']); one = lambda j: f"{'🤖 ' if j.get('ai') else ''}{j['t']} +{j['g']:g}%"
+    if len(js) == 1: title = f"🚀 {one(js[0])}: big jump"
+    else: title = f"🚀 {len(js)} stocks jumped 8% or more"
+    return dict(title=title, body=f"{', '.join(one(j) for j in js[:4])}{f' and {len(js) - 4} more' if len(js) > 4 else ''}.\nMeasured from the last close, when WOLF saw it. About half of such jumps fell back later. Information, not a buy signal. You decide.",
+                url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", sym=js[0]['t'] if len(js) == 1 else None, kind='info', info=1)
 
 def load_base(syms, DD):
     """Last regular close and the EMA200 trend for every symbol, refreshed once per New York day."""
@@ -344,7 +353,9 @@ def main():
     cut = (now - pd.Timedelta(days=6)).strftime('%Y-%m-%d')
     items = [x for x in items if x['rd'] >= cut][-60:]
     px = {x['t']: x['px'] for x in items}
-    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:],
+    wait = [x for x in R.get('wait', []) if time.time() - x.get('ts', 0) < 86400] + [dict(t=j['t'], g=j['g'], ai=j['ai'], ts=round(time.time())) for j in new]; pat = R.get('push_at', 0); go = None
+    if wait and time.time() - pat >= PHONE_GAP and not dry: go, wait, pat = joined(wait), [], round(time.time())
+    json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), ses=ses, n=R.get('n', len(bars)) if fast else len(bars), items=items, px=px, sent=sent[-500:], wait=wait, push_at=pat,
                    g_kind='move at the moment of the alert against the last close (not the move of the whole day)', claims='claims.json gap_radar'), open(rf, 'w'), separators=(',', ':'))
     print('radar', ses, len(bars), 'stocks,', len(J), 'jumps,', len(new), 'new:', [(x['t'], x['g']) for x in new])
     if new and not dry:
@@ -360,5 +371,7 @@ def main():
         elif rp == 'ai':   # only the AI and chip jumps go to the phone (her AI focus); the rest stays in the inbox
             am = [message(j, j.get('news')) for j in new if j.get('ai')][:MAXPUSH]
             if am: webpush_all(am)
+    if go and os.environ.get('RADAR_PUSH', '') not in ('1', 'ai'):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import webpush_all; webpush_all([go])   # the inbox already holds every jump by itself
 
 if __name__ == '__main__': main()
