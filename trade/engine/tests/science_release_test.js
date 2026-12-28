@@ -22,6 +22,7 @@ const snippets=[
   between('function gdTime(','function phases('),
   between('function dirOne(','function phAgree('),   // the price row of Cycle research reads the one price line
   between('function fcast(','// ---- My trades:'),
+  between('const isDip=','\n'),   // no dips.js here: every signal of this test is an ordinary one
   between('const ENTRY_MODE=','function decide(pid,')
 ];
 // Some top-level source snippets declare unused objects; they do not run browser code.
