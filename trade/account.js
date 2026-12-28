@@ -16,15 +16,14 @@ function close(m){return function(){m.remove()}}
 function welcome(force){
   if(!force&&ls('wt_welcomed'))return;
   if(!force&&navigator.webdriver&&ls('wt_wtest')!=='1')return;   /* automated browsers (older tests) skip the first-run sheet; account_test.js sets wt_wtest=1 */
-  var m=open('<div style="font-size:28px">🐺</div><b style="font-size:22px">Welcome to WOLF</b>'
-   +'<div style="'+bx+'">WOLF watches stocks and coins and tells you <b>when to wait</b> as clearly as when a tested chance appears. '
-   +'It shows evidence, risk and the reason. <b>No result is promised; every price, target and stop is an estimate.</b> Past tests are not future results. Not financial advice.</div>'
-   +'<div class="mut" style="font-size:12px;margin:14px 0 4px">Pick how much you want to see (change any time in ⚙️)</div>'
-   +'<button class="chip" id="wlBeg" style="'+btn+'">🌱 Beginner · one clear answer</button>'
-   +'<button class="chip" id="wlPro" style="'+btn+'">🎯 Professional · all charts and details</button>'
-   +'<div style="'+bx+';font-size:12px"><b>Use without an account.</b> You use WOLF as a guest. Your trades, watchlist and settings stay <b>on this device only</b>. An account is optional (backup and sign-in on an approved phone).</div>'
+  var m=open('<div style="font-size:28px">🐺</div><b style="font-size:22px">You have some money and don’t know what to do with it?</b>'
+   +'<div style="'+bx+'">WOLF shows what to buy, what you can lose before you buy, and when to sell. On most days it says: nothing to do. Keep money you need soon in the bank.<br><b>No result is promised; every price, target and stop is an estimate.</b> Not financial advice.</div>'
+   +'<div class="mut" style="font-size:14px;margin:14px 0 4px">What do you want to see?</div>'
+   +'<button class="chip" id="wlBeg" style="'+btn+'">🌱 Simple · just tell me what to do</button>'
+   +'<button class="chip" id="wlPro" style="'+btn+'">🎯 Pro · all charts and details</button>'
+   +'<div style="'+bx+';font-size:14px">You are a guest: your trades stay on this phone only. An account is optional.</div>'
    +'<button class="chip" id="wlSk" style="'+btn+';font-weight:600">Continue as guest</button>');
-  var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l);if(l==='beg'&&!ls('wt_lesson'))lesson()};
+  var done=function(l){ls('wt_welcomed',String(Date.now()));ls('wt_guest','1');m.remove();if(l&&window.setLvl)window.setLvl(l);if(window.WREM)window.WREM.alarm()};
   m.querySelector('#wlBeg').onclick=function(){done('beg')};
   m.querySelector('#wlPro').onclick=function(){done('pro')};
   m.querySelector('#wlSk').onclick=function(){done()};
