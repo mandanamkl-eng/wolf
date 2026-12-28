@@ -18,10 +18,10 @@ const run=async file=>{const ctx=await b.newContext({viewport:{width:390,height:
 // 1. the old served file
 let r=await run(OLD);
 ok(r.rev[2]===true&&r.rev[1]==null,'the app knows the served file is older than its table | '+JSON.stringify(r.rev));
-ok(r.sw.n===3143&&r.sw.win===68&&r.sw.avg===0.53&&r.h4.n===1258&&r.h4.win===62&&r.h4.avg===1.55,'tested numbers are the new ones (Swing 3,143 / 68% / +0.53%, three stars 1,258 / 62% / +1.55%), not the served 3,141 / 69% and 1,025 / 65% | '+JSON.stringify([r.sw.n,r.sw.win,r.sw.avg,r.h4.n,r.h4.win,r.h4.avg]));
-ok(/^It did not clearly beat buying on any day\. In the test it won 68 of 100, \+0\.53%/.test(r.say[0])&&/^It is tested on 2\.7 years only\. In the test it won 62 of 100/.test(r.say[1])&&/^It is tested on 2\.7 years only\./.test(r.say[2])&&/^It did not clearly beat buying on any day\./.test(r.say[3]),'the watch reasons are there | '+r.say.join(' | ').slice(0,260));
+ok(r.sw.n===3143&&r.sw.win===68&&r.sw.avg===0.53&&r.h4.n===876&&r.h4.win===60&&r.h4.avg===0.67,'tested numbers are the new ones (Swing 3,143 / 68% / +0.53%, three stars 876 / 60% / +0.67%), not the served 3,141 / 69% and 1,025 / 65% | '+JSON.stringify([r.sw.n,r.sw.win,r.sw.avg,r.h4.n,r.h4.win,r.h4.avg]));
+ok(/^It did not clearly beat buying on any day\. In the test it won 68 of 100, \+0\.53%/.test(r.say[0])&&/^It did not beat buying on any day\. In the test it won 60 of 100/.test(r.say[1])&&/^It is tested on 2\.7 years only\./.test(r.say[2])&&/^It did not clearly beat buying on any day\./.test(r.say[3]),'the watch reasons are there | '+r.say.join(' | ').slice(0,260));
 ok(r.buy.join()==='false,false,false,false,true,false'&&r.pass===false,'who may buy is decided by the built-in table: only WOLF 90 passes the bar, Trend 4h three stars does not | '+r.buy.join());
-ok(r.line[1]==='Past test: 62% won, +1.55% a trade. It is tested on 2.7 years only.'&&/68% won, \+0\.53% a trade\. It did not clearly beat/.test(r.line[0]),'the rule lines say the same | '+r.line.join(' | '));
+ok(r.line[1]==='Past test: 60% won, +0.67% a trade. It did not beat buying on any day.'&&/68% won, \+0\.53% a trade\. It did not clearly beat/.test(r.line[0]),'the rule lines say the same | '+r.line.join(' | '));
 ok(!/3,141|1,025 trades|69% closed in profit/.test(r.page),'nothing of the old table is on the Signals page');ok(!r.errs.length,'no page errors '+r.errs.join('|'));
 // 2. a served file with the current stamp is used (so the engine can correct numbers later without a new app)
 const NEW=JSON.parse(JSON.stringify(OLD));r=await run(Object.assign(NEW,{rev:'2099-01-01'}));

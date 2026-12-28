@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as t:
     # owner 23 Dec 2026: the bar for BUY NOW is written out in claims.py and decides every rule
     ok([k for k, m in M.items() if m.get('buy')] == ['tps'], 'only WOLF 90 passes the whole bar: ' + str([k for k, m in M.items() if m.get('buy')]))
     ok(M['swing']['why'] == 'It did not clearly beat buying on any day.' and M['crypto']['why'] == M['swing']['why'], 'Swing and Crypto: no clear edge over any-day buying')
-    ok(M['4h']['why'] == 'It is tested on 2.7 years only.' and M['4hb']['why'] == M['4h']['why'], 'both 4h rules are held by the same condition (years), whatever their stars')
+    ok(M['4h']['why'] == 'It did not clearly beat buying on any day.' and M['4hb']['why'] == 'It is tested on 2.7 years only.', 'both 4h rules are held: three stars by the edge (+0.67% against +0.82% on any day), two stars by the years')
     ok(M['intense']['why'] == 'Its test has too few trades to judge.' and M['tps']['why'] is None, 'too few trades / passes')
     import claims as CL
     import re as _re; _h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'index.html'), encoding='utf-8').read()
