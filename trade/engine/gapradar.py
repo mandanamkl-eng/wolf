@@ -213,12 +213,12 @@ def ai_meter(bars, base, now, AIS):
 
 def ai_message(a):
     if a['k'] == 'panic':
-        return dict(title=f"🧲 AI stocks fell {abs(a['sec']):.1f}% today: a panic day", kind='info', info=1, url='https://mandanamkl-eng.github.io/wolf/trade/',
+        return dict(title=f"🧲 AI stocks fell {abs(a['sec']):.1f}% today: a panic day", kind='info', info=1, ev=[['SMH', 1, 'ai-panic']], url='https://mandanamkl-eng.github.io/wolf/trade/',
                     body=(f"The AI and chip stocks are down {abs(a['sec']):.1f}% on average today ({a['br']}% of them fell 5% or more). Tested 2005-2026 (24 such days): "
                           "the chip fund SMH was up the next day 79% of the time, +2.9% on average; the stocks that fell most bounced most. "
                           f"Hardest hit now: {', '.join(t for t, _ in a['worst'][:4])}. In that test they were bought near the close and sold at the next close; 1 time in 5 they fell further. Information, not a buy signal. You decide."))
     if a['k'] == 'first':
-        return dict(title=f"⚠️ AI stocks fell {abs(a['sec']):.1f}%: the next day was often down too", kind='info', info=1, url='https://mandanamkl-eng.github.io/wolf/trade/',
+        return dict(title=f"⚠️ AI stocks fell {abs(a['sec']):.1f}%: the next day was often down too", kind='info', info=1, ev=[['SMH', -1, 'ai-first-drop']], url='https://mandanamkl-eng.github.io/wolf/trade/',
                     body=(f"First big drop of the AI stocks this week ({a['sec']:+.1f}% on average). Tested 2005-2026 (27 such days): the chip fund SMH was up the next day only 26% of the time, "
                           "-1.3% on average. In the test the bounce came after a panic day (7% or more), not after the first drop. Information, not a signal. You decide."))
     return None
@@ -363,7 +363,7 @@ def main():
         msgs = [message(j, j.get('news')) for j in new[:MAXPUSH]]
         if len(new) > MAXPUSH:
             msgs.append(dict(title=f'🚀 GAP RADAR · {len(new) - MAXPUSH} more jumps', body='Open the Gap Radar in the app to see all of them. Not advice.',
-                             url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", kind='info'))
+                             url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", kind='info', ev=[[j['t'], 1 if j['g'] > 0 else -1, 'jump'] for j in new[MAXPUSH:]]))
         # owner, 15 Dec 2026: a jump is information, not a tested buy/sell signal, so it goes to the 📬 inbox only, no phone notification.
         log_alerts(msgs)
         rp = os.environ.get('RADAR_PUSH', '')

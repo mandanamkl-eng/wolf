@@ -158,12 +158,17 @@ except Exception as e: print('turn alarm fail', type(e).__name__, e)
 YELLOW = []; YINBOX = []   # YINBOX: AI stocks and coins, the same for everyone; names only on one phone's watchlist stay off the shared list
 try:
     for ks, e in turnalarm.yellow_turns(d.get('items', {}), sent): YELLOW.append(e); sent.extend(ks)
-    YINBOX = [m for m in [turnalarm.yellow_message([e for e in YELLOW if e['grp']])] if m]
+    YINBOX = [dict(m, src='yellow') for m in [turnalarm.yellow_message([e for e in YELLOW if e['grp']])] if m]
     if YELLOW: print('yellow line', len(YELLOW), 'names', sum(1 for e in YELLOW if e['grp']), 'for every phone with info alerts on')
 except Exception as e: print('yellow line fail', type(e).__name__, e)
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)   # the shared inbox holds signals for everyone; a turn alarm goes only to phones that asked for it
 except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
+try:   # owner 28 Dec 2026: every message is saved with its price, to see later whether it was right (msglog.py). The chart turns are not in the shared list, so they are noted here, per name
+    if os.environ.get('GITHUB_ACTIONS') == 'true':
+        import msglog; _c = msglog.coins(); _at = msglog.iso(_dt.datetime.now(_dt.timezone.utc).timestamp())
+        msglog.note(os.path.dirname(os.path.abspath(sp)), msglog.turns(YELLOW, PUSH, _at, _c))
+except Exception as e: print('message record fail', type(e).__name__, e)
 json.dump(sent[-3000:], open(sp, 'w'))
 print(len(new), 'new signals')
