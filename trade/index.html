@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798143300';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798143400';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -4222,38 +4222,36 @@ function mnPT(tf){const fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f);return fs.leng
 /* owner 22 Dec 2026: the moon and its sigma beside the name of every stock and coin, on its page and in the search list. Same timeframe and same numbers as the WOLF moon card. */
 function symMoonIn(it,s,t,list){const tf=(it&&it.tf)||{},f=mnPT(tf),x=tf[f],p=!x?null:list?moonP(x,moonLast(t,f)):moonAt(t,it,f);if(p==null)return null;if(list)moonAsk(t,f);
   return {f,w:moonPos(p),say:`${f} cycle: ${moonPos(p)}${LVL==='beg'?'':', '+sg1(x.z)}`,h:`${list?moonL(t,f,p,s):moon(p,s)}<i>${sg1(x.z)}</i>`}}
-/* owner 28 Dec 2026 (idea 3, two arcs): one look at the moon reads the two charts under it. Left arc, white = the price: its dot stands between the lowest and the highest price of the candles the Cycle Line
-   chart holds (100), its arrow is where the price line goes next (dirOne, the one direction of the app). Right arc, yellow = the yellow line of Momentum: its dot is the line's sigma, its arrow the way it moves now.
-   Up is up on both, green up and red down, with the word under it. So when the two differ they are two facts side by side. The moon in the middle is the same moon as everywhere in the app. */
+/* owner 28 Dec 2026 21:55: "I can't tell whether the cycle goes up or down, both have an arrow and neither is off". So the picture gives one answer: the pair of triangles beside the moon, where only the one
+   the price line goes to next (dirOne, the one direction of the app) is lit, and the same in words under it. The white dot between them is the price now, between the lowest and the highest of the candles the
+   Cycle Line chart holds (100). Momentum stays quiet and has no arrow: the yellow dot on the fine arc is the height of its yellow line, its sigma and rising or falling stand in the small yellow line. */
 function moonNow(t,it){const tf=(it&&it.tf)||{},f=mnPT(tf),x=tf[f];if(!x||!isFinite(x.z))return null;const o=x.fmp?dirOne(t,it,kind(t)==='crypto',f):null,m0=mDir(x),m=m0==='flat'&&x.bars>=2?(x.up?'up':'dn'):m0,nx=o?(o.up==null?'flat':o.up?'up':'dn'):null;
   let pl=null;const c=(x.pc||[]).slice(-100).filter(v=>v>0),px=pxNow(t)||it.px;if(c.length>=20&&px>0){const lo=Math.min(px,...c),hi=Math.max(px,...c);if(hi>lo)pl=(px-lo)/(hi-lo)}
   return {f,x,o,m,nx,pl,p:moonAt(t,it,f),k:nx==null?'none':nx==='flat'||m==='flat'?'flat':nx!==m?'mix':nx}}
-const MNW={up:['up','up','↑ '],dn:['dn','down','↓ '],flat:['mut','holds','→ '],none:['mut','not clear','']};
-function moonDial(t,it){const M=moonNow(t,it);if(!M)return '';const X=84,Y=76,R=64,pt=(q,a,r=R)=>[X+q*r*Math.cos(a*Math.PI/180),Y-r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
-  const seg=(q,a,b,col,w,o)=>`<path d="M${pt(q,a)} A${R} ${R} 0 0 ${(b>a)===(q<0)?1:0} ${pt(q,b)}" fill="none" stroke="${col}" stroke-width="${w}" opacity="${o}" stroke-linecap="round"/>`;
-  // f = the place, 0 low to 1 high (32 degrees below the middle to 32 above); d = the way it goes, drawn from the dot 20 degrees on, thicker towards its tip
-  const arc=(q,f,d,col,key)=>{let h=seg(q,-52,52,col,1,.42)+[-32,0,32].map(a=>`<path d="M${pt(q,a,R+1)} L${pt(q,a,R+5)}" stroke="${col}" stroke-width="1" opacity=".55"/>`).join('');if(f==null)return h;
-    const a=64*Math.min(1,Math.max(0,f))-32,k=d==='up'?1:d==='dn'?-1:0,c=k>0?'var(--up)':'var(--dn)';
-    if(k){for(let i=0;i<8;i++)h+=seg(q,a+k*(4+i*2),a+k*(6+i*2),c,(1.4+i*.2).toFixed(1),(.45+i*.075).toFixed(2));const e=a+k*20.5;h+=`<path class="mnTip" data-k="${key}" d="M${pt(q,e-k*6,R-5.5)} L${pt(q,e)} L${pt(q,e-k*6,R+5.5)}" fill="none" stroke="${c}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`}
-    const [x,y]=pt(q,a).split(' ');return h+`<circle cx="${x}" cy="${y}" r="7.5" fill="${col}" opacity=".16"/><circle class="mnDot" data-k="${key}" cx="${x}" cy="${y}" r="4" fill="${k?col:'var(--bg)'}" stroke="${col}" stroke-width="1.5"/>`};
-  const lab=(x,n,w,c)=>`<text x="${x}" y="156" style="fill:${c}">${n}</text><text class="mnWd" x="${x}" y="174" style="fill:var(--${w[0]==='mut'?'ink':w[0]})">${w[2]}${w[1]}</text>`,pw=MNW[M.nx||'none'],mw=M.m==='flat'?['mut','still','→ ']:MNW[M.m],ye='var(--mnY)';
-  return `<svg class="mnDial" viewBox="0 0 168 180" data-k="${M.k}" data-f="${M.f}"><text class="mnHl" x="84" y="22">high</text><text class="mnHl" x="84" y="139">low</text>${arc(-1,M.pl,M.nx,'var(--ink)','price')}${arc(1,(Math.min(2.4,Math.max(-2.4,M.x.z))+2.4)/4.8,M.m,ye,'mom')}${lab(36,'Price next',pw,'var(--ink)')}${lab(130,'Momentum',mw,ye)}</svg>`}
+const MNW={up:['up','↑ up'],dn:['dn','↓ down'],flat:['ink','holds'],none:['ink','not clear']},mnMw=m=>m==='up'?'rising':m==='dn'?'falling':'still';
+function moonDial(t,it){const M=moonNow(t,it);if(!M)return '';const Y=66,R=60,pt=(a,r=R)=>[84+r*Math.cos(a*Math.PI/180),Y-r*Math.sin(a*Math.PI/180)].map(v=>v.toFixed(1)).join(' ');
+  const tri=(k,y)=>{const on=M.nx===k,q=k==='up'?1:-1;return `<path class="mnTri" data-k="${k}" data-on="${on?1:0}" d="M14 ${y-7*q} L23 ${y+7*q} L5 ${y+7*q} Z" ${on?`fill="var(--${k})" stroke="var(--${k})" stroke-width="3"`:'fill="none" stroke="var(--mut)" stroke-width="1" opacity=".4"'} stroke-linejoin="round"/>`};
+  const y=M.pl==null?null:96-60*M.pl,z=Math.min(2.4,Math.max(-2.4,M.x.z)),[mx,my]=pt(z/2.4*40).split(' '),w=MNW[M.nx||'none'];
+  return `<svg class="mnDial" viewBox="0 0 168 172" data-k="${M.k}" data-f="${M.f}"><path d="M14 34V98" stroke="var(--ink)" stroke-width="1" opacity=".3"/>${tri('up',18)}${tri('dn',114)}${y==null?'':`<circle class="mnDot" data-k="price" cx="14" cy="${y.toFixed(1)}" r="4" fill="var(--ink)"/>`}
+    <path d="M${pt(-44)} A${R} ${R} 0 0 0 ${pt(44)}" fill="none" stroke="var(--mnY)" stroke-width="1" opacity=".45"/><circle class="mnDot" data-k="mom" cx="${mx}" cy="${my}" r="4" fill="var(--mnY)"/>
+    <text class="mnWd" x="84" y="145" style="fill:var(--${w[0]})">Cycle ${w[1]}</text><text class="mnMo" x="84" y="166">Momentum ${sg1(M.x.z)}, ${mnMw(M.m)}</text></svg>`}
 // beside it in words: the state the price is in now, on the same timeframe. A state, never a buy or sell.
 const MNS={up:'Getting better',dn:'Getting worse',mix:'Not clear yet',flat:'Standing still',none:'No fresh price line'};
 // up is not "better" for an index of fear, the dollar, a yield or oil: there the title only says which way it goes
-const mnTitle=(t,k)=>TNOT.test(t)&&(k==='up'||k==='dn')?(k==='up'?'Rising':'Falling'):MNS[k];
+// when Momentum goes the other way the title still says which way the cycle goes, and that it is not sure
+const mnTitle=(t,k,nx)=>k==='mix'?(nx==='up'?'Up':'Down')+', not sure yet':TNOT.test(t)&&(k==='up'||k==='dn')?(k==='up'?'Rising':'Falling'):MNS[k];
 // what the ring draws, line by line, from the same reading as the ring itself; it stays open while the timeframe changes
 let MNKEY=false;
 function moonKey(M){return `<ul id="mnKey" class="mnKey"${MNKEY?'':' hidden'}>${[
-  ['<i class="mnKd mnKw"></i>',`Left dot: the price now, between the lowest and the highest of the last 100 candles${M.pl==null?'':` (${Math.round(100*M.pl)} of 100)`}.`],
-  ['<i class="mnKd"></i>',`Yellow dot: the yellow line in Momentum, now ${sg1(M.x.z)}.`],
-  ['<i class="mnKa">↑</i>','Arrows: green up, red down. Price: where its line points next. Momentum: the way it moves now.'],
-  ['<i class="mnKa">☾</i>','Moon: fuller means Momentum is higher in its cycle. Lit on the right: the price line points up. On the left: down.']].map(([a,b])=>`<li>${a}<span>${b}</span></li>`).join('')}</ul>`}
+  ['<i class="mnKa">▲</i>','Lit triangle: where the price line goes next, up or down. The other one is off.'],
+  ['<i class="mnKd mnKw"></i>',`Dot between them: the price now, from the lowest to the highest of the last 100 candles${M.pl==null?'':` (${Math.round(100*M.pl)} of 100)`}.`],
+  ['<i class="mnKd"></i>',`Yellow dot: how high the yellow line in Momentum stands, now ${sg1(M.x.z)}.`],
+  ['<i class="mnKa">☾</i>','Moon: fuller means Momentum is higher. Lit on the right: the cycle goes up. On the left: down.']].map(([a,b])=>`<li>${a}<span>${b}</span></li>`).join('')}</ul>`}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-mnkey]');if(!b)return;MNKEY=!MNKEY;b.setAttribute('aria-expanded',MNKEY);const k=document.getElementById('mnKey');if(k)k.hidden=!MNKEY});
 function moonState(t,it){try{const M=moonNow(t,it);if(!M)return '';const {o,m,x,f}=M,by=o?`${fmtP(o.px)} by ${E(fmt(o.d,TFM[f]<1440))}`:'',mw=m==='flat'?'Momentum stands still':`Momentum is ${m==='up'?'rising':'falling'}`,z=x.z>=2?' It is already very high.':x.z<=-2?' It is already very low.':'';
   const s=!o?`${mw}.`:o.up==null?`${mw}. The price holds near ${by}.`:m!=='flat'&&(m==='up')===o.up?`${mw} and the price line points ${o.up?'up':'down'}, to about ${by}.`:`${mw}, ${m==='flat'?'and':'but'} the price line points ${o.up?'up':'down'}, to about ${by}.`;
-  return `<div class="mnSt" data-nofold data-k="${M.k}"><div class="mnStH"><b>${mnTitle(t,M.k)}<button type="button" class="mnI" data-mnkey aria-expanded="${MNKEY}" aria-controls="mnKey" aria-label="What the ring round the moon shows">ⓘ</button></b><span role="group" aria-label="Timeframe of all charts">${[...new Set(['4h','1d',f])].filter(k=>(it.tf||{})[k]).sort((a,b)=>TFM[a]-TFM[b]).map(k=>`<button type="button" class="chip${k===f?' on':''}" data-tf1="${k}" aria-pressed="${k===f}">${tfNm(k)}</button>`).join('')}</span></div><p>${s}${z} <span class="mut">The line was right about half the time. Not a signal.</span></p>${M.p==null?'':moonKey(M)}</div>`}catch(e){return ''}}
-const moonSay=(t,it)=>{const M=moonNow(t,it);return M?`. Price line: ${MNW[M.nx||'none'][1]}. Momentum: ${M.m==='flat'?'still':MNW[M.m][1]}`:''};
+  return `<div class="mnSt" data-nofold data-k="${M.k}"><div class="mnStH"><b>${mnTitle(t,M.k,M.nx)}<button type="button" class="mnI" data-mnkey aria-expanded="${MNKEY}" aria-controls="mnKey" aria-label="What the ring round the moon shows">ⓘ</button></b><span role="group" aria-label="Timeframe of all charts">${[...new Set(['4h','1d',f])].filter(k=>(it.tf||{})[k]).sort((a,b)=>TFM[a]-TFM[b]).map(k=>`<button type="button" class="chip${k===f?' on':''}" data-tf1="${k}" aria-pressed="${k===f}">${tfNm(k)}</button>`).join('')}</span></div><p>${s}${z} <span class="mut">The line was right about half the time. Not a signal.</span></p>${M.p==null?'':moonKey(M)}</div>`}catch(e){return ''}}
+const moonSay=(t,it)=>{const M=moonNow(t,it);return M?`. The cycle goes ${({up:'up',dn:'down',flat:'nowhere, it holds'})[M.nx]||'not clear'}. Momentum is ${mnMw(M.m)}`:''};
 function symMoon(t,it,dial){try{const m=symMoonIn(it,32,t);return m?`<button type="button" class="symmn" data-symmn="${E(t)}" title="${E(m.say)}"><span aria-hidden="true">${LVL==='beg'||!dial?m.h:`<span class="mnRing">${m.h.replace(/<i>.*/,'')}${moonDial(t,it)}</span>`}${LVL==='beg'?'':dial?'':'<u>'+m.f+' cycle<br>'+m.w+'</u>'}</span><span class="vh">${E(m.say)}${dial&&LVL!=='beg'?moonSay(t,it):''}</span></button> `:''}catch(e){return ''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-symmn]');if(!b)return;const c=document.querySelector('.moonc');if(c)c.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});else open(b.dataset.symmn)});
 function moonCard(t,it){try{const tf=it.tf||{},fs=TF.filter(k=>tf[k]&&(tf[k].fmp||{}).f),PT=mnPT(tf);const x=tf[PT];if(!x)return '';
