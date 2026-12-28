@@ -61,6 +61,11 @@ function jobsToday(now = new Date()) {
     add('scan-2', s.close - 20, 'models.yml', 'scan');
     add('scan-3', s.close - 8, 'models.yml', 'scan');
     for (let t = s.open + 5; t <= s.close + 5; t += 15) if (!J.some(j => Math.abs(j.at - t) < 5)) add('watch-' + t, t, 'models.yml', 'watch');
+    if (['dry', 'live'].includes(ENV.DIPS)) {   // stock signals on live prices (dips.yml); off unless DIPS is set on this server
+      add('dips-1', s.open - 10, 'dips.yml', ENV.DIPS);
+      if (s.close > hm('14:15')) add('dips-2', hm('12:50'), 'dips.yml', ENV.DIPS);
+      add('dips-3', s.close - 45, 'dips.yml', ENV.DIPS);   // safety net: waits in line, and takes over if an earlier run died
+    }
     if (n.wd === 'Fri') add('week', s.close + 30, 'models.yml', 'week');
   }
   add('crypto', hm('00:10'), 'models.yml', 'crypto', 'utc');
@@ -90,7 +95,7 @@ async function tick() {
   for (const j of jobsToday(now)) {
     const cur = j.clock === 'ny' ? n.hm : u.hm;
     if (st.fired[j.key] || cur < j.at || cur >= j.at + 10) continue;   // fire once, within 10 min of its time
-    try { await dispatch(j.wf, { mode: j.mode, force: '0' }); st.fired[j.key] = Date.now(); st.last = { key: j.key, at: now.toISOString() }; save(); }
+    try { await dispatch(j.wf, j.wf === 'dips.yml' ? { mode: j.mode } : { mode: j.mode, force: '0' }); st.fired[j.key] = Date.now(); st.last = { key: j.key, at: now.toISOString() }; save(); }
     catch (e) { log('dispatch failed', j.key, e.message); st.err = { key: j.key, msg: e.message, at: now.toISOString() }; save(); }
   }
   // keep the always-on wolf-live job alive in market hours (its own hourly cron is only a slow safety net)
