@@ -86,6 +86,9 @@ def yellow_turns(items, sent, now=None):
         out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new], dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=_grp(t, it, AI) if far else None, far=far)))
     return out
 
+# for a reader who does not know the chart
+WHAT = 'The yellow line (Momentum chart) shows how fast the price is moving. σ = how far it is from normal: below 0 is low, above 0 is high.'
+
 def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     """One message for one phone. The first sentence is all a locked phone shows, so it carries the names and the sigmas."""
     if not L: return None
@@ -93,12 +96,12 @@ def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     L = sorted(L, key=lambda e: (not e.get('mine'), -abs(e['z4']) - abs(e['zd'])))   # own watchlist first, then the strongest
     if len(L) == 1:
         e = L[0]; up = e['way'] > 0; w = 'up' if up else 'down'; g = 'rising' if up else 'falling'
-        part = lambda k, n, z: f"{n} just turned {w} {SIG(z)}" if k in e['new'] else f"{n} already {g} {SIG(z)}"
-        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: yellow line {g} on 4h and Daily",
-                    body=f"{part('4h', '4h', e['z4'])}, {part('1d', 'Daily', e['zd'])}.\nClosed candles. Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
+        part = lambda k, n, z: f"{n} just turned {w} ({SIG(z)})" if k in e['new'] else f"{n} was already {g} ({SIG(z)})"
+        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: yellow line {g} on 4-hour and daily",
+                    body=f"{part('4h', '4-hour', e['z4'])}, {part('1d', 'daily', e['zd'])}.\n{WHAT} Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
     n = [f"{e['sym']} {ar(e)}" for e in L]; one = lambda e: f"{e['sym']} {ar(e)} 4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"
     return dict(kind='look', turn='both', sym=None, title=f"🌙 Yellow line turned: {', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}",
-                body=f"{' · '.join(one(e) for e in L[:2])}{' …' if len(L) > 2 else ''}\n" + '\n'.join(one(e) for e in L[2:]) + ('\n' if len(L) > 2 else '') + 'The line goes the same way on 4h and Daily, on closed candles. Information, not a buy or sell signal. You decide.', url=base)
+                body=f"{' · '.join(one(e) for e in L[:2])}{' …' if len(L) > 2 else ''}\n" + '\n'.join(one(e) for e in L[2:]) + ('\n' if len(L) > 2 else '') + f'The line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
 
 def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     """[(key, push message)] for every symbol whose 4h state has just turned with the daily state behind it. One per turn: the key carries the candle."""
@@ -111,5 +114,5 @@ def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
         if any((x.get('y') or {}).get('s', a['s']) != a['s'] for x in (a, d)): continue   # 28 Dec 2026: never "turned up" while the yellow line itself still falls
         grp = _grp(t, it, AI)   # owner 25 Dec 2026: the alarm covers the AI stocks and the coins (and a phone's own watchlist)
         out.append((k, dict(kind='look', turn=way, sym=t, grp=grp, title=f"{'🌙↗' if way == 'up' else '🌙↘'} {t}: Cycle and Momentum turned {way}",
-                            body=f"4h and daily, on closed candles. Take a look. Not a {'buy' if way == 'up' else 'sell'} signal.", url=f"{base}?turn={way}#{t}")))
+                            body=f"Two WOLF charts now point {way} on 4-hour and daily. Information, not a {'buy' if way == 'up' else 'sell'} signal. You decide.", url=f"{base}?turn={way}#{t}")))
     return out

@@ -38,7 +38,7 @@ ok(go({'BTC': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4, sym='BTC-USD', inst='crypto')}
 # 3. the text
 first = lambda b: (re.match(r'^.{12,}?[.!?](?=\s|$)', b.split('\n')[0]) or [b.split('\n')[0]])[0]   # what sw.js shows on the phone
 m = T.yellow_message([dict(x[0][1], mine=True)])
-ok(m['title'] == '🌙↗ MU: yellow line rising on 4h and Daily' and first(m['body']) == '4h just turned up −0.9σ, Daily already rising +0.3σ.', 'one name: ' + m['title'] + ' | ' + first(m['body']))
+ok(m['title'] == '🌙↗ MU: yellow line rising on 4-hour and daily' and first(m['body']) == '4-hour just turned up (−0.9σ), daily was already rising (+0.3σ).', 'one name: ' + m['title'] + ' | ' + first(m['body']))
 L = [dict(sym=n, way=w, z4=z, zd=.2, new=['4h'], grp='ai', far=True, mine=n == 'MU') for n, w, z in (('NVDA', 1, -1.2), ('BTC', -1, 1.4), ('MU', 1, -.4), ('AMD', 1, -1.1), ('ETH', -1, 1.0))]
 j = T.yellow_message(L); ok(j['title'] == '🌙 Yellow line turned: MU ↗, BTC ↘, NVDA ↗ +2 more' and all(q['sym'] in j['body'] for q in L) and len(first(j['body'])) <= 120, 'many names in one message, own first: ' + j['title'])
 ok(all('Information, not a' in q['body'] and 'You decide' in q['body'] and not re.search(r'\bBUY\b|\bSELL\b|Buy now', q['title'] + q['body']) for q in (m, j)), 'information, never an order')
@@ -69,9 +69,18 @@ for t, b, w in (('🟢 BUY XLP · ETF RSI Pullback ✅', 'Buy XLP now ~88.23\n�
 s0 = dict(kind='sell', title='🔴 SELL NOW · XLV · R', body='Sell now.'); ok(pushlib.look(s0) is s0, 'SELL unchanged')
 # 6. jumps and rare rules
 js = [dict(t=t, g=v, ai=a) for t, v, a in (('GLXY', 8.1, False), ('APLD', 12.4, True), ('CIFR', 16.2, False), ('DKNG', 8.2, False), ('PWR', 8.4, True))]
-m = G.joined(js); ok(m['title'] == '🚀 5 stocks jumped 8% or more' and first(m['body']) == 'CIFR +16.2%, 🤖 APLD +12.4%, 🤖 PWR +8.4%, DKNG +8.2% and 1 more.' and m['info'] == 1, m['title'] + ' | ' + first(m['body']))
+m = G.joined(js); ok(m['title'] == '🚀 5 stocks jumped 8% or more' and first(m['body']) == 'CIFR +16.2%, APLD (AI) +12.4%, PWR (AI) +8.4%, DKNG +8.2% and 1 more.' and m['info'] == 1, m['title'] + ' | ' + first(m['body']))
 ok(G.joined(js[:1])['title'] == '🚀 GLXY +8.1%: big jump', 'one jump')
 nw = dt.datetime(2026, 12, 28, 7, tzinfo=dt.timezone.utc); idx = lambda **k: dict(dict(at='2026-12-28T05:40:00Z', items={'A': dict(t='A', sw=True), 'B': dict(t='B', pn=True, sw=True), 'C': dict(t='C', sw=True, old=1), 'D': dict(t='D', fh20=-20, qt=True)}), **k)
-m = rarepush.message(idx(), nw); ok(m and m['title'] == '🌑 Rule met: Panic Buy, Fear Swing' and 'Fear Swing: 2 stocks (A, B)' in m['body'] and 'not a WOLF buy call' in m['body'], str(m and m['body']))
+m = rarepush.message(idx(), nw); ok(m and m['title'] == '🌑 Rare fear signal: Panic Buy, Fear Swing' and 'Fear Swing: 2 stocks (A, B)' in m['body'] and 'not a buy call' in m['body'], str(m and m['body']))
 ok(rarepush.message(idx(at='2026-12-26T05:40:00Z'), nw) is None and rarepush.message(idx(items={'D': dict(t='D', qt=True)}), nw) is None and rarepush.message({}, nw) is None, 'an old file, or no rare rule: silent')
+# 7. words a beginner cannot know, or that sound as if the reader had bought (owner 28 Dec 2026: "take away everything that confuses")
+import m4
+b = dict(t='AAPL', src='stocks', kind='buy', px=187.2, stop=149.76, tg=191.1, entry=187.2, why='')
+txt = [m4.text(x) for x in (b, dict(b, t='BTC', src='coins', half=True), dict(b, kind='sell', why='signal'), dict(b, kind='sell', why='stop'), dict(b, t='QQQ', src='intense', dd=-24, vix=41), dict(b, t='QQQ', src='intense', kind='sell'))]
+txt += [(q['title'], q['body']) for q in (G.ai_message(dict(k='panic', sec=-8.2, br=70, worst=[('MU', 1)])), G.ai_message(dict(k='first', sec=-5.5, br=60, worst=[])), G.joined(js))]
+bad = [w for a, c in txt for w in ('EMA', 'RSI', 'X1', 'Bought', 'dip', 'candle', 'GAP RADAR') if re.search(r'\b' + w + r'\b', a + ' ' + c)]
+nt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'notify.py'), encoding='utf-8').read(); bad += [w for w in ('X1, not', 'RSI(2) crossed', '\\nBought at', 'take profit reached') if w in nt]
+ok(not bad, 'plain words only: ' + str(bad))
+ok(all('stop' not in pushlib.one_line(c, 'buy').lower() for a, c in txt[4:5]) and 'stop 149.76' in pushlib.one_line(txt[0][1], 'buy'), 'the short line names a stop only when there is one')
 print(f'info alerts: {P} passed, {F} failed'); sys.exit(1 if F else 0)

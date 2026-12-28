@@ -68,14 +68,14 @@ for s in subs:
                 if (up and p < lv) or (not up and p > lv):
                     if arm not in fired: new.append(arm); fired.add(arm)
                 elif arm in fired and ((up and p >= lv) or (not up and o.get('sl') and p <= lv)):
-                    when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).strftime('%H:%M UTC')
+                    when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).astimezone(__import__('zoneinfo').ZoneInfo('Europe/Oslo')).strftime('%H:%M Oslo time')
                     ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} at {when} (your line {N(lv)}). Prices can move again within minutes. Open WOLF to see the chart."))
             o = dict(o, tp=None, sl=None, wx=False)
         if o.get('tp') and r >= o['tp']: ev.append(('tp', f'🎯 {t} reached your target +{o["tp"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%). Time to take profit?'))
         if o.get('sl') and r <= -o['sl']: ev.append(('sl', f'🛑 {t} hit your stop −{o["sl"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         if o.get('wx'):
             w = wolf_exit(t)
-            if w: ev.append(('wx' + w, f'🔴 WOLF exit · {t}', f'The 4h line turned down from high — WOLF\'s sell rule. Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
+            if w: ev.append(('wx' + w, f'🔴 WOLF exit · {t}', f'The 4-hour line turned down from a high level. That is WOLF\'s sell sign. Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         for k, title, body in ev:
             kk = o['id'] + '|' + k
             if kk in fired: continue

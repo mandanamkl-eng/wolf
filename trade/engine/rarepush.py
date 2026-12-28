@@ -17,6 +17,6 @@ def message(idx, now=None, base='https://mandanamkl-eng.github.io/wolf/trade/'):
         s = [str(x.get('t')) for x in v if f(x)]
         if s: L.append((n, s))
     if not L: return None
-    return dict(kind='info', info=1, sym=None, url=base, title=f"🌑 Rule met: {', '.join(n for n, _ in L[:2])}{f' +{len(L) - 2} more' if len(L) > 2 else ''}",
+    return dict(kind='info', info=1, sym=None, url=base, title=f"🌑 Rare fear signal: {', '.join(n for n, _ in L[:2])}{f' +{len(L) - 2} more' if len(L) > 2 else ''}",
                 body=' · '.join(f"{n}: {len(s)} stock{'s' if len(s) > 1 else ''} ({', '.join(s[:2])}{'…' if len(s) > 2 else ''})" for n, s in L)
-                + '\nRead from daily closes. A rule being met is not a WOLF buy call. Open Rare rules on Home for the tested results. You decide.')
+                + '\nRead from daily closes. These names fit a rare WOLF rule. That is not a buy call. Open Rare rules on Home for the tested results. You decide.')
