@@ -31,7 +31,7 @@ function symGroup(e){if(e.classList.contains('mlMoreB')&&e.dataset.g==='research
 let busy=false,passOpen=false,nid=0;
 const NS='http://www.w3.org/2000/svg';
 // Paint only: a lunar surface on the lit part. The lit shape (the reading) stays exactly as the app drew it.
-function surface(svg){if(!svg||has(svg,'mlMoon'))return;const lit=svg.querySelector('path');if(!lit)return;svg.classList.add('mlMoon');const s=svg.viewBox.baseVal.width||32,c=s/2,id='mlc'+(++nid),g=document.createElementNS(NS,'g');
+function surface(svg){if(!svg||has(svg,'mlMoon')||has(svg,'mnDial'))return;const lit=svg.querySelector('path');if(!lit)return;svg.classList.add('mlMoon');const s=svg.viewBox.baseVal.width||32,c=s/2,id='mlc'+(++nid),g=document.createElementNS(NS,'g');
   g.innerHTML=`<defs><clipPath id="${id}"><path d="${lit.getAttribute('d')}"/></clipPath><radialGradient id="${id}g" cx="58%" cy="36%" r="72%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity=".05"/><stop offset="1" stop-color="#2a1500" stop-opacity=".5"/></radialGradient><filter id="${id}b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="${s*.014}"/></filter></defs><g clip-path="url(#${id})"><g filter="url(#${id}b)" fill="#4a2f08" opacity=".26">`
    +[[.34,.33,.13,.1],[.47,.25,.1,.07],[.61,.42,.12,.1],[.7,.58,.09,.11],[.3,.55,.08,.11],[.42,.66,.06,.05],[.56,.78,.035,.03],[.73,.3,.05,.06],[.52,.55,.04,.035]].map(q=>`<ellipse cx="${q[0]*s}" cy="${q[1]*s}" rx="${q[2]*s}" ry="${q[3]*s}"/>`).join('')
    +`</g><circle cx="${c}" cy="${c}" r="${c-1}" fill="url(#${id}g)"/></g>`;svg.appendChild(g)}

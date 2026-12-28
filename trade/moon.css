@@ -1007,15 +1007,14 @@ html.ml:not(#x):not(#y) .bgN{display:flex;align-items:center;justify-content:spa
 html.ml:not(#x):not(#y) .bgN button{min-width:48px;min-height:44px;border:0;background:none;color:var(--acc);font:600 26px/1 var(--ui);cursor:pointer}
 html.ml:not(#x):not(#y) .bgN button:disabled{opacity:.3}
 
-/* 28 Dec 2026: the ring round the moon of a symbol page, the state in words beside it, and a thin line round every row that opens */
-html.ml:not(#x) .mnRing{position:relative;display:block;width:168px;height:172px}
-html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.moon{position:absolute;left:38px;top:20px;width:92px!important;height:92px!important;margin:0}
-html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.mnDial{position:absolute;inset:0;width:168px!important;height:172px!important;margin:0;filter:none!important}
-.mnDial{--mnY:#F4C430}[data-theme=nordic] .mnDial{--mnY:#9A6A00}.mnDial text{font:600 13px/1 var(--ui);text-anchor:middle;letter-spacing:0}.mnDial .mnWd{font-weight:700;font-size:20px;letter-spacing:-.01em}.mnDial .mnMo{font-weight:500;fill:var(--mnY)}
-html.ml:not(#x):not(#y) .det>h2:has(.mnRing)>.symmn{grid-row:1/3;margin:-6px 0 0}html.ml:not(#x):not(#y) .det>h2:has(.mnRing)>small{grid-row:3;grid-column:1/-1}
-.mnRing{position:relative;display:inline-grid;place-items:center}.mnRing svg.mnDial{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px)}
-.mnSt{margin:0 0 14px}.mnStH{display:flex;align-items:center;justify-content:space-between;gap:10px}.mnStH>b{font:700 21px/1.2 var(--ui)}.mnStH>span{display:flex;gap:6px;flex:none}.mnSt p{margin:6px 0 0;font:400 15px/1.45 var(--ui);color:var(--ink)}
-.mnSt .chip{min-width:48px;min-height:44px}
+/* 28 Dec 2026: the moon of a symbol page, its words under it, and a thin line round every row that opens */
+html.ml:not(#x):not(#y) .det>h2:has(.mnDial){margin:4px 0 12px!important;grid-template-rows:56px 1fr auto;row-gap:2px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.mlNm{align-self:start}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.symmn{grid-row:1/3;margin:0 0 6px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>small{grid-row:3;grid-column:1/-1}
+html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:184px!important;height:191px!important;margin:0;filter:none!important}
+.mnDial{--mnY:#F2C230;--mnN:#111726;--mnM:#E9D3A0;--mnE:rgba(233,211,160,.4)}[data-theme=nordic] .mnDial{--mnY:#9A6A00;--mnN:#E3D9C4;--mnM:#E2BE6E;--mnE:rgba(150,110,40,.6)}
+.mnDial text{font:500 10.5px/1 var(--ui);letter-spacing:.01em;text-anchor:middle;fill:var(--mut)}.mnDial .mnY{fill:var(--mnY)}.mnDial .mnSg{font-weight:600;font-size:11.5px}.mnDial .mnQ{fill:var(--acc);font-size:13px}
+@media(max-width:350px){html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:168px!important;height:174px!important}}
+.mnSt{margin:0 0 4px}.mnStH{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.mnSt p{margin:10px 0 0;font:400 15px/1.45 var(--ui);color:var(--ink)}.mnSt p>.mut{display:block;font-size:14px}
+.mnSt .chip{min-width:0;min-height:44px;margin:0;padding-inline:4px}
 html.ml:not(#x):not(#y) .mnSt .chip.on{background:var(--tile)!important;border-color:var(--acc)!important;color:var(--ink)!important}
 html.ml:not(#x) .mlDet>.mnSt{order:-10}
 html.ml:not(#x):not(#y):not(#z) :is(#view .det>details.tfg,#view details.mut:has(>summary):not(.nfo),#view details:has(>summary.mut):not(.nfo),body[data-pg=sig] #view>details.sum,#view .sum>b[data-fd]:not(.fdo)){border:1px solid color-mix(in srgb,var(--acc) 38%,var(--edge))!important;border-radius:14px!important;padding:0 14px!important;margin:10px 0!important}
@@ -1023,11 +1022,9 @@ html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){display:flex!imp
 html.ml:not(#x):not(#y):not(#z) #view details.mut[open]:has(>summary):not(.nfo){padding-bottom:12px!important}
 html.ml:not(#x):not(#y):not(#z) #view .det>details.tfg>summary{min-height:52px}
 html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){font-size:16px!important;line-height:1.25!important}
-html.ml:not(#x):not(#y) .mnI{width:44px;height:44px;margin:-10px 0 -10px -4px;padding:0;border:0;background:none;color:var(--acc);font:500 17px/1 var(--ui);vertical-align:middle;cursor:pointer}
-.mnKey{list-style:none;margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px}.mnKey[hidden]{display:none}.mnKey li{display:flex;gap:12px;align-items:flex-start;margin:0;padding:4px 0;font:400 14px/1.4 var(--ui);color:var(--ink)}
+.mnKey{list-style:none;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}.mnKey[hidden]{display:none}.mnKey li{display:flex;gap:12px;align-items:flex-start;margin:0;padding:4px 0;font:400 14px/1.4 var(--ui);color:var(--ink)}
+.mnKd::before{content:'';width:12px;height:12px;border-radius:50%;background:#E0AE1C}.mnKw::before{background:var(--ink)}
 .mnKey i{flex:none;width:22px;height:20px;display:grid;place-items:center;font:700 16px/1 var(--ui);font-style:normal}
-.mnKd::before{content:'';width:14px;height:14px;border-radius:50%;background:#F7C416}.mnKw::before{background:var(--ink)}
-@media(max-width:350px){html.ml:not(#x):not(#y) .mnStH{gap:4px}html.ml:not(#x):not(#y) .mnStH>b{font-size:19px}html.ml:not(#x):not(#y) .mnI{margin-inline:-8px}}
 /* owner 28 Dec 2026 20:19: the plain boxes get the soft border of their family too: direction = market blue, how far = risk amber, how it is made = past violet, how to read = moon gold */
 html.ml details.tapB:is([data-tb=ph],[data-tb=tr]){--c:#7DA3DC}html.ml details.tapB[data-tb=phw]{--c:#E39A45}html.ml details.tapB[data-tb=phn]{--c:#A893DE}html.ml details.tapB[data-tb=mnh]{--c:#DDB95A}html.ml .det>details.tfg{--c:#7DA3DC}
 html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important}
