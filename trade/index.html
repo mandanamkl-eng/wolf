@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798142700';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798142800';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3383,7 +3383,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   setTimeout(()=>{const a=$('ofT'),p=$('ofP'),sl=$('ofSL');if(!a)return;a.value=t;if(p){p.value=px;p.dataset.typed=1}if(sl)sl.value=20;a.scrollIntoView({block:'center'});if(p)p.focus()},60)});
 
 const ownRow=pid=>{const o=POS[pid],t=o.t,it=(D.items||{})[t]||{},now=it.px,pn=o.px&&now?(now/o.px-1)*100:null,E2=S.en;
-  const tags=[o.tp?`🎯 +${o.tp}%`:'',o.sl?`🛑 −${o.sl}%`:'',o.wx?'🔴 WOLF exit':''].filter(Boolean).join(' · ');
+  const tags=document.body.dataset.lv==='beg'?[o.tp?'Alert at '+N(o.px*(1+o.tp/100),o.px<1?undefined:2):'',o.sl?'Alert at '+N(o.px*(1-o.sl/100),o.px<1?undefined:2):'',o.wx?'Alert when it turns down after a high':'']:[o.tp?`🎯 +${o.tp}%`:'',o.sl?`🛑 −${o.sl}%`:'',o.wx?'🔴 WOLF exit':''].filter(Boolean).join(' · ');
   return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border-radius:14px;margin-top:8px;background:color-mix(in srgb,var(--card2) 10%,transparent)">
    <div><b data-t="${E(t)}" style="cursor:pointer">${E(t)}</b> <span class="mut">${E2.mt_mine} · ${E2.mt_bought} ${N(o.px)}${now?' · '+E2.mt_nowp+' '+N(now):''}</span>
    <div style="font-size:14px;margin-top:2px">${pn!=null?`<b style="color:${pn>=0?'var(--up)':'var(--dn)'}">${pn>=0?'+':''}${N(pn,1)}%</b> · `:''}<span class="mut">${tags||E2.mt_noal}</span></div></div>
