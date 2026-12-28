@@ -4524,6 +4524,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   // ---- WOLF Trade notifications (Web Push, no other app needed). iPhone: only after the app is added to the Home Screen.
   const PUSH_URL='https://wolf-push.wolf5b66b5.workers.dev',VAPID='BBjpr0c6qkXghw0lQzh1EW8S7A1PXtHSphLqN4yiE3pgwyItu10zpTtTpJRr3aB9AdcN2wYGRgxx1BgmAErAmzk';
   const b64u=a=>{const p='='.repeat((4-a.length%4)%4),r=atob((a+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+  const PREV=/^\/preview\//.test(location.pathname);   // the preview page never puts a phone on the real message list
   const pushOn=()=>{try{return localStorage.getItem('wt_push')==='1'}catch(e){return false}};
   // my alert settings (kept on this phone, sent to the push server with the subscription): which levels, all SELL alerts or only mine, quiet delivery
   const NP=()=>{let j=null;try{j=JSON.parse(localStorage.getItem('wt_np')||'null')}catch(e){}j=j||{};return {lv:Array.isArray(j.lv)?j.lv.filter(x=>'SAP'.includes(x)):['S','A','P'],allsell:!!j.allsell,quiet:!!j.quiet,priv:!!j.priv,qh:!!j.qh,turn:!!j.turn,am:!!j.am}};
@@ -4544,7 +4545,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       ${tg('turn',np.turn,'👀 Info alerts','The yellow line turning on 4h and Daily, Cycle and Momentum turns, big jumps, rare rules. AI stocks, coins and your watchlist. You decide.')}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
-      ${tg('am',np.am,'☀️ One message every morning','08:00 Oslo on days the US market opens: something to sell, something to buy, or nothing to do.')}
+      ${np.am||window.WREM&&WREM.amOk&&WREM.amOk()?tg('am',np.am,'☀️ One message every morning','08:00 Oslo on days the US market opens: something to sell, something to buy, or nothing to do.'):''}
       ${tg('qh',np.qh,'🌙 Quiet hours 22:00–07:00 (Oslo)','Alerts still arrive and stay in 📬, but without sound at night.')}
       <div class="mut" style="font-size:12px;margin:12px 0 0">Privacy</div>
       ${tg('priv',np.priv,'🔒 Private lock screen','The lock screen only says “New alert”. No symbol or numbers. Open WOLF to see it.')}
@@ -4599,7 +4600,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     try{if(INBOX[0])localStorage.setItem('wt_inbox_seen',INBOX[0].at)}catch(e){}inBadge()}
   window.inboxSheet=inboxSheet;if($('inbox'))$('inbox').onclick=()=>{loadInbox().then(inboxSheet)};loadInbox();setInterval(loadInbox,120000);
   // subscribe (fresh=true: drop the old subscription first, so a stale one can never block alerts) and register it with the push server
-  async function pushSub(fresh){if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')throw new Error('notifications not allowed')}
+  async function pushSub(fresh){if(PREV)throw new Error('this is the preview, messages come only from the real app');if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')throw new Error('notifications not allowed')}
     const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
     if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
@@ -4612,7 +4613,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'var(--up)':'';b.style.borderColor=pushOn()?'var(--up)':''};bellUI();
   // owner 18 Dec 2026: a phone that allowed alerts and did not switch them off itself gets its subscription back by itself on every open
   const pushAuto=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('wt_push_off')!=='1'}catch(e){return false}};
-  async function pushSync(){if(!PUSH_URL||!(pushOn()||pushAuto()))return;
+  async function pushSync(){if(PREV||!PUSH_URL||!(pushOn()||pushAuto()))return;
     if(!(window.WREM&&WREM.ready())){clearTimeout(window.__psT);window.__psT=setTimeout(pushSync,3000);return}   // a half-loaded list would wipe the reminders on the server: wait until prices and trades are here
     const sig=WREM.sig();try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
     if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself

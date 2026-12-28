@@ -35,10 +35,12 @@ const asks=()=>Object.keys(R.seen).filter(k=>!X.POS[k]&&!X.SKIP[k]&&open(R.seen[
 function ids(){const M={},n={};for(const k of Object.keys(X.POS).sort()){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const p=plan(k),b=sym(k)+'|'+(p.end||0);n[b]=n[b]===undefined?0:n[b]+1;const e=entry(sym(k),p,o,R.no[k],n[b]);if(e)M[k]=e}return M}
 // (a dip trade: its own job sends the sale; the reminder is the second line and stays quiet once that message has gone to the phone: engine/remind.py finds the id in the list "pos")
 // the push server gets the list only when prices and trades are loaded (or, when a file stays away, once every trade has its plan written down)
-const t0=Date.now(),ready=()=>!!(X.D.at&&window.__wt.M4)||Date.now()-t0>6e4&&Object.values(X.POS).every(o=>!o||o.own||o.w);let last='';const sig=()=>JSON.stringify([entries(),Object.keys(X.POS)]),sent=s=>{last=s};
+const t0=Date.now(),ready=()=>!!(X.D.at&&window.__wt.M4&&(!am()||DP()&&DP().none()!==null))||Date.now()-t0>6e4&&Object.values(X.POS).every(o=>!o||o.own||o.w);let last='';const sig=()=>JSON.stringify([entries(),Object.keys(X.POS)]),sent=s=>{last=s};
 setInterval(()=>{try{if(!document.hidden&&isOn()&&ready()&&sig()!==last&&window.pushSync)window.pushSync()}catch(e){}},60e3);   // a changed goal, a sale made offline: sent as soon as it can be
-const am=()=>{try{return !!(JSON.parse(localStorage.getItem('wt_np')||'{}')||{}).am}catch(e){return false}};
-function entries(){const now=Date.now(),L=am()?[{id:'M|DAILY|0',t:'SPY',px:1,tp:null,sl:null,wx:false}]:[];   // the morning message, only when the reader switched it on
+const am=()=>{try{return !!(JSON.parse(localStorage.getItem('wt_np')||'{}')||{}).am}catch(e){return false}},DP=()=>window.WDIPS;
+// the morning message says what the signal job found: offered only with a fresh, good file of that job, and never asked for while there is no such file at all
+const amOk=()=>!!DP()&&DP().status()==='ok';
+function entries(){const now=Date.now(),L=am()&&DP()&&DP().none()!==true?[{id:'M|DAILY|0',t:'SPY',px:1,tp:null,sl:null,wx:false}]:[];   // the morning message, only when the reader switched it on
   for(const k in X.POS){const o=X.POS[k];if(!o||o.own||!(o.px>0))continue;const e=ids()[k];if(e)L.push(e)}
   for(const k in R.seen){const s=R.seen[k];if(!s.done&&!X.POS[k]&&!X.SKIP[k]&&now<s.end+3*DAY)L.push(ask(sym(k),s))}return L}
 const dayN=ms=>new Date(ms).toLocaleDateString('en-GB',{weekday:'long',timeZone:'Europe/Oslo'});
@@ -55,7 +57,7 @@ async function turnOn(){if(needApp())return say('First add WOLF to your Home Scr
   try{await Promise.race([window.pushReg(false),new Promise((r,j)=>setTimeout(()=>j(new Error('time')),15e3))]);say('This phone is connected','WOLF can now send you messages. The first one shows now. If you do not see it, open your phone\u2019s Settings, Notifications, WOLF.');morning()}   // pushReg resolves only when the server answered ok
   catch(e){try{np0==null?localStorage.removeItem('wt_np'):localStorage.setItem('wt_np',np0)}catch(x){}say('Not connected yet',`WOLF could not reach its message server. Try again later.${own}`)}home()}
 // offered once, on the sheet that says the phone is connected
-function morning(){const x=document.querySelector('#sheet #rmX');if(!x||am()||!beg())return;const b=document.createElement('button');b.type='button';b.className='rmN rmBig';b.id='rmA';b.textContent='Also one short message every morning';x.before(b);
+function morning(){const x=document.querySelector('#sheet #rmX');if(!x||am()||!beg()||!amOk())return;const b=document.createElement('button');b.type='button';b.className='rmN rmBig';b.id='rmA';b.textContent='Also one short message every morning';x.before(b);
   b.onclick=()=>{try{const n=JSON.parse(localStorage.getItem('wt_np')||'{}')||{};n.am=true;localStorage.setItem('wt_np',JSON.stringify(n))}catch(e){return}b.outerHTML='<p role="status">Yes: one message every morning. You can stop it with the bell.</p>';try{window.pushSync()}catch(e){}}}
 const owns=()=>Object.values(X.POS).some(o=>o&&!o.own);
 // the one step of a first visit, both levels (owner, 28 Dec 2026: every new user is told to switch the alarm on)
@@ -117,6 +119,6 @@ function again(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function home(){try{again()}catch(e){}}
 // a tapped phone message: ?rem=<id>[&w=stop|price]. The question or the sale stands on top of Home
 function tapped(id,w){const [k,t]=String(id).split('|'),I=ids(),p=k==='S'?Object.keys(I).find(x=>I[x].id===id):null,h={stop:'stop',price:'price',wolf:'rule'}[w];if(p&&h){R.hit[p]=h;save()}go('trade');if(simple())return;const q=k==='Q'&&asks().find(x=>ask(t,R.seen[x]).id===id);if(p)askSold(p);else if(q)askBought(q,'past')}
-root.WREM=Object.assign(api,{list,top,shown,entries,ready,sig,sent,saved,form,add,mine,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
+root.WREM=Object.assign(api,{list,top,shown,amOk,entries,ready,sig,sent,saved,form,add,mine,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
 try{const u=new URLSearchParams(location.search),i=u.get('rem');if(i)tapped(i,u.get('w'))}catch(e){}
 })(typeof self!=='undefined'?self:this);
