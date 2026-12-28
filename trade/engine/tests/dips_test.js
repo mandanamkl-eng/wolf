@@ -25,6 +25,9 @@ const run=async({t,w=390,h=844,look='dark',lv='beg',dips=file(),code=200,px=100,
 const home=p=>p.evaluate(()=>[...document.querySelectorAll('#mth,.mlHp')].filter(e=>e.offsetParent).map(e=>e.innerText).join(' ').replace(/\s+/g,' ')),front=p=>p.$eval('.mlFront>.mlFrC',e=>e.innerText.replace(/\s+/g,' ')),wide=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),shot=async(p,n)=>{if(SHOT)await p.screenshot({path:SHOT+'/dp-'+n+'.png'})};
 const own={[ID]:{px:100,amt:1000,cur:'$',ts:ms('2026-12-17T14:40:00Z'),w:{st:88,tg:105,last:'2027-01-07'}}};
 for(const [w,h,look] of [[390,844,'dark'],[320,640,'light']]){const n=w+' '+look+': ';
+  // 0 the evening of the find: New York is still open, so Buy at once with its button, until that day's real close
+  await run({t:'2026-12-16T20:33:00Z',w,h,look},async p=>{const s=await home(p);ok(/Buy ZZT/.test(s)&&!/Soon/.test(s)&&/Now/.test(s)&&/Before 22:00/.test(s)&&!!await p.$('.mlHp [data-bought]'),n+'21:33, a minute after the check: Buy with its button | '+s)});
+  await run({t:'2026-12-16T21:10:00Z',w,h,look},async p=>{const s=await home(p);ok(/Soon: buy ZZT/.test(s)&&!await p.$('.mlHp [data-bought]'),n+'after the close: soon | '+s)});
   // 1 the morning after: said beforehand, nothing to press
   await run({t:'2026-12-17T07:30:00Z',w,h,look},async p=>{const s=await home(p);await shot(p,'1-soon-'+w);ok(/Soon: buy ZZT/.test(s)&&/When the US market opens/.test(s)&&/15:30/.test(s)&&/before 16:30/.test(s)&&/Profit not proven/.test(s)&&/falls to 88/.test(s)&&!/Nothing to buy/.test(s),n+'the evening\'s find is said before the opening | '+s);
     ok(!await p.$('.mlHp [data-bought]'),n+'no "I bought it" before the market opens');ok(await wide(p)<=0,n+'no sideways scroll');await p.evaluate(()=>{location.hash='ZZT'});await p.waitForTimeout(900);const f=await front(p);ok(/^Wait/.test(f)&&/Buy when the US market opens/.test(f)&&/falls to 88/.test(f),n+'its page says the same | '+f)});
@@ -35,6 +38,9 @@ for(const [w,h,look] of [[390,844,'dark'],[320,640,'light']]){const n=w+' '+look
     await p.click('.mlHp .mlDo');await p.waitForSelector('#mtY');await p.click('#mtY');await p.waitForTimeout(900);const st=await p.evaluate(()=>JSON.parse(localStorage.getItem('wt_pos')));ok(J(Object.keys(st))===J([ID])&&st[ID].w.st===88&&st[ID].w.last==='2027-01-07',n2+'saved under exactly the id of the message, with its plan | '+J(st));
     await p.evaluate(()=>document.querySelector('#sheet')&&document.querySelector('#sheet').remove());await p.waitForTimeout(600);s=await home(p);ok(/^Keep ZZT/.test(s)&&/105/.test(s)&&/88/.test(s),n2+'then Keep | '+s);
     const e=await p.evaluate(()=>WREM.entries());ok(e.length===1&&/^S\|ZZT\|/.test(e[0].id)&&e[0].tp===null&&e[0].sl===null&&!e[0].wx,n2+'the phone server reminds only of the last day, the job sends the rest | '+J(e))})}
+// 2b a short day (24 Dec 2026, New York closes 19:00 Oslo)
+{const E=ID.replace('16','24'),f=file({check:{at:'2026-12-24T17:32:00Z',buy:[{sym:'ZZT',until:'2026-12-28T15:30:00Z'}]},trades:[tr({id:E,buy_day:'2026-12-24',signal_day:'2026-12-24'})]});
+await run({t:'2026-12-24T17:34:00Z',dips:f},async p=>{const s=await home(p);ok(/Buy ZZT/.test(s)&&/Before 19:00/.test(s)&&!/Soon/.test(s),'short day: Buy before 19:00 | '+s)});await run({t:'2026-12-24T18:10:00Z',dips:f},async p=>{const s=await home(p);ok(/Soon: buy ZZT/.test(s),'short day, after its close: soon | '+s)})}
 // 3 too late, too expensive, stop already hit
 await run({t:'2026-12-17T15:40:00Z'},async p=>{const s=await home(p);ok(!/Buy ZZT|buy ZZT/.test(s),'after the buy time: no Buy | '+s)});
 await run({t:'2026-12-17T14:50:00Z',px:103},async p=>{const s=await home(p);ok(!/[Bb]uy ZZT/.test(s),'above the limit: no Buy | '+s)});await run({t:'2026-12-17T14:50:00Z',px:87},async p=>{const s=await home(p);ok(!/[Bb]uy ZZT/.test(s),'at the stop: no Buy | '+s)});

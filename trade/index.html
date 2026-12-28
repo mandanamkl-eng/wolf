@@ -3294,7 +3294,9 @@ function simplePlan(o){const t=o.t,a=o.answer,cr=!!CR[t],f=x=>N(x),open=cr||mktS
   const due=(()=>{try{const x=window.WREM&&WREM.list().find(x=>x.t===t);return x&&(WREM.WHY[x.k]||x.k==='later')?x:null}catch(e){return null}})(),dn=due&&due.k==='day';   // remind.js: a sale the reader owes comes before a new Buy of the same name
   // a dip trade found in the evening may still be bought at the next US opening: said beforehand, without a button
   const soon=a.k==='wait'&&isDip(a.pid)&&a.state==='session';
-  if(!due&&(a.k==='buy'||soon)){const pid=a.pid,d=decide(pid),n=tradeNums(pid),M=tradeMoney(pid);if(d.k!=='READY'&&!(soon&&d.why==='session'))return null;const st=n.stop>0&&n.stop<d.px?n.stop:null;
+  if(!due&&(a.k==='buy'||soon)){const pid=a.pid,d={...decide(pid)},n=tradeNums(pid),M=tradeMoney(pid);
+    if(!soon&&d.until&&isDip(pid)){const p=nyParts(new Date()),c=nyMs(nyClose(p.year+'-'+p.month+'-'+p.day));if(c>Date.now()&&c<d.until)d.until=c}   // the evening of the find: this market day ends first (its real close), the next one gets its own time
+    if(d.k!=='READY'&&!(soon&&d.why==='session'))return null;const st=n.stop>0&&n.stop<d.px?n.stop:null;
     return {k:soon?'soon':'buy',pid,fee:isDip(pid)?feeSay(M):null,rows:[['When',soon?'When the US market opens':'Now',soon?usOpenLocal()+(d.until?', before '+hmL(d.until):''):d.until?'Before '+hmL(d.until):''],['Price',f(d.px),d.lim>0?'Not above '+f(d.lim):''],['How much',M.m(M.amt),M.src==='suggested'?'From the budget you set':M.src==='own'?'Your usual amount':'Only an example'],
       sell(pid,n,d.px),st?['Stop','Sell if it falls to '+f(st),'You lose about '+M.m(Math.round(M.amt*(1-st/d.px)))+', or more']:['Stop','None','This rule has no stop']]}}
   if(due&&due.k==='later')return {k:'later',pid:due.pid,due,rows:[]};
