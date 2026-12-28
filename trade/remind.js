@@ -71,6 +71,16 @@ function form(m,pid,sell,past){if(!simple()||ETK())return;const t=sym(pid),d=m.f
   box.append(lab(f,sell?`Price for one ${cr?'coin':'share'}, in dollars`:`Price you paid for one ${cr?'coin':'share'}, in dollars`));if(!f.value)f.placeholder='See your bank or broker';if(f.value){const p=document.createElement('p');p.textContent='This is the price now. Change it if yours was different.';box.append(p)}
   const a=q('mtA');if(a){a.type='hidden';a.value=sugAmt(pid)||'';box.append(a)}if(er)box.append(er);
   y.className='mlDo';y.removeAttribute('style');y.textContent='Save';n.className='rmN';n.removeAttribute('style');n.textContent='Cancel';n.onclick=()=>m.remove();box.append(y,n);if(dl){dl.className='rmN';dl.removeAttribute('style');dl.textContent=`I never bought ${t}. Remove it`;box.append(dl)}d.replaceChildren(box)}
+// "+ Add what you own" in Simple (judge, 28 Dec 2026: it unfolded the whole form of Pro): name and price paid, nothing else. Saved like the form of Pro with its own
+// starting values (up 5%, and the turn down after a high), and the sheet after it says in plain words what WOLF will tell
+function add(){const m=sheet(`<form class="bgB" data-nofold><b class="bgH">What do you own?</b><label>Name, for example AAPL or BTC<input id="roT" autocomplete="off" autocapitalize="characters" list="sug"></label><label>Price you paid for one, in dollars<input id="roP" type="number" inputmode="decimal" step="any" min="0" placeholder="See your bank or broker"></label><div id="roE" role="alert"></div><button type="submit" class="mlDo">Save</button><button type="button" class="rmN" id="rmX">Cancel</button></form>`),q=i=>m.querySelector('#'+i),bad=(i,x)=>{q('roE').textContent=x+' Nothing was saved.';if(i)q(i).focus()};
+  q('rmX').onclick=()=>m.remove();let busy=false;m.querySelector('form').onsubmit=async e=>{e.preventDefault();if(busy)return;const t=q('roT').value.trim().toUpperCase().replace(/-USD$/,''),px=+q('roP').value;q('roE').textContent='';
+    if(!t)return bad('roT','Write the name.');if(!(px>0&&isFinite(px)))return bad('roP','Write the price you paid.');busy=true;let ok=!!X.CR[t];try{ok=ok||await X.ensureItem(t)}catch(x){}busy=false;if(!m.isConnected)return;
+    if(!ok)return bad('roT',X.lookErr()?'WOLF could not look it up now. Try again later.':`WOLF does not know ${t}. Use its short name, for example AAPL for Apple.`);
+    const pid='own|'+t+'|'+Date.now();X.POS[pid]={own:1,t,px,amt:null,cur:X.CUR||'$',tp:5,sl:null,wx:true,ts:Date.now()};posSave();let kept=false;try{kept=!!JSON.parse(localStorage.getItem('wt_pos')||'{}')[pid]}catch(x){}
+    if(!kept){delete X.POS[pid];return bad('','This phone could not store it.')}m.remove();again();
+    const s=sheet(`<div class="bgB" data-nofold><b class="bgH">Saved: you own ${E(t)}</b><p>You chose ${E(t)} yourself, so WOLF has no plan for it. ${isOn()?'Your phone tells you':'With alerts on, your phone tells you'} when it reaches <b>${pxFmt(px*1.05)}</b>, or when it turns down after a high. You decide when to sell.</p>${isOn()?'':'<button type="button" class="mlDo" id="rmY">Switch on alerts</button>'}<button type="button" class="${isOn()?'mlDo':'rmN'}" id="rmX">OK</button></div>`);
+    s.querySelector('#rmX').onclick=()=>s.remove();const y=s.querySelector('#rmY');if(y)y.onclick=()=>{s.remove();turnOn()}};setTimeout(()=>{try{q('roT').focus()}catch(x){}},60)}
 // ---- Home
 const rowsOf=P=>`<dl class="mlPl">${P.rows.map(([l,v,s])=>`<div${/^(Sell|Stop)$/.test(l)?' class="w"':''}><dt>${E(l)}</dt><dd>${E(v)}${s?`<small>${E(s)}</small>`:''}</dd></div>`).join('')}</dl>`;
 const later=(pid,c)=>`<p class="rmP">WOLF said sell. ${E(WHY[c.of])} You chose \u201cNot now\u201d.</p>`,sellBtns=(pid,k)=>`<button type="button" class="mlDo" data-sold="${E(pid)}">I sold it</button>${k==='later'?'':`<button type="button" class="rmN" data-rno="${E(pid)}" data-w="${k}">Not now</button>`}`;
@@ -90,6 +100,6 @@ function again(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function home(){try{again()}catch(e){}}
 // a tapped phone message: ?rem=<id>[&w=stop|price]. The question or the sale stands on top of Home
 function tapped(id,w){const [k,t]=String(id).split('|'),I=ids(),p=k==='S'?Object.keys(I).find(x=>I[x].id===id):null,h={stop:'stop',price:'price',wolf:'rule'}[w];if(p&&h){R.hit[p]=h;save()}go('trade');if(simple())return;const q=k==='Q'&&asks().find(x=>ask(t,R.seen[x]).id===id);if(p)askSold(p);else if(q)askBought(q,'past')}
-root.WREM=Object.assign(api,{list,top,shown,entries,ready,sig,sent,saved,form,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
+root.WREM=Object.assign(api,{list,top,shown,entries,ready,sig,sent,saved,form,add,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
 try{const u=new URLSearchParams(location.search),i=u.get('rem');if(i)tapped(i,u.get('w'))}catch(e){}
 })(typeof self!=='undefined'?self:this);
