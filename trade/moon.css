@@ -919,3 +919,9 @@ html.ml .mlHb[data-g=snews]{--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmln
 html.ml:not(#x):not(#y):not(#z):not(#w) .det:is([data-sbo=why],[data-sbo=price])>[data-sb]:not([data-mz-off]):not(.actcard){width:auto!important;margin:12px 0 8px 22px!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .det:is([data-sbo=why],[data-sbo=price])>.actcard{margin:0 0 0 22px!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo=why]>.actcard>.mut{border:0!important;font-size:15px!important;padding:6px 0!important;margin:0!important}
+/* a paragraph that only explains, as one short line (moon.js readTx) */
+html.ml:not(#x):not(#y) .mlRdB{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;margin:4px 0 0;background:none;border:0;color:var(--mut);font:400 15px/1.35 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x):not(#y) .mlRdB::after{content:"";width:7px;height:7px;border:0 solid var(--acc);border-right-width:2px;border-bottom-width:2px;transform:rotate(45deg);margin:0 0 4px 2px}
+html.ml:not(#x):not(#y) .mlRdB[aria-expanded=true]::after{transform:rotate(-135deg);margin:4px 0 0 2px}
+html.ml:not(#x):not(#y):not(#z) [data-rd][hidden]{display:none!important}
+html.ml:not(#x):not(#y):not(.mlAll) .wxh:not(.open) .wxy{display:none}

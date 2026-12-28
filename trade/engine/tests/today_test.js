@@ -6,6 +6,7 @@ async function at(iso,mut){const ctx=await b.newContext({viewport:{width:390,hei
  if(mut)await p.route(/data\/econ\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(mut)}));
  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_wtest','0')});
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3500);
+ if(await p.locator('#dayHub').count())return 'the brief is still on Trade';await p.evaluate(()=>{localStorage.setItem('wt_brief','1');go('news')});await p.waitForTimeout(2000);   // 28 Dec 2026: the brief stands on News
  const t=await p.evaluate(()=>{const e=document.getElementById('dayHub');return e?e.innerText.replace(/\s+/g,' '):null});await ctx.close();return t}
 const c={pre:'2026-12-17T10:00:00Z',open:'2026-12-17T15:00:00Z',close:'2026-12-17T22:00:00Z',morning:'2026-12-18T02:00:00Z',prep:'2026-12-19T12:00:00Z'},lab={pre:'Pre-market watch',open:'Market open',close:'End of day review',morning:'Morning brief',prep:'Market closed: prepare'};
 for(const k in c){const t=await at(c[k]);ok(!!t,k+' hub exists');if(!t)continue;
