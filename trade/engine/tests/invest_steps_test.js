@@ -1,0 +1,12 @@
+// Invest page (root index.html): a step at or above the price is shown as reached and is never copied as a buy limit (owner, 28 Dec 2026, BTC 62,376 at a price of 47,866).
+// WOLF_TEST_DATA=<private snapshot> node -r ./_offline.js invest_steps_test.js
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
+const root=path.join(__dirname,'../../../index.html'),b=await chromium.launch(),errs=[],c=await b.newContext({viewport:{width:390,height:900},deviceScaleFactor:process.env.SHOTS?2:1,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.route(/\/wolf\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:fs.readFileSync(process.argv[2]||root,'utf8'),contentType:'text/html'}));
+await p.addInitScript(()=>{navigator.clipboard.writeText=t=>{window.__clip=t;return Promise.resolve()}});
+for(const lang of ['en','fa'])for(const t of ['BTC','DOGE','C','BURL','AAPL','MU']){await p.goto('https://mandanamkl-eng.github.io/wolf/?x='+Math.random()+'#a='+t);await p.waitForSelector('#bcp',{timeout:15000}).catch(()=>{});
+  await p.evaluate(l=>{L=l;show(last)},lang);const r=await p.evaluate(()=>{const s=document.querySelector('#stepsC');document.querySelector('#bcp').click();return {px:last.px,steps:last.steps,cr:!!last.crypto,rows:s?[...s.querySelectorAll('.stp')].map(e=>e.textContent):[],card:s?s.parentElement.textContent:'',clip:window.__clip,li:[...document.querySelectorAll('ul.steps li')].slice(0,3).map(e=>e.className==='hit'),wide:document.documentElement.scrollWidth}});
+  const hit=r.steps.map(x=>x>=r.px),w=lang+' '+t;ok(r.rows.length===3&&r.rows.every((x,i)=>/already reached|رسیده/.test(x)===hit[i]),w+': card marks reached steps '+JSON.stringify(r.rows));
+  const lim=[...r.clip.matchAll(/BUY \d LIMIT ([\d.]+)/g)].map(x=>+x[1]);ok(lim.every(x=>x<r.px)&&lim.length===hit.filter(x=>!x).length,w+': Copy orders has only limits under the price | '+r.clip.replace(/\n/g,' / '));
+  ok(r.li.every((x,i)=>x===hit[i]),w+': details list agrees');ok(r.cr?/20 coins|۲۰ کوین/.test(r.card)&&!/989|۹۸۹/.test(r.card):/989|۹۸۹/.test(r.card),w+': the test under the steps belongs to this kind');ok(r.wide<=391,w+': fits the phone '+r.wide)}
+ok(!errs.length,'no page errors '+errs.join('|'));console.log(`invest steps: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
