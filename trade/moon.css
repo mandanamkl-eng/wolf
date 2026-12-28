@@ -1002,3 +1002,9 @@ html.ml:not(#x):not(#y) .bgB>.bgS{font-weight:700;color:var(--warn)}
 html.ml:not(#x):not(#y) .bgN{display:flex;align-items:center;justify-content:space-between;color:var(--mut)}
 html.ml:not(#x):not(#y) .bgN button{min-width:48px;min-height:44px;border:0;background:none;color:var(--acc);font:600 26px/1 var(--ui);cursor:pointer}
 html.ml:not(#x):not(#y) .bgN button:disabled{opacity:.3}
+/* calm.js: a falling day and the week, quiet on purpose: no red, no green */
+html.ml:not(#x):not(#y) .cwC{display:grid;gap:10px;margin:10px 0 4px}
+html.ml:not(#x):not(#y) .cwF{padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:500 16px/1.4 var(--ui);text-align:left}
+html.ml:not(#x):not(#y) .cwF b{display:block;font:700 19px/1.25 var(--ui)}
+html.ml:not(#x):not(#y) .cwF p{margin:6px 0 0;font-size:16px}
+html.ml:not(#x):not(#y) .cwC .rmL{display:flex;justify-content:space-between;align-items:center}

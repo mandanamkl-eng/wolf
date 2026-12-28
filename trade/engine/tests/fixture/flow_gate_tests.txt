@@ -20,3 +20,4 @@ tradecard_test.js      the trade card of a ready buy
 update_test.js         app update while a BUY alert is open
 four_answers_test.js   when, price, how much, when to sell on a ready buy
 remind_test.js         buy, reminder to sell, sale in Simple
+calm_test.js           falling day and week in Simple, beside a ready buy
