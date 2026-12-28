@@ -1,5 +1,6 @@
 // WOLF Pocket: sums in kroner, sizes, sale signal, unknown answers. node trade/engine/tests/pocket_test.js
 const P=require('../../pocket.js'),D=require('../../pocket-data.js'),R=P.RULE;let n=0;const ok=(c,m)=>{n++;if(!c){console.error('FAIL',m);process.exit(1)}},near=(a,b,m)=>ok(Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b)),m+` ${a} ${b}`),day='2026-12-28';
+{const a=P.answer({loss:.3,day});near(a.pot.fund,5000,'the example for everybody is half and half');near(a.pot.bank,5000,'half in the bank')}
 ok(Object.keys(D.goal).length===5*5*4*11&&Object.keys(D.hold).length===100,'table size');
 for(const [k,v] of Object.entries(D.goal)){const [T,l,r]=k.split('|');ok(v.length===6&&v[0]>=0&&v[0]<=100&&v[5]>=0&&v[5]<=100-v[0]+13&&v[2]>=v[3]-.002&&v[3]<=1&&v[3]>=1-l/100,'row '+k);
   ok(D.hold[`${T}|${l}|${r}`][3]>=1-l/100,'since 1972 never further down than the limit, on any day '+k)}
