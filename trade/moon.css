@@ -1008,10 +1008,10 @@ html.ml:not(#x):not(#y) .bgN button{min-width:48px;min-height:44px;border:0;back
 html.ml:not(#x):not(#y) .bgN button:disabled{opacity:.3}
 
 /* 28 Dec 2026: the ring round the moon of a symbol page, the state in words beside it, and a thin line round every row that opens */
-html.ml:not(#x) .mnRing{position:relative;display:block;width:168px;height:180px}
-html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.moon{position:absolute;left:42px;top:34px;width:84px!important;height:84px!important;margin:0}
-html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.mnDial{position:absolute;inset:0;width:168px!important;height:180px!important;margin:0;filter:none!important}
-.mnDial{--mnY:#F4C430}[data-theme=nordic] .mnDial{--mnY:#9A6A00}.mnDial text{font:600 13px/1 var(--ui);text-anchor:middle;letter-spacing:0}.mnDial .mnHl{font-weight:500;font-size:11px;fill:var(--mut)}.mnDial .mnWd{font-weight:700;font-size:16px}
+html.ml:not(#x) .mnRing{position:relative;display:block;width:168px;height:172px}
+html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.moon{position:absolute;left:38px;top:20px;width:92px!important;height:92px!important;margin:0}
+html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.mnDial{position:absolute;inset:0;width:168px!important;height:172px!important;margin:0;filter:none!important}
+.mnDial{--mnY:#F4C430}[data-theme=nordic] .mnDial{--mnY:#9A6A00}.mnDial text{font:600 13px/1 var(--ui);text-anchor:middle;letter-spacing:0}.mnDial .mnWd{font-weight:700;font-size:20px;letter-spacing:-.01em}.mnDial .mnMo{font-weight:500;fill:var(--mnY)}
 html.ml:not(#x):not(#y) .det>h2:has(.mnRing)>.symmn{grid-row:1/3;margin:-6px 0 0}html.ml:not(#x):not(#y) .det>h2:has(.mnRing)>small{grid-row:3;grid-column:1/-1}
 .mnRing{position:relative;display:inline-grid;place-items:center}.mnRing svg.mnDial{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px)}
 .mnSt{margin:0 0 14px}.mnStH{display:flex;align-items:center;justify-content:space-between;gap:10px}.mnStH>b{font:700 21px/1.2 var(--ui)}.mnStH>span{display:flex;gap:6px;flex:none}.mnSt p{margin:6px 0 0;font:400 15px/1.45 var(--ui);color:var(--ink)}
@@ -1037,3 +1037,4 @@ html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg)[open]{border
 html.iosapp{--iosT:calc(env(safe-area-inset-top) + 26px)}html.iosapp:root:not(#x) .wrap{padding-top:var(--iosT)}
 @media(max-width:1099px){html.ml.iosapp:not(#x):not(#y) .det .symbar{position:static}html.ml.iosapp:not(#x):not(#y) .det .mlTabs{top:var(--iosT)}}
 html.iosapp body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--iosT);background:var(--bg);z-index:18;pointer-events:none}
+@media(max-width:359px){html.ml:not(#x):not(#y) .phR>.phL:first-child>span:first-child{font-size:16px}html.ml:not(#x):not(#y) .phR>.phL>b{font-size:19px!important}}
