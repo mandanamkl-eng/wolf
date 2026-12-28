@@ -4418,8 +4418,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       ${tg('S',np.lv.includes('S'),'🌱 Simple',E2.np_s)}${tg('A',np.lv.includes('A'),'📈 Advanced',E2.np_a)}${tg('P',np.lv.includes('P'),'🎯 Pro',E2.np_p)}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_sellh}</div>
       ${tg('allsell',np.allsell,E2.np_all,E2.np_alld)}
-      <div class="mut" style="font-size:12px;margin:12px 0 0">Your Cycle and Momentum charts</div>
-      ${tg('turn',np.turn,'🌙 Turn alarm','For the names on your watchlist: when Cycle and Momentum both turn up, or both turn down, on 4h with the daily chart behind it. It tells you what happened. It is not a buy or sell signal.')}
+      <div class="mut" style="font-size:12px;margin:12px 0 0">Information, never an order</div>
+      ${tg('turn',np.turn,'👀 Info alerts','The yellow line turning on 4h and Daily, Cycle and Momentum turns, big jumps, rare rules. AI stocks, coins and your watchlist. You decide.')}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
       ${tg('qh',np.qh,'🌙 Quiet hours 22:00–07:00 (Oslo)','Alerts still arrive and stay in 📬, but without sound at night.')}
@@ -4480,17 +4480,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
     if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(!q.ok)throw new Error(q.status);
+    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(!q.ok){srvSet('the alert server answered '+q.status);throw new Error(q.status)}srvSet('');
     try{localStorage.setItem('wt_push','1');localStorage.removeItem('wt_push_off')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
+  // 28 Dec 2026: "registered" is true only when the alert server took this phone too, not just when the phone has a subscription
+  const srvSet=w=>{try{w?localStorage.setItem('wt_push_srv',w):localStorage.removeItem('wt_push_srv')}catch(e){}};
   async function pushState(){try{if(!('Notification' in window))return{ok:false,why:'not supported here'};if(Notification.permission!=='granted')return{ok:false,why:'notifications not allowed in iPhone Settings'};
-    const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?{ok:true}:{ok:false,why:'no subscription on this phone'}}catch(e){return{ok:false,why:e.message}}}
+    const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();let w='';try{w=localStorage.getItem('wt_push_srv')||''}catch(e){}return !s?{ok:false,why:'no subscription on this phone'}:w?{ok:false,why:w}:{ok:true}}catch(e){return{ok:false,why:e.message}}}
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'var(--up)':'';b.style.borderColor=pushOn()?'var(--up)':''};bellUI();
   // owner 18 Dec 2026: a phone that allowed alerts and did not switch them off itself gets its subscription back by itself on every open
   const pushAuto=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('wt_push_off')!=='1'}catch(e){return false}};
   async function pushSync(){if(!PUSH_URL||!(pushOn()||pushAuto()))return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
     if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself
     if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
-    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})})}catch(e){}}
+    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(q=>srvSet(q.ok?'':q.status===401?'this phone has no WOLF access':'the alert server answered '+q.status))}catch(e){srvSet('the alert server could not be reached')}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios&&!standalone){alert(T('push_inst'));return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!PUSH_URL){alert(T('push_soon'));return}
