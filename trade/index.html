@@ -3878,6 +3878,7 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='etO'){e.preven
 // Leaving for the broker. On an iPhone home-screen app a normal "new tab" link can do nothing, so there the app itself goes to the
 // broker's link (iOS then opens the broker app, or its website with a Done button). The question is remembered and comes back on return.
 const IOSAPP=()=>{try{return navigator.standalone===true||(matchMedia('(display-mode: standalone)').matches&&/iPhone|iPad|iPod/.test(navigator.userAgent))}catch(e){return false}};
+if(IOSAPP())document.documentElement.classList.add('iosapp');   // iOS 26-27 lays a frosted band over the top of a home-screen app, a little below the safe area (WebKit bug 301994, open): moon.css keeps names and buttons out of it
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-out]');if(!a)return;
   try{if(a.dataset.pid)sessionStorage.setItem('wt_back',JSON.stringify({pid:a.dataset.pid,k:a.dataset.out,ts:Date.now()}))}catch(x){}
   const h=document.getElementById('brHint');setTimeout(()=>{if(h&&!document.hidden)h.style.display='block'},1800);

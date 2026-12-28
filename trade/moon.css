@@ -1032,3 +1032,7 @@ html.ml details.tapB:is([data-tb=ph],[data-tb=tr]){--c:#7DA3DC}html.ml details.t
 html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .det details.tapB:not([open]){background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg)[open]{border-color:color-mix(in srgb,var(--c,var(--acc)) 85%,var(--ink))!important}
+/* 28 Dec 2026: the frosted band iOS lays over the top of a home-screen app reaches about 40 points below the safe area; the page starts and the tab row sticks below it */
+html.iosapp{--iosT:calc(env(safe-area-inset-top) + 26px)}html.iosapp:root:not(#x) .wrap{padding-top:var(--iosT)}
+@media(max-width:1099px){html.ml.iosapp:not(#x):not(#y) .det .symbar{position:static}html.ml.iosapp:not(#x):not(#y) .det .mlTabs{top:var(--iosT)}}
+html.iosapp body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--iosT);background:var(--bg);z-index:18;pointer-events:none}
