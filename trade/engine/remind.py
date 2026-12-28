@@ -95,11 +95,12 @@ def due(s, now, price, coin=lambda t: False):
         w = f.get('wolf'); heard = w and (now - w).total_seconds() < SAME
         if new:
             hard = [n for n in new if n[0] != 'soon']; sold = any(e in f and (now - f[e]).total_seconds() < SAME for e in NOW_EV)
-            n = (hard or new)[0]; quiet = heard if hard else sold or t in early   # one message a run; 'today' is no news after 'now'
+            loud = [n for n in hard if not (heard or w and n[0] in ('tp', 'sl'))]   # once WOLF's SELL for this trade went out, its price and stop stay quiet for good; the last time still speaks a day later
+            n = (loud or hard or new)[0]; quiet = not loud if hard else sold or t in early   # one message a run; 'today' is no news after 'now'
             out.append(([key(o, e, now) for e, _, _ in new], None if quiet else _msg(o, n[1], n[2], n[0])))
             if hard: continue
         # the one repeat: still in the list 2 trading hours after the newest 'sell now', and that reason was not put away with "Not now"
-        live = {e: a for e, a in f.items() if e in _live(o, at)}
+        live = {e: a for e, a in f.items() if e in _live(o, at) and not (w and e in ('tp', 'sl') and a > w)}
         if live and 'rep' not in f:
             e, a = max(live.items(), key=lambda q: q[1])
             if tmin(t, a, now, c) >= REPEAT:
@@ -159,16 +160,17 @@ def daily(s, now, last, feed, coin=lambda t: False):
     return m('☀️ Nothing to do now', f"{f'WOLF watches {_some(watch)} for you. ' if watch else ''}If that changes today, WOLF tells you.")
 
 def _mine(s, m): return [o for o in s.get('own') or [] if (parse(o) or ('',))[0] == 'S' and o['t'] == m.get('sym')]
+def _single(s, t): return sum(t in str(p).split('|')[:2] for p in s.get('pos') or []) < 2   # two open trades in one name: a SELL cannot be told apart in the reminder list, so both may speak (rather twice than never)
 def _held(s, m, pid): return isinstance(s.get('pos'), list) and pid in s['pos']
 def hold(s, m, pid=None, now=None):
     """True = this phone already heard it from its sell reminder: WOLF's SELL for a trade it holds, or near stop / near target."""
     now = now or dt.datetime.now(UTC); near = str(m.get('title') or '').startswith(('🎯 Near target', '⚠️ Near stop'))
-    if not (near or m.get('kind') == 'sell') or not _held(s, m, pid or m.get('pid')): return False
+    if not (near or m.get('kind') == 'sell') or not _held(s, m, pid or m.get('pid')) or not _single(s, m.get('sym')): return False
     return any(e in f and (near or (now - f[e]).total_seconds() < SAME) for o in _mine(s, m) for f in [fired_at(s, o)] for e in NOW_EV)
 def mark(s, m, now=None):
     """Keys to store after WOLF's SELL went to a phone that holds the trade."""
     now = now or dt.datetime.now(UTC)
-    if m.get('kind') != 'sell' or not _held(s, m, m.get('pid')): return []
+    if m.get('kind') != 'sell' or not _held(s, m, m.get('pid')) or not _single(s, m.get('sym')): return []
     return [key(o, 'wolf', now) for o in _mine(s, m) if 'wolf' not in fired_at(s, o)]
 def store(url, key_, sid, keys, opener=None):
     import json, urllib.request

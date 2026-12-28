@@ -53,6 +53,9 @@ s = dict(own=[ent('S', 'MU', tp=5, sl=8, wx=True)], fired=[], pos=['MU|m4|x']); 
 ok(len(o) == 1 and R.hold(s, sell, now=n + dt.timedelta(hours=6)) and R.hold(s, near, now=n + dt.timedelta(days=3)) and not R.hold(s, sell, now=n + dt.timedelta(hours=30)), 'reminder first: SELL of that day and near-stop are held back, a SELL a day later is news')
 ok(not R.hold(dict(s, pos=['KO|m4|x']), sell, now=n) and not R.hold(s, dict(sell, sym='KO', pid='KO|m4|x'), now=n) and R.mark(dict(s, pos=None), sell, n) == [], 'other phones and other names are untouched')
 s = dict(own=[ent('S', 'MU', tp=5, wx=False)], fired=[], pos=['MU|m4|x']); s['fired'] += R.mark(s, sell, n); ok(walk(None, n, U(2027, 1, 6), flat(100), s=s)[0] == [], "Not now on WOLF's SELL (wx off): no repeat")
+D = 'KO|dips|2027-02-10'; ks = dict(kind='sell', sym='KO', pid=D, title='🔔 Sell KO now'); s = dict(own=[ent('S', 'KO', U(2027, 1, 8, 21), tp=5, sl=8)], fired=[], pos=[D]); s['fired'] += R.mark(s, ks, n)
+o, s = walk(None, n + dt.timedelta(hours=30), U(2027, 1, 8, 21), flat(90), s=s); ok([x[1] for x in o] == ['🔔 Sell KO today', '🔔 Time to sell KO'], "WOLF's SELL went out: the stop stays quiet also days later, the last day still speaks " + str([x[:2] for x in o]))
+s = dict(own=[ent('S', 'KO', sl=8), ent('S', 'KO', U(2027, 1, 20, 21), sl=8)], fired=[], pos=[D, 'KO|m4|2027-01-02']); ok(R.mark(s, ks, n) == [] and not R.hold(dict(s, fired=[R.key(s['own'][0], 'sl', n)]), ks, now=n), 'two trades in one name: neither is silenced')
 # 7. broken entries never stop the round
 bad = [dict(id='S|MU'), dict(id='S|MU|!!', t='MU', px=1), dict(id='S||zzzzzzzzzzzzzzzz', t='MU', px=1), dict(id='L|MU|1', t='MU', px=1), {}]
 ok(R.due(dict(own=bad), n, lambda t: 1) == [] and len(R.due(dict(own=bad + [ent('S', 'MU', tp=5)]), n, lambda t: 106)) == 1, 'broken ids are skipped, the good one still rings')
