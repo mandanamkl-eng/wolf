@@ -65,7 +65,8 @@ def fired_at(s, o):
 def key(o, ev, now): return f"{o['id']}|{ev}|{b36(now.timestamp() * 1000)}"
 def num(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 def clock(t): return t.astimezone(OSLO).strftime('%H:%M') + ' Oslo time'
-def _msg(o, title, body): return dict(title=title, body=body, kind='rem', sym=o['t'], url=f"{APP}?rem={urllib.parse.quote(o['id'], safe='')}")
+WHY = {'tp': 'price', 'sl': 'stop', 'end': 'time', 'soon': 'time', 'wolf': 'wolf'}   # &w= in the address: the app repeats the reason of the message, also when the price has moved on
+def _msg(o, title, body, ev=None): return dict(title=title, body=body, kind='rem', sym=o['t'], url=f"{APP}?rem={urllib.parse.quote(o['id'], safe='')}" + (f'&w={WHY[ev]}' if ev else ''))
 DONE = ' Already sold? Open WOLF and tap I sold it.'
 
 def due(s, now, price, coin=lambda t: False):
@@ -85,22 +86,22 @@ def due(s, now, price, coin=lambda t: False):
             new.append(('sl', f'🔔 Sell {t} now', f"It fell to your stop price {num(b * (1 - o['sl'] / 100))} (now about {num(x)}).{DONE}"))
         if at and 'end' not in f:
             left = tmin(t, now, at, c); stop = at if c else min(at, today(t, now)[1])
-            if left <= END: new.append(('end', f'🔔 Time to sell {t}', f'The time you gave this trade is over.{DONE}'))
+            if left <= END: new.append(('end', f'🔔 Time to sell {t}', f'The time is up: sell whatever the price is.{DONE}'))
             elif 'soon' not in f and left <= SOON and left <= (stop - now).total_seconds() / 60 + 0.01:   # all that is left lies in today's session
-                new.append(('soon', f'🔔 Sell {t} today', f'The time you gave this trade ends at {clock(stop)}.{DONE}'))
+                new.append(('soon', f'🔔 Sell {t} today', f'Today is the last day to sell: before {clock(stop)}.{DONE}'))
         w = f.get('wolf'); said = w and (now - w).total_seconds() < SAME
         if new:
             hard = [n for n in new if n[0] != 'soon']; sold = any(e in f and (now - f[e]).total_seconds() < SAME for e in NOW_EV)
             n = (hard or new)[0]; quiet = said if hard else sold   # one message a run; 'today' is no news after 'now'
-            out.append(([key(o, e, now) for e, _, _ in new], None if quiet else _msg(o, n[1], n[2])))
+            out.append(([key(o, e, now) for e, _, _ in new], None if quiet else _msg(o, n[1], n[2], n[0])))
             if hard: continue
         # the one repeat: still in the list 2 trading hours after the newest 'sell now', and that reason was not put away with "Not now"
         live = {e: a for e, a in f.items() if e in NOW_EV and {'tp': o.get('tp'), 'sl': o.get('sl'), 'end': at, 'wolf': o.get('wx')}[e]}
         if live and 'rep' not in f:
             e, a = max(live.items(), key=lambda q: q[1])
             if tmin(t, a, now, c) >= REPEAT:
-                why = {'tp': 'It reached your price', 'sl': 'It fell to your stop price', 'end': 'The time you gave this trade is over', 'wolf': 'WOLF sent a SELL for it'}[e]
-                out.append(([key(o, 'rep', now)], _msg(o, f'🔔 Reminder: sell {t}', f'{why}, and it is still in your list.{DONE}')))
+                why = {'tp': 'It reached your price', 'sl': 'It fell to your stop price', 'end': 'The time is up', 'wolf': 'WOLF sent a SELL for it'}[e]
+                out.append(([key(o, 'rep', now)], _msg(o, f'🔔 Reminder: sell {t}', f'{why}, and it is still in your list.{DONE}', e)))
     return out
 
 def _mine(s, m): return [o for o in s.get('own') or [] if (parse(o) or ('',))[0] == 'S' and o['t'] == m.get('sym')]
