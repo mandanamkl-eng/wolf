@@ -125,11 +125,12 @@ def said(s, now):
         if str(k).startswith(pre): return [x for x in str(k)[len(pre):].split(',') if x]
 def _some(L): return ', '.join(L) if len(L) < 4 else f"{', '.join(L[:3])} and {len(L) - 3} more"
 def buys(feed, now):
-    """Names a rule says Buy for at this moment, or None when the file is missing or older than the last US session. feed = data/dips.json: {at, buy: [{sym, until}]}."""
+    """Names a rule says Buy for at this moment, or None when the file is missing or older than the last US session. feed = data/dips.json, part check: {at, buy: [{sym, until}]}; check.at moves only after a check that worked, 30 to 8 minutes before the close (the file's own at moves also when it failed)."""
     t = lambda x: dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
     try:
-        if t(feed['at']) < last_close('SPY', now) - dt.timedelta(minutes=30): return None
-        return [b['sym'] for b in feed['buy'] if t(b['until']) > now]
+        c = feed['check']
+        if t(c['at']) < last_close('SPY', now) - dt.timedelta(minutes=45): return None
+        return [b['sym'] for b in c['buy'] if t(b['until']) > now]
     except (KeyError, TypeError, ValueError): return None
 def daily(s, now, last, feed, coin=lambda t: False):
     """(key, message or None) or None. last(sym) = price of the last session or None. A None message = this morning was already said by another message."""
@@ -154,7 +155,7 @@ def daily(s, now, last, feed, coin=lambda t: False):
     if B: return m('🛒 There is something to buy', 'Tap to see it.')
     if told or q: return k, None   # it had a sell message or the question already: never "nothing to do" beside it
     if blind or B is None: return m('WOLF could not check today', 'The prices or signals did not arrive. Open WOLF later to look again.')
-    # "now", not "today": the rules decide in the evening, so a buy or a sale can still come today
+    # "now", not "today": the rules decide shortly before the US close, so a buy or a sale can still come today
     return m('☀️ Nothing to do now', f"{f'WOLF watches {_some(watch)} for you. ' if watch else ''}If that changes today, WOLF tells you.")
 
 def _mine(s, m): return [o for o in s.get('own') or [] if (parse(o) or ('',))[0] == 'S' and o['t'] == m.get('sym')]
