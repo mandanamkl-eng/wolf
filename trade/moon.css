@@ -1021,3 +1021,18 @@ html.ml:not(#x):not(#y):not(#z):not(#w) #bgP :is(legend,p,summary){text-align:le
 html.ml:not(#x):not(#y):not(#z):not(#w) #bgP u{color:var(--acc)}
 html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .m>summary{color:var(--ink)}
 html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .c button{padding:8px 12px}
+
+/* 28 Dec 2026: the ring round the moon of a symbol page, the state in words beside it, and a thin line round every row that opens */
+html.ml:not(#x) .mnRing{position:relative;display:grid;place-items:center;width:128px;height:128px;margin-bottom:6px}
+html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.moon{width:92px!important;height:92px!important;margin:0}
+html.ml:not(#x):not(#y) .det>h2>.symmn .mnRing svg.mnDial{position:absolute;inset:0;width:128px!important;height:128px!important;margin:0;filter:none!important}
+.mnRing{position:relative;display:inline-grid;place-items:center}.mnRing svg.mnDial{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px)}
+.mnSt{margin:0 0 14px}.mnStH{display:flex;align-items:center;justify-content:space-between;gap:10px}.mnStH>b{font:700 21px/1.2 var(--ui)}.mnStH>span{display:flex;gap:6px;flex:none}.mnSt p{margin:6px 0 0;font:400 15px/1.45 var(--ui);color:var(--ink)}
+.mnSt .chip{min-width:48px;min-height:44px}
+html.ml:not(#x):not(#y) .mnSt .chip.on{background:var(--tile)!important;border-color:var(--acc)!important;color:var(--ink)!important}
+html.ml:not(#x) .mlDet>.mnSt{order:-10}
+html.ml:not(#x):not(#y):not(#z) :is(#view .det>details.tfg,#view details.mut:has(>summary):not(.nfo),#view details:has(>summary.mut):not(.nfo),body[data-pg=sig] #view>details.sum,#view .sum>b[data-fd]:not(.fdo)){border:1px solid color-mix(in srgb,var(--acc) 38%,var(--edge))!important;border-radius:14px!important;padding:0 14px!important;margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){display:flex!important;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px!important}
+html.ml:not(#x):not(#y):not(#z) #view details.mut[open]:has(>summary):not(.nfo){padding-bottom:12px!important}
+html.ml:not(#x):not(#y):not(#z) #view .det>details.tfg>summary{min-height:52px}
+html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){font-size:16px!important;line-height:1.25!important}
