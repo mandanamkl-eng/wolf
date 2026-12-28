@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798142500';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798142600';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -1344,7 +1344,9 @@ const IC={sig:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 function nav(){$('nav').innerHTML=[['trade',IC.trade],['sig',IC.sig],['news',IC.news],['company',IC.company],['watch',IC.watch]].map(([p,i])=>`<button class="${PAGE===p&&!cur?'on':''}" data-pg="${p}"><span>${i}</span>${T('pg_'+p)}</button>`).join('');$('nav').querySelectorAll('[data-pg]').forEach(b=>b.onclick=()=>go(b.dataset.pg))}
 // ---- WOLF Models (owner, 15 Dec 2026): live trade cards from data/models.json. The rules run in the PRIVATE engine repo;
 // this file only shows outputs (symbol, buy, stop, target, sell-by, result) and the tested public numbers of each model.
-let MDL=null,MDLT=0;const mdlMine=id=>{try{return (JSON.parse(localStorage.getItem('wt_mbuy')||'[]')).includes(id)}catch(e){return false}};
+let MDL=null,MDLT=0;const mdlBought=()=>{try{const a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]');return Array.isArray(a)?a.map(String):[]}catch(e){return []}},mdlMine=id=>mdlBought().includes(id);
+// what the alert server gets as "I bought": trades of the signal rules AND of the model cards. Until 28 Dec 2026 the model trades stayed on the phone, so their SELL never rang
+const posIds=()=>Object.keys(POS).concat(mdlBought().slice(-100));
 const MDLGO=new URLSearchParams(location.search).get('mt');
 const mdlPx=t=>{const P=window.PXL||{};return P[t.sym]||P[t.sym+'-USD']||t.px||null};
 const mdlPct=(a,b)=>a&&b?(100*(a/b-1)):null;
@@ -2138,7 +2140,7 @@ function mornSlot(){if(!FOCD)setTimeout(focLoad,0);return mornHtml()}
 setInterval(()=>{const m=document.getElementById('mornC');if(!m)return;const h=mornHtml();if(m.dataset.h!==String(h.length)+h.slice(-300)){const w=document.createElement('div');w.innerHTML=h;const n=w.firstElementChild;n.dataset.h=String(h.length)+h.slice(-300);m.replaceWith(n);mornBind()}},5000);
 function mornBind(){document.querySelectorAll('.mnS[data-ft]').forEach(b=>b.onclick=()=>{const t=b.dataset.ft;if(D.items&&D.items[t])open(t);else if(typeof wolfChart==='function')wolfChart(tvKey(t))})}
 function mdlSlot(){return MDL?mdlHtml():'<span id="mdl" hidden></span>'}
-function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-mib]').forEach(x=>x.onclick=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]')}catch(e){}const id=x.dataset.mib;a=a.includes(id)?a.filter(y=>y!==id):[...a,id].slice(-200);try{localStorage.setItem('wt_mbuy',JSON.stringify(a))}catch(e){}mdlFill()});b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
+function mdlBind(){const b=$('mdl');if(!b)return;b.querySelectorAll('[data-mib]').forEach(x=>x.onclick=()=>{let a=[];try{a=JSON.parse(localStorage.getItem('wt_mbuy')||'[]')}catch(e){}const id=x.dataset.mib;a=a.includes(id)?a.filter(y=>y!==id):[...a,id].slice(-200);try{localStorage.setItem('wt_mbuy',JSON.stringify(a))}catch(e){}mdlFill();try{window.pushSync&&window.pushSync()}catch(e){}});b.querySelectorAll('[data-wc]').forEach(x=>x.onclick=()=>wolfChart(tvKey(x.dataset.wc)));b.querySelectorAll('.mdS[data-t]').forEach(x=>x.onclick=()=>{const t=x.dataset.t;if(D.items&&D.items[t])open(t);else wolfChart(tvKey(t))})}
 function mdlFill(){const o=$('mdl');if(!o)return;const w=document.createElement('div');w.innerHTML=mdlHtml();const n=w.firstElementChild;if(n){const ds=[...o.querySelectorAll('details')].map(d=>d.open);o.replaceWith(n);n.querySelectorAll('details').forEach((d,i)=>{if(ds[i])d.open=true});mdlBind()}}
 function mdlTick(){if(document.hidden||!MDL||!$('mdl'))return;try{hmTick()}catch(e){}if(!$('mdl').dataset.b){$('mdl').dataset.b=1;mdlBind()}(MDL.trades||[]).forEach(t=>{if(t.status!=='open')return;const px=mdlPx(t);if(!px)return;const r=mdlPct(px,t.entry),tx=N(px);
   document.querySelectorAll('[data-mp="'+t.id+'"]').forEach(e=>{if(e.textContent!==tx){const o=parseFloat(e.textContent.replace(/,/g,''));e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',px>=o?'u':'d')}});
@@ -4531,7 +4533,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
     if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(!q.ok)throw new Error(q.status);
+    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(!q.ok)throw new Error(q.status);
     try{localStorage.setItem('wt_push','1');localStorage.removeItem('wt_push_off')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
   async function pushState(){try{if(!('Notification' in window))return{ok:false,why:'not supported here'};if(Notification.permission!=='granted')return{ok:false,why:'notifications not allowed in iPhone Settings'};
     const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();return s?{ok:true}:{ok:false,why:'no subscription on this phone'}}catch(e){return{ok:false,why:e.message}}}
@@ -4543,7 +4545,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const sig=WREM.sig();try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
     if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself
     if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
-    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(q=>{if(q.ok)WREM.sent(sig)})}catch(e){}}
+    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(q=>{if(q.ok)WREM.sent(sig)})}catch(e){}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios&&!standalone){alert(T('push_inst'));return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!PUSH_URL){alert(T('push_soon'));return}
