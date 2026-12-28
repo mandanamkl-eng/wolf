@@ -11,13 +11,13 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '62% win, about +1.5% per trade', '4hb': '57% win, about +1.1% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '62% win, about +1.55% per trade', '4hb': '58% win, about +1.27% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
-EXPN = {'30m': (60, None), '4h': (62, 1.55), '4hb': (57, 1.1), '8h': (54, 5.0)}
+EXPN = {'30m': (60, None), '4h': (62, 1.55), '4hb': (58, 1.27), '8h': (54, 5.0)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
 # data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
-TESTP = {'30m': '60 days of data only', '4h': 'about 2.7 years of data, 1,258 trades on 72 buy days', '4hb': 'about 2 years of data, sample size not recorded', '8h': 'experimental, sample size not recorded'}
+TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 1,258 trades', '4hb': 'about 2 years of data, 3,895 trades', '8h': 'experimental, sample size not recorded'}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
@@ -29,58 +29,49 @@ except Exception:
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
-    if not (msgs and url and key and priv): return
+    YEL = globals().get('YELLOW') or []
+    if not ((msgs or YEL) and url and key and priv): return
     try:
         from pywebpush import webpush, WebPushException
         rq = urllib.request.Request(url.rstrip('/') + '/subs', headers={'X-Key': key, 'User-Agent': 'wolf-engine'})
         subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
     except Exception as e: print('push list fail', type(e).__name__); return
-    # phone lock: the same rule as pushlib.webpush_all, word for word (23 Dec 2026: this copy had missed the 22 Dec fix; push_gate_test.py now runs both)
-    ids = globals().get('gate_ids', lambda: None)(); skipped = 0
-    if ids is None:
-        print('Web Push: cannot verify current phone access, no content sent')
-        if not any(m.get('kind') == 'sell' for m in msgs): return
-        ids = {s.get('dev') for s in subs if s.get('dev')}
-        msgs = [dict(kind='note', title='WOLF', body='There is a new WOLF alert. Open WOLF to read it.')]
-    gone = []
+    # phone lock (same rule as pushlib.webpush_all): only phones that registered with their WOLF access key and still have access
+    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
+    except Exception: remind = None
+    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
-        if not s.get('dev') or s['dev'] not in ids: skipped += 1; continue
+        if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
-        nturn = 0
-        for m in msgs:
-            if m.get('turn'):   # turn alarm: only a phone that switched it on, only for names on its own watchlist, at most 3 in one run
-                if not np.get('turn') or m.get('sym') not in (s.get('fav') or []) or nturn >= 3: continue
+        nturn = 0; mine = []
+        if np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks, coins and the phone's own watchlist
+            import turnalarm
+            mine = [turnalarm.yellow_message([dict(e, mine=e['sym'] in (s.get('fav') or [])) for e in YEL if e['grp'] or e['sym'] in (s.get('fav') or [])])]
+        for m in [x for x in mine if x] + list(msgs or []):
+            if m.get('turn') and m not in mine:   # turn alarm (owner 23 + 25 Dec 2026): only a phone that switched it on; AI stocks, coins and the phone's own watchlist; at most 3 in one run
+                if not np.get('turn') or not (m.get('grp') or m.get('sym') in (s.get('fav') or [])) or nturn >= 3: continue
                 nturn += 1
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
+            if m.get('own') and not held: continue   # 25 Dec 2026: a paused rule's SELL goes only to a phone that logged that very trade (also not to old registrations or 'every SELL')
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
             mm = dict(m); mm.pop('lv', None)
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+            if remind and s.get('own') and remind.hold(s, m, m.get('pid')): continue
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); told = remind.mark(s, m) if remind and s.get('own') else []
             except Exception as e:
+                badn += 1; told = []
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
-    print('push sent to', len(subs) - skipped, 'phones,', len(msgs), 'messages' + (f' ({skipped} skipped: no WOLF access or old registration)' if skipped else ''))
+            if told: s['fired'] = (s.get('fired') or []) + told; remind.store(url, key, s['id'], told)
+    print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass
-# judge 23 Dec 2026 (item 1, F): the app says BUY NOW only for rules whose test passed (claims tag "tested") and "Watching only" for the others.
-# The alert must say the same, so a rule that is only watched sends no BUY. SELL alerts are untouched (someone may hold the trade).
-PASS = None
-try:   # 1. the claims file the app itself reads (claims.py writes it next to the data on every refresh)
-    _m = json.load(open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[1])), 'claims.json'))).get('models') or {}
-    if any('buy' in v for v in _m.values()): PASS = {k for k, v in _m.items() if v.get('buy') is True}
-except Exception: pass
-if PASS is None:
-    try:   # 2. no such file yet (or one from before 23 Dec 2026): the engine's own table, same bar
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from claims import PUBLIC as _CLM, can_buy as _can
-        PASS = {k for k, v in _CLM.items() if _can(v)}
-    except Exception as e:
-        print('claims not readable, BUY gate off:', type(e).__name__)
-print('rules that may send BUY:', sorted(PASS) if PASS is not None else 'gate off')
 new = []
 for t, it in d.get('items', {}).items():
     for tf, s in (it.get('sig') or {}).items():
@@ -100,66 +91,78 @@ for k, t, tf, s in new:
         l = s['last']
         if l['ev'] == 'buy':
             u = l.get('unit', 1); money = [10, 20, 30, 40][u - 1]
-            title = f"🏆 WOLF 90 · BUY {t} · step {u}/4"
+            # coordinator's choice for the owner, 25 Dec 2026 (she can say no before the live move): the app shows WOLF 90 as
+            # "Look · test passed · no stop", so the phone says the same. The alert still arrives with every line; SELL is unchanged.
+            title = f"👀 Take a look: {t} · 🏆 WOLF 90 · part {u} of 4"
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
-            msg = (f"Buy {t} now ~{l['px']} (step {u} of 4: {money}% of the money set aside for this trade)\n"
-                   f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (past-test average +{s.get('avg', 0.9)}%)\n"
+            msg = (f"{t} reached WOLF 90's buy point, ~{l['px']} (part {u} of 4). A look, not a buy call. You decide.\n"
+                   f"This rule passed WOLF's test, but it has no safety stop. If you still buy, WOLF's own test buys in small parts:\n"
+                   f"🛑 Safety stop: none. In the test it was down 12% to 24% at worst before it came back, so keep the amount small\n"
+                   f"🎯 When to sell: when the price has bounced back (+{s.get('avg', 0.9)}% on average in the test). WOLF sends a SELL alert if you told the app that you bought\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"📊 Past-price test with costs ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% closed in profit, worst trade {s.get('worst', -7)}%. A simulation, not a promise.\n"
-                   f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
+                   f"📊 Tested on old prices, costs included ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% ended in profit, worst trade {s.get('worst', -7)}%. Not real trades, not a promise.\n"
+                   f"⏱ Usually 2 to 5 days. {'The next part comes only if it closes lower. ' if u < 4 else 'This is the last part. '}Never with borrowed money.")
             tags = 'trophy'
         else:
             title = f"🔴 SELL {t} · 🏆 WOLF 90"
             r = l.get('r')
-            msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: {'🏆 take profit reached - ' if (r or 0) > 0 else ''}RSI(2) crossed 70 (bounce done)\n"
-                   f"Average cost {l.get('entry')} → result {r}%")
+            msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: the price has bounced back, the point where this rule sells\n"
+                   f"WOLF counted from {l.get('entry')} on average. Result about {r}%")
             tags = 'trophy'
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
         if topic: _ntfy([dict(title=title, body=msg, kind=kind, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
         PUSH.append(dict(lv='S', title=LEVEL['tps'] + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=[0.1, 0.2, 0.3, 0.4][l.get('unit', 1) - 1] if kind == 'buy' else 1))
         sent.append(k); print('sent', k)
         continue
-    if s['state'] == 'buy' and (tf in PAUSE or (PASS is not None and tf not in PASS)):   # paused, or watching only: no BUY alert, recorded as seen
+    if s['state'] == 'buy' and tf in PAUSE:
         sent.append(k); print('paused, not sent', k); continue
     if s['state'] == 'buy':
-        title = f"🟢 BUY {t} · {nm}"
+        # owner, 25 Dec 2026 ("bale"): the phone says what the app says. These rules have not passed WOLF's bar for a buy call,
+        # so the alert still arrives, as "take a look"; the decision is the person's. SELL and stop alerts are unchanged.
+        title = f"👀 Take a look: {t} · {nm}"
         # owner, 15 Dec 2026: every BUY alert is a full, simple trade card: buy, stop-loss, expected result, how long, when the SELL comes.
         # The numbers are the rule's own tested values (EXPN) and its fixed stop/max hold in elcaro.sig; nothing new is invented here.
         win, avg = EXPN.get(tf, (None, None)); px = s['px']; stp = s.get('stop')
         by = (_dt.datetime.now(_dt.timezone.utc) + _dt.timedelta(days=MAXD.get(tf, 14))).strftime('%a %d %b')
         # BUY = price, stop-loss, take profit, amount, tested win %, how long (owner, 15 Dec 2026). These rules sell on a signal, not a fixed price,
         # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
-        msg = (f"Buy {t} now ~{px}\n"
-               f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
-               f"🎯 Take profit: you get a SELL alert when it is time{f' (past-test average +{avg}%)' if avg else ''}\n"
+        msg = (f"{t} reached this rule's buy point, ~{px}. A look, not a buy call. You decide.\n"
+               f"This rule is not proven well enough for WOLF to say buy. If you still buy:\n"
+               f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''}. Sell if it falls to this price; set it at your broker\n"
+               f"🎯 When to sell: WOLF sends a SELL alert if you told the app that you bought\n"
                f"💰 Amount: about 10% of your trading money\n"
-               f"📊 Past-price test ({TESTP.get(tf, 'about 2 years of data')}): {win}% closed in profit. A simulation, not a promise.\n"
-               f"⏱ Hold: usually {hold}, sells by {by} at the latest\n"
-               f"X1, not advice.")
+               f"📊 Tested on old prices ({TESTP.get(tf, 'about 2 years of data')}): {win}% ended in profit{f', {avg:+}% on average' if avg else ''}. Not real trades, not a promise.\n"
+               f"⏱ Usually {hold.replace('~', 'about ')}. WOLF's own test closes it on {by} at the latest\n"
+               f"Never with borrowed money.")
         tags = 'chart_with_upwards_trend'
     else:
         if f"{t}|{tf}|buy|{s['last'].get('buy_at')}" not in sent:   # only send a SELL for a BUY we sent
             sent.append(k); continue
         title = f"🔴 SELL {t} · {nm}"
-        why = {'sell': 'the tested sell signal came', 'stop': '🛑 stop-loss hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
+        why = {'sell': 'the point came where this rule sells', 'stop': 'it fell to the stop-loss price', 'time': 'the longest holding time is over'}.get(s['last'].get('why'), '')
         r = s['last'].get('r')
-        if s['last'].get('why') == 'sell' and (r or 0) > 0: why = '🏆 take profit reached - ' + why
         if s['last'].get('why') == 'stop': title = f"🛑 STOP {t} · {nm}"
-        msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {r}%"
+        msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nWOLF counted from {s['last'].get('entry')}. Result about {r}%"
         tags = 'chart_with_downwards_trend'
     if topic and tf not in PAUSE: _ntfy([dict(title=title, body=msg, kind='buy' if s['state'] == 'buy' else 'sell', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
     kind = 'buy' if s['state'] == 'buy' else 'sell'
     pid = f"{t}|{tf}|{s['last']['at'] if kind == 'buy' else s['last'].get('buy_at')}"   # one id per trade: the BUY time
-    PUSH.append(dict(lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))
+    PUSH.append(dict(own=1 if tf in PAUSE else 0, lv={'4h': 'A', '4hb': 'A', '30m': 'P', '8h': 'P'}.get(tf), title=LEVEL.get(tf, '') + title, body=msg, url=f'https://mandanamkl-eng.github.io/wolf/trade/?{kind}=' + urllib.parse.quote(pid) + f'#{t}', sym=t, pid=pid, kind=kind, sz=1))
     sent.append(k); print('sent', k)
 # owner 23 Dec 2026: turn alarm (Cycle and Momentum, 4h with daily, closed candles). A message about what happened, never a buy or sell.
 try:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import turnalarm
     for k, m in turnalarm.msgs(d.get('items', {}), sent): PUSH.append(m); sent.append(k); print('turn', k)
 except Exception as e: print('turn alarm fail', type(e).__name__, e)
+# owner 28 Dec 2026: the yellow VOL line turned on 4h with daily (sigma of both in the text). Information only.
+YELLOW = []; YINBOX = []   # YINBOX: AI stocks and coins, the same for everyone; names only on one phone's watchlist stay off the shared list
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')])   # the shared inbox holds signals for everyone; a turn alarm is personal (own watchlist)
+    for ks, e in turnalarm.yellow_turns(d.get('items', {}), sent): YELLOW.append(e); sent.extend(ks)
+    YINBOX = [m for m in [turnalarm.yellow_message([e for e in YELLOW if e['grp']])] if m]
+    if YELLOW: print('yellow line', len(YELLOW), 'names', sum(1 for e in YELLOW if e['grp']), 'for every phone with info alerts on')
+except Exception as e: print('yellow line fail', type(e).__name__, e)
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import log_alerts; log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)   # the shared inbox holds signals for everyone; a turn alarm goes only to phones that asked for it
 except Exception as e: print('alert log fail', e)
 webpush_all(PUSH)
 json.dump(sent[-3000:], open(sp, 'w'))

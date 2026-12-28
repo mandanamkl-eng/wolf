@@ -114,7 +114,7 @@ if age_h(ec.get('at', '2000-01-01')) > 24 * 7:
             if i < 0: continue
             for mo, dd in re.findall(r'fomc-meeting__month[^>]*>\s*<strong>([^<]+)</strong>.*?fomc-meeting__date[^>]*>([^<]+)<', h[i:i + 12000], re.S):
                 mo = mo.split('/')[-1].strip(); d2 = re.findall(r'\d+', dd)
-                if mo in MO and d2: ev.append({'d': f'{y}-{MO[mo]:02d}-{int(d2[-1]):02d}', 'n': 'Fed rate decision (FOMC)', 'tm': '20:00 Oslo'})
+                if mo in MO and d2: ev.append({'d': f'{y}-{MO[mo]:02d}-{int(d2[-1]):02d}', 'n': 'Fed rate decision (FOMC)', 'tm': W.fed_oslo(f'{y}-{MO[mo]:02d}-{int(d2[-1]):02d}')})
         if ev: ec = {'at': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'ev': ev}; json.dump(ec, open(EP, 'w'), separators=(',', ':'))
     except Exception as e: print('econ', e)
 today = NYD   # the US trading day, not the UTC date

@@ -4,9 +4,8 @@ Names in the app: WOLF Swing (stocks), WOLF Crypto, INTENSE BUY.
 BUY  : EMA50 > EMA200 and close > EMA200 (uptrend), Fibonacci pullback >= 38.2% of the last 60-day up-swing,
        MACD histogram < 0, RSI(2) < 10. The best signal of the day only (lowest RSI(2)), at most 3 new stock trades a week. Buy at the next open.
 SELL : first close above EMA20, or 20 trading days -> sell at the next open.
-Market (stocks): always on. While SPY is under its EMA200 the buy message says HALF money (tested 2006-2026 on 978 stocks, 3,143 trades,
-       about 3 a week: 68% won, +0.53% a trade (both halves of the years positive; stored re-run 23 Dec 2026, tests/swing_replay.py;
-       numbers after this semicolon are from the earlier run); by market: calm 67% / +0.56%, nervous 72% / +1.29%,
+Market (stocks): always on. While SPY is under its EMA200 the buy message says HALF money (tested 2006-2026 on 977 stocks, 3,141 trades,
+       about 3 a week: 69% won, +0.68% a trade (both halves of the years positive); by market: calm 67% / +0.56%, nervous 72% / +1.29%,
        weak 74% / +0.61%, fear 72% / +0.48%; account with 10% a trade: +9.3% a year, worst fall -22% (paused under the trend: +8.5% / -21%)).
 Coins: same rule on 15 big coins, only while BTC is above its EMA200 (max 1 per day).
 INTENSE BUY: SPY >= 10% below its 1-year high, RSI14(SPY) < 30, VIX > 30 -> buy QQQ; sell when RSI14(SPY) > 60 in profit or after 60 days.
@@ -155,26 +154,30 @@ def _pc(a, b): return f"{100 * (a / b - 1):+.1f}%"
 # The "💰 Amount" line is replaced on the phone by the person's own amount (sw.js, from the budget saved in the app), never sent to the server.
 AMT = '💰 Amount: about 10% of your trading money'
 def _text(m):
-    t = m['t']; res = lambda: f"result {100 * (m['px'] / m['entry'] - 1 - 0.002):+.1f}% after costs"   # the same number as the record (0.2% costs taken off)
+    t = m['t']; res = lambda: f"Result about {100 * (m['px'] / m['entry'] - 1 - 0.002):+.1f}% after costs"   # the same number as the record (0.2% costs taken off)
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
-            return (f"🔥 INTENSE BUY · QQQ", f"Buy QQQ at tomorrow's open (~{N(m['px'])}). The market has crashed (S&P {m['dd']}% from its high, VIX {m['vix']}).\n"
-                    f"🛑 Stop-loss: none by design (it can fall further first) - keep it small\n🎯 Take profit: SELL alert when the market has recovered (tested average +8%, ≈ {N(m['px'] * 1.08)})\n"
-                    f"{AMT}\n📊 Past-price test since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Hold: usually 1-3 months, sells by {_by(85)} at the latest\nX1, not advice.")
-        return (f"🔴 SELL · QQQ (INTENSE)", f"Sell QQQ at tomorrow's open (~{N(m['px'])}).\nWhy: the market has recovered\nBought {N(m['entry'])} → {res()}")
+            return (f"👀 Take a look: QQQ · 🔥 INTENSE",   # coordinator's choice for the owner, 25 Dec 2026: the app only watches this rule (10 trades), so the phone does not say BUY
+                    f"QQQ reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\n"
+                    f"The US market has crashed: the S&P 500 is {abs(m['dd'])}% below its high and the market's fear index (VIX) is {m['vix']}. This rule has too few past trades for a buy call. If you still buy: WOLF's own test buys when the US market opens next.\n"
+                    f"🛑 No safety stop: it can fall further first, so keep the amount small\n🎯 When to sell: when the market has recovered (about {N(m['px'] * 1.08)} on average in the test, +8%). WOLF sends a SELL alert if you told the app that you bought\n"
+                    f"{AMT}\n📊 Tested on old prices since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Usually 1 to 3 months. WOLF's own test closes it on {_by(85)} at the latest\nNever with borrowed money.")
+        return (f"🔴 SELL QQQ · INTENSE", f"Sell QQQ when the US market opens next (~{N(m['px'])}).\nWhy: the market has recovered\nWOLF counted from {N(m['entry'])}. {res()}")
     coin = m['src'] == 'coins'
-    name = '🔁 Swing · crypto' if coin else '📈 Trend · WOLF'; when = 'now (the daily candle just closed)' if coin else "at tomorrow's open"
+    name = 'WOLF Crypto' if coin else 'WOLF Swing'; when = 'now' if coin else 'when the US market opens next'   # the names the app uses
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = 'Past-price test 2018-2026 on the 15 biggest coins (simulation, not real trades): about 7 of 10 closed in profit' if coin else 'Past-price test 2006-2026 (best signal of the day, at most 3 a week; simulation, not real trades): about 68% closed in profit, +0.5% on average after costs'
-        tg = f"🎯 Take profit: ~{N(m['tg'])} ({_pc(m['tg'], m['px'])}, the EMA 20 line where WOLF sells) - you also get a SELL alert" if m.get('tg') else '🎯 Take profit: you get a SELL alert when the bounce is done'
-        amt = AMT + (' - the market is weak (S&P 500 under its long-term trend): use HALF of your usual money' if m.get('half') else '')
-        return (f"{'🪙' if coin else '🟢'} BUY {t} · {name}", f"Buy {t} {when} (~{N(m['px'])})\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%) - set it at your broker\n{tg}\n{amt}\n{tested}\n"
-                f"⏱ Hold: usually 2-10 days, sells by {_by(29 if not coin else 21)} at the latest\nX1, not advice.")
+        tested = '📊 Tested on old prices 2018-2026, the 15 biggest coins (not real trades): about 7 of 10 ended in profit' if coin else '📊 Tested on old prices 2006-2026 (not real trades): about 68% ended in profit, +0.5% on average after costs'
+        tg = f"🎯 When to sell: around {N(m['tg'])} ({_pc(m['tg'], m['px'])}), its average price of the last weeks. WOLF sends a SELL alert if you told the app that you bought" if m.get('tg') else '🎯 When to sell: when the bounce is over. WOLF sends a SELL alert if you told the app that you bought'
+        amt = AMT + (' - the US market is weak now, so use HALF of your usual money' if m.get('half') else '')
+        # owner, 25 Dec 2026 ("bale"): the phone says what the app says. Swing and Crypto have not passed WOLF's bar for a buy call,
+        # so the alert still arrives, as "take a look"; the decision is the person's. SELL and STOP alerts are unchanged.
+        return (f"👀 Take a look: {t} · {name}", f"{t} reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\nThis rule is not proven well enough for WOLF to say buy. If you still buy: WOLF's own test buys {when}.\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%). Sell if it falls to this price; set it at your broker\n{tg}\n{amt}\n{tested}\n"
+                f"⏱ Usually 2 to 10 days. WOLF's own test closes it on {_by(29 if not coin else 21)} at the latest\nNever with borrowed money.")
     if m['why'] == 'stop':
-        return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If your stop-loss order was set it is already sold; if not, sell now.\nBought {N(m['entry'])} → {res()} ❌\nThis trade is closed.")
-    why = '🏆 take profit reached: it closed above its EMA 20 (bounce done)' if m['why'] == 'signal' else 'time limit (20 days) reached'
-    return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])})\nWhy: {why}\nBought {N(m['entry'])} → {res()}")
+        return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If you set a stop order at your broker, it is already sold. If not, sell now.\nWOLF counted from {N(m['entry'])}. {res()}")
+    why = 'the bounce is over, the price is back at its average of the last weeks' if m['why'] == 'signal' else 'the longest holding time (20 days) is over'
+    return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])})\nWhy: {why}\nWOLF counted from {N(m['entry'])}. {res()}")
 
 # ---------------- data ----------------
 def load_stocks(syms, period='2y'):

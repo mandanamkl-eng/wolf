@@ -33,11 +33,19 @@ except Exception: pass
 try:   # stocks found by the Gap Radar (may be outside the app list)
     for k, v in json.load(open(os.path.join(DD, 'radar.json'))).get('px', {}).items(): px.setdefault(k, v)
 except Exception: pass
+# 28 Dec 2026: AT&T (T), Seagate (STX) and Citigroup (C) share their letters with coins on Binance and got the COIN's price here.
+# A name is a coin only when WOLF's own list says so, or when WOLF has no stock price for it.
+try: _L = {x.strip() for x in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'symbols.txt'))}
+except Exception: _L = set()
+_stk = set(px); bp = {}
+def coin(t):
+    if not _L: return t + 'USDT' in bp   # the list could not be read
+    return t + '-USD' in _L or (t not in _stk and t not in _L and '.' not in t and t + 'USDT' in bp)
 try:
     bp = {r['symbol']: float(r['price']) for r in json.load(urllib.request.urlopen('https://data-api.binance.vision/api/v3/ticker/price', timeout=20))}
     for s in subs:
         for o in s['own']:
-            if o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']; pxat[o['t']] = time.time()
+            if coin(o['t']) and o['t'] + 'USDT' in bp: px[o['t']] = bp[o['t'] + 'USDT']; pxat[o['t']] = time.time()
 except Exception as e: print('own: binance fail', e)
 _ex = {}
 def wolf_exit(t):
@@ -52,9 +60,39 @@ def wolf_exit(t):
     _ex[t] = r; return r
 from pywebpush import webpush
 N = lambda a: f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
+# ---- sell reminders of the app (28 Dec 2026, see remind.py): they work on fresh prices only, and the time messages work without a price
+try: import remind
+except Exception as e: remind = None; print('reminders off', type(e).__name__)
+_now = _dt.datetime.now(_dt.timezone.utc); _rem = {p[1] for s in subs for p in [remind.parse(o) for o in s['own']] if p and p[0] == 'S'} if remind else set()
+def fresh(t): return px.get(t) if pxat.get(t, 0) > _now.timestamp() - 1800 else None
+_miss = sorted(t for t in _rem if not coin(t) and not fresh(t) and remind.is_open(t, _now))[:25]   # e.g. European funds, which are not in px.json
+if _miss:
+    try:
+        import yfinance as yf
+        _d = yf.download(_miss, period='1d', interval='5m', auto_adjust=False, group_by='ticker', threads=True, progress=False, timeout=15)
+        for t in _miss:
+            try:
+                _c = _d[t]['Close'].dropna(); _a = _c.index[-1].timestamp() + 300
+                if _a > _now.timestamp() - 2700: px[t] = float(_c.iloc[-1]); pxat[t] = _now.timestamp()   # Yahoo shows London about 15 to 20 minutes late
+            except Exception: pass
+    except Exception as e: print('own: price fail', type(e).__name__)
+def reminders(s):
+    """Send this phone's reminders; returns the keys to remember. A message that could not be handed over is not remembered, so it is tried again."""
+    done = []
+    for keys, m in remind.due(s, _now, fresh, coin):
+        try:
+            if m:
+                webpush(subscription_info=s['sub'], data=json.dumps(m), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+                print('reminder', m['sym'], keys[0].split('|')[3])
+            done += keys
+        except Exception as e: print('reminder push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
+    return done
 for s in subs:
     fired = set(s.get('fired') or []); new = []
+    try: new += reminders(s) if remind else []
+    except Exception as e: print('reminder error', type(e).__name__, e)
     for o in s['own']:
+        if str(o.get('id', ''))[:2] in ('S|', 'Q|'): continue
         t, b = o['t'], o.get('px'); p = px.get(t)
         if not b or not p: continue
         r = (p / b - 1) * 100; ev = []
@@ -70,14 +108,14 @@ for s in subs:
                 if (up and p < lv) or (not up and p > lv):
                     if arm not in fired: new.append(arm); fired.add(arm)
                 elif arm in fired and ((up and p >= lv) or (not up and o.get('sl') and p <= lv)):
-                    when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).strftime('%H:%M UTC')
+                    when = _dt.datetime.fromtimestamp(pxat[t], _dt.timezone.utc).astimezone(__import__('zoneinfo').ZoneInfo('Europe/Oslo')).strftime('%H:%M Oslo time')
                     ev.append(('hit', f"🔔 {t} reached your price line {N(lv)}", f"{t} {'rose' if up else 'fell'} to {N(p)} at {when} (your line {N(lv)}). Prices can move again within minutes. Open WOLF to see the chart."))
             o = dict(o, tp=None, sl=None, wx=False)
         if o.get('tp') and r >= o['tp']: ev.append(('tp', f'🎯 {t} reached your target +{o["tp"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%). Time to take profit?'))
         if o.get('sl') and r <= -o['sl']: ev.append(('sl', f'🛑 {t} hit your stop −{o["sl"]:g}%', f'Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         if o.get('wx'):
             w = wolf_exit(t)
-            if w: ev.append(('wx' + w, f'🔴 WOLF exit · {t}', f'The 4h line turned down from high — WOLF\'s sell rule. Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
+            if w: ev.append(('wx' + w, f'🔴 WOLF exit · {t}', f'The 4-hour line turned down from a high level. That is WOLF\'s sell sign. Bought {N(b)}, now {N(p)} ({r:+.1f}%).'))
         for k, title, body in ev:
             kk = o['id'] + '|' + k
             if kk in fired: continue
