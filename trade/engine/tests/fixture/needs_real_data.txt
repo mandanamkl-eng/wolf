@@ -29,3 +29,5 @@ func_review_test.js
 top_price_test.js
 plain_words_test.js
 old_table_test.js
+# moon_dial reads every symbol of the day (28 Dec 2026)
+moon_dial_test.js
