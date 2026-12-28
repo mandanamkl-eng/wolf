@@ -74,6 +74,32 @@ if _miss:
                 if _a > _now.timestamp() - 2700: px[t] = float(_c.iloc[-1]); pxat[t] = _now.timestamp()   # Yahoo shows London about 15 to 20 minutes late
             except Exception: pass
     except Exception as e: print('own: price fail', type(e).__name__)
+# the morning message: the last price of the last session, and the file with today's Buy signals
+_mor = [s for s in subs if remind.wants(s)] if remind and remind.morning(_now) else []; _feed = None; _lastpx = {}
+if _mor:
+    try: _feed = json.load(open(os.path.join(DD, 'dips.json')))
+    except Exception: print('morning: no signal file')
+    _old = lambda t: t not in px or pxat.get(t, 0) < (_now.timestamp() - 1800 if coin(t) else remind.last_close(t, _now).timestamp() - 1800)
+    _need = {p[1] for s in _mor for p in [remind.parse(o) for o in s['own']] if p and p[0] == 'S'}; _lastpx = {t: px[t] for t in _need if not _old(t)}
+    _get = sorted(t for t in _need if t not in _lastpx and not coin(t))[:25]
+    if _get:
+        try:
+            import yfinance as yf
+            _d = yf.download(_get, period='5d', interval='15m', auto_adjust=False, group_by='ticker', threads=True, progress=False, timeout=15)
+            for t in _get:
+                try:
+                    _c = _d[t]['Close'].dropna()
+                    if _c.index[-1].timestamp() + 900 >= remind.last_close(t, _now).timestamp() - 1800: _lastpx[t] = float(_c.iloc[-1])
+                except Exception: pass
+        except Exception as e: print('morning: price fail', type(e).__name__)
+def good_morning(s):
+    """The one message of the morning, after the reminders of the same round. A failed push is tried again in the next round."""
+    r = remind.daily(s, _now, _lastpx.get, _feed, coin)
+    if not r: return []
+    if r[1]:
+        try: webpush(subscription_info=s['sub'], data=json.dumps(r[1]), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=7200)
+        except Exception as e: print('morning push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', '')); return []
+    return [r[0]]
 def reminders(s):
     """Send this phone's reminders; returns the keys to remember. A message that could not be handed over is not remembered, so it is tried again."""
     done = []
@@ -89,8 +115,10 @@ for s in subs:
     fired = set(s.get('fired') or []); new = []
     try: new += reminders(s) if remind else []
     except Exception as e: print('reminder error', type(e).__name__, e)
+    try: new += good_morning(dict(s, fired=[*fired, *new])) if remind else []
+    except Exception as e: print('morning error', type(e).__name__, e)
     for o in s['own']:
-        if str(o.get('id', ''))[:2] in ('S|', 'Q|'): continue
+        if str(o.get('id', ''))[:2] in ('S|', 'Q|', 'M|'): continue
         t, b = o['t'], o.get('px'); p = px.get(t)
         if not b or not p: continue
         r = (p / b - 1) * 100; ev = []

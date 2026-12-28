@@ -3,6 +3,7 @@
 The app sends them in each phone's "own" list, so the push worker needs no change:
   S|SYM|<last selling time, ms, base36; 0 = none>   px = buy price, tp / sl = % or empty, wx = the trade follows a WOLF signal
   Q|SYM|<end of the buy time, ms, base36>           "Did you buy it?"
+  M|DAILY|0                                         one message each morning (daily() below); no entry = no message
 What was sent is kept in the phone's "fired" list as <id>|<event>|<time base36> (the worker keeps a key as long as its id is in the list).
 Events: tp target, sl stop, end last time, wolf = WOLF's own SELL alert (these four say "sell now"), soon = sell today, rep = the one repeat, q = the question.
 Nobody gets two messages for one event: hold() and mark() are asked by the senders of WOLF's own alerts."""
@@ -69,9 +70,11 @@ WHY = {'tp': 'price', 'sl': 'stop', 'end': 'time', 'soon': 'time', 'wolf': 'wolf
 def _msg(o, title, body, ev=None): return dict(title=title, body=body, kind='rem', sym=o['t'], url=f"{APP}?rem={urllib.parse.quote(o['id'], safe='')}" + (f'&w={WHY[ev]}' if ev else ''))
 DONE = ' Already sold? Open WOLF and tap I sold it.'
 
+def _live(o, at): return [e for e, on in (('tp', o.get('tp')), ('sl', o.get('sl')), ('end', at), ('wolf', o.get('wx'))) if on]   # reasons not put away with "Not now"
 def due(s, now, price, coin=lambda t: False):
     """[(keys, message or None)] for one phone. price(sym) = a fresh price or None. A None message = only remember (WOLF's own SELL already said it)."""
     out = []; own = s.get('own') or []; E = [(o, parse(o)) for o in own]; bought = {p[1] for _, p in E if p and p[0] == 'S'}
+    early = (said(s, now) or []) if now.astimezone(OSLO).hour < 12 else []   # the morning message has just named these: 'sell today' and the repeat stay quiet until noon
     for o, p in E:
         if not p: continue
         kind, t, at = p; f = fired_at(s, o); c = coin(t)
@@ -89,20 +92,70 @@ def due(s, now, price, coin=lambda t: False):
             if left <= END: new.append(('end', f'🔔 Time to sell {t}', f'The time is up: sell whatever the price is.{DONE}'))
             elif 'soon' not in f and left <= SOON and left <= (stop - now).total_seconds() / 60 + 0.01:   # all that is left lies in today's session
                 new.append(('soon', f'🔔 Sell {t} today', f'Today is the last day to sell: before {clock(stop)}.{DONE}'))
-        w = f.get('wolf'); said = w and (now - w).total_seconds() < SAME
+        w = f.get('wolf'); heard = w and (now - w).total_seconds() < SAME
         if new:
             hard = [n for n in new if n[0] != 'soon']; sold = any(e in f and (now - f[e]).total_seconds() < SAME for e in NOW_EV)
-            n = (hard or new)[0]; quiet = said if hard else sold   # one message a run; 'today' is no news after 'now'
+            n = (hard or new)[0]; quiet = heard if hard else sold or t in early   # one message a run; 'today' is no news after 'now'
             out.append(([key(o, e, now) for e, _, _ in new], None if quiet else _msg(o, n[1], n[2], n[0])))
             if hard: continue
         # the one repeat: still in the list 2 trading hours after the newest 'sell now', and that reason was not put away with "Not now"
-        live = {e: a for e, a in f.items() if e in NOW_EV and {'tp': o.get('tp'), 'sl': o.get('sl'), 'end': at, 'wolf': o.get('wx')}[e]}
+        live = {e: a for e, a in f.items() if e in _live(o, at)}
         if live and 'rep' not in f:
             e, a = max(live.items(), key=lambda q: q[1])
             if tmin(t, a, now, c) >= REPEAT:
                 why = {'tp': 'It reached your price', 'sl': 'It fell to your stop price', 'end': 'The time is up', 'wolf': 'WOLF sent a SELL for it'}[e]
+                if t in early: continue   # not lost: it comes after noon
                 out.append(([key(o, 'rep', now)], _msg(o, f'🔔 Reminder: sell {t}', f'{why}, and it is still in your list.{DONE}', e)))
     return out
+
+# ---- the morning message (28 Dec 2026): one a day at 08:00 Oslo when the US market opens that day, only for a phone that asked for it
+MORNING = 'M|DAILY|0'; FROM, TILL = 8, 10   # Oslo hours; a round missed at 08:00 is made up until 10:00, later it is no morning message any more
+def wants(s): return any(str((o or {}).get('id') or '') == MORNING for o in s.get('own') or [])
+def morning(now): return FROM <= now.astimezone(OSLO).hour < TILL and span('SPY', now.astimezone(OSLO).date()) is not None
+def last_close(sym, now):
+    """The newest close of the exchange of a stock that lies before now."""
+    d = now.astimezone(NYC).date()
+    for i in range(0, 12):
+        s = span(sym, d - dt.timedelta(days=i))
+        if s and s[1] <= now: return s[1]
+def said(s, now):
+    """Names in today's morning message, or None when none was made yet. Key: M|DAILY|0|<Oslo date>|<names to sell>."""
+    pre = f"{MORNING}|{now.astimezone(OSLO).date().isoformat()}|"
+    for k in s.get('fired') or []:
+        if str(k).startswith(pre): return [x for x in str(k)[len(pre):].split(',') if x]
+def _some(L): return ', '.join(L) if len(L) < 4 else f"{', '.join(L[:3])} and {len(L) - 3} more"
+def buys(feed, now):
+    """Names a rule says Buy for at this moment, or None when the file is missing or older than the last US session. feed = data/dips.json: {at, buy: [{sym, until}]}."""
+    t = lambda x: dt.datetime.fromisoformat(str(x).replace('Z', '+00:00'))
+    try:
+        if t(feed['at']) < last_close('SPY', now) - dt.timedelta(minutes=30): return None
+        return [b['sym'] for b in feed['buy'] if t(b['until']) > now]
+    except (KeyError, TypeError, ValueError): return None
+def daily(s, now, last, feed, coin=lambda t: False):
+    """(key, message or None) or None. last(sym) = price of the last session or None. A None message = this morning was already said by another message."""
+    if not wants(s) or not morning(now) or said(s, now) is not None: return None
+    day = now.astimezone(OSLO).date(); S = [(o, *parse(o)[1:]) for o in s['own'] if (parse(o) or ('',))[0] == 'S']; sell, told, blind, watch = [], False, False, []
+    add = lambda L, t: t in L or L.append(t)
+    for o, t, at in S:
+        c = coin(t); x = last(t); b = o.get('px'); r = (x / b - 1) * 100 if x and b else None; f = fired_at(s, o); ses = today(t, now)
+        if not (at or o.get('tp') or o.get('sl') or o.get('wx')): continue   # everything answered with "Not now": nothing to watch, nothing to say
+        why = bool(r is not None and (o.get('tp') and r >= o['tp'] or o.get('sl') and r <= -o['sl'])) or any(e in f for e in _live(o, at))
+        if at: why = why or (at.astimezone(OSLO).date() <= day if c else bool(ses) and tmin(t, max(ses[1], now), at) == 0)
+        if any(a.astimezone(OSLO).date() == day for e, a in f.items() if e != 'q'): told = True   # its own message came this morning
+        elif why and (c or ses): add(sell, t)   # on a closed exchange (London on a day only New York trades) nobody can sell
+        else: add(watch, t)
+        if x is None and (o.get('tp') or o.get('sl')): blind = True
+    q = any('q' in f and f['q'].astimezone(OSLO).date() == day for f in [fired_at(s, o) for o in s['own'] if (parse(o) or ('',))[0] == 'Q'])
+    B = buys(feed, now); k = f"{MORNING}|{day.isoformat()}|{','.join(sell)[:80]}"
+    m = lambda title, body: (k, dict(title=title, body=body, kind='rem', sym=None, url=f"{APP}?rem={urllib.parse.quote(MORNING, safe='')}"))
+    if sell:
+        t = sell[0]; o = today(t, now)
+        return m(f'🔔 You have something to sell today: {_some(sell)}', f'The market opens at {clock(o[0])}. Tap to see why.' if len(sell) == 1 and not coin(t) and o and o[0] > now else 'Tap to see why.')
+    if B: return m('🛒 There is something to buy', 'Tap to see it.')
+    if told or q: return k, None   # it had a sell message or the question already: never "nothing to do" beside it
+    if blind or B is None: return m('WOLF could not check today', 'The prices or signals did not arrive. Open WOLF later to look again.')
+    # "now", not "today": the rules decide in the evening, so a buy or a sale can still come today
+    return m('☀️ Nothing to do now', f"{f'WOLF watches {_some(watch)} for you. ' if watch else ''}If that changes today, WOLF tells you.")
 
 def _mine(s, m): return [o for o in s.get('own') or [] if (parse(o) or ('',))[0] == 'S' and o['t'] == m.get('sym')]
 def _held(s, m, pid): return isinstance(s.get('pos'), list) and pid in s['pos']
