@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as t:
     # owner 23 Dec 2026: the bar for BUY NOW is written out in claims.py and decides every rule
     ok([k for k, m in M.items() if m.get('buy')] == ['tps'], 'only WOLF 90 passes the whole bar: ' + str([k for k, m in M.items() if m.get('buy')]))
     ok(M['swing']['why'] == 'It did not clearly beat buying on any day.' and M['crypto']['why'] == M['swing']['why'], 'Swing and Crypto: no clear edge over any-day buying')
-    ok(M['4h']['why'] == 'It is tested on 2.7 years only.' and M['4hb']['why'] == M['4h']['why'], 'both 4h rules are held by the same condition (years), whatever their stars')
+    ok(M['4h']['why'] == 'It did not clearly beat buying on any day.' and M['4hb']['why'] == 'It is tested on 2.7 years only.', 'both 4h rules are held: three stars by the edge (+0.67% against +0.82% on any day), two stars by the years')
     ok(M['intense']['why'] == 'Its test has too few trades to judge.' and M['tps']['why'] is None, 'too few trades / passes')
     import claims as CL
     import re as _re; _h = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'index.html'), encoding='utf-8').read()
@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as t:
     l = M['30m']['live']; ok(l['n'] == 41 and M['30mb']['live']['n'] == 1 and l['enough'] is True and l['vs_test'] == 'lower' and 'lower than the test' in l['note'], 'a big live record that is worse than the test says so: ' + l['note'])
     ok(M['swing']['live']['n'] == 0 and M['swing']['live']['n_open'] == 1, 'test rows (past=true) are never counted as live trades; a signal not yet bought is not an open trade')
     ok(M['intense']['test']['n'] == 10 and M['intense']['test']['win'] == 90 and M['intense']['test']['worst'] == -2.25 and M['intense']['test']['small'] is True and M['intense']['tag'] == 'too_few', 'INTENSE BUY: counted from its 10 test rows, small sample')
-    ok(M['8h']['test']['n'] is None and M['8h']['test']['n_known'] is False and 'sample size not recorded' in M['8h']['line'] and M['4hb']['test']['n'] == 3895, 'unknown sample size is said, not hidden')
+    ok(M['8h']['test']['n'] is None and M['8h']['test']['n_known'] is False and 'sample size not recorded' in M['8h']['line'] and M['4hb']['test']['n'] == 2805, 'unknown sample size is said, not hidden')
     ok(c['gap_radar']['n'] == 3024 and c['gap_radar']['ai']['n'] == 317 and c['min_live'] == 30, 'gap radar numbers with sample sizes')
     i = json.load(open(os.path.join(D, 'instruments.json')))['items']
     ok(i['TQQQ']['type'] == 'lev_etf' and i['SOXL']['lev'] == 3 and i['BTC']['type'] == 'crypto' and i['VIX']['tradable'] is False and i['SPY']['index'] == 'GSPC' and 'NVDA' not in i, 'instrument flags: leveraged funds, coins, index levels, index funds')
