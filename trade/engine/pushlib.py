@@ -13,6 +13,7 @@ def log_alerts(msgs, path=None):
     so anyone who missed a notification can read it in the app. Public data only: title, text, symbol, kind, level, link, time.
     Writes only on the GitHub runner (or with an explicit path), so local tests never touch the real file."""
     if not msgs: return
+    msgs = [look(m) for m in msgs]
     if path is None:
         if os.environ.get('GITHUB_ACTIONS') != 'true': return
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'alerts.json')
@@ -29,9 +30,26 @@ def log_alerts(msgs, path=None):
 # Game plan, trade-time reminder, near stop/target, weekly review, radar, AI panic, news, oil shadow: inbox only (log_alerts keeps them).
 # Her own price-line alerts (owncheck.py) send directly and stay on. PUSH_ALL_KINDS=1 brings every kind back.
 PHONE_KINDS = ('buy', 'sell')
+# owner 28 Dec 2026: "send me everything, I decide in the end" = every kind of signal also reaches a phone whose info alerts are on
+# (np.turn, the switch in the app's bell). Marked info=1 by the sender, or known here by the title (the model jobs run from the private engine).
+# Not signals, so still inbox only: game plan, trade-time reminder, weekly review, news.
+INFO_TITLES = ('🎯 Near target', '⚠️ Near stop', '🪽 Hermes setup', '⌛ Hermes setup over')
+OWN_TITLES = ('🎯 Near target', '⚠️ Near stop')   # about an open trade: only for a phone that logged it
+def is_info(m): return m.get('kind') not in PHONE_KINDS and bool(m.get('info') or str(m.get('title') or '').startswith(INFO_TITLES))
 def phone_only(msgs):
     if os.environ.get('PUSH_ALL_KINDS') == '1': return list(msgs or [])
-    return [m for m in (msgs or []) if m.get('kind') in PHONE_KINDS]
+    return [m for m in (msgs or []) if m.get('kind') in PHONE_KINDS or is_info(m)]
+def look(m):
+    """Owner (23 and 28 Dec 2026): WOLF signals, it never orders. A buy alert of any rule says 'take a look', as the app and the other rules already do. SELL is unchanged."""
+    t = str(m.get('title') or ''); r = re.match(r'(?:🟢|🧪) BUY (?:NOW · )?(\S+)', t)
+    if m.get('kind') != 'buy' or not r: return m
+    x = r.group(1); m = dict(m); m['title'] = f"👀 Take a look: {x}" + t[r.end():]
+    b = re.sub(rf'^Buy (?:{re.escape(x)} )?now (~[\d.,]*\d)', lambda q: f"{x} reached this rule's buy point, {q.group(1)}. A look, not a buy call. You decide", str(m.get('body') or ''), count=1)
+    m['body'] = b; return m
+def trade_of(m):
+    """The model trade a message is about (its id is in the link), for alerts that carry no pid."""
+    if m.get('pid'): return m['pid']
+    r = re.search(r'[?&]mt=([^&#]+)', str(m.get('url') or '')); return r.group(1) if r else None
 # ---- ntfy (security review 3, 19 Dec 2026) ----
 # A topic on ntfy.sh is PUBLIC: whoever knows (or guesses) its name reads every alert sent to it, and taking a phone's WOLF access
 # back does not stop that. The old topic name was shared with several people. So:
@@ -89,7 +107,7 @@ def gate_ids():
         print('phone list not available:', type(e).__name__); return None
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
-    msgs = globals().get('phone_only', lambda m: m)(msgs)   # BUY / SELL only on the phone (rest stays in the inbox)
+    msgs = [globals().get('look', lambda m: m)(m) for m in globals().get('phone_only', lambda m: m)(msgs) or []]   # signals only on the phone (rest stays in the inbox)
     globals().get('ntfy_all', lambda m: None)(msgs)   # backup channel (tests exec this function alone)
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
     if not (msgs and url and key and priv): return
@@ -103,7 +121,7 @@ def webpush_all(msgs):
     # If the WOLF server cannot be asked right now, phones that proved their access when they registered still get their alerts.
     # A registration without an id (made by an old app version) is skipped, unless PUSH_ALLOW_LEGACY=1 (only for the changeover days).
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
-    gone = []
+    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
@@ -111,17 +129,21 @@ def webpush_all(msgs):
         for m in msgs:
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
+            if globals().get('is_info', lambda m: False)(m):   # information: only a phone with info alerts on; near stop / near target only for the phone's own trade
+                if not np.get('turn'): continue
+                if str(m.get('title') or '').startswith(OWN_TITLES) and not (isinstance(pos, list) and trade_of(m) in pos): continue
             if m.get('own') and not held: continue   # 25 Dec 2026: a paused rule's SELL goes only to a phone that logged that very trade (also not to old registrations or 'every SELL')
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
             mm = dict(m); mm.pop('lv', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id'])
             except Exception as e:
+                badn += 1
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))   # never the full error: it can hold the phone's push address
-    print('push sent to', len(subs) - skipped, 'phones,', len(msgs), 'messages' + (f' ({skipped} skipped: no WOLF access or old registration)' if skipped else ''))
+    print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass
