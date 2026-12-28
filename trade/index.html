@@ -3397,7 +3397,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   setTimeout(()=>{const a=$('ofT'),p=$('ofP'),sl=$('ofSL');if(!a)return;a.value=t;if(p){p.value=px;p.dataset.typed=1}if(sl)sl.value=20;a.scrollIntoView({block:'center'});if(p)p.focus()},60)});
 
 const ownRow=pid=>{const o=POS[pid],t=o.t,it=(D.items||{})[t]||{},now=it.px,pn=o.px&&now?(now/o.px-1)*100:null,E2=S.en;
-  const tags=[o.tp?`🎯 +${o.tp}%`:'',o.sl?`🛑 −${o.sl}%`:'',o.wx?'🔴 WOLF exit':''].filter(Boolean).join(' · ');
+  const tags=document.body.dataset.lv==='beg'?[o.tp?'Alert at '+N(o.px*(1+o.tp/100),o.px<1?undefined:2):'',o.sl?'Alert at '+N(o.px*(1-o.sl/100),o.px<1?undefined:2):'',o.wx?'Alert when it turns down after a high':'']:[o.tp?`🎯 +${o.tp}%`:'',o.sl?`🛑 −${o.sl}%`:'',o.wx?'🔴 WOLF exit':''].filter(Boolean).join(' · ');
   return `<div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;border-radius:14px;margin-top:8px;background:color-mix(in srgb,var(--card2) 10%,transparent)">
    <div><b data-t="${E(t)}" style="cursor:pointer">${E(t)}</b> <span class="mut">${E2.mt_mine} · ${E2.mt_bought} ${N(o.px)}${now?' · '+E2.mt_nowp+' '+N(now):''}</span>
    <div style="font-size:14px;margin-top:2px">${pn!=null?`<b style="color:${pn>=0?'var(--up)':'var(--dn)'}">${pn>=0?'+':''}${N(pn,1)}%</b> · `:''}<span class="mut">${tags||E2.mt_noal}</span></div></div>

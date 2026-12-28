@@ -86,8 +86,18 @@ function add(){const m=sheet(`<form class="bgB" data-nofold><b class="bgH">What 
     if(!ok)return bad('roT',X.lookErr()?'WOLF could not look it up now. Try again later.':`WOLF does not know ${t}. Use its short name, for example AAPL for Apple.`);
     const pid='own|'+t+'|'+Date.now();X.POS[pid]={own:1,t,px,amt:null,cur:X.CUR||'$',tp:5,sl:null,wx:true,ts:Date.now()};posSave();let kept=false;try{kept=!!JSON.parse(localStorage.getItem('wt_pos')||'{}')[pid]}catch(x){}
     if(!kept){delete X.POS[pid];return bad('','This phone could not store it.')}m.remove();again();
-    const s=sheet(`<div class="bgB" data-nofold><b class="bgH">Saved: you own ${E(t)}</b><p>You chose ${E(t)} yourself, so WOLF has no plan for it. ${isOn()?'Your phone tells you':'With alerts on, your phone tells you'} when it reaches <b>$${X.N(px*1.05,px<1?undefined:2)}</b>, or when it turns down after a high. You decide when to sell.</p>${isOn()?'':'<button type="button" class="mlDo" id="rmY">Switch on alerts</button>'}<button type="button" class="${isOn()?'mlDo':'rmN'}" id="rmX">OK</button></div>`);
+    const s=sheet(`<div class="bgB" data-nofold><b class="bgH">Saved: you own ${E(t)}</b><p>You chose ${E(t)} yourself, so WOLF has no plan for it. ${tells(X.POS[pid],X.pxNow(t))} You decide when to sell.</p>${isOn()?'':'<button type="button" class="mlDo" id="rmY">Switch on alerts</button>'}<button type="button" class="${isOn()?'mlDo':'rmN'}" id="rmX">OK</button></div>`);
     s.querySelector('#rmX').onclick=()=>s.remove();const y=s.querySelector('#rmY');if(y)y.onclick=()=>{s.remove();turnOn()}};setTimeout(()=>{try{q('roT').focus()}catch(x){}},60)}
+// when the phone speaks about a trade the reader typed in, in plain words. A price that is already behind us is said as such, not as something to come
+const usd=v=>'$'+X.N(v,Math.abs(v)<1?undefined:2);
+function tells(o,now){const up=o.tp?o.px*(1+o.tp/100):0,dn=o.sl?o.px*(1-o.sl/100):0,past=[up&&now>=up?`It has already passed ${usd(up)}.`:'',dn&&now&&now<=dn?`It is already under ${usd(dn)}.`:''].filter(Boolean),w=[up&&!(now>=up)?'it reaches '+usd(up):'',dn&&!(now&&now<=dn)?'it falls to '+usd(dn):'',o.wx?'it turns down after a high':''].filter(Boolean);
+  return past.concat(w.length?`${isOn()?'Your phone tells you':'With alerts on, your phone tells you'} when ${w.join(', or when ')}.`:[]).join(' ')}
+// the trades the reader typed in, one short row each
+function mine(){const up=pid=>{const o=X.POS[pid],now=X.pxNow(o.t),d=now&&o.px?(now/o.px-1)*100:null,f=usd,say=tells(o,now);
+    return `<div class="rmO"><b>${E(o.t)}</b><p>You paid ${f(o.px)}. ${now?`Now ${f(now)}, ${Math.abs(d)<0.05?'the same':(d>0?'up ':'down ')+X.N(Math.abs(d),1)+'%'}.`:'No price now.'}${say?' '+say:''}</p><button type="button" class="rmN rmBig" data-rsold="${E(pid)}">I sold ${E(o.t)}</button></div>`};
+  const L=Object.keys(X.POS).filter(k=>X.POS[k]&&X.POS[k].own&&X.POS[k].t).sort((a,b)=>(X.POS[b].ts||0)-(X.POS[a].ts||0));if(!L.length)return;
+  const m=sheet(`<div class="bgB" data-nofold><b class="bgH">What you own</b><p>You chose ${L.length>1?'these':'this'} yourself, so WOLF has no plan for ${L.length>1?'them':'it'}. You decide when to sell.</p>${L.map(up).join('')}<button type="button" class="mlDo" id="rmX">Close</button></div>`);
+  m.querySelector('#rmX').onclick=()=>m.remove();m.querySelectorAll('[data-rsold]').forEach(b=>b.onclick=()=>{m.remove();X.askSold(b.dataset.rsold)})}
 // ---- Home
 const rowsOf=P=>`<dl class="mlPl">${P.rows.map(([l,v,s])=>`<div${/^(Sell|Stop)$/.test(l)?' class="w"':''}><dt>${E(l)}</dt><dd>${E(v)}${s?`<small>${E(s)}</small>`:''}</dd></div>`).join('')}</dl>`;
 const later=(pid,c)=>`<p class="rmP">WOLF said sell. ${E(WHY[c.of])} You chose \u201cNot now\u201d.</p>`,sellBtns=(pid,k)=>`<button type="button" class="mlDo" data-sold="${E(pid)}">I sold it</button>${k==='later'?'':`<button type="button" class="rmN" data-rno="${E(pid)}" data-w="${k}">Not now</button>`}`;
@@ -107,6 +117,6 @@ function again(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function home(){try{again()}catch(e){}}
 // a tapped phone message: ?rem=<id>[&w=stop|price]. The question or the sale stands on top of Home
 function tapped(id,w){const [k,t]=String(id).split('|'),I=ids(),p=k==='S'?Object.keys(I).find(x=>I[x].id===id):null,h={stop:'stop',price:'price',wolf:'rule'}[w];if(p&&h){R.hit[p]=h;save()}go('trade');if(simple())return;const q=k==='Q'&&asks().find(x=>ask(t,R.seen[x]).id===id);if(p)askSold(p);else if(q)askBought(q,'past')}
-root.WREM=Object.assign(api,{list,top,shown,entries,ready,sig,sent,saved,form,add,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
+root.WREM=Object.assign(api,{list,top,shown,entries,ready,sig,sent,saved,form,add,mine,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
 try{const u=new URLSearchParams(location.search),i=u.get('rem');if(i)tapped(i,u.get('w'))}catch(e){}
 })(typeof self!=='undefined'?self:this);
