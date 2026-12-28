@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798142000';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798142000';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2995,7 +2995,7 @@ const posState=pid=>{if(/\|m4x?\|/.test(pid)){const q=m4State(pid);if(q)return q
   return {hold:true,unknown:true,now}};
 // decision 8: when data is missing, say when the last good data came (Oslo time)
 const dataAge=()=>{try{const a=D&&D.at;if(!a)return 'not loaded yet';return new Date(a).toLocaleString('en-GB',{timeZone:'Europe/Oslo',weekday:'short',hour:'2-digit',minute:'2-digit'})+' Oslo'}catch(e){return 'unknown'}};
-const ownList=()=>Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx})).concat(window.WT_LO?window.WT_LO():[]);
+const ownList=()=>(window.WREM?window.WREM.entries():[]).concat(Object.entries(POS).filter(([k,v])=>v&&v.own).map(([k,v])=>({id:k,t:v.t,px:v.px,tp:v.tp,sl:v.sl,wx:v.wx})),window.WT_LO?window.WT_LO():[]);   // first the WOLF trades to be reminded of (remind.js), then own trades and chart lines
 Object.assign(S.en,{as_hi:"Hi! I'm your WOLF assistant.",as_q1:"How much money do you want to use for trading?",as_q1b:"Only money you can do without for a while. It stays in your own broker account; WOLF only tells you what to do with it.",as_next:"Next",
  as_q2:"How careful should I be?",as_care:"Careful",as_care2:"About {a} in each trade",as_norm:"Normal · the tested plan",as_norm2:"About {a} in each trade (10%)",as_q2b:"Swing and Trend trades have a stop-loss; WOLF 90 and INTENSE have none by design, so keep those small. In a weak market I tell you to use half. You can change this any time.",
  as_put:"Put",as_buy:"Today: buy {t} with {a}.",as_half:"The market is weak, so this is half of your usual amount.",as_more:"+{n} more chance(s) in To do now.",as_sell:"Sell {t} now.",as_sell2:"The tested sell signal came. Then tap I sold.",
@@ -3277,14 +3277,16 @@ function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:
   try{o.risk=instRisk(t)||''}catch(e){}return o}
 // owner 28 Dec 2026: a beginner asks four things only: when do I buy, at what price, how much, when do I sell. Rows [label, answer, small line], every number from
 // the decision and the rule that already exist (decideX, tradeNums, tradeMoney, sellBy). null = nothing to do. 'keep' = a trade the reader logged and whose rule still holds
-function simplePlan(o){const t=o.t,a=o.answer,cr=!!CR[t],f=x=>N(x),open=cr||mktState().st==='open',last=pid=>{const d=sellBy(pid);return d&&d>Date.now()?'At the latest '+fmtD(d):''},
+function simplePlan(o){const t=o.t,a=o.answer,cr=!!CR[t],f=x=>N(x),open=cr||mktState().st==='open',last=pid=>{const d=sellEnd(pid);return d&&d>Date.now()?'At the latest '+fmtD(new Date(d)):''},
     sell=(pid,n,px)=>{const L=last(pid);return n.tg>px?['Sell','At about '+f(n.tg),L||'Or when this turns to Sell']:['Sell','When this turns to Sell',L]};
-  if(a.k==='buy'){const pid=a.pid,d=decide(pid),n=tradeNums(pid),M=tradeMoney(pid);if(d.k!=='READY')return null;const st=n.stop>0&&n.stop<d.px?n.stop:null;
+  const due=(()=>{try{const x=window.WREM&&WREM.list().find(x=>x.t===t);return x&&(WREM.WHY[x.k]||x.k==='later')?x:null}catch(e){return null}})(),dn=due&&due.k==='day';   // remind.js: a sale the reader owes comes before a new Buy of the same name
+  if(!due&&a.k==='buy'){const pid=a.pid,d=decide(pid),n=tradeNums(pid),M=tradeMoney(pid);if(d.k!=='READY')return null;const st=n.stop>0&&n.stop<d.px?n.stop:null;
     return {k:'buy',pid,rows:[['When','Now',d.until?'Before '+hmL(d.until):''],['Price',f(d.px),d.lim>0?'Not above '+f(d.lim):''],['How much',M.m(M.amt),M.src==='suggested'?'From the budget you set':M.src==='own'?'Your usual amount':'Only an example'],
-      sell(pid,n,d.px),st?['Stop','Sell if it falls to '+f(st),'You lose about '+M.m(Math.round(M.amt*(1-st/d.px)))]:['Stop','None','This rule has no stop']]}}
-  if(a.k==='sell')return {k:'sell',pid:a.pid,rows:[['When',open?'Now':'When the US market opens',open?'':usOpenLocal()],['Price',o.px>0?f(o.px):'\u2013',open?'':'Last price'],['How much','All of it','']]};
-  const pid=Object.keys(POS).find(k=>{if(k.split('|')[0]!==t||!POS[k]||POS[k].own)return false;const q=posState(k);return !!(q&&q.hold&&!q.unknown)});if(!pid)return null;
-  const n=tradeNums(pid),st=n.stop>0&&o.px>n.stop?n.stop:null;return {k:'keep',pid,rows:[sell(pid,n,o.px),...(st?[['Stop','Sell if it falls to '+f(st),'']]:[])]}}
+      sell(pid,n,d.px),st?['Stop','Sell if it falls to '+f(st),'You lose about '+M.m(Math.round(M.amt*(1-st/d.px)))+', or more']:['Stop','None','This rule has no stop']]}}
+  if(due&&due.k==='later')return {k:'later',pid:due.pid,due,rows:[]};
+  if(a.k==='sell'||due)return {k:'sell',pid:due?due.pid:a.pid,due,rows:[['When',dn?'Today':open?'Now':'When the US market opens',dn?'Before '+hmL(due.plan.end):open?'':usOpenLocal()],['Price',o.px>0?f(o.px):'\u2013',open?'':'Last price'],['How much','All of it','']]};
+  const pid=Object.keys(POS).find(k=>{if(k.split('|')[0]!==t||!POS[k]||POS[k].own)return false;const q=posState(k);return !!(q&&q.hold)});if(!pid)return null;const un=!!posState(pid).unknown,w=(POS[pid]||{}).w;if(un&&!w)return null;
+  const n0=tradeNums(pid),n=w?{stop:n0.stop||w.st,tg:n0.tg||w.tg}:{...n0};if(n.tg<=POS[pid].px)n.tg=null;const nq=window.WREM&&(WREM.check(pid)||{}).k==='unknown',st=n.stop>0?n.stop:null;return {k:'keep',pid,un:un||nq,rows:[sell(pid,n,o.px),...(st?[['Stop','Sell if it falls to '+f(st),'']]:[])]}}
 // the Trade list in Simple: today's one answer for the whole list, from the same decision
 function plainToday(){try{const T=todoNow(),nm=a=>[...new Set(a.map(x=>Array.isArray(x)?x[0]:String(x).split('|')[0]))];return T.sell.length?{k:'sell',names:nm(T.sell)}:T.ready.length?{k:'buy',names:nm(T.ready)}:T.watch.length?{k:'look',names:nm(T.watch)}:T.wait.length?{k:'wait',names:nm(T.wait)}:{k:'none',names:[]}}catch(e){return {k:'none',names:[]}}}
 // review 9200 item 5: max 2 NEW BUYs per US market day (not just 2 at once). A BUY you skipped still counts, so skipping A does not
@@ -3308,8 +3310,12 @@ function liveLine(k){try{if(!(k==='M4'||k==='M4c')&&(!JR||!JR.closed))return '';
   if(a.length<20)return `<span>📡</span><span class="mut">Live since ${E(since)}: ${a.length} closed${a.length?' ('+a.filter(x=>x.r>0).length+' won)':''}. Not enough live trades yet to judge.</span>`;
   const w=a.filter(x=>x.r>0).length,avg=a.reduce((x,y)=>x+y.r,0)/a.length;return `<span>📡</span><span>Live since ${E(since)}: <b>${Math.round(100*w/a.length)}%</b> of ${a.length} won, ${(avg>0?'+':'')+avg.toFixed(2)}% per trade</span>`}catch(e){return ''}}
 // owner, 15 Dec 2026: every card says how long the trade usually takes and the date WOLF sells at the latest (rule time limits, calendar days)
-const MAXDAYS={m4:28,m4x:null,'4h':21,'4hb':21,'8h':30,'30m':2,tps:null};
-function sellBy(pid){try{const [t,k,at]=pid.split('|'),d=MAXDAYS[k];if(!d||!at)return null;const x=new Date(String(at).slice(0,10)+'T00:00:00Z');if(isNaN(x))return null;return new Date(x.getTime()+d*864e5)}catch(e){return null}}
+const MAXDAYS={m4:22,m4x:null,'4h':21,'4hb':21,'8h':30,'30m':2,tps:null};
+function sellBy(pid){try{const [t,k,at]=pid.split('|'),g=(((D.items||{})[t]||{}).sig||{})[k],d=MAXDAYS[k];if(g&&g.sell_by&&g.last&&g.last.at===at)return new Date(g.sell_by+'T00:00:00Z');if(!d||!at)return null;
+  if(k==='m4'){let e=String(at).slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(e))return null;for(let i=0;i<22;i++)e=CR[t]?new Date(Date.parse(e+'T12:00:00Z')+864e5).toISOString().slice(0,10):nextTd(e);return new Date(e+'T00:00:00Z')}   // engine/m4.py: bought the day after the signal, 20 market days later the rule sells at the next open = 22 days after the signal (a coin trades every day). 28 calendar days was a week early for a stock and 6 days late for a coin
+  const x=new Date(String(at).slice(0,10)+'T00:00:00Z');if(isNaN(x))return null;return new Date(x.getTime()+d*864e5)}catch(e){return null}}
+// the moment itself: the close of the last US trading day on or before that date; a coin has no close, 20:00 Oslo
+function sellEnd(pid){const x=sellBy(pid);if(!x)return null;let d=x.toISOString().slice(0,10);if(CR[pid.split('|')[0]])return Date.parse(d+'T19:00:00Z');for(let i=0;i<7;i++){const w=new Date(d+'T12:00:00Z').getUTCDay();if(w>0&&w<6&&!nyHol(d))break;d=new Date(Date.parse(d+'T12:00:00Z')-864e5).toISOString().slice(0,10)}return nyMs(nyClose(d))}
 const fmtD=x=>x?x.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Oslo'}):'';
 function cardInfo(tf,t,pid){const SX=(((D&&D.items)||{})[t]||{}).sig?.tps||{};const k=tf==='M4'?((M4&&M4.open&&M4.open[t]&&M4.open[t].kind)==='coins'?'M4c':'M4'):tf;
   const src=(m,y)=>`past-price test ${clT(m).period||''}, ${clT(m,y).n?clN(m,y)+' test trades':'number of trades not recorded'}, average ${clA(m,y)} after costs`;
@@ -3394,10 +3400,10 @@ const ownForm=()=>{const E2=S.en;return OWNF?`<div style="margin-top:10px;paddin
   :`<button class="chip" id="ofO" style="width:100%;margin-top:10px;padding:12px;font-weight:700">➕ ${E2.mt_add}</button>`};
 // the numbers of a BUY, kept on the screen until "I bought" / "Not this time": buy price, safety stop, target (where WOLF usually sells)
 let SKIP={};try{SKIP=JSON.parse(localStorage.getItem('wt_skip')||'{}')||{}}catch(e){}
-function skipBuy(pid){SKIP[pid]=Date.now();for(const k in SKIP)if(Date.now()-SKIP[k]>14*864e5)delete SKIP[k];try{localStorage.setItem('wt_skip',JSON.stringify(SKIP))}catch(e){}}
+function skipBuy(pid){try{setTimeout(()=>window.pushSync&&window.pushSync(),0)}catch(e){}SKIP[pid]=Date.now();for(const k in SKIP)if(Date.now()-SKIP[k]>14*864e5)delete SKIP[k];try{localStorage.setItem('wt_skip',JSON.stringify(SKIP))}catch(e){}}
 function tradeNums(pid){const [t,k,sd]=pid.split('|');let buy=null,stop=null,tg=null;
   if((k==='m4'||k==='m4x')&&M4){const p=k==='m4x'?(M4.intense||{}).open:(M4.open||{})[t];if(p&&p.sig_d===sd){buy=p.entry||p.px;stop=p.stop||null;tg=p.tg||((M4.view||{})[t]||{}).e20||null}}
-  else{const s=(((D.items||{})[t]||{}).sig||{})[k];if(s){buy=(s.last&&s.last.px)||s.px||null;stop=k==='tps'?null:(s.stop||null)}}
+  else{const s=(((D.items||{})[t]||{}).sig||{})[k];if(s){buy=(s.last&&s.last.px)||s.px||null;stop=k==='tps'?null:(s.stop||null);tg=s.tg>0?s.tg:null}}   // any rule may bring its own price goal (tg) and last day (sell_by)
   if(tg!=null&&buy!=null&&tg<=buy)tg=null;   // a target is shown only when it is above the buy price
   return {buy,stop,tg}}
 const ICO={bell:'<svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',stop:'<svg class="ic" viewBox="0 0 24 24" style="color:var(--dn)"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="M9 12h6"/></svg>',tg:'<svg class="ic" viewBox="0 0 24 24" style="color:var(--up)"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/></svg>',ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" stroke-width="3"/></svg>',cp:'<svg class="ic" viewBox="0 0 24 24" style="opacity:.6;width:.95em;height:.95em"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>'};
@@ -3673,10 +3679,11 @@ function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
     if(String(fa.value).trim()!==''&&!(a>0)){fa.style.borderColor='var(--warn)';er.textContent='The amount must be a number above 0, or leave the box empty. Nothing was saved.';fa.focus();return}
     if(!bp){const f=m.querySelector('#mtPx');f.style.borderColor='var(--warn)';f.placeholder='Enter the price you really paid';er.textContent='Type the price you really paid. Nothing was saved.';f.focus();return}   // review 9200 item 6: same rule as a sale, an empty price is never filled with an estimate
     if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){m.remove();askBought(pid);return}   // review 9200 item 2: checked again on the tap, not only when the form opened
-    POS[pid]={px:bp,amt:a>0?a:null,cur:CUR,ts:ts0};dlog(tries==='past'?'bought-earlier':'bought',pid);cjBuy(pid,tries==='past');if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y)};
+    POS[pid]={px:bp,amt:a>0?a:null,cur:CUR,ts:ts0};dlog(tries==='past'?'bought-earlier':'bought',pid);cjBuy(pid,tries==='past');if(a>0)try{localStorage.setItem('wt_amt',a)}catch(e){}posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y);try{window.WREM&&WREM.saved(pid)}catch(e){}};
   try{const k=pid.split('|'),mp=k[1]==='m4'&&M4&&(M4.open||{})[t],tn=tradeNums(pid),pcF=()=>{const bp=parseFloat(m.querySelector('#mtPx').value)||(past?0:tn.buy);return tn.stop&&bp?1-tn.stop/bp:null},nOpen=Object.keys(POS).filter(x=>POS[x]&&!POS[x].own).length;
     const d=document.createElement('div');d.id='szL';d.className='mut';d.style.cssText='font-size:12px;margin-top:8px;line-height:1.45';m.querySelector('label').after(d);
     const up=()=>{const a=parseFloat(m.querySelector('#mtA').value),pc=pcF();d.innerHTML=(pc>0&&a>0?`🛑 Distance to the stop from my price: about <b style="color:var(--dn)">${$$(a*pc)}</b> (−${(100*pc).toFixed(0)}%). Not a maximum loss: a gap can open below the stop.<br>`:tn.stop?(pc>0?`🛑 The stop is ${(100*pc).toFixed(0)}% under my price. Type the amount to see it in money.<br>`:pc==null&&past?'Type the price you paid to see the distance to the stop.<br>':''):'⚠️ This trade has <b>no fixed stop-loss</b>.<br>')+(nOpen>=5?`<b style="color:var(--warn)">⚠️ ${S.en.sz_many.replace('{n}',nOpen)}</b><br>`:'')+S.en.sz_plan};up();m.querySelector('#mtA').addEventListener('input',up);m.querySelector('#mtPx').addEventListener('input',up)}catch(e){}
+  try{window.WREM&&WREM.form(m,pid,false,past)}catch(e){}if(m.querySelector('.rmF'))return;   // Simple: one field
   if(tries==='past')return;   // review 1358 P0-5: "Log a past trade" only writes history, even for an expired idea; ordering lives on the live card
   try{etBuyUI(m,pid,px)}catch(e){}
   try{const k2=pid.split('|'),mp2=k2[1]==='m4'&&M4&&(M4.open||{})[t];brkUI(m,pid,mp2&&mp2.sig_d===k2[2]?mp2.stop:etStop(pid))}catch(e){}}
@@ -3691,12 +3698,14 @@ function askSold(pid){const o=POS[pid];if(!o)return;const t=o.t||pid.split('|')[
    <button id="mtD" style="background:none;border:0;color:var(--mut);font-size:12px;margin-top:12px;width:100%;text-decoration:underline">${S.en.mt_del}</button>`);
   m.querySelector('#mtN').onclick=()=>m.remove();
   m.querySelector('#mtD').onclick=()=>{if(!confirm('Remove '+t+' from WOLF\'s log? This is not a broker order. You can undo it.'))return;if(!trashPut({[pid]:o})){alert('Could not save an undo copy on this phone. Nothing was removed.');return}delete POS[pid];posSave();m.remove();const y=window.scrollY;render();window.scrollTo(0,y);undoSheet(1)};
+  try{window.WREM&&!o.own&&!o.et&&WREM.form(m,pid,true)}catch(e){}
   m.querySelector('#mtS').onclick=e2=>{const bt=e2.currentTarget;if(bt.disabled)return;const f=m.querySelector('#mtP'),sp=okPx(f.value);   // review 1358 P0-2: never guess the sale price
     if(!sp){f.style.borderColor='var(--dn)';alert('Enter the real sale price (a number above 0). Nothing was saved.');return}const rr=o.px>0?(sp/o.px-1):null;bt.disabled=true;
     if(!doneAdd([{t,pid,sys:o.own?'own':pid.split('|')[1],amt:o.amt||null,cur:o.cur||CUR,in:o.px||null,px:sp,r:rr!=null?+(100*rr).toFixed(2):null,pnl:o.amt&&rr!=null?+(o.amt*rr).toFixed(2):null,kind:o.et?'broker':'logged sale',src:o.et?'eToro':'typed',ts:Date.now()}])){bt.disabled=false;alert('Could not save on this phone (storage full or blocked). The trade stays open.');return}
     {const keep=POS[pid];delete POS[pid];if(!posTry()){POS[pid]=keep;doneUndo();bt.disabled=false;alert('Could not save on this phone (storage full or blocked). Nothing was changed: the trade stays open.');return}}   // review 9200 item 6: both or neither
     cjSell(pid,o,rr);m.remove();const y=window.scrollY;render();window.scrollTo(0,y);
     try{const pn=o.amt&&rr!=null?o.amt*rr:null,sm=sheet(`<div style="font-size:28px">✓</div><b style="font-size:20px" id="svdT">Saved: ${E(t)} ${pn!=null?(pn>=0?'+':'')+$$(pn):rr!=null?(rr>=0?'+':'')+(100*rr).toFixed(1)+'%':''}</b><p class="mut" style="font-size:14px;margin:8px 0 12px">${rr!=null?`Bought at ${N(o.px)}, sold at ${N(sp)}: ${rr>=0?'+':''}${(100*rr).toFixed(2)}%. `:''}Your finished trades are under “My result”${LVL==='beg'?' (Home, More)':' (Home, My record)'}.</p><button class="chip" id="svdX" style="width:100%;padding:12px;font-weight:700">OK</button>`);sm.querySelector('#svdX').onclick=()=>sm.remove()}catch(e){}};   // readers B7 (25 Dec 2026): the form closed and nothing said the sale was saved
+  if(m.querySelector('.rmF'))return;
   try{etSellUI(m,pid,px=>{if(okPx(px)){m.querySelector('#mtP').value=px;m.querySelector('#mtS').click()}else{const f=m.querySelector('#mtP');f.value='';f.style.borderColor='var(--warn)';f.placeholder='eToro sent no fill price: enter the price from eToro'}})}catch(e){}   // review 1358 P0-2: no fill price = no booked sale
   try{if(!(POS[pid]&&POS[pid].et)){const bx=document.createElement('div');const me=BRK_ME();if(me&&!ETK()){const tt=(POS[pid]&&POS[pid].t)||pid.split('|')[0];bx.innerHTML=`<a id="brGo" data-out="sell" data-pid="${E(pid)}" href="${E(brkUrl(me,tt))}" target="_blank" rel="noopener noreferrer" class="chip" style="display:block;text-align:center;margin:10px 0;padding:14px;background:var(--card2);color:var(--ink);border-color:var(--line);font-weight:700;font-size:16px;text-decoration:none">↗ ${(BRK[me].deep?S.en.br_open:S.en.br_openapp).replace('{t}',E(tt)).replace('{b}',BRK[me].n)}</a>`;const lb=m.querySelector('label');lb.parentNode.insertBefore(bx,lb)}}}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-bought],[data-sold]');if(!b)return;e.preventDefault();e.stopPropagation();
@@ -3911,6 +3920,7 @@ function etSellUI(m,pid,finish){const o=POS[pid],k=ETK();if(!k||!o||!o.et)return
     catch(e){msg.innerHTML='<b style="color:var(--dn)">'+E2.et_err+'</b>';b.disabled=false;b.style.opacity=1}}}
 setTimeout(()=>{try{etRefresh()}catch(e){}},4000);setInterval(()=>{try{etRefresh()}catch(e){}},120000);
 window.pxFmt=N;window.plainOf=plainOf;window.plainToday=plainToday;window.rulePlain=rulePlain;
+window.WREMX={get POS(){return POS},get SKIP(){return SKIP},get CR(){return CR},get D(){return D},posState,pxNow,pxStale,posSave,tradeNums,sellEnd,decide,plainOf,askBought,askSold,skipBuy,sugAmt,sheet,render,go,ETK};   // what remind.js may use
 window.__wt={ladPlan,ladMoney,tradeMoney,plainOf,plainToday,turnNote,turnNow,riskRow,lookSay,ruleBuy,clT,clRev:()=>[CLM_REV,CLM&&CLM.rev,!!(CLM&&CLM.old)],noStopSay,clLine,clWhy,MMS,WAIT_HOLD,srcGap,nextTd,nyClose,etRecon,loadNews,newsPage,backAsk,deepOpen,deepPend,etBuy,etStopOk,etSell,etRefresh,etFind,etSetup,brkUrl,posSave,get POS(){return POS},get M4(){return M4},set M4(v){M4=v},get D(){return D},get BUD(){return BUD},set BUD(v){BUD=v},get GATE(){return GATE},setMKV(v){MKV=v},get CUR(){return CUR},set CUR(v){CUR=v},ETPROXY,set NEWS(v){NEWS=v},set NEWS_OK(v){NEWS_OK=v},set NG(v){NG=v},set PAGE(v){PAGE=v},get FAV(){return FAV},ledgerReset(){DONE=[];DLIFE=null},posTry,etGate,etAcct,nyMs,get MDL(){return MDL},set MDL(v){MDL=v},get DONE(){return DONE},get ETR(){return ETR},set ETR(v){ETR=v},PX_MAX_STK,rulePass,ruleKey,c24Take,coin24,todoNow,decide,pxNow,recAll,dirOne,actU,r2One};   // handle for the automatic tests
 // ---- WOLF Signals page: the tested systems side by side, open WOLF trades, and the record
 let M4=null;async function loadM4(){try{const j=await (await fetch('data/m4.json?x='+Date.now(),{cache:'no-store'})).json();if(!j||typeof j!=='object'||Array.isArray(j))throw new Error('bad file');if(!j.open||typeof j.open!=='object')j.open={};if(!Array.isArray(j.closed))j.closed=[];M4=j}catch(e){M4=M4||{open:{},closed:[],miss:true}}return M4}   // code review 25 Dec 2026: an empty or damaged file never leaves the page on its dots
@@ -4402,7 +4412,7 @@ const sp=qp.get('sell');if(bp||sp){history.replaceState(null,'',location.pathnam
 // ---- an alert was tapped while the app was already open (or iOS opened the app without the link): the service worker
 // leaves the link in a small cache and also sends it as a message; open the same question here. Each tap is handled once.
 function deepOpen(u,ts){try{let last=0;try{last=+sessionStorage.getItem('wt_dts')||0}catch(e){}if(ts&&ts<=last)return;try{sessionStorage.setItem('wt_dts',ts||Date.now())}catch(e){}
-  const q=new URL(u,location.href).searchParams,b=q.get('buy'),sl=q.get('sell');if($('sheet'))return;
+  const q=new URL(u,location.href).searchParams,b=q.get('buy'),sl=q.get('sell'),rm=q.get('rem');if($('sheet'))return;if(rm){window.WREM&&WREM.tapped(rm,q.get('w'));return}
   if(b)askBought(b);else if(sl){const w=n=>{if(POS[sl]&&(D.at||n>10))askSold(sl);else if(n<12)setTimeout(()=>w(n+1),500)};w(0)}
   else if(q.get('week'))showAt('rsc');
   else{const sy=q.get('s')||new URL(u,location.href).hash.slice(1);if(sy)open(decodeURIComponent(sy))}}catch(e){}}   // owner 18 Dec 2026: a news / big-move alert opens that symbol
@@ -4528,17 +4538,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   const bellUI=()=>{const b=$('bell');if(!b)return;b.style.background=pushOn()?'var(--up)':'';b.style.borderColor=pushOn()?'var(--up)':''};bellUI();
   // owner 18 Dec 2026: a phone that allowed alerts and did not switch them off itself gets its subscription back by itself on every open
   const pushAuto=()=>{try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('wt_push_off')!=='1'}catch(e){return false}};
-  async function pushSync(){if(!PUSH_URL||!(pushOn()||pushAuto()))return;try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
+  async function pushSync(){if(!PUSH_URL||!(pushOn()||pushAuto()))return;
+    if(!(window.WREM&&WREM.ready())){clearTimeout(window.__psT);window.__psT=setTimeout(pushSync,3000);return}   // a half-loaded list would wipe the reminders on the server: wait until prices and trades are here
+    const sig=WREM.sig();try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
     if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself
     if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
-    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})})}catch(e){}}
+    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:Object.keys(POS),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(q=>{if(q.ok)WREM.sent(sig)})}catch(e){}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios&&!standalone){alert(T('push_inst'));return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!PUSH_URL){alert(T('push_soon'));return}
     if(pushOn()){bellSheet();return}
     try{const p=await Notification.requestPermission();if(p!=='granted'){const m=sheet(`<b style="font-size:18px">Notifications are blocked on this phone</b><p data-nofold style="margin:10px 0">${T('push_denied')}</p><p class="mut" data-nofold>WOLF cannot ask again by itself: the phone remembers the answer. After you turn them on there, come back and tap the bell.</p><button class="chip" id="pdX" style="width:100%;min-height:44px;margin-top:8px">OK</button>`);const x=document.getElementById('pdX');if(x)x.onclick=()=>{const q=document.getElementById('sheet');if(q)q.remove()};return}   // readers 25 Dec 2026 (D15): a raw browser box closed Settings; the reason now stands on a WOLF sheet
       await pushSub(false)}catch(e){alert(T('push_err')+' ('+e.message+')')}};
-  window.pushSync=pushSync;pushSync();
+  window.pushSync=pushSync;window.pushReg=pushSub;pushSync();
   // install banner: only in the browser (not when already installed), dismissible, iOS vs Android text
   try{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!standalone&&!localStorage.getItem('wt_inst')){const ios=/iPhone|iPad|iPod/.test(navigator.userAgent);let ip=null;
@@ -4730,4 +4742,4 @@ function emSwap(root){if(!root||localStorage.getItem('wt_emoji')==='1')return;co
   while(n=w.nextNode()){EMR.lastIndex=0;if(EMR.test(n.nodeValue)){let p=n.parentNode,ok=true;while(p&&p!==document.body){if(EMSKIP.test(p.nodeName)||p.isContentEditable){ok=false;break}p=p.parentNode}if(ok)L.push(n)}}
   L.forEach(t=>{const sp=document.createElement('span');sp.className='emw';EMR.lastIndex=0;sp.innerHTML=emEsc(t.nodeValue).replace(EMR,(m,k)=>emSvg(k));if(t.parentNode)t.parentNode.replaceChild(sp,t)})}
 try{emSwap(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')emSwap(m.target);else m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)emSwap(x)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
-</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='rooms.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='lens.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='invest-plan.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='beginner.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='moon.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>
+</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='rooms.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='lens.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='invest-plan.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='beginner.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='remind.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='moon.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>

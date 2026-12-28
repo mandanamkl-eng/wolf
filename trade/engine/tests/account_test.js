@@ -21,7 +21,7 @@ ok(!/profit guaranteed|risk.free|guaranteed/i.test(t.replace(/No result is promi
 await shot(p,'welcome-390-dark');
 await p.click('#wlPro');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>localStorage.getItem('wt_lvl'))==='pro'&&await p.evaluate(()=>localStorage.getItem('wt_guest'))==='1','Pro level + guest flag stored');
-ok(await p.locator('#sheet').count()===0,'welcome closes');
+ok(await p.locator('#sheet #wlBeg').count()===0&&/Turn on your alerts/.test(await p.locator('#sheet').innerText()),'welcome closes and the alert step follows');await p.click('#rmX');await p.waitForTimeout(300);ok(await p.locator('#sheet').count()===0,'the alert step can be skipped');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2000);
 ok(await p.locator('#sheet #wlBeg').count()===0,'welcome does not repeat');
 // 2 settings rows -> sheets

@@ -29,7 +29,7 @@ for(const [eng,dn] of profiles){const name=eng+' '+(dn||'desktop');let b;try{b=a
     for(const v of r){const k=v.id;(AXE[k]=AXE[k]||{impact:v.impact,help:v.help,where:new Set(),ex:v.ex,n:0}).where.add(label+' @'+tag);AXE[k].n+=v.n}return r};
   await axe('welcome','#sheet');
   await tap('#wlBeg');await p.waitForTimeout(600);ok(await p.locator('#wlBeg').count()===0,tag+': tap Beginner closes welcome');
-  ok(await p.locator('#sheet #lsB').count()===1,tag+': the practice example opens after Beginner');await axe('practice example','#sheet');await p.keyboard.press('Escape');await p.waitForTimeout(400);ok(await p.locator('#sheet').count()===0,tag+': the example closes');
+  ok(/Tell me when to buy and sell/.test(await p.locator('#sheet').innerText()),tag+': the alert step follows the welcome');await axe('alert step','#sheet');await p.keyboard.press('Escape');await p.waitForTimeout(400);ok(await p.locator('#sheet').count()===0,tag+': the alert step closes');
   ok(await p.evaluate(()=>localStorage.getItem('wt_lvl'))==='beg',tag+': level saved by touch/click');await noOver('home');
   await axe('home');
   if(SH)await p.screenshot({path:SH+'/dev-'+tag.replace(/[^a-z0-9]+/gi,'-')+'-home.png'});
