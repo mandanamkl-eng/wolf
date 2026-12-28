@@ -34,7 +34,7 @@ b = go({'MU': it(1, -1, -.9, -1.4, 1, -1, -1.0, -1.2)}); ok(len(b) == 1 and b[0]
 ok(go({'MU': it(1, 1, -.5, -.9, 1, -1, -1.0, -1.2, at4='2026-12-24 09:00', end4='2026-12-24T13:00:00Z')}, b[0][0], '2026-12-24T01:00:00Z') == [], 'the same daily turn does not ring again on the next 4h candle')
 ok(go({'MU': it(1, -1, -.9, -1.4, 1, 1, .3, .1)}, now='2026-12-28T07:00:00Z') == [], 'a turn from before a holiday is not sent days later')
 s = go({'MU': it(1, -1, .2, -.1, 1, 1, .3, .1)}); ok(s[0][1]['grp'] is None and s[0][1]['far'] is False, 'a turn near the middle: only for the own watchlist')
-ok(go({'BTC': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4, sym='BTC-USD', inst='crypto')})[0][1]['grp'] == 'coin' and go({'KO': it(1, -1, -.9, -1.4, 1, 1, .3, .1)})[0][1]['grp'] is None, 'coins yes, other stocks only on the watchlist')
+ok(go({'BTC': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4, sym='BTC-USD', inst='crypto')})[0][1]['grp'] == 'coin' and go({'KO': it(1, -1, -.9, -1.4, 1, 1, .3, .1)}) == [] and go({'NVDA': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4)})[0][1]['way'] == -1, 'coins and AI stocks, up and down; other stocks never')
 # 3. the text
 first = lambda b: (re.match(r'^.{12,}?[.!?](?=\s|$)', b.split('\n')[0]) or [b.split('\n')[0]])[0]   # what sw.js shows on the phone
 m = T.yellow_message([dict(x[0][1], mine=True)])
@@ -45,16 +45,16 @@ ok(all('Information, not a' in q['body'] and 'You decide' in q['body'] and not r
 # 4. who gets it
 got = []; pw = types.ModuleType('pywebpush'); pw.WebPushException = Exception
 pw.webpush = lambda subscription_info, data, **k: got.append((subscription_info['endpoint'], json.loads(data))); sys.modules['pywebpush'] = pw
-subs = [dict(id='a', dev='a', sub={'endpoint': 'on'}, pos=['etfr|XLP|d1'], fav=['KO'], np={'turn': True}), dict(id='b', dev='b', sub={'endpoint': 'off'}, pos=[], fav=['MU'], np={}), dict(id='c', dev='c', sub={'endpoint': 'old'}, pos=None, fav=[], np=None)]
+subs = [dict(id='a', dev='a', sub={'endpoint': 'on'}, pos=['etfr|XLP|d1'], fav=['KO', 'NVDA'], np={'turn': True}), dict(id='b', dev='b', sub={'endpoint': 'off'}, pos=[], fav=['MU'], np={}), dict(id='c', dev='c', sub={'endpoint': 'old'}, pos=None, fav=[], np=None)]
 class R(io.BytesIO):
     def __enter__(self): return self
     def __exit__(self, *a): pass
 urllib.request.urlopen = lambda rq, timeout=0: R(json.dumps({'subs': subs}).encode())
 os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); os.environ.pop('PUSH_ALL_KINDS', None); os.environ.pop('PUSH_FAV_ONLY', None)
 src = open(os.path.join(ENG, 'notify.py'), encoding='utf-8').read(); fn = src[src.index('def webpush_all'):src.index('\nnew = []')]
-Y = [e for _, e in go({'MU': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'AMD': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'KO': it(1, -1, .1, -.1, 1, 1, .3, .1), 'PEP': it(1, -1, -.9, -1.4, 1, 1, .3, .1)})]
+Y = [e for _, e in go({'MU': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'AMD': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'KO': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'NVDA': it(1, -1, .1, -.1, 1, 1, .3, .1), 'ORCL': it(1, -1, .1, -.1, 1, 1, .3, .1)})]
 g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'gate_ids': lambda: {'a', 'b', 'c'}, 'YELLOW': Y}; exec(fn, g); g['webpush_all']([])
-ok([e for e, _ in got] == ['on'] and all(n in got[0][1]['body'] for n in ('MU', 'AMD', 'KO')) and 'PEP' not in got[0][1]['body'], 'one message, only on the phone with the switch on, AI names + own watchlist: ' + str([e for e, _ in got]))
+ok([e for e, _ in got] == ['on'] and all(n in got[0][1]['body'] for n in ('MU', 'AMD', 'NVDA')) and not any(n in got[0][1]['body'] for n in ('KO', 'ORCL')), 'one message, only on the phone with the switch on; KO is on the watchlist but no AI stock, ORCL turned near the middle: ' + str([e for e, _ in got]))
 pushlib.gate_ids = lambda: {'a', 'b', 'c'}; pushlib.ntfy_all = lambda m: None; APP = 'https://mandanamkl-eng.github.io/wolf/trade/'
 def send(m): got.clear(); pushlib.webpush_all([m]); return [e for e, _ in got]
 ok(send(dict(kind='info', title='⚠️ Near stop · XLP · R', body='b', sym='XLP', url=APP + '?mt=etfr|XLP|d1')) == ['on'], 'near stop: the phone that logged the trade')
