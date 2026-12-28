@@ -24,12 +24,12 @@ flat = lambda v: lambda t, n: v
 # 1. target and stop: once, then one repeat after 2 trading hours, then silence (Mon 4 Jan 2027, US open 14:30 UTC)
 o, s = walk([ent('S', 'MU', tp=5, sl=8)], U(2027, 1, 4, 9), U(2027, 1, 8, 22), flat(106))
 ok([(x[0], x[1]) for x in o] == [(U(2027, 1, 4, 14, 30), '🔔 Sell MU now'), (U(2027, 1, 4, 16, 30), '🔔 Reminder: sell MU')], 'target: at the open, one repeat, silence ' + str([x[:2] for x in o]))
-ok(o[0][2].startswith('It reached your price 105.00 (now about 106.00).') and o[0][3].endswith('?rem=S%7CMU%7C0'), 'target text and address ' + str(o[0]))
+ok(o[0][2].startswith('It reached your price 105.00 (now about 106.00).') and o[0][3].endswith('?rem=S%7CMU%7C0&w=price') and o[1][3].endswith('&w=price'), 'target text and address ' + str(o[0]))
 o, s = walk([ent('S', 'MU', tp=5, sl=8)], U(2027, 1, 4, 20), U(2027, 1, 5, 22), flat(91)); ok([x[0] for x in o] == [U(2027, 1, 4, 20), U(2027, 1, 5, 15, 30)] and 'stop price 92.00' in o[0][2], 'stop; the 2 trading hours go on the next day ' + str([x[0] for x in o]))
 ok(walk([ent('S', 'MU', tp=5, sl=8)], U(2027, 1, 4, 9), U(2027, 1, 5, 22), flat(103))[0] == [] and walk([ent('S', 'MU', tp=5, sl=8)], U(2027, 1, 2), U(2027, 1, 3, 23), flat(120))[0] == [], 'nothing reached, or a weekend: silent')
 # 2. last selling time, without any price
 L = U(2027, 1, 5, 21); o, s = walk([ent('S', 'MU', L)], U(2027, 1, 4, 9), U(2027, 1, 7, 22), flat(None))
-ok([(x[0], x[1]) for x in o] == [(U(2027, 1, 5, 18), '🔔 Sell MU today'), (U(2027, 1, 5, 20, 50), '🔔 Time to sell MU'), (U(2027, 1, 6, 16, 20), '🔔 Reminder: sell MU')] and '22:00 Oslo time' in o[0][2], 'last time at the close, no price needed ' + str(o))
+ok([(x[0], x[1]) for x in o] == [(U(2027, 1, 5, 18), '🔔 Sell MU today'), (U(2027, 1, 5, 20, 50), '🔔 Time to sell MU'), (U(2027, 1, 6, 16, 20), '🔔 Reminder: sell MU')] and 'last day to sell: before 22:00 Oslo time.' in o[0][2] and [x[3][-7:] for x in o] == ['&w=time'] * 3, 'last time at the close, no price needed ' + str(o))
 o, s = walk([ent('S', 'MU', U(2027, 1, 1, 21))], U(2026, 12, 30, 9), U(2027, 1, 1, 22), flat(None)); ok([x[0] for x in o] == [U(2026, 12, 31, 18), U(2026, 12, 31, 20, 50)], 'last time on a holiday: before the last close ahead of it ' + str([x[0] for x in o]))
 o, s = walk([ent('S', 'MU', U(2027, 1, 5, 15))], U(2027, 1, 4, 14, 30), U(2027, 1, 5, 15), flat(None)); ok([x[1] for x in o] == ['🔔 Sell MU today', '🔔 Time to sell MU'] and o[0][0] == U(2027, 1, 5, 14, 30), "a last time in the morning: 'today' comes that day, not the evening before " + str(o))
 o, s = walk([ent('S', 'MU', U(2026, 11, 27, 18))], U(2026, 11, 27, 9), U(2026, 11, 27, 22), flat(None)); ok([x[0] for x in o] == [U(2026, 11, 27, 15), U(2026, 11, 27, 17, 50)], 'early close day ' + str([x[0] for x in o]))
@@ -39,7 +39,7 @@ o, s = walk([ent('S', 'BTC', U(2027, 1, 2, 12), tp=5)], U(2027, 1, 2, 3), U(2027
 # 4. "Not now": the app empties the reason, the id stays
 def nn(s): s['own'][0]['tp'] = None
 o, s = walk([ent('S', 'MU', tp=5, sl=8)], U(2027, 1, 4, 14, 30), U(2027, 1, 5, 21), lambda t, n: 106 if n < U(2027, 1, 5, 15) else 90, at={U(2027, 1, 4, 15): nn})
-ok([x[1] for x in o] == ['🔔 Sell MU now', '🔔 Sell MU now', '🔔 Reminder: sell MU'] and 'stop price' in o[1][2] and 'stop price' in o[2][2], 'after Not now on the target only the stop can ring ' + str([x[2][:30] for x in o]))
+ok([x[1] for x in o] == ['🔔 Sell MU now', '🔔 Sell MU now', '🔔 Reminder: sell MU'] and 'stop price' in o[1][2] and 'stop price' in o[2][2] and o[1][3].endswith('&w=stop') and o[2][3].endswith('&w=stop'), 'after Not now on the target only the stop can ring ' + str([x[2][:30] for x in o]))
 # 5. the question
 b = U(2027, 1, 4, 21); o, s = walk([ent('Q', 'MU', b)], U(2027, 1, 4, 20), U(2027, 1, 7), flat(None)); ok([(x[0], x[1]) for x in o] == [(U(2027, 1, 5, 7), '❓ Did you buy MU?')], 'question: 08:00 the next morning, once ' + str(o))
 o, s = walk([ent('Q', 'MU', U(2027, 1, 4, 16))], U(2027, 1, 4, 15), U(2027, 1, 6), flat(None)); ok([x[0] for x in o] == [U(2027, 1, 4, 16, 30)], 'question: 30 minutes after the buy time')
