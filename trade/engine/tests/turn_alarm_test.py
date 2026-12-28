@@ -28,7 +28,7 @@ m = T.msgs(items, []); keys = [k for k, _ in m]
 ok(keys == ['UP|turn|up|2026-12-23 16:00', 'DN|turn|down|2026-12-23 16:00'], 'only a fresh 4h turn with the daily behind it: ' + str(keys))
 ok(T.msgs(items, keys) == [], 'one message per turn')
 txt = ' '.join(x['title'] + ' ' + x['body'] for _, x in m)
-ok('turned up' in txt and 'turned down' in txt and 'Take a look' in txt and 'Not a buy signal' in txt and 'Not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
+ok('turned up' in txt and 'turned down' in txt and 'You decide' in txt and 'not a buy signal' in txt and 'not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
 ok(all(x['kind'] == 'look' and x['turn'] in ('up', 'down') and '?turn=' in x['url'] and x['url'].endswith('#' + x['sym']) for _, x in m), 'opens the symbol with the note')
 # routing (owner 25 Dec 2026): only a phone that switched the alarm on; AI stocks, coins and the names it follows; at most 3 a run; never in the shared inbox
 src = open(os.path.join(ENG, 'notify.py')).read(); fn = src[src.index('def webpush_all'):src.index('\nnew = []')]

@@ -89,21 +89,21 @@ for k, t, tf, s in new:
             u = l.get('unit', 1); money = [10, 20, 30, 40][u - 1]
             # coordinator's choice for the owner, 25 Dec 2026 (she can say no before the live move): the app shows WOLF 90 as
             # "Look · test passed · no stop", so the phone says the same. The alert still arrives with every line; SELL is unchanged.
-            title = f"👀 Take a look: {t} · 🏆 WOLF 90 · step {u}/4"
+            title = f"👀 Take a look: {t} · 🏆 WOLF 90 · part {u} of 4"
             # owner, 15 Dec 2026: two alerts per trade (BUY with everything, then SELL). Numbers re-tested 15 Dec 2026 with next-open entry and costs.
-            msg = (f"{t} reached WOLF 90's buy point, ~{l['px']} (step {u} of 4). A look, not a buy call. You decide.\n"
-                   f"This rule passed WOLF's test, but it has no stop. If you buy:\n"
-                   f"🛑 Stop-loss: none yet (deepest dip in tests about -12% to -24%) - keep it small\n"
-                   f"🎯 Take profit: SELL alert when RSI(2) crosses 70 (past-test average +{s.get('avg', 0.9)}%)\n"
+            msg = (f"{t} reached WOLF 90's buy point, ~{l['px']} (part {u} of 4). A look, not a buy call. You decide.\n"
+                   f"This rule passed WOLF's test, but it has no safety stop. If you still buy, WOLF's own test buys in small parts:\n"
+                   f"🛑 Safety stop: none. In the test it was down 12% to 24% at worst before it came back, so keep the amount small\n"
+                   f"🎯 When to sell: when the price has bounced back (+{s.get('avg', 0.9)}% on average in the test). WOLF sends a SELL alert if you told the app that you bought\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
-                   f"📊 Past-price test with costs ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% closed in profit, worst trade {s.get('worst', -7)}%. A simulation, not a promise.\n"
-                   f"⏱ Hold: usually 2-5 days. {'More steps only if it closes lower. ' if u < 4 else 'This is the last step. '}X1, not advice.")
+                   f"📊 Tested on old prices, costs included ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% ended in profit, worst trade {s.get('worst', -7)}%. Not real trades, not a promise.\n"
+                   f"⏱ Usually 2 to 5 days. {'The next part comes only if it closes lower. ' if u < 4 else 'This is the last part. '}Never with borrowed money.")
             tags = 'trophy'
         else:
             title = f"🔴 SELL {t} · 🏆 WOLF 90"
             r = l.get('r')
-            msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: {'🏆 take profit reached - ' if (r or 0) > 0 else ''}RSI(2) crossed 70 (bounce done)\n"
-                   f"Average cost {l.get('entry')} → result {r}%")
+            msg = (f"Sell everything in {t} now ~{l['px']}\nWhy: the price has bounced back, the point where this rule sells\n"
+                   f"WOLF counted from {l.get('entry')} on average. Result about {r}%")
             tags = 'trophy'
         pid = f"{t}|tps"; kind = 'buy' if l['ev'] == 'buy' else 'sell'
         if topic: _ntfy([dict(title=title, body=msg, kind=kind, url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
@@ -123,23 +123,22 @@ for k, t, tf, s in new:
         # BUY = price, stop-loss, take profit, amount, tested win %, how long (owner, 15 Dec 2026). These rules sell on a signal, not a fixed price,
         # so the take-profit line shows the tested average as a guide; the 💰 line is replaced on the phone by the person's own amount (sw.js).
         msg = (f"{t} reached this rule's buy point, ~{px}. A look, not a buy call. You decide.\n"
-               f"This rule has not passed WOLF's test bar for a buy call. If you buy:\n"
-               f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''} - set it at your broker\n"
-               f"🎯 Take profit: you get a SELL alert when it is time{f' (past-test average +{avg}%)' if avg else ''}\n"
+               f"This rule is not proven well enough for WOLF to say buy. If you still buy:\n"
+               f"🛑 Stop-loss: {stp}{f' (-{round(100 * (1 - stp / px))}%)' if stp else ''}. Sell if it falls to this price; set it at your broker\n"
+               f"🎯 When to sell: WOLF sends a SELL alert if you told the app that you bought\n"
                f"💰 Amount: about 10% of your trading money\n"
-               f"📊 Past-price test ({TESTP.get(tf, 'about 2 years of data')}): {win}% closed in profit. A simulation, not a promise.\n"
-               f"⏱ Hold: usually {hold}, sells by {by} at the latest\n"
-               f"X1, not advice.")
+               f"📊 Tested on old prices ({TESTP.get(tf, 'about 2 years of data')}): {win}% ended in profit{f', {avg:+}% on average' if avg else ''}. Not real trades, not a promise.\n"
+               f"⏱ Usually {hold.replace('~', 'about ')}. WOLF's own test closes it on {by} at the latest\n"
+               f"Never with borrowed money.")
         tags = 'chart_with_upwards_trend'
     else:
         if f"{t}|{tf}|buy|{s['last'].get('buy_at')}" not in sent:   # only send a SELL for a BUY we sent
             sent.append(k); continue
         title = f"🔴 SELL {t} · {nm}"
-        why = {'sell': 'the tested sell signal came', 'stop': '🛑 stop-loss hit', 'time': 'time limit reached'}.get(s['last'].get('why'), '')
+        why = {'sell': 'the point came where this rule sells', 'stop': 'it fell to the stop-loss price', 'time': 'the longest holding time is over'}.get(s['last'].get('why'), '')
         r = s['last'].get('r')
-        if s['last'].get('why') == 'sell' and (r or 0) > 0: why = '🏆 take profit reached - ' + why
         if s['last'].get('why') == 'stop': title = f"🛑 STOP {t} · {nm}"
-        msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nBought at {s['last'].get('entry')} → result {r}%"
+        msg = f"Sell {t} now ~{s['last']['px']}\nWhy: {why}\nWOLF counted from {s['last'].get('entry')}. Result about {r}%"
         tags = 'chart_with_downwards_trend'
     if topic and tf not in PAUSE: _ntfy([dict(title=title, body=msg, kind='buy' if s['state'] == 'buy' else 'sell', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}')])
     kind = 'buy' if s['state'] == 'buy' else 'sell'

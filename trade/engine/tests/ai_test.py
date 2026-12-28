@@ -24,15 +24,15 @@ B,base=setup([-0.09]*20);ok(G.ai_meter({k:B[k] for k in AIS[:10]},base,now,AIS) 
 B2={s:bars(91,day='2026-12-11') for s in AIS};ok(G.ai_meter(B2,base,now,AIS) is None,'stale bars ignored')
 # messages
 m=G.ai_message(dict(k='panic',sec=-8.2,br=90,worst=[['MU',-14],['AMD',-12],['NVDA',-11],['LITE',-10],['X',-9]]))
-ok('AI PANIC DAY' in m['title'] and '-8.2%' in m['title'] and '79%' in m['body'] and 'MU, AMD, NVDA, LITE' in m['body'] and 'Not advice' in m['body'],'panic message')
-m=G.ai_message(dict(k='first',sec=-5.5,br=60,worst=[]));ok('do not buy the dip yet' in m['title'] and '26%' in m['body'],'first-drop warning')
+ok('a panic day' in m['title'] and 'fell 8.2%' in m['title'] and '79%' in m['body'] and 'MU, AMD, NVDA, LITE' in m['body'] and 'not a buy signal' in m['body'],'panic message')
+m=G.ai_message(dict(k='first',sec=-5.5,br=60,worst=[]));ok('the next day was often down too' in m['title'] and '26%' in m['body'],'first-drop warning')
 ok(G.ai_message(dict(k='again',sec=-6,br=60,worst=[])) is None and G.ai_message(dict(k='normal',sec=0,br=0,worst=[])) is None,'no message for other states')
 # live record
 d=tempfile.mkdtemp();sent=[]
 import types;pl=types.ModuleType('pushlib');pl.webpush_all=lambda m:sent.extend(m);pl.log_alerts=lambda m:None;sys.modules['pushlib']=pl
 B,base=setup([-0.09]*20);base['SMH']=dict(c=300,d='2026-12-11');B['SMH']=bars(280);a=G.ai_meter(B,base,now,AIS)
 early=pd.Timestamp('2026-12-14 11:00',tz=ET);r=G.lab_step(d,a,B,base,early,'reg');ok(sent==[] and r['sig']==[],'no alert before the last half hour')
-r=G.lab_step(d,a,B,base,now,'reg');ok(len(sent)==1 and 'PANIC' in sent[0]['title'] and r['sig'][0]['smh']==280 and r['sig'][0]['k']=='panic','alert in the last half hour, SMH price written down')
+r=G.lab_step(d,a,B,base,now,'reg');ok(len(sent)==1 and 'panic day' in sent[0]['title'] and r['sig'][0]['smh']==280 and r['sig'][0]['k']=='panic','alert in the last half hour, SMH price written down')
 r=G.lab_step(d,a,B,base,now+pd.Timedelta(minutes=10),'reg');ok(len(sent)==1 and len(r['sig'])==1,'only one alert a day')
 r=G.lab_step(d,a,B,base,now+pd.Timedelta(minutes=40),'post');ok(len(sent)==1,'nothing new after the close')
 base['SMH']=dict(c=288.4,d='2026-12-15');nxt=pd.Timestamp('2026-12-16 05:00',tz=ET);r=G.lab_step(d,None,{},base,nxt,'pre')
