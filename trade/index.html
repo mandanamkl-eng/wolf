@@ -747,7 +747,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798142200';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798142300';const DEEP=/[?&](buy|sell|radar)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -2165,7 +2165,7 @@ function tdNext(){try{const b=todayBuys(),now=Date.now(),hm=hmL;
 function todayFill(){if(PAGE!=='trade'||cur||EDIT)return;const v=$('view');if(!v)return;const old=$('today');if(old)old.remove();const el=$('asstX');if(!el)return;
   let nOpen=0,nSell=0,risk=0,inv=0,unk=0,noAmt=0;Object.keys(POS||{}).forEach(pid=>{try{const o=POS[pid];if(!o)return;const q=posState(pid)||{hold:true};if(q.hold)nOpen++;else nSell++;if(!(o.amt>0)){noAmt++;return}inv+=o.amt;const t=pid.split('|')[0],now=pxNow(t)||o.px,n=pid.startsWith('own|')?{stop:o.sl>0&&o.px>0?o.px*(1-o.sl/100):null}:tradeNums(pid);   // own trades keep the stop as −% from the buy price
       if(n.stop>0&&now>0&&o.px>0)risk+=Math.max(0,o.amt*(now/o.px)*(1-n.stop/now));else unk++}catch(e){}});
-  const nb=document.querySelectorAll('#mtc [data-bought]').length,ready=document.querySelectorAll('#mtc [data-opill] .pill.buy').length;
+  const nb=document.querySelectorAll('#mtc [data-bought]:not(.mlDo)').length,ready=document.querySelectorAll('#mtc [data-opill] .pill.buy').length;
   const todo=nSell||nb?[nSell?`<b style="color:var(--dn)">${nSell} to sell</b>`:'',nb?`<b style="color:var(--up)">${nb} BUY idea${nb>1?'s':''}</b> <span class="mut">(${ready} ready now)</span>`:''].filter(Boolean).join(' · '):'<b>Nothing to do right now</b>';
   // review 7278 item 9: risk = from today's price down to each stop, only for my own trades with an amount and a stop; the rest is named, not guessed
   const nt=nOpen+nSell,cov=nt-noAmt-unk,rk=nt?(cov>0?`<b>${$$(Math.round(risk))}</b> from today's prices to the stops <span class="mut">(${cov} of ${nt} trade${nt>1?'s':''}${noAmt?` · ${noAmt} without an amount: risk unknown`:''}${unk?` · ${unk} without a stop: risk unknown`:''})</span>`:`<span class="mut">${nt} trade${nt>1?'s':''}: risk unknown (add the amount and stop)</span>`):'<span class="mut">No trades of my own</span>';
@@ -3273,7 +3273,18 @@ function plainOf(t){const it=(D.items||{})[t]||{},cr=kind(t)==='crypto',o={t,px:
   try{if(it.tf){const L0=window.LASTCH;chance(t,it);const L=window.LASTCH;window.LASTCH=L0;if(L&&L.t===t&&L.up>0)o.record={up:L.up,normal:cr?49:55,days:10,special:!!(L.why&&L.why.length)}}}catch(e){}
   try{const pid=o.answer.pid,n=pid&&o.answer.k!=='sell'?tradeNums(pid):null,b=n&&(o.px>0?o.px:n.buy);if(n&&b>0&&n.stop>0&&n.stop<b){const M=tradeMoney(pid),B=M.amt;
       o.money={amount:B,src:M.src,cur:M.src==='suggested'?CUR:'$',stop:n.stop,stopPct:Math.round(1000*(1-n.stop/b))/10,loss:Math.round(B*(1-n.stop/b)),gain:n.tg>b?Math.round(B*(n.tg/b-1)):null}}}catch(e){}
+  try{o.plan=simplePlan(o)}catch(e){o.plan=null}
   try{o.risk=instRisk(t)||''}catch(e){}return o}
+// owner 28 Dec 2026: a beginner asks four things only: when do I buy, at what price, how much, when do I sell. Rows [label, answer, small line], every number from
+// the decision and the rule that already exist (decideX, tradeNums, tradeMoney, sellBy). null = nothing to do. 'keep' = a trade the reader logged and whose rule still holds
+function simplePlan(o){const t=o.t,a=o.answer,cr=!!CR[t],f=x=>N(x),open=cr||mktState().st==='open',last=pid=>{const d=sellBy(pid);return d&&d>Date.now()?'At the latest '+fmtD(d):''},
+    sell=(pid,n,px)=>{const L=last(pid);return n.tg>px?['Sell','At about '+f(n.tg),L||'Or when this turns to Sell']:['Sell','When this turns to Sell',L]};
+  if(a.k==='buy'){const pid=a.pid,d=decide(pid),n=tradeNums(pid),M=tradeMoney(pid);if(d.k!=='READY')return null;const st=n.stop>0&&n.stop<d.px?n.stop:null;
+    return {k:'buy',pid,rows:[['When','Now',d.until?'Before '+hmL(d.until):''],['Price',f(d.px),d.lim>0?'Not above '+f(d.lim):''],['How much',M.m(M.amt),M.src==='suggested'?'From the budget you set':M.src==='own'?'Your usual amount':'Only an example'],
+      sell(pid,n,d.px),st?['Stop','Sell if it falls to '+f(st),'You lose about '+M.m(Math.round(M.amt*(1-st/d.px)))]:['Stop','None','This rule has no stop']]}}
+  if(a.k==='sell')return {k:'sell',pid:a.pid,rows:[['When',open?'Now':'When the US market opens',open?'':usOpenLocal()],['Price',o.px>0?f(o.px):'\u2013',open?'':'Last price'],['How much','All of it','']]};
+  const pid=Object.keys(POS).find(k=>{if(k.split('|')[0]!==t||!POS[k]||POS[k].own)return false;const q=posState(k);return !!(q&&q.hold&&!q.unknown)});if(!pid)return null;
+  const n=tradeNums(pid),st=n.stop>0&&o.px>n.stop?n.stop:null;return {k:'keep',pid,rows:[sell(pid,n,o.px),...(st?[['Stop','Sell if it falls to '+f(st),'']]:[])]}}
 // the Trade list in Simple: today's one answer for the whole list, from the same decision
 function plainToday(){try{const T=todoNow(),nm=a=>[...new Set(a.map(x=>Array.isArray(x)?x[0]:String(x).split('|')[0]))];return T.sell.length?{k:'sell',names:nm(T.sell)}:T.ready.length?{k:'buy',names:nm(T.ready)}:T.watch.length?{k:'look',names:nm(T.watch)}:T.wait.length?{k:'wait',names:nm(T.wait)}:{k:'none',names:[]}}catch(e){return {k:'none',names:[]}}}
 // review 9200 item 5: max 2 NEW BUYs per US market day (not just 2 at once). A BUY you skipped still counts, so skipping A does not

@@ -812,6 +812,29 @@ html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon svg{width:96px!important;hei
 html.ml:not(#x):not(#y) .mlFrC .mlFrO *{color:var(--fg)!important}
 html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>div:has(>b){width:100%;max-width:none;align-self:stretch}
 html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){width:100%;box-sizing:border-box}
+/* the four answers of a beginner (owner, 28 Dec 2026): on the stock page inside the coloured panel, on Home right under it */
+html.ml:not(#x):not(#y) .mlPl{width:100%;box-sizing:border-box;margin:0;text-align:left}
+html.ml:not(#x):not(#y) .mlPl>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 2px;border-top:1px solid color-mix(in srgb,var(--fg,var(--ink)) 24%,transparent)}
+html.ml:not(#x):not(#y) .mlPl dt{font:500 15px/1.3 var(--ui);color:var(--fg,var(--ink))}
+html.ml:not(#x):not(#y) .mlPl dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;margin:0;font:700 19px/1.25 var(--ui);font-variant-numeric:tabular-nums;color:var(--fg,var(--ink))}
+html.ml:not(#x):not(#y) .mlPl dd small{font:500 14px/1.3 var(--ui);color:inherit}
+html.ml:not(#x):not(#y) .mlDo{width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:16px;background:var(--fg,var(--ink));color:var(--bg);font:700 18px/1.2 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .mlDo small{display:block;margin-top:2px;font:500 14px/1.3 var(--ui);color:inherit}
+html.ml:not(#x):not(#y) .mlHp{display:grid;gap:12px;margin:12px 0 6px}
+html.ml:not(#x):not(#y) .mlHp>section{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 16px 14px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+html.ml:not(#x):not(#y) .mlHp h3{width:100%;margin:6px 0 0;font:700 22px/1.2 var(--ui);color:var(--ink)}
+html.ml:not(#x):not(#y) .mlHp .mlPl>div:first-child{border-top:0}
+html.ml:not(#x):not(#y) .mlHp .mlSee{min-height:44px;padding:6px 18px;border:0;background:none;color:var(--acc);font:600 16px/1.2 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .mlPl>.w dd small{width:100%}
+html.ml:not(#x):not(#y) .mlHasP .mlFrC{padding:14px 16px}
+html.ml:not(#x):not(#y) .mlHasP .mlFrW b:not(.lg){font-size:56px}
+html.ml:not(#x):not(#y) .mlHasP .mlFrW svg{width:46px;height:46px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4] b:not(:has(>[data-tblold])){flex-direction:row;padding:14px 10px;font-size:34px!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4] b:not(:has(>[data-tblold]))::before{width:44px!important;height:44px!important;flex:none}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]::after{display:none!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.mlCta{display:none!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon{order:-1;margin:0 0 12px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon svg{width:64px!important;height:64px!important}
 /* ── Pro (owner, 26 Dec 2026: "very professional, clean and direct"): the signal strip, one grid of numbers, then named boxes ── */
 html.ml:not(#x):not(#y) .mlProC>.mlSgP{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 16px;margin:0 0 10px;border-radius:18px}
 html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=buy]{--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=sell]{--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}

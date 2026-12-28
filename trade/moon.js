@@ -64,7 +64,7 @@ function ideas(){if(ALL)return;for(const c of document.querySelectorAll('#mtb .b
 // the moment there is something to do keeps the same calm face: the moon, one sentence, one gold button
 const names=q=>[...new Set([...document.querySelectorAll(q)].map(c=>c.dataset.card.split('|')[0]))];
 function hero(){const m=document.getElementById('mth');if(!m||!has(m,'mlAct'))return;const b=m.querySelector('b'),se=names('#mtb .sc[data-card]'),by=names('#mtb .bc.mlRdy'),l=se.length?se:by,v=se.length?'Sell':'Buy';
-  const q=simple()?'':'?',t=!l.length?'':l.length===1?`${v} ${l[0]}${q}`:l.length===2?`${v} ${l[0]} ${simple()?'and':'or'} ${l[1]}${q}`:`${l.length} to ${v.toLowerCase()} now`;m.dataset.go=!l.length?'':se.length?(l.length===1?`See the ${l[0]} sale`:'See what to sell'):l.length===1?`See the ${l[0]} plan`:`See the ${l.length} plans`;
+  const q=simple()?'':'?',t=!l.length?'':l.length===1?`${v} ${l[0]}${q}`:l.length===2&&!simple()?`${v} ${l[0]} or ${l[1]}${q}`:`${l.length} to ${v.toLowerCase()} now`;m.dataset.go=!l.length?'':se.length?(l.length===1?`See the ${l[0]} sale`:'See what to sell'):l.length===1?`See the ${l[0]} plan`:`See the ${l.length} plans`;
   if(b&&t&&b.textContent!==t)b.textContent=t}
 // Simple speaks plain English: the same facts and numbers, without the trader's shorthand. Advanced and Pro keep every term.
 const PLAIN=[[/EMA\u00a0200/g,'200-candle average'],[/EMA 9\/20\/50\/200(,| ·) RSI(,| ·) MACD/g,'averages$1 strength$2 trend'],[/\s*\(≤\s*[−-]\d+(?:\.\d+)?σ\)/g,''],[/Crossed (above|below) σ2/g,(m,a)=>'Very strong move '+(a==='above'?'up':'down')],[/Crossed (above|below) σ1/g,(m,a)=>'Strong move '+(a==='above'?'up':'down')],
@@ -231,19 +231,28 @@ const px2=v=>+v>=1?(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumF
 const SOLO={sym:''},hashSym=()=>{try{return decodeURIComponent(location.hash.replace(/^#/,'')).split(/[?&\/]/)[0]}catch(e){return ''}};
 const SHAPE={buy:'<path d="M24 38V12M12 23l12-12 12 12" class="ln"/>',sell:'<path d="M24 10v26M12 25l12 12 12-12" class="ln"/>',hold:'<path d="M12 25l8 8 16-18" class="ln"/>',wait:'<rect x="15" y="13" width="6" height="22" rx="2"/><rect x="27" y="13" width="6" height="22" rx="2"/>',none:'<path d="M12 24h24" class="ln"/>'};
 const k0=det=>{const w=det.querySelector(':scope>.mlFront .mlFrW');return w?w.dataset.k:'wait'};
+// the four answers of a beginner (owner, 28 Dec 2026): when, what price, how much, when to sell. The rows come from plainOf(t).plan; a Buy also carries the button that lets WOLF show Sell later
+const planRows=P=>`<dl class="mlPl">${P.rows.map(([l,v,s])=>`<div${/^(Sell|Stop)$/.test(l)?' class="w"':''}><dt>${esc(l)}</dt><dd>${esc(v)}${s?`<small>${esc(s)}</small>`:''}</dd></div>`).join('')}</dl>`;
+const planDo=P=>P.k==='buy'?`<button type="button" class="mlDo" data-bought="${esc(P.pid)}">I bought it<small>Then WOLF shows here when to sell</small></button>`:P.k==='sell'?`<button type="button" class="mlDo" data-sold="${esc(P.pid)}">I sold it</button>`:'';
+const planOf=t=>{try{return plainOf(t).plan||null}catch(e){return null}};
+// Home: the same rows stand right under "Buy X" / "Sell X", so nothing has to be opened first
+function homePlan(){const m=document.getElementById('mth'),c=document.getElementById('mtc');if(!m||!c)return;const on=!ALL&&simple()&&document.body.dataset.pg==='trade',S=on?names('#mtb .sc[data-card]'):[],B=on?names('#mtb .bc.mlRdy'):[],L=[...new Set([...S,...B])].map(t=>[t,planOf(t)]).filter(x=>x[1]&&x[1].k!=='keep');
+  let r=c.querySelector(':scope>.mlHp');m.toggleAttribute('data-p4',!!L.length);if(!L.length){if(r)r.remove();return}
+  const h=L.map(([t,P])=>`<section data-k="${P.k}" aria-label="${P.k==='buy'?'Buy':'Sell'} ${esc(t)}">${L.length>1?`<h3>${P.k==='buy'?'Buy':'Sell'} ${esc(t)}</h3>`:''}${P.k==='buy'?'<span class="mlFrN">Profit not proven</span>':''}${planRows(P)}${planDo(P)}<button type="button" class="mlSee" data-nm="${esc(t)}">Open ${esc(t)}</button></section>`).join('');
+  if(!r){r=document.createElement('div');r.className='mlHp';r.setAttribute('data-nofold','');m.after(r);r.addEventListener('click',e=>{const b=e.target.closest('button[data-nm]');if(b)location.hash=b.dataset.nm})}if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h}}
 function front(det){const card=det.querySelector(':scope>.actcard'),h2=det.querySelector(':scope>h2'),big=card&&card.querySelector(':scope>.big1');let f=det.querySelector(':scope>.mlFront');
   if(ALL||!simple()||!big||!h2){if(f)f.remove();det.classList.remove('mlSolo','mlOpened');return}
-  const t=hashSym(),raw=big.dataset.ans||'none',k={watch:'wait',soon:'wait'}[raw]||raw,word={buy:'Buy',sell:'Sell',wait:'Wait',hold:'Hold'}[k]||big.textContent.trim(),open=!!t&&SOLO.sym===t;
+  const t=hashSym(),raw=big.dataset.ans||'none',PL=planOf(t),k0_={watch:'wait',soon:'wait'}[raw]||raw,k=PL&&PL.k==='keep'&&/^(wait|none|hold)$/.test(k0_)?'hold':k0_,P=PL&&(PL.k===k||(PL.k==='keep'&&k==='hold'))?PL:null,word={buy:'Buy',sell:'Sell',wait:'Wait',hold:P?'Keep':'Hold'}[k]||big.textContent.trim(),open=!!t&&SOLO.sym===t;
   let o=null;try{o=plainOf(t)}catch(e){}const A=(o&&o.answer)||{},old=card.querySelector(':scope>[data-tblold]'),line=(()=>{const e=[...card.children].find(e=>e.tagName==='DIV'&&!e.className&&!e.id&&!e.dataset.own&&e.textContent.trim());return e?e.textContent.replace(/^\s*No buy now\.\s*/,'').trim():''})();
-  const why=old?old.textContent.trim():k==='wait'?(/The moment to buy has passed/.test(line)?'The moment to buy has passed.':/WOLF.s model sold/.test(line)?'WOLF has no signal to buy now.':A.tiny||line.split(/(?<=[.!?])\s/)[0]):k==='buy'?A.why||'':k==='sell'?'WOLF\u2019s rule says sell what you own.':line.split('. ')[0].replace(/\.?$/,'.');
+  const why=old?old.textContent.trim():P?'':k==='wait'?(/The moment to buy has passed/.test(line)?'The moment to buy has passed.':/WOLF.s model sold/.test(line)?'WOLF has no signal to buy now.':A.tiny||line.split(/(?<=[.!?])\s/)[0]):k==='buy'?A.why||'':k==='sell'?'WOLF\u2019s rule says sell what you own.':line.split('. ')[0].replace(/\.?$/,'.');
   const own=card.querySelector(':scope>[data-own]'),np=/not proven/i.test((card.querySelector('details.tap1>summary')||{}).textContent||''),M=k==='buy'?o&&o.money:null,sg=k==='buy'&&A.pid?A:null;
-  const stop=k!=='buy'?'':M&&M.stop>0?`<div class="mlFrS"><span>Stop: sell if it falls to</span><b>${pxFmt(M.stop)}</b></div>`:sg?'<div class="mlFrS"><span>No stop</span><b>This rule has none</b></div>':'';
-  const sub=k==='buy'||k==='sell'?'the plan, charts and news':'why, charts and news';
-  const html=`<div class="mlFrW" data-k="${esc(SHAPE[k]?k:'none')}"><svg viewBox="0 0 48 48" aria-hidden="true">${SHAPE[k]||SHAPE.none}</svg><b class="${word.length>6?'lg':''}">${esc(word)}</b></div>${why?`<p>${esc(why)}</p>`:''}${stop}${own?`<div class="mlFrO">${own.innerHTML}</div>`:''}${k==='buy'?'<span class="mlFrN">Profit not proven</span>':np?'<span class="mlFrN">Profit not proven</span>':''}`;
+  const stop=k!=='buy'||P?'':M&&M.stop>0?`<div class="mlFrS"><span>Stop: sell if it falls to</span><b>${pxFmt(M.stop)}</b></div>`:sg?'<div class="mlFrS"><span>No stop</span><b>This rule has none</b></div>':'';
+  const sub=k==='buy'||k==='sell'||P?'the plan, charts and news':'why, charts and news';
+  const html=`<div class="mlFrW" data-k="${esc(SHAPE[k]?k:'none')}"><svg viewBox="0 0 48 48" aria-hidden="true">${SHAPE[k]||SHAPE.none}</svg><b class="${word.length>6?'lg':''}">${esc(word)}</b></div>${why?`<p>${esc(why)}</p>`:''}${stop}${P&&!old?(k==='buy'?'<span class="mlFrN">Profit not proven</span>':'')+planRows(P)+planDo(P):''}${own?`<div class="mlFrO">${own.innerHTML}</div>`:''}${k==='buy'?(P&&!old?'':'<span class="mlFrN">Profit not proven</span>'):np&&!P?'<span class="mlFrN">Profit not proven</span>':''}`;
   if(!f){f=document.createElement('section');f.className='mlFront';f.setAttribute('data-nofold','');f.setAttribute('aria-label','WOLF\u2019s answer');f.innerHTML='<div class="mlFrC"></div><button type="button" class="mlMore"></button>';h2.after(f);f.lastChild.onclick=()=>{const s=hashSym(),on=SOLO.sym===s;SOLO.sym=on?'':s;if(!on)go('sym','answer',s&&k0(det)==='wait'?'':'why');else run();if(on)window.scrollTo(0,0)}}
   if(f.dataset.h!==html){f.dataset.h=html;f.firstChild.innerHTML=html}
   const b=f.lastChild,bk=open+sub;if(b.dataset.k!==bk){b.dataset.k=bk;b.setAttribute('aria-expanded',open);b.innerHTML=`<span><b>${open?'Less':'More'}</b><i>${open?'back to the short answer':sub}</i></span>`}
-  det.classList.toggle('mlSolo',!open);det.classList.toggle('mlOpened',open)}
+  f.classList.toggle('mlHasP',!!P&&!old);det.classList.toggle('mlSolo',!open);det.classList.toggle('mlOpened',open)}
 // the company's own name under its letters (reader, 26 Dec: "PFE is only letters")
 function named(det){const h=det.querySelector(':scope>h2');if(!h||ALL)return;const t=hashSym();let n='';try{n=((window.NAMES||{})[t]||(typeof coName==='function'?coName(D,t):'')||'')}catch(e){}n=String(n).replace(/,? (Inc|Corp|Corporation|Incorporated|Company|Co|Ltd|plc|N\.V|S\.A|Holdings?)\.?$/i,'').trim();let e=h.querySelector('.mlNm');if(!n||n===t){if(e)e.remove();return}
   if(!e){e=document.createElement('span');e.className='mlNm';h.append(e)}if(e.textContent!==n)e.textContent=n}
@@ -380,7 +389,7 @@ function run(){busy=false;const v=document.getElementById('view'),w=document.que
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(det)stockBoxes(det,sbx);
-  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}readTx()}ideas();hero();cta();calm(v);hints(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){}readTx()}ideas();hero();homePlan();cta();calm(v);hints(v)}
 const soon=()=>{if(!busy){busy=true;requestAnimationFrame(run)}};
 function go(kind,g,box){pick[kind]=g;if(kind==='sym'&&simple()){SOLO.sym=hashSym();SB.t=SOLO.sym;SB.k=box!==undefined?box:g==='answer'?'why':g}try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){}run();try{tidyAll(document.getElementById('view'))}catch(e){}window.dispatchEvent(new Event('resize'));fit()}
 // a slide box keeps the height of the slide it shows: measured again whenever the layout gives it another width (a tab, the desktop columns)
