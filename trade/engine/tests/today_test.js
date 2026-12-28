@@ -20,9 +20,10 @@ for(const k in c){const t=await at(c[k]);ok(!!t,k+' hub exists');if(!t)continue;
 {const J=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/journal.json','utf8')).closed,won=J.filter(q=>q.r>0).length;
  // judge 23 Dec 2026 (480 here, 481 in Review): the row counts the one record of every finished live signal = journal + closed model trades + closed WOLF Trend trades
  const TDd=(process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/',rd=f=>{try{return JSON.parse(fs.readFileSync(TDd+f,'utf8'))}catch(e){return {}}};
- const all=J.filter(q=>typeof q.r==='number').map(q=>+q.r).concat((rd('models.json').trades||[]).filter(t=>t.status==='closed'&&t.r!=null).map(t=>+t.r),(rd('m4.json').closed||[]).filter(x=>!x.past&&typeof x.r==='number').map(x=>+x.r)),w2=all.filter(r=>r>0).length;
- const tt=await at(c.close),m=/(\d+) of (\d+) finished signals ended in profit/.exec(tt||'')||[];ok(/Where WOLF was wrong/.test(tt)&&+m[2]>=J.length&&+m[2]<=all.length&&+m[1]>=won&&+m[1]<=w2,'miss row states the numbers of the one record (journal '+won+' of '+J.length+', all loaded '+w2+' of '+all.length+'): '+m[0]);
- ok(/30-minute rule was paused on 10 Dec/.test(tt),'miss row is honest about the paused rule')}
+ const seen=new Set(),J1=J.filter(q=>{const k=q.t+'|'+q.at+'|'+String(q.tf).replace(/b$/,'');return typeof q.r==='number'&&!seen.has(k)&&seen.add(k)}),won1=J1.filter(q=>q.r>0).length;   // 25 Dec 2026: two versions of one rule at the same moment are one signal
+ const all=J1.map(q=>+q.r).concat((rd('models.json').trades||[]).filter(t=>t.status==='closed'&&t.r!=null).map(t=>+t.r),(rd('m4.json').closed||[]).filter(x=>!x.past&&typeof x.r==='number').map(x=>+x.r)),w2=all.filter(r=>r>0).length;
+ const tt=await at(c.close),m=/(\d+) of (\d+) finished signals ended in profit/.exec(tt||'')||[];ok(/Where WOLF was wrong/.test(tt)&&+m[2]>=J1.length&&+m[2]<=all.length&&+m[1]>=won1&&+m[1]<=w2,'miss row states the numbers of the one record (journal '+won+' of '+J.length+', all loaded '+w2+' of '+all.length+'): '+m[0]);
+ ok(/30-minute rule \(Scalp\)\. It sends no alerts since 10 Dec/.test(tt),'miss row is honest about the paused rule')}
 // calendar list ending: no future events -> says so
 const t2=await at(c.open,{at:'2026-12-17T13:32:34Z',ev:[{d:'2026-01-28',n:'Fed rate decision (FOMC)',tm:'20:00 Oslo'}]});ok(/none in the list/.test(t2||''),'empty calendar is named, not hidden: '+(t2||'').slice(0,200));
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`today: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

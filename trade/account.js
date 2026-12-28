@@ -8,7 +8,6 @@ var $=function(id){return document.getElementById(id)};
 var esc=function(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
 var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 var btn='width:100%;margin-top:8px;padding:13px;font-weight:700';
-var NB='<span class="mut" style="font-size:11px;border:1px solid var(--line);border-radius:8px;padding:1px 6px;margin-inline-start:6px">needs backend/access</span>';
 var bx='margin-top:10px;padding:13px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.55';
 function open(html){return window.sheet(html)}
 function close(m){return function(){m.remove()}}
@@ -108,7 +107,7 @@ function loggedOut(m,mode){
       note(n,(r.j&&r.j.why)||'Something went wrong',true)}catch(e){note(n,'Something went wrong',true)}
     sb.disabled=false};
 }
-var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj','wt_cost','wt_less','wt_ho'];
+var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj','wt_cost','wt_less','wt_ho','wt_lines'];
 function loggedIn(m,u){
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
    +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:12px">Logged in on this phone.</span></div>'
@@ -126,7 +125,7 @@ function loggedIn(m,u){
     var o;try{o=JSON.parse(r.j.data)}catch(e){return note(n,'Saved data is damaged.',true)}
     var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).length+' items).</div><button class="chip" id="rsF" style="'+btn+'">First save what is on this phone (file)</button><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
     c.querySelector('#rsF').onclick=function(){if(window.wtBackup)window.wtBackup(true);c.querySelector('#rsF').textContent='File sent to your downloads. Check that it is there.'};c.querySelector('#rsN').onclick=function(){c.remove();account()};
-    c.querySelector('#rsY').onclick=function(){BKK.forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl'&&k!=='wt_cur')ls(k,null)});location.reload()}};
+    c.querySelector('#rsY').onclick=function(){BKK.forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl')ls(k,null)});location.reload()}};
   m.querySelector('#acLo').onclick=async function(){await api('logout',{});sess(null);loggedOut(m,'login');note(m.querySelector('#acN'),'Logged out.')};
   m.querySelector('#acEx').onclick=async function(){var r=await api('export');if(!r.j.ok)return note(n,r.j.why,true);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.j,null,1)],{type:'application/json'}));a.download='wolf-account-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);note(n,'Saved as a file.')};
   m.querySelector('#acSs').onclick=function(){sessions(m,u)};
@@ -218,7 +217,6 @@ function help(){
    +'<button class="chip" id="hpBug" style="'+btn+'">🐞 Report a problem</button>'
    +'<button class="chip" id="hpL" style="'+btn+'">📘 Practice example (made up)</button>'
    +'<button class="chip" id="hpW" style="'+btn+'">👋 Show the welcome again</button>'
-   +'<div class="mut" style="font-size:12px;margin-top:8px">Live chat / tickets with a person '+NB+'</div>'
    +'<button class="chip" id="hpOk" style="'+btn+'">Close</button>');
   m.querySelector('#hpOk').onclick=close(m);
   m.querySelector('#hpSt').onclick=function(){m.remove();status()};

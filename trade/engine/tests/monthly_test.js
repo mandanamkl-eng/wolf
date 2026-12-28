@@ -10,7 +10,7 @@ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networki
 // Actual manual sale path. Never enable broker access or submit an order.
 for(const [name,sale] of [['ZZ_GAIN',105],['ZZ_LOSS',88]]){
  await p.evaluate(([name])=>{const pid='own|'+name+'|fixture';__wt.POS[pid]={t:name,own:true,px:100,amt:1000,cur:'$',ts:Date.now()};askSold(pid)},[name]);
- await p.fill('#mtP',String(sale));await p.click('#mtS');await p.waitForFunction(()=>!document.getElementById('sheet'));
+ await p.fill('#mtP',String(sale));await p.click('#mtS');await p.waitForSelector('#svdX');await p.click('#svdX');await p.waitForFunction(()=>!document.getElementById('sheet'));
 }
 const r=await p.evaluate(()=>{mrOpen(0);const t=document.getElementById('sheet').innerText.replace(/\s+/g,' ');return {t,d:(()=>{const d=mrData(0);return {n:d.xs.length,kn:d.kn.length,unk:d.unk,sum:d.groups.USD}})()}});
 ok(r.d.n===3&&r.d.kn===2&&r.d.unk===1&&Math.abs(r.d.sum-(-70))<1e-6,'only this month counted; unknown result kept apart: '+JSON.stringify(r.d));

@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v226h2';
+const C = 'wt-v250';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'moon.js', 'moon.css', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -18,6 +18,8 @@ self.addEventListener('fetch', e => {
     } catch (err) {
       const m = await caches.match(e.request, { ignoreSearch: u.pathname.endsWith('.json') });
       if (m) return m;
+      // offline, a tapped alert (?buy=, ?radar=) or a ?v= reload is not in the cache under that address: open the app itself (code review 25 Dec 2026)
+      if (e.request.mode === 'navigate') { const h = await caches.match('./') || await caches.match('index.html'); if (h) return h }
       throw err;
     }
   })());

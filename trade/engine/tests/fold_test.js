@@ -14,7 +14,7 @@ const mk=async(o={})=>{const ctx=await b.newContext({viewport:{width:390,height:
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/'+(o.q||''),{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let p=await mk();
 ok(await p.$eval('#mtb',e=>e.hidden),'To do now is closed on a fresh phone');
-const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/(To do now|Nothing to do now)/.test(hd)&&/\d+ to sell · \d+ ready · \d+ waiting/.test(hd)&&/(BUY|WAIT) ZZ/.test(hd),'review 1358: row shows sell · ready · waiting and a preview: '+hd);
+const hd=await p.$eval('#mth',e=>e.innerText.replace(/\s+/g,' '));ok(/(To do now|Nothing to do now|things? to look at)/.test(hd)&&/\d+ to sell · \d+ ready · \d+ waiting/.test(hd)&&/(BUY|WAIT) ZZ/.test(hd),'review 1358: row shows sell · ready · waiting and a preview: '+hd);
 ok((await p.$$('#mth .pv span')).length<=2,'review v1.2/1358: at most 2 ideas previewed');
 ok(await p.$eval('#mtc',e=>e.querySelectorAll('[data-card],[data-bought]').length===0||e.querySelector('[data-bought]').getBoundingClientRect().height===0),'closed folder shows no BUY card');
 ok(await p.$('#radc')===null,'no Gap Radar card on a normal open (it comes with a Gap Radar alert)');

@@ -32,7 +32,7 @@ ok(await p.evaluate(()=>WLIVE.dur(5580)==='1h 33m'&&WLIVE.dur(300)==='5m'&&WLIVE
 // live bar
 let bar=await p.textContent('#lvb');ok(/US market (open|closed)|Pre-market|After hours/.test(bar),'live bar shows the market state | '+bar);ok(/ago/.test(bar),'live bar shows data age | '+bar);
 const a1=await p.textContent('#lvb .ag');await p.waitForTimeout(2300);const a2=await p.textContent('#lvb .ag');ok(a1!==a2,'data age ticks every second: '+a1+' → '+a2);
-ok(!(await p.$('#lvb .ag.old')),'fresh data is not marked old');
+ok(!(await p.$('#lvb .ag.old:not([data-tblage])')),'fresh data is not marked old');   // the price age; the age of the signal table has its own mark (data-tblage, old_table_test)
 // tape
 let n=await p.$$eval('#tape .ti',x=>x.length);ok(n>=6&&n%2===0,'tape has items, doubled for a seamless loop: '+n);
 ok((await p.$$eval('#tape .ti',x=>x.map(e=>e.dataset.tp))).includes('ZZT'),'tape includes the open WOLF Swing pick');

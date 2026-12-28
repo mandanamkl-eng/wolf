@@ -22,3 +22,10 @@ plain_test.js
 # moonlight: its "ready" block needs a fresh 4h signal, and the Company and Pack checks need real earnings, insider and group facts (23 Dec 2026)
 moonlight_test.js
 simple_look_test.js
+right_info_test.js
+agree_test.js
+# func_review and top_price use real names of the snapshot day (GD, IRDM, SO, NVDA with its candle file): run with the private snapshot (25 Dec 2026)
+func_review_test.js
+top_price_test.js
+plain_words_test.js
+old_table_test.js

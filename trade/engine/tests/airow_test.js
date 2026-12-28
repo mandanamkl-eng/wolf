@@ -14,12 +14,12 @@ ok(await p.$eval('#aim',e=>e.classList.contains('panic')&&e.querySelector('.more
 ok(await p.$eval('#aim .r1',e=>{const r=[...e.children].map(c=>c.getBoundingClientRect()).filter(q=>q.width>0);return r.every(q=>q.left>=0&&q.right<=innerWidth)&&new Set(r.map(q=>Math.round((q.top+q.height/2)/14))).size<=2}),'on a phone: nothing cut off, at most two lines (the row may wrap since the larger text of 19 Dec 2026)');
 await p.click('#aim .r1');await p.waitForTimeout(200);t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
 ok(/Hardest hit: APLD -17\.8%/.test(t)&&/79%/.test(t)&&/26%/.test(t)&&/Not advice/.test(t),'details: fallers, tested numbers');
-ok(/Live record since 2026-12-14/.test(t)&&/2026-12-18\s*(🧲\s*)?panic · AI -8\.1% waiting/.test(t)&&/2026-12-15\s*(⚠️\s*)?first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');
+ok(/Live record since 14 Dec 2026/.test(t)&&/18 Dec 2026\s*(🧲\s*)?panic · AI -8\.1% waiting/.test(t)&&/15 Dec 2026\s*(⚠️\s*)?first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');
 await p.click('#aim .r1');await p.waitForTimeout(200);ok(await p.$eval('#aim',e=>!e.classList.contains('open')),'closes again');
 for(const [k,lab] of [['first','FIRST DROP · wait'],['again','dropping again'],['down','weak day'],['up','strong day'],['normal','normal day']]){M=base();M.ai={k,sec:k==='up'?3.4:-5.5,br:40,n:49,worst:[],best:[]};M.lab={start:'2026-12-14',sig:[]};p=await mk(M);
  ok((await p.textContent('#aim .st')).includes(lab),k+' label: '+lab);if(k==='first')ok(await p.$eval('#aim',e=>e.classList.contains('first')),'first drop is amber');
  if(k==='up')ok(await p.$eval('#aim .r1 b',e=>e.textContent==='+3.4%'&&e.classList.contains('mku')),'up day is green with +');
- if(k==='normal'){await p.click('#aim .r1');ok(/no panic day or first drop since 2026-12-14/.test(await p.textContent('#aim')),'empty record text')}}
+ if(k==='normal'){await p.click('#aim .r1');ok(/no panic day or first drop since 14 Dec 2026/.test(await p.textContent('#aim')),'empty record text')}}
 p=await mk(base());ok(!(await p.$('#aim'))&&!!(await p.$('#mk .pt')),'no AI data: no row, the rest works');
 ok(errs.length===0,'no page errors: '+errs.join(' | '));
 console.log(`ai row: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();

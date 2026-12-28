@@ -11,6 +11,7 @@ ok(pr.svgTxt.length===0&&pr.txt.includes('· '+f(pr.z)),'Pro: sigma of the shown
 ok(pr.rowz.length>=3&&Object.values(pr.zs).every(v=>pr.rowz.includes(f(v))),'Pro: every timeframe in the row shows its sigma | '+JSON.stringify([pr.rowz,pr.zs]));
 ok(/Cycle Line · 4h · /.test(pr.txt)||/Cycle Line · [0-9a-zA-Z]+ · [+−0-9.]+σ/.test(pr.txt),'Pro: header names the sigma: '+pr.txt.slice(0,120));
 if(process.env.SHOTS)await (await p.$('#mX')).screenshot({path:process.env.SHOTS+'/moon-sigma-pro.png'});await p.evaluate(()=>document.getElementById('mX').remove());
-const ad=await get('adv');ok(ad.svgTxt.length===0&&ad.rowz.length===0&&!/σ/.test(ad.txt.replace(/Cycle Line.*?(?=Rough|$)/,'')) ,'Advanced: no sigma in the moon: '+JSON.stringify([ad.svgTxt,ad.rowz]));
+// owner, 26 Dec 2026: two levels. A phone that still has Advanced saved gets the Pro moon
+const ad=await get('adv');ok(ad.svgTxt.length===0&&ad.rowz.join()===pr.rowz.join(),'saved Advanced: the same moon as Pro: '+JSON.stringify([ad.svgTxt,ad.rowz]));
 await p.evaluate(()=>document.getElementById('mX').remove());const be=await get('beg');ok(be.svgTxt.length===0&&be.rowz.length===0,'Simple: no sigma');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`moon sigma: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
