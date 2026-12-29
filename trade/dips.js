@@ -18,19 +18,20 @@ function state(J,pid,day){const t=find(J,pid);if(!t)return {hold:true,unknown:tr
   return {hold:false,why:WHY[t.state]||null,px:t.exit>0?t.exit:null,r:t.result!=null&&isFinite(t.result)?100*t.result:null}}
 const api={isDip,find,status,buys,until,state,nyDay};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
-const X=root.WREMX;if(!X)return;const {nyHol,nyMs,nyClose,ensureItem}=X;let J=null,sig='',none=null;   // none: true = the server said there is no file (404), null = not asked yet
+const X=root.WREMX;if(!X)return;const {nyHol,nyMs,nyClose,ensureItem}=X;let J=null,sig='',none=null,heard=false,failed=false;   // none: true = the server said there is no file (404), null = not asked yet
 const own=()=>Object.keys(X.POS).filter(isDip);
 const prevTd=d=>{const x=new Date(d+'T12:00:00Z');let s;do{x.setUTCDate(x.getUTCDate()-1);s=x.toISOString().slice(0,10)}while(x.getUTCDay()%6===0||nyHol(s));return s};
 // the evening check runs until 8 minutes before the close
 function day(){const now=Date.now(),d=nyDay(now),wd=new Date(d+'T12:00:00Z').getUTCDay();return wd>0&&wd<6&&!nyHol(d)&&now>=nyMs(nyClose(d))-8*6e4?d:prevTd(d)}
 async function load(){let n=null;try{const r=await fetch('data/dips.json?x='+Date.now(),{cache:'no-store'});if(r.ok){n=await r.json();if(!n||!Array.isArray(n.trades))n={lost:1}}else if(r.status!==404)n={lost:1};none=r.status===404}catch(e){n={lost:1}}
+  if(n&&n.lost)failed=true;else{heard=true;failed=false}   // heard: the server has answered once, with a file or with "no file"
   // no answer: "could not check" when the job was seen before or a trade of it is owned; otherwise nothing is known about such a job
   if(n&&n.lost)n=J?{...J,lost:1}:own().length?n:null;
   J=n;const L=[...new Set([...buys(J,Date.now()).map(t=>t.sym),...own().map(k=>k.split('|')[0])])];
   if(L.length)try{await Promise.all(L.filter(t=>!X.D.items[t]).map(ensureItem));if(window.ySub)window.ySub(L)}catch(e){}   // a name outside the app's list: its data and its live price
   const s=JSON.stringify([J&&[J.ok,J.lost,J.check,J.trades,(J.closed||[]).length],L.filter(t=>X.D.items[t])]);if(s===sig)return;sig=s;if(!document.getElementById('sheet'))try{window.bgRender?window.bgRender(()=>!document.getElementById('sheet')):X.render()}catch(e){}}
-root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
-load();setInterval(()=>{if(!document.hidden)load()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,heard:()=>heard,failed:()=>failed,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
+load();setInterval(()=>{if(!document.hidden)load()},6e4);setInterval(()=>{if(failed&&!heard&&!document.hidden)load()},1e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 // "First check your broker's fee": one field, then the card says whether the trade is large enough
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-fee]'))return;e.preventDefault();e.stopPropagation();const c=X.CUR==='kr'?'kr':X.CUR==='€'?'euro':'dollars';
   const M=X.tradeMoney(null),bud=M.src==='suggested';

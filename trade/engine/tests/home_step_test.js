@@ -1,4 +1,5 @@
 // Scorecard row 39: on an iPhone in the browser the Home Screen step comes first, with a picture, before the access code and before every other question. Nobody else sees it.
+process.env.WOLF_ML='1';
 const {chromium}=require('playwright');let P=0,X=0;const ok=(c,n,d)=>{if(c)P++;else{X++;console.log('FAIL',n,d===undefined?'':JSON.stringify(d).slice(0,400))}};const SH=process.env.SHOTS;
 const I='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ',UA={ios18:I+'Version/18.6 Mobile/15E148 Safari/604.1',ios26:I+'Version/26.1 Mobile/15E148 Safari/604.1',chrome:I+'CriOS/140.0.0.0 Mobile/15E148 Safari/604.1',insta:I+'Mobile/15E148 Instagram 400.0',ipad:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15',android:'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36'};
 const FIRST={ios18:/Share.*at the bottom/,ios26:/three dots.*Share/,chrome:/Share.*beside the address/,insta:/Safari/,ipad:/Share.*at the top/};
@@ -20,5 +21,5 @@ for(const w of [390,320])for(const light of [false,true]){const {c,p,er}=await o
 {const {c,p}=await open('android',{ls:{wt_wtest:'1'}});ok(!!await p.$('#wlN')&&!await p.$('.whS'),'Android: the normal cards at once');await c.close()}
 // 3) the bell and the line at the bottom lead to the same picture, never to a grey message box
 {const {c,p,al}=await open('ios18',{ls:{wt_welcomed:'1'}});await p.evaluate(()=>document.getElementById('bell').click());await p.waitForTimeout(300);ok(!!await p.$('#sheet .whS')&&!al.length,'the bell shows the steps',al);await p.click('#rmX');
- const h=await p.evaluate(()=>{const x=document.getElementById('instX');return x?x.parentElement.innerText:''});ok(/Show me how/.test(h),'the line at the bottom offers the steps',h);await p.evaluate(()=>document.getElementById('instX').previousElementSibling.click());await p.waitForTimeout(300);ok(!!await p.$('#sheet .whS'),'and opens them');await c.close()}
+ const h=await p.evaluate(()=>{const x=document.querySelector('.rmOff');return [x?x.innerText:'',!!document.getElementById('instX')]});ok(/Put WOLF on your Home Screen.*Show me how/.test(h[0])&&!h[1],'the line on Home offers the steps, no box covers it',h);await p.evaluate(()=>document.querySelector('.rmOff').click());await p.waitForTimeout(300);ok(!!await p.$('#sheet .whS'),'and opens them');await c.close()}
 await b.close();console.log(`home step: ${P} passed, ${X} failed`);process.exit(X?1:0)})();
