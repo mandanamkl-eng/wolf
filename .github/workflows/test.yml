@@ -34,12 +34,13 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: "3.12" }
       - run: pip install -q --require-hashes -r .github/requirements-engine.txt
-      - name: test tools (fixed versions)
+      - name: test tools (fixed versions)   # 29 Dec 2026: a download hung for 40 minutes and ate the whole run; each one now has a limit and is tried up to three times
         run: |
+          try3() { for i in 1 2 3; do timeout -k 10 "$@" && return 0; echo "try $i did not finish: $*"; sleep 5; done; return 1; }
           mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null
-          npm install --no-audit --no-fund --ignore-scripts playwright@1.63.0 ws@8.23.4 axe-core@4.14.1
-          npx playwright install --with-deps chromium webkit
-          cd "$GITHUB_WORKSPACE/server" && npm ci --no-audit --no-fund
+          try3 180 npm install --no-audit --no-fund --ignore-scripts playwright@1.63.0 ws@8.23.4 axe-core@4.14.1
+          try3 360 npx playwright install --with-deps chromium webkit
+          cd "$GITHUB_WORKSPACE/server" && try3 180 npm ci --no-audit --no-fund
       - name: invented data
         run: python trade/engine/tests/fixture/build.py "$WOLF_FIX"
       - name: engine, alerts and server
