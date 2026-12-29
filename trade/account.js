@@ -21,7 +21,7 @@ function welcome(force){
   var mo=function(k,t){return '<span><svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1d2338"/>'+['<path d="M24 2a22 22 0 0 1 0 44a30 30 0 0 0 0-44z" fill="#E9C46A"/>','<path d="M24 2a22 22 0 0 1 0 44z" fill="#E9C46A"/>','<circle cx="24" cy="24" r="22" fill="#E9C46A"/>'][k]+'<circle cx="24" cy="24" r="22" fill="none" stroke="#E9C46A" stroke-opacity=".45"/></svg>'+t+'</span>'};
   var m=open('<div class="bgB wlC" data-nofold><div data-w="1">'+dots(1)+'<b class="bgH">You have some money and don’t know what to do with it?</b>'
    +'<p>WOLF shows what to buy, what you can lose before you buy, and when to sell. On most days there is nothing to do.</p>'
-   +'<div class="wlM">'+mo(0,'price low')+mo(1,'middle')+mo(2,'price high')+'</div><p><b>The moon is the price.</b> The fuller it is, the higher the price stands in its latest wave.</p>'
+   +'<div class="wlM">'+mo(0,'price low')+mo(1,'middle')+mo(2,'price high')+'</div><p><b>The moon is the price.</b> The fuller the moon, the higher the price.</p>'
    +'<p class="wlS">Nothing is certain: every price is an estimate. Not financial advice.</p>'
    +'<button type="button" class="mlDo" id="wlN">Next</button><button type="button" class="rmN" id="wlSk">Skip</button></div>'
    +'<div data-w="2" hidden>'+dots(2)+'<b class="bgH">How much do you want to see?</b><p>You can change it any time at the top of the page.</p>'
