@@ -53,4 +53,5 @@ function monthSheet(){const P=root.InvestPlan;if(!P)return;const now=new Date(),
   const save=()=>{set('investPlan',JSON.stringify(v));paint()};q('bgM').oninput=e=>{v.amount=e.target.value===''?0:+e.target.value;save()};q('bgY').oninput=e=>{v.year=+e.target.value;if(v.year>999&&v.year<2200)save();else q('bgO').innerHTML='<p>Write an amount and a later year.</p>'};
   m.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{v.size=b.dataset.k;save()});q('bgX').onclick=()=>m.remove();paint()}
 root.WBEG=Object.assign(api,{home,money:moneySheet});root.WBEG.home();
+if(root.WFHELD&&root.WREMX&&!document.getElementById('sheet'))try{const y=root.scrollY;root.WREMX.render();root.scrollTo(0,y)}catch(e){__quiet(e)}   // a Buy was held until this file could check the fee
 })(typeof self!=='undefined'?self:this);
