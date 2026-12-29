@@ -113,8 +113,8 @@ html.ml:not(#x) .lvlrow .seg button:first-child{padding-left:0!important}
 html.ml:not(#x) .lvlrow .lvgb{padding-right:0!important}
 html.ml:not(#x) .lvlrow .seg button.on{color:var(--acc)!important;font-weight:600!important}
 /* owner, 25 Dec 2026 ("where is the search bar on Trade?"): on the Trade page the search box is always in sight; elsewhere it opens from the magnifier */
-html.ml:not(#x):not(.mlAll) body:not([data-pg=trade]) .wrap #f:not(.mlOn),html.ml:not(#x):not(.mlAll) body[data-pg=trade]:has(#view>.det) .wrap #f:not(.mlOn){position:absolute!important;left:-300vw!important;width:300px}
-html.ml:not(#x):not(.mlAll) body[data-pg=trade]:not(:has(#view>.det)) #mlFind{display:none!important}
+html.ml:not(#x):not(.mlAll) body:not([data-pg=trade]) .wrap #f:not(.mlOn),html.ml:not(#x):not(.mlAll) body[data-pg=trade].mlSymP:not(#zz) .wrap #f:not(.mlOn){position:absolute!important;left:-300vw!important;width:300px}
+html.ml:not(#x):not(.mlAll) body[data-pg=trade]:not(.mlSymP):not(#zz) #mlFind{display:none!important}
 html.ml:not(#x) #mlFind{background:none;border:0;color:var(--mut);min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 #mlFind svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 @media(max-width:359px){html.ml:not(#x) .hdr{gap:2px!important}html.ml:not(#x) .hdr h1{letter-spacing:.12em!important;font-size:18px!important}}
@@ -139,6 +139,8 @@ html.ml:not(#x) .det .actcard .big1{font:400 64px/1.05 var(--serif)!important;le
 html.ml:not(#x) .actcard .ws-top{margin:0!important;padding:0!important}
 html.ml:not(#x) .det>#symImp{margin-bottom:12px}
 html.ml:not(#x) .det>.moonc .mnc:first-child{display:none}  /* the same reading stands large beside the price */
+/* the same places moon.js gives them, already in the first picture: before, the answer could jump above the moons when the script came a moment later (row 34) */
+html.ml:not(.mlAll) body[data-pg=trade] #view>#mtc{order:-36}html.ml:not(.mlAll) body[data-pg=trade] #view>#mnStrip{order:-35}
 html.ml:not(#x) .det>.moonc :has(>.mnc){grid-template-columns:1fr 1fr!important}
 
 /* Growth & Decline: the cycle drawn as one line down the page. Dark moon = bottom, growth begins; full moon = top, decline begins */
@@ -261,7 +263,7 @@ html.ml:not(#x) .det.mlDet>*{grid-column:2}
 html.ml:not(#x) .det.mlDet>.symbar{grid-column:1/-1;grid-row:1}
 html.ml:not(#x) .det.mlDet>#wcBox{grid-column:1;grid-row:2/-1;position:sticky;top:8px;border-top:0!important;padding-top:6px!important;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin}
 html.ml:not(#x) .det .mlTabs{top:0}
-html.ml:not(#x) body[data-pg=trade] #view:has(>.mlTabs){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
+html.ml:not(#x) body[data-pg=trade] #view.mlTbV{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;align-items:start;align-content:start;grid-template-rows:repeat(60,auto) 1fr}
 html.ml:not(#x) body[data-pg=trade] #view>.lvlrow{grid-column:1/-1;grid-row:1}
 html.ml:not(#x) body[data-pg=trade] #view>.mlTabs{grid-column:1/-1;grid-row:2}
 html.ml:not(#x) #view[data-ml-cur=today]>*{grid-column:2}
@@ -352,7 +354,7 @@ html.ml:not(#x) .tabs .tfE .chip{flex:0 0 auto;border:1px solid var(--line)!impo
 .mlEmpty svg{width:64px;height:64px;fill:none;stroke:var(--gold);stroke-width:1.2;stroke-linecap:round;opacity:.9}
 .mlEmpty b{font:400 26px/1.15 var(--serif);color:var(--ink);letter-spacing:.01em}
 .mlEmpty span{font:400 15px/1.45 var(--ui);color:var(--mut);max-width:30ch}
-html.ml:not(#x) body[data-pg=watch] #view:has(.mlEmpty) p.mut{display:none}
+html.ml:not(#x) body[data-pg=watch] #view.mlEmV p.mut{display:none}
 /* the lock: the same night and gold as the rest */
 html.ml #wtLock{background:var(--bg)!important;gap:18px!important}
 html.ml #wtLock>div:first-child{font-size:54px!important;color:var(--gold)}
@@ -495,7 +497,7 @@ html.ml:not(#x) .det>.grid+details.nfo{margin-left:6px}
 
 /* faults from the three-reader walk (25 Dec 2026) */
 html.ml:not(#x):not(#y) .sum>.drT>b,html.ml:not(#x):not(#y) .sum>.pkT>b{font-size:13px!important}
-html.ml:not(#x) .mdRv:has(>div[style*="justify-content:space-between"]){grid-template-columns:1fr!important}
+html.ml:not(#x) .mdRv.mdR1{grid-template-columns:1fr!important}
 html.ml:not(#x) .mdRv>div[style*="justify-content:space-between"]{font-size:14px!important;align-items:baseline}
 html.ml:not(#x) .mdRv>div[style*="justify-content:space-between"]>span:last-child{text-align:right;color:var(--mut)}
 html.ml:not(#x) details.mdRvW>summary,html.ml:not(#x) details.mdPl>summary{flex-wrap:wrap!important;row-gap:4px}
@@ -504,8 +506,8 @@ html.ml:not(#x) .rrR{grid-template-columns:minmax(0,1fr) 52px 78px!important}
 
 /* Signals, "Watching only" rows: the rule text opens inside the name, where it had a 48 px column and lay on the pill.
    The name takes the rest of the row and the opened text is an ordinary paragraph under it. */
-html.ml:not(#x) div:has(>.pill.off+b[data-t]){align-items:flex-start!important}
-html.ml:not(#x) div:has(>.pill.off+b[data-t])>.pill.off{margin-top:1px}
+html.ml:not(#x) div:where(.tdR):has(>.pill.off+b[data-t]){align-items:flex-start!important}
+html.ml:not(#x) div:where(.tdR):has(>.pill.off+b[data-t])>.pill.off{margin-top:1px}
 html.ml:not(#x) .pill.off+b[data-t]{flex:1 1 0;min-width:0}
 html.ml:not(#x) .pill.off+b[data-t]>details.nfoI[open]{display:block}
 html.ml:not(#x):not(#y):not(#z) .pill.off+b[data-t]>details.nfoI[open]>:not(summary),html.ml:not(#x):not(#y):not(#z) .pill.off+b[data-t]>details.nfoI[open]>:not(summary) *{font-weight:400!important;font-size:14px!important}
@@ -572,7 +574,7 @@ html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTo
 html.ml{--tile:color-mix(in srgb,var(--acc) 6%,var(--card));--tileE:color-mix(in srgb,var(--acc) 14%,var(--edge));--tileP:color-mix(in srgb,var(--acc) 16%,var(--card))}
 /* closed */
 html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut,
-html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlFdS:not(z),
 html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum:not([open]),
 html.ml:not(#x):not(#y):not(#z) :is(.det,#mnStrip) details.tapB,
 html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB,
@@ -718,7 +720,7 @@ html.ml:not(#x) .mlPro p em{font-style:normal;font-weight:600;display:inline-blo
 /* search: first under the header, large and clear, on every page and at every level */
 html.ml:not(#x):not(#y):not(.mlAll) body .wrap{display:flex;flex-direction:column}
 html.ml:not(#x):not(#y):not(.mlAll) body .wrap>.hdr{order:-42!important}
-html.ml:not(#x):not(#y):not(.mlAll) body .wrap>#f,html.ml:not(#x):not(#y):not(.mlAll) body[data-pg=trade]:has(#view>.det) .wrap>#f{position:relative!important;left:auto!important;width:auto!important;display:flex!important;order:-41!important;margin:6px 0 10px!important}
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap>#f,html.ml:not(#x):not(#y):not(.mlAll) body[data-pg=trade].mlSymP:not(#zz) .wrap>#f{position:relative!important;left:auto!important;width:auto!important;display:flex!important;order:-41!important;margin:6px 0 10px!important}
 html.ml:not(#x):not(#y):not(.mlAll) #mlFind{display:none!important}
 html.ml:not(#x):not(#y):not(#z) #f input{height:56px!important;min-height:56px!important;font-size:17px!important;padding:0 14px 0 48px!important;border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent)!important;border-radius:18px!important;background:color-mix(in srgb,var(--ink) 9%,var(--card))!important;color:var(--ink)}
 html.ml:not(#x):not(#y):not(#z) #f input::placeholder{color:color-mix(in srgb,var(--ink) 74%,transparent)!important;opacity:1}
@@ -757,9 +759,9 @@ html.ml:not(#x) .det>h2:has(>.mlNm){row-gap:4px}
 html.ml:not(#x) .det>h2>.mlNm{grid-column:1/3;grid-row:2;font:400 15px/1.3 var(--ui);letter-spacing:0;color:var(--mut)}
 html.ml:not(#x) .det>h2:has(>.mlNm)>small{grid-row:3}html.ml:not(#x) .det>h2:has(>.mlNm)>.symmn{grid-row:1/4}
 /* the page foot in front: only the line that must stay; the time of the data stands at the top, the guide opens with the box */
-html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot{font-size:0!important;text-align:center;margin:6px 0 0}
-html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot *{display:none!important}
-html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)):not(:has(#mtc,.det>.mlFront>.mlFrC)) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body.mlSoloD.mlSoloD) #foot{font-size:0!important;text-align:center;margin:6px 0 0}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body.mlSoloD.mlSoloD) #foot *{display:none!important}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body.mlSoloD.mlSoloD):not(.mlAnsw):not(#zz) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
 /* Home in Simple: the answer alone */
 html.ml:not(#x):not(#y) body[data-lv=beg] #mlTabs.mlOne{display:block;border:0;padding:0;margin:18px 0 10px;order:-36!important}
 html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlNames,html.ml:not(#x):not(#y) body.mlSoloH #mth .mlSay,html.ml:not(#x):not(#y) body.mlSoloH #mth .nxt{display:none!important}
@@ -772,9 +774,9 @@ html.ml:not(#x) .mlFrC{padding:14px 12px;gap:6px}html.ml:not(#x) .mlFrW b{font-s
 /* a computer screen in Simple: the same one column, in the middle */
 @media(min-width:1100px){
 html.ml:not(#x) .det.mlDet>h2{order:-10}
-html.ml:not(#x):not(#y) body[data-lv=beg][data-pg=trade] #view:has(>.mlTabs.mlOne),html.ml:not(#x):not(#y) #view>.det.mlDet.mlSolo{display:flex!important;flex-direction:column;align-items:stretch;width:100%;max-width:600px;margin:0 auto}
-html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>.lvlrow{order:-39}
-html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>#mtc{order:-36}
+html.ml:not(#x):not(#y) body[data-lv=beg][data-pg=trade] #view.mlTb1.mlTb1,html.ml:not(#x):not(#y) #view>.det.mlDet.mlSolo{display:flex!important;flex-direction:column;align-items:stretch;width:100%;max-width:600px;margin:0 auto}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view.mlTb1.mlTb1>.lvlrow{order:-39}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view.mlTb1.mlTb1>#mtc{order:-36}
 }
 @media(min-width:1100px){html.ml:not(#x) .det.mlDet.mlSolo>.symbar{order:-11}}
 /* the big answer in the plain, bold letter (coordinator's choice 26 Dec, waiting for the owner's word). Undo: delete this block; the WOLF name keeps its own letter */
@@ -905,18 +907,18 @@ html.ml:not(#x):not(#y) .mlTb i span{white-space:nowrap}
 @media(max-width:359px){html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){padding:0 10px;gap:4px}html.ml:not(#x):not(#y) .mlTb i{font-size:13px}html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:22px!important}}
 /* ── one opening box for the whole app (owner, 26 Dec 2026): large title, one line under it, one gold arrow, one frame. .mlMore and .mlMoreB get the same type ── */
 .mlBx{display:none}
-html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .wwH.mlBxh[aria-expanded=false]{font-size:0!important;line-height:0!important;display:block!important;position:relative;letter-spacing:0;text-transform:none}
-html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>:not(.mlBx):not(.mlOpen):not(b.fdo){display:none!important}
-html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep)>b.fdo{position:absolute!important;inset:0;opacity:0;margin:0!important;height:100%;width:100%;z-index:1}
+html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .mlBxh.mlFdS:not(z):not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .wwH.mlBxh[aria-expanded=false]{font-size:0!important;line-height:0!important;display:block!important;position:relative;letter-spacing:0;text-transform:none}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh.mlFdS:not(z):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>:not(.mlBx):not(.mlOpen):not(b.fdo){display:none!important}
+html.ml:not(#x):not(#y):not(#z) .mlBxh.mlFdS:not(z):not(.mlDeep)>b.fdo{position:absolute!important;inset:0;opacity:0;margin:0!important;height:100%;width:100%;z-index:1}
 html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.wwH.mlBxh[aria-expanded=false])::after,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep)>.mlOpen::after{display:none!important}
-html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>.mlBx{display:block;position:relative;padding:2px 34px 2px 0;text-align:left}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh.mlFdS:not(z):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>.mlBx{display:block;position:relative;padding:2px 34px 2px 0;text-align:left}
 html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{display:block;font:600 19px/1.25 var(--ui)!important;letter-spacing:-.015em;text-transform:none;color:var(--ink)}
 html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{display:block;margin-top:3px;font:400 15px/1.35 var(--ui)!important;font-style:normal;letter-spacing:0;text-transform:none;color:var(--mut)}
 html.ml:not(#x):not(#y):not(#z) .mlBx::after,html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after,html.ml:not(#x):not(#y):not(#z) .mlMore::after{content:"";width:11px!important;height:11px!important;border:0 solid var(--acc)!important;border-right-width:2.5px!important;border-bottom-width:2.5px!important;border-radius:1px;transform:rotate(45deg)}
 html.ml:not(#x):not(#y):not(#z) .mlBx::after{position:absolute;right:4px;top:50%;margin-top:-9px}
 html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after{margin:0 4px 5px 0}
 html.ml:not(#x):not(#y):not(#z) :is(.mlMoreB,.mlMore)[aria-expanded=true]::after{transform:rotate(-135deg)!important}
-html.ml:not(#x):not(#y):not(#z) :is(.sum,.riskR,.tapB):is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep)),html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB:not([aria-expanded=true]),html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH.mlBxh[aria-expanded=false],html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:not([open]):has(>summary.mlBxh){box-sizing:border-box;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important;min-height:0!important}
+html.ml:not(#x):not(#y):not(#z) :is(.sum,.riskR,.tapB):is(details.mlBxD:not(z):not([open]),.mlBxh.mlShut:not(.mlDeep),.mlBxh.mlFdS:not(z):not(.mlDeep)),html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB:not([aria-expanded=true]),html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH.mlBxh[aria-expanded=false],html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:not([open]):has(>summary.mlBxh){box-sizing:border-box;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important;min-height:0!important}
 html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh{padding:0!important;margin:0!important;min-height:44px!important}
 html.ml:not(#x):not(#y):not(#z) .mlMore{border-radius:18px;padding:14px 18px}
 @media(max-width:359px){html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{font-size:18px!important}html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{font-size:14px!important}}
@@ -926,7 +928,7 @@ html.ml:not(#x):not(#y):not(#z) #mlAsk b{font:600 19px/1.25 var(--ui)!important;
 html.ml:not(#x):not(#y):not(#z) #den.mlBxh{display:block!important;font-size:0!important;line-height:0!important;position:relative;text-align:left}
 html.ml:not(#x):not(#y):not(#z) #den.mlBxh>:not(.mlBx){display:none!important}html.ml:not(#x):not(#y):not(#z) #den.mlBxh::after{display:none!important}
 html.ml:not(#x):not(#y):not(#z) #den.mlBxh>.mlBx{display:block;position:relative;padding:2px 34px 2px 0}html.ml:not(#x):not(#y):not(#z) #den .mlBx::after{transform:rotate(-45deg);margin-top:-6px}
-html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.mlMoreB,#den,#mlAsk.mlLine){padding:14px 18px!important;border-radius:18px!important;border:1px solid var(--tileE)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details.mlBxD:not(z):not([open]),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh.mlFdS:not(z):not(.mlDeep),.mlMoreB,#den,#mlAsk.mlLine){padding:14px 18px!important;border-radius:18px!important;border:1px solid var(--tileE)!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .mlMoreB[aria-expanded=true]{border-color:var(--acc)!important}
 /* Colour families of the boxes (owner, 26 Dec 2026 14:12): a thin soft border and one small line drawing in the colour of what is inside.
    Never the green or red of Buy and Sell. The mix with --ink keeps the drawing readable in the dark and the light look */
@@ -936,16 +938,16 @@ html.ml :is([data-bc=market],.mlMoreB[data-g=numbers]){--c:#7DA3DC;--ic:url("dat
 html.ml :is([data-bc=sig],.mlMoreB[data-g=rules],.mlMoreB[data-g=why],.mlMore){--c:#A9B8D6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h.1M9 6h11M4 12h.1M9 12h11M4 18h.1M9 18h11'/%3E%3C/svg%3E")}
 html.ml :is([data-bc=past],.mlMoreB[data-g=research]){--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0zM12 7v5l3.500 2'/%3E%3C/svg%3E")}
 html.ml :is([data-bc=mine],#mlAsk){--c:#CB95BC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500l3.500 3.500'/%3E%3C/svg%3E")}
-html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],.mlMoreB:not([aria-expanded=true]),.mlMore,#den,#mlAsk.mlLine){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important;background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details.mlBxD:not(z):not([open]),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh.mlFdS:not(z):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],.mlMoreB:not([aria-expanded=true]),.mlMore,#den,#mlAsk.mlLine){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important;background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,.mlMore)[aria-expanded=true]{border-color:color-mix(in srgb,var(--c,var(--acc)) 85%,var(--ink))!important}
-html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],#den.mlBxh)>.mlBx{padding-left:38px!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh.mlFdS:not(z):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],#den.mlBxh)>.mlBx{padding-left:38px!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlBx,.mlMoreB,#mlAsk)::before{content:""!important;display:block;flex:none;width:23px;height:23px;background:color-mix(in srgb,var(--c,var(--acc)) 78%,var(--ink));-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
 html.ml:not(#x):not(#y):not(#z):not(#w) .mlBx::before{position:absolute;left:0;top:50%;margin-top:-12px}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk){gap:0!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)::before{margin-right:15px}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)>span{flex:1 1 auto;min-width:0;text-align:left}
 @media(max-width:359px){html.ml:not(#x):not(#y) .mlProC>.mlPro>.w{flex-wrap:wrap;gap:2px 12px}html.ml:not(#x):not(#y) .mlProC>.mlPro>.w span{flex:none}}
-html.ml:not(#x):not(#y):not(#z):not(#w) :is(#mdl>details:not([open]):has(>summary.mlBxh),#view>details.sum:not([open]):has(>summary.mlBxh)){margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(#mdl>details.mlBxD:not(z):not([open]),#view>details.sum:not([open]):has(>summary.mlBxh)){margin:10px 0!important}
 html.ml:not(#x):not(#y):not(#z) .mlSl{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:48px;margin:10px 0;padding:10px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--dn) 55%,transparent);background:none;text-align:left;color:var(--ink)}
 html.ml:not(#x):not(#y):not(#z) .mlSl b{font:600 16px/1.3 var(--ui);color:var(--dn)}html.ml:not(#x):not(#y):not(#z) .mlSl i{font:400 14px/1.3 var(--ui);color:var(--mut)}
 /* the fear index: up or down is a direction here, not good or bad, so it has no green or red */
@@ -1087,7 +1089,7 @@ html.ml:not(#x):not(#y) body[data-pg=company] #view h2:has(.symmn){min-height:16
 /* 29 Dec 2026, judge row 6: one skin for every box, one shape for every second button. Gold is kept for the moon, the search field, the active choice and the one main button of a page */
 html.ml{--slate:#8FA3C4}html.ml[data-theme=nordic]{--slate:#5D7194}
 html.ml:not(#x):not(#y):not(#z):not(#w) :is(body[data-pg=sig] #view>details.sum,body[data-pg=company] #view .sum,body[data-pg=news] #view>details,#view>details.sum){border:1px solid color-mix(in srgb,var(--slate) 42%,transparent)!important;border-radius:18px!important}
-html.ml:not(#x):not(#y):not(#z):not(#w) :is(body[data-pg=sig] #view>details.sum:not([open]),body[data-pg=company] #view .sum:has(>b.fdo)){background:linear-gradient(100deg,color-mix(in srgb,var(--slate) 13%,transparent),color-mix(in srgb,var(--slate) 4%,transparent) 62%)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(body[data-pg=sig] #view>details.sum:not([open]),body[data-pg=company] #view .sum.mlFdS:not(z)){background:linear-gradient(100deg,color-mix(in srgb,var(--slate) 13%,transparent),color-mix(in srgb,var(--slate) 4%,transparent) 62%)!important}
 html.ml:not(#x):not(#y):not(#z) :is(#view #wled,#view>a.chip,#view form .chip.on,#view .det>a.chip,.symbar #fv){border:1px solid color-mix(in srgb,var(--ink) 26%,transparent)!important;color:var(--ink)!important;border-radius:999px!important;background:none!important;min-height:44px}
 html.ml:not(#x):not(#y) .symbar #fv[aria-pressed=true]{color:var(--acc)!important}
 html.ml:not(#x):not(#y) :is(.mlAns b,#sgTodo>b,#sgTodo .mlBx b,#sgTodo summary){color:var(--ink)!important}
@@ -1115,17 +1117,17 @@ html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=watch] .wlT>.row>span:nth-c
 html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=watch] .wlT>.row>span:nth-child(3){grid-column:5;display:flex;align-items:center;gap:12px}html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=watch] .wlT>.row>.star{grid-column:6}html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=watch] .wlT>.row>.rmn svg{width:44px;height:44px}
 }
 @media(min-width:1240px){
-#rail{display:block;position:absolute;left:40px;width:178px;z-index:2}.wrap:has(>#rail){position:relative}
-html.ml:not(#x):not(#y) body .wrap:has(>#rail)>#view{display:block!important}html.ml:not(#x):not(#y) .wrap:has(>#rail)>#view{margin-left:198px;width:calc(100% - 198px)}
-html.ml:not(#x):not(#y) .wrap:has(>#rail)>#view>.det.mlDet:not(.mlSolo){column-gap:28px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+#rail{display:block;position:absolute;left:40px;width:178px;z-index:2}.wrap.wRail:not(#zz){position:relative}
+html.ml:not(#x):not(#y) body .wrap.wRail:not(#zz)>#view{display:block!important}html.ml:not(#x):not(#y) .wrap.wRail:not(#zz)>#view{margin-left:198px;width:calc(100% - 198px)}
+html.ml:not(#x):not(#y) .wrap.wRail:not(#zz)>#view>.det.mlDet:not(.mlSolo){column-gap:28px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
 .rlH{font:500 13px/1 var(--ui);color:var(--mut);padding:18px 8px 10px}
 #rail button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;width:100%;min-height:50px;padding:4px 8px;border-radius:12px;color:var(--ink);font:400 14px/1.3 var(--ui);font-variant-numeric:tabular-nums}
 #rail .rlM>:not(svg){display:none}#rail button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}#rail button.on{background:color-mix(in srgb,var(--ink) 10%,transparent)}#rail button:focus-visible{outline:2px solid var(--acc)}
 #rail b{display:block;font-weight:600;font-size:15px}#rail i{font-style:normal;color:var(--mut);font-size:13px}#rail em{font-style:normal;font-size:13px}#rail em.up{color:var(--up)}#rail em.dn{color:var(--dn)}
 }
-@media(min-width:1500px){html.ml:not(#x):not(#y) .wrap:has(>#rail){max-width:1560px!important}}
+@media(min-width:1500px){html.ml:not(#x):not(#y) .wrap.wRail:not(#zz){max-width:1560px!important}}
 @media(min-width:1100px){html.ml:not(#x):not(#y):not(#z) body[data-pg=watch] #view .wlT>.row.srow{grid-template-columns:52px minmax(140px,1.4fr) minmax(110px,1fr) minmax(130px,1fr) minmax(200px,1.5fr) 48px!important}html.ml:not(#x):not(#y):not(#z) #f::before{top:13px}html.ml:not(#x):not(#y):not(#z) #f::after{top:30px}}
-@media(min-width:1240px) and (max-width:1499px){html.ml:not(#x):not(#y):not(#z) .wrap:has(>#rail)>#view #mlTabs{gap:6px}html.ml:not(#x):not(#y):not(#z) .wrap:has(>#rail)>#view #mlTabs button{padding-inline:14px;flex:1 1 auto}}
+@media(min-width:1240px) and (max-width:1499px){html.ml:not(#x):not(#y):not(#z) .wrap.wRail:not(#zz)>#view #mlTabs{gap:6px}html.ml:not(#x):not(#y):not(#z) .wrap.wRail:not(#zz)>#view #mlTabs button{padding-inline:14px;flex:1 1 auto}}
 /* live, delayed or last price stands small and quiet beside the price, on the same line in the lists */
 html.ml:not(#x):not(#y) .fd b{font-weight:500;color:var(--mut)}html.ml:not(#x):not(#y) .fd b.fdL{color:var(--up)}html.ml:not(#x):not(#y) #view .srow .px>br{display:none}html.ml:not(#x):not(#y) #view .srow .px>[data-lp]{margin-inline-end:7px}
 @media(max-width:374px){html.ml:not(#x):not(#y) body[data-pg=watch] #view .row.srow{grid-template-columns:44px minmax(0,1fr) 78px 40px!important;gap:8px}html.ml:not(#x):not(#y) body[data-pg=watch] #view .row.srow>.rmn svg{width:44px;height:44px}}
