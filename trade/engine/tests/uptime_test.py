@@ -15,6 +15,17 @@ assert not u.market_open(T('2026-12-24T18:30:00')) and u.market_open(T('2026-12-
 assert [u.decide(b, o) for b, o in ((['x'], False), (['x'], True), ([], True), ([], False))] == ['open', None, 'close', None]
 u.get = lambda url, tries=1: (0, '')
 assert u.look() == ['The WOLF server does not answer. Prices, signals and phone access stand still.']
+# a normal session of 28 Dec 2026 (times in UTC when each signal table was ready): silent the whole day; one lost round silent, two are told
+done = ['14:14:30', '15:07:42', '15:37:51', '16:08:03', '16:36:52', '17:06:50', '17:36:57', '18:06:42', '18:37:11', '19:06:52', '19:36:44', '20:06:51', '20:37:17']
+def day(lost=()):
+    out, t = [], T('2026-12-28T14:30:00')
+    while t < T('2026-12-28T21:10:00'):
+        last = max(x for x in (T('2026-12-28T' + d) for d in done if d not in lost) if x <= t)
+        out += [t] if u.faults(True, {'px.json': 8, 'elc.json': (t - last).total_seconds() / 60}, t) else []
+        t += dt.timedelta(minutes=1)
+    return out
+assert day() == [] and day(['17:36:57']) == [] and day(['15:07:42']) == []
+assert day(['17:36:57', '18:06:42'])[0] == T('2026-12-28T18:12:00')
 # a whole outage: told once, quiet after that, 'works again' once
 stat, said = [], []
 u.time.sleep = lambda n: None
@@ -40,4 +51,4 @@ seq = iter([['down'], []])
 u.look = lambda: next(seq)
 stat.clear()
 assert run() == 0 and len(said) == 3   # one wrong look alone (a restart) says nothing
-print('uptime: 16 passed, 0 failed')
+print('uptime: 20 passed, 0 failed')

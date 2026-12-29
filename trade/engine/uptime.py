@@ -1,6 +1,6 @@
 """Watches the WOLF server from outside (29 Dec 2026, scorecard row 37). Run by .github/workflows/uptime.yml every 10 minutes, so it also works when the server itself is down.
 
-Checks: 1) the server answers /health; 2) in US market hours the price file is at most 20 minutes old and the signal file at most 45 minutes.
+Checks: 1) the server answers /health; 2) in US market hours the price file is at most 20 minutes old and the signal file at most 65 minutes (from 10:45 New York).
 When something is wrong twice in a row it speaks ONCE per outage: this run ends red (GitHub then mails) and one line goes over ntfy when a safe topic is set.
 The later runs of the same outage stay quiet. When all is well again it says so once. What it said last is kept as a commit status on one fixed old commit
 (issues are switched off in this repository, and a commit status needs no right to change code). Nothing about signals, names or phones is ever written: the repository is public.
@@ -11,7 +11,10 @@ from zoneinfo import ZoneInfo
 NY = ZoneInfo('America/New_York')
 SRV = os.environ.get('WOLF_SRV', 'https://vps-ac631ce1.vps.ovh.net')
 CLOSED = {'2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'}
-MAX = {'px.json': 20, 'elc.json': 45}
+# Measured in the job's own log of 28 Dec 2026: prices at most 8 minutes apart; the signal table is new every 30 minutes, ready 7 to 8 minutes after the
+# candle, so its normal age goes up to 31. One missed round makes 61. From the open until the first table of the day (10:08 New York) the old one is up to 54.
+MAX = {'px.json': 20, 'elc.json': 65}   # so: two missed rounds, never one
+FROM = {'px.json': 600, 'elc.json': 645}   # New York minute of the day from which each file is looked at (10:00 and 10:45)
 NAME = {'px.json': 'price file', 'elc.json': 'signal file'}
 CTX, MARK = 'wolf-uptime', '3925d93ef'   # name of the status, and the fixed commit that carries it
 
@@ -32,7 +35,10 @@ def faults(health, ages, now):
     if not market_open(now):
         return []
     out = []
+    n = now.astimezone(NY)
     for f, mx in MAX.items():
+        if n.hour * 60 + n.minute < FROM[f]:
+            continue
         a = ages.get(f)
         if a is None:
             out.append(f'The {NAME[f]} could not be read.')
