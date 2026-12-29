@@ -1,5 +1,6 @@
 """Full notify.py run: the BUY alert and the later SELL alert of the same trade must carry the same trade id (pid), for normal signals and WOLF 90."""
 import types, sys, json, io, os, tempfile, urllib.request
+import time as _t, tempfile as _tf; os.environ['WOLF_ACCESS_FILE'] = os.path.join(_tf.mkdtemp(), 'access.json'); json.dump(dict(at=_t.time(), ids=[]), open(os.environ['WOLF_ACCESS_FILE'], 'w'))   # the phone lock is not this test's subject (push_gate_test.py): the server has just said who has access
 P = F = 0
 def ok(c, m):
     global P, F
@@ -12,7 +13,7 @@ def run(items, sentf, subs):
     urllib.request.urlopen = lambda *a, **k: io.BytesIO(json.dumps({'subs': subs}).encode())
     d = tempfile.mkdtemp(); ef = os.path.join(d, 'e.json'); json.dump({'items': items}, open(ef, 'w'))
     os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', NTFY_TFS='4hb,8h,tps', NTFY_TOPIC='', PUSH_ALLOW_LEGACY='1')
-    sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__'})
+    sys.argv = ['notify.py', ef, sentf]; exec(open(NB).read(), {'__name__': '__main__', '__file__': os.path.abspath(NB)})
     return sent
 sf = os.path.join(tempfile.mkdtemp(), 'sent.json')
 for i, t in enumerate(['NVDA', 'KO', 'PDD', 'SONY', 'BTC', 'DXCM', 'AAPL', 'TSLA', 'MU', 'AMD']):

@@ -11,10 +11,10 @@ try: subs = json.load(urllib.request.urlopen(urllib.request.Request(url + '/subs
 except Exception as e: print('own: subs fail', e); sys.exit(0)
 subs = [s for s in subs if s.get('own')]
 # phone lock (security review 3, 19 Dec 2026; same rule as pushlib.webpush_all): only phones that registered with their WOLF access key
-# and still have access. Old registrations without a phone id are skipped unless PUSH_ALLOW_LEGACY=1 (changeover days only).
-_ids = None
+# and still have access. When the server gives no list (not even one of the last 24 hours), only selling and stop messages go out. Old registrations without a phone id are skipped unless PUSH_ALLOW_LEGACY=1 (changeover days only).
+_ids, _known = None, False
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import gate_ids; _ids = gate_ids()
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import access; _ids, _known = access()
 except Exception: pass
 subs = [s for s in subs if (s.get('dev') and (_ids is None or s['dev'] in _ids)) or (not s.get('dev') and os.environ.get('PUSH_ALLOW_LEGACY') == '1')]
 if not subs: sys.exit(0)
@@ -75,7 +75,7 @@ if _miss:
             except Exception: pass
     except Exception as e: print('own: price fail', type(e).__name__)
 # the morning message: the last price of the last session, and the file with today's Buy signals
-_mor = [s for s in subs if remind.wants(s)] if remind and remind.morning(_now) else []; _feed = None; _lastpx = {}
+_mor = [s for s in subs if remind.wants(s)] if remind and _known and remind.morning(_now) else []; _feed = None; _lastpx = {}
 if _mor:
     try: _feed = json.load(open(os.path.join(DD, 'dips.json')))
     except Exception: print('morning: no signal file')
@@ -104,6 +104,7 @@ def reminders(s):
     """Send this phone's reminders; returns the keys to remember. A message that could not be handed over is not remembered, so it is tried again."""
     done = []
     for keys, m in remind.due(s, _now, fresh, coin):
+        if m and not _known and not m['title'].startswith('🔔'): continue   # 'Did you buy it?' waits until the server answers
         try:
             if m:
                 webpush(subscription_info=s['sub'], data=json.dumps(m), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
@@ -115,7 +116,7 @@ for s in subs:
     fired = set(s.get('fired') or []); new = []
     try: new += reminders(s) if remind else []
     except Exception as e: print('reminder error', type(e).__name__, e)
-    try: new += good_morning(dict(s, fired=[*fired, *new])) if remind else []
+    try: new += good_morning(dict(s, fired=[*fired, *new])) if remind and _known else []
     except Exception as e: print('morning error', type(e).__name__, e)
     for o in s['own']:
         if str(o.get('id', ''))[:2] in ('S|', 'Q|', 'M|'): continue
@@ -145,6 +146,7 @@ for s in subs:
         for k, title, body in ev:
             kk = o['id'] + '|' + k
             if kk in fired: continue
+            if not _known and k == 'hit': continue   # a price line is no sale of an own trade
             try:
                 webpush(subscription_info=s['sub'], data=json.dumps(dict(title=title, body=body + '\nNot financial advice. Every trade has risk; figures are estimates.', url=f'https://mandanamkl-eng.github.io/wolf/trade/#{t}', sym=t)), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600)
                 new.append(kk); print('own alert', t, k)

@@ -1,5 +1,5 @@
 # Tests the gate does NOT run, with the reason. Printed in every run, so that nobody takes them for green. Remove a line when its cause is gone.
-tests/test_security_push.py  OPEN FAULT, not an old test: 4 of 4 fail on main. If the WOLF server cannot say who has access, or a phone has an old registration without an id, main still sends the full alert. The stricter rule is only on claude/project-thread-yv710x
+tests/test_security_push.py  tests yv710x's stricter rule (file not copied). Main keeps the server's last list for 24 hours instead (judge, 29 Dec 2026): push_gate_test.py. Still open: registrations without an id get alerts while PUSH_ALLOW_LEGACY is 1
 account_test.js              needs server/accounts.js, only on claude/project-thread-yv710x
 server/relay.test.js         needs server/rooms.js, only on claude/project-thread-yv710x (file not copied)
 server/rooms.test.js         needs server/accounts.js, only on claude/project-thread-yv710x (file not copied)
