@@ -23,9 +23,9 @@ PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
 # BUY and SELL only, one short line, only to a long random or token-locked topic; nothing here posts to ntfy directly any more.
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import gate_ids, ntfy_all as _ntfy
-except Exception:
-    _ntfy = lambda m: None
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import access, own_only, no_id, ntfy_all as _ntfy
+except Exception:   # without the phone lock nothing goes out
+    _ntfy = lambda m: None; access = lambda: (None, False); own_only = lambda s, m: False; no_id = len
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
@@ -37,7 +37,7 @@ def webpush_all(msgs):
         subs = json.load(urllib.request.urlopen(rq, timeout=20)).get('subs', [])
     except Exception as e: print('push list fail', type(e).__name__); return
     # phone lock (same rule as pushlib.webpush_all): only phones that registered with their WOLF access key and still have access
-    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    ids, known = access(); no_id(subs); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
     except Exception: remind = None
     gone = []; okn = badn = 0; rung = set(); took = {str(m.get('title') or ''): 0 for m in msgs or []}; tooky = {e['sym']: 0 for e in YEL}   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
@@ -51,13 +51,14 @@ def webpush_all(msgs):
                 for e in YEL:
                     if e['grp'] or e['sym'] in (s.get('fav') or []): tooky[e['sym']] += 1
             else: took[str(m.get('title') or '')] += 1
-        if np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks and coins only
+        if known and np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks and coins only
             import turnalarm
             mine = [turnalarm.yellow_message([dict(e, mine=e['sym'] in (s.get('fav') or [])) for e in YEL if e['grp'] or e['sym'] in (s.get('fav') or [])])]
         for m in [x for x in mine if x] + list(msgs or []):
             if m.get('turn') and m not in mine:   # turn alarm (owner 23 + 25 Dec 2026): only a phone that switched it on; AI stocks, coins and the phone's own watchlist; at most 3 in one run
                 if not np.get('turn') or not (m.get('grp') or m.get('sym') in (s.get('fav') or [])) or nturn >= 3: continue
                 nturn += 1
+            if not known and not own_only(s, m): continue
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
             if m.get('own') and not held: continue   # 25 Dec 2026: a paused rule's SELL goes only to a phone that logged that very trade (also not to old registrations or 'every SELL')

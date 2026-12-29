@@ -68,9 +68,9 @@ urllib.request.urlopen = lambda rq, timeout=0: R(json.dumps({'subs': subs}).enco
 os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); os.environ.pop('PUSH_ALL_KINDS', None); os.environ.pop('PUSH_FAV_ONLY', None)
 src = open(os.path.join(ENG, 'notify.py'), encoding='utf-8').read(); fn = src[src.index('def webpush_all'):src.index('\nnew = []')]
 Y = [e for _, e in go({'MU': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'AMD': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'KO': it(1, -1, -.9, -1.4, 1, 1, .3, .1), 'NVDA': it(1, -1, .1, -.1, 1, 1, .3, .1), 'ORCL': it(1, -1, .1, -.1, 1, 1, .3, .1)})]
-g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'gate_ids': lambda: {'a', 'b', 'c'}, 'YELLOW': Y}; exec(fn, g); g['webpush_all']([])
+g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'access': lambda: ({'a', 'b', 'c'}, True), 'no_id': len, 'own_only': pushlib.own_only, 'YELLOW': Y}; exec(fn, g); g['webpush_all']([])
 ok([e for e, _ in got] == ['on'] and all(n in got[0][1]['body'] for n in ('MU', 'AMD', 'NVDA')) and not any(n in got[0][1]['body'] for n in ('KO', 'ORCL')), 'one message, only on the phone with the switch on; KO is on the watchlist but no AI stock, ORCL turned near the middle: ' + str([e for e, _ in got]))
-pushlib.gate_ids = lambda: {'a', 'b', 'c'}; pushlib.ntfy_all = lambda m: None; APP = 'https://mandanamkl-eng.github.io/wolf/trade/'
+pushlib.access = lambda: ({'a', 'b', 'c'}, True); pushlib.ntfy_all = lambda m: None; APP = 'https://mandanamkl-eng.github.io/wolf/trade/'
 def send(m): got.clear(); pushlib.webpush_all([m]); return [e for e, _ in got]
 ok(send(dict(kind='info', title='⚠️ Near stop · XLP · R', body='b', sym='XLP', url=APP + '?mt=etfr|XLP|d1')) == ['on'], 'near stop: the phone that logged the trade')
 ok(send(dict(kind='info', title='⚠️ Near stop · XLV · R', body='b', sym='XLV', url=APP + '?mt=etfr|XLV|d1')) == [], 'near stop of a trade nobody logged: silent')
