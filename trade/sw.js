@@ -53,6 +53,8 @@ self.addEventListener('fetch', e => {
       return r;
     } catch (err) {
       const m = await caches.match(e.request, { ignoreSearch: u.pathname.endsWith('.json') });
+      // the last copy is marked: the app shows it as old data, and never takes it for the server's answer (29 Dec 2026)
+      if (m && u.pathname.includes('/data/')) { const h = new Headers(m.headers); h.set('x-wolf-saved', '1'); return new Response(m.body, { status: m.status, headers: h }) }
       if (m) return m;
       // offline, a tapped alert (?buy=, ?radar=) or a ?v= reload is not in the cache under that address: open the app itself (code review 25 Dec 2026)
       if (page && app) { const h = await caches.match(HERE); if (h) return h }
@@ -90,7 +92,8 @@ function oneLine(b, kind) {
   let o;
   if (kind === 'buy') { const st = sl && sl[1], by = (L.find(x => /sells? by/i.test(x)) || '').match(/sells? by ([^,.(]+)/i);
     o = L[0].replace(/\s+now\s+/i, ' ').replace(/\.? A look, not a buy call\.?( You decide\.?)?/i, '') + (st ? ' · stop ' + st : '') + (by ? ' · sell by ' + by[1].replace(/\s+at the latest/i, '').trim() : '') }
-  else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = 'Sell now' + (r ? ' · result ' + r : '') }
+  // a stock's sale by a daily rule waits for the next open; the phone said "Sell now" under it (29 Dec 2026)
+  else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = (/when (the US market|New York) opens|next (US |New York )?open/i.test(L.slice(0, 2).join(' ')) ? 'Sell when New York opens' : 'Sell now') + (r ? ' · result ' + r : '') }
   else o = (L[0].match(/^.{12,}?[.!?](?=\s|$)/) || [L[0]])[0];
   o = o.replace(/\s+/g, ' ').trim();
   return o.length > 90 ? o.slice(0, 88).replace(/\s+\S*$/, '').replace(/[\s·,;:.]+$/, '') + '…' : o;

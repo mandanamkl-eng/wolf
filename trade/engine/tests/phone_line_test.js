@@ -10,6 +10,8 @@ async function show(m,cfg={},st=200,ok2=true){const H={},out=[],store={cfg:JSON.
   ['Swing',{kind:'buy',title:'x',body:"KO reached this rule's buy point, ~70.00. A look, not a buy call. You decide.\nThis rule is not proven.\n🛑 Stop-loss: 56.00 (-20%). Sell if"+D},"KO reached this rule's buy point, ~70.00 · stop 56.00"],
   ['no stop',{kind:'buy',title:'x',body:"SPY reached WOLF 90's buy point, ~610.2 (part 2 of 4). A look, not a buy call. You decide.\n🛑 Safety stop: none. In the test it was down 12% to 24%"+D},"SPY reached WOLF 90's buy point, ~610.2 (part 2 of 4)"],
   ['sell',{kind:'sell',title:'x',body:'Sell KO now ~71\nWhy: x\nWOLF counted from 69. Result about +2.1% after costs'+D},'Sell now · result +2.1%'],
+  ['Swing sale',{kind:'sell',title:'x',body:'Sell KO when the US market opens next (~71.00)\nWhy: the bounce is over\nWOLF counted from 69. Result about +2.1% after costs'+D},'Sell when New York opens · result +2.1%'],
+  ['evening sale',{kind:'sell',title:'Sell KO when New York opens',body:'The time to sell has come. Sell at the next open, 15:30 Oslo time on most days.'+D},'Sell when New York opens'],
   ['turn',{kind:'look',title:'x',body:'The 4-hour chart just turned up, daily was already rising.\nYellow line now: 4h −0.9σ.'},'The 4-hour chart just turned up, daily was already rising.'],
   ['reminder',{kind:'rem',title:'x',body:'If yes, WOLF reminds you when to sell. Tap to answer.'},'If yes, WOLF reminds you when to sell.']];
  for(const [n,m,w] of T){const [,b]=await show(m);ok(b===w+N,n+': '+JSON.stringify(b))}
