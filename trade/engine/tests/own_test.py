@@ -54,7 +54,7 @@ for p in posted:
         a = k.split('|'); got.setdefault((f"e{p['id'][2:]}", '|'.join(a[:3])), set()).add(a[3])
 for key, ev in expect.items(): ok(got.get(key, set()) == ev, f'{key} expected {ev} got {got.get(key)}')
 ok(len(sent) == sum(len(v) for v in expect.values()), f'push count {len(sent)}')
-ok(all(m['url'].endswith('#' + m['sym']) and 'Not advice' in m['body'] for _, m in sent), 'message format')
+ok(all(m['url'].endswith('#' + m['sym']) and 'Not financial advice' in m['body'] for _, m in sent), 'message format')
 print('random trades:', sum(len(v) for v in expect.values()), 'alerts expected over 400 trades')
 # ---- 2) run again with the fired keys stored: nothing must be sent twice
 for s in subs:
