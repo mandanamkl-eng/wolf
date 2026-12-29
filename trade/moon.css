@@ -50,7 +50,7 @@ html.ml:not(#x) .mlShut>:first-child{padding-right:32px;margin:0!important}
 html.ml:not(#x) .hdr h1{font-family:var(--serif)!important;font-weight:400!important;letter-spacing:.3em!important;font-size:21px!important}
 html.ml:not(#x) .lvb{border-bottom:0!important;padding-bottom:4px!important}
 html.ml:not(#x) .wrap #f{margin:4px 0!important}
-html.ml:not(#x) #f input,html.ml:not(#x) #f button{border-radius:14px!important;border-color:var(--edge)!important;min-height:46px!important;height:46px}
+html.ml:not(#x) #f input,html.ml:not(#x) #f>button{border-radius:14px!important;border-color:var(--edge)!important;min-height:46px!important;height:46px}
 
 /* sections: words on one quiet line, a small moon under the open one */
 .mlTabs{display:flex;justify-content:space-between;margin:2px 0 0;background:var(--bg);position:sticky;top:0;z-index:19;border-bottom:1px solid var(--edge)}
@@ -634,7 +634,7 @@ html.ml:not(#x):not(#y) .symbar #fv{border:1px solid var(--acc)!important;backgr
 html.ml:not(#x):not(#y) .symbar #fv:active{background:var(--tileP)!important;transform:scale(.97)}
 html.ml:not(#x):not(#y) #f input{border:1px solid var(--tileE)!important;background:var(--tile)!important}
 html.ml:not(#x):not(#y) #f input:focus{border-color:var(--acc)!important;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-html.ml:not(#x):not(#y) #f button{background:var(--tile)!important;border:1px solid var(--acc)!important;color:var(--acc)!important;font-weight:600}
+html.ml:not(#x):not(#y) #f>button{background:var(--tile)!important;border:1px solid var(--acc)!important;color:var(--acc)!important;font-weight:600}
 /* Wolf Moon: the one tile with a gold edge already when shut */
 html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
 
@@ -1140,3 +1140,13 @@ html.ml:not(#x):not(#y) body[data-pg=company] #view h2 .symmn u{text-align:cente
 html.ml:not(#x):not(#y) :is(.mlMoreB,#den,.det>a.chip,.det>button.chip){min-height:44px}
 html.ml:not(#x):not(#y) :is(.f2a,.fdb){min-height:44px;margin-block:-8px}html.ml:not(#x):not(#y) .mlbar>.tabs{flex-wrap:wrap!important;overflow:visible!important}
 @media(max-width:350px){html.ml:not(#x):not(#y) .tabs:has(>.tfM){gap:4px!important;flex-wrap:wrap!important}html.ml:not(#x):not(#y) .tabs:has(>.tfM)>.chip{flex:1 1 0!important;min-width:44px;padding-inline:0!important;text-align:center;justify-content:center}html.ml:not(#x):not(#y) .tabs>.tfM[aria-expanded=false]{font-size:0!important}html.ml:not(#x):not(#y) .tabs>.tfM[aria-expanded=false]::before{content:"＋";font-size:16px}html.ml:not(#x):not(#y) .tabs>.tfE{flex:1 0 100%}}
+/* the boxes are put in their places by moon.js. Before that the page is not shown, so nothing jumps on a slow phone (index.html shows it after 2.5 s in any case) */
+html.ml:not(.mlOk) :is(#view,#foot){visibility:hidden}
+html.ml:not(.mlOk) .wrap::after{content:"Loading…";position:fixed;top:45%;left:0;right:0;text-align:center;color:var(--mut);font-size:16px}
+/* the ten beginners' walk, 29 Dec 2026: company name under the letters, choices in "Add what you own", short settings */
+html.ml:not(#x):not(#y) .mlCo{display:block;margin-top:4px;font:500 17px/1.25 var(--ui);letter-spacing:0;color:inherit;opacity:.92}
+html.ml:not(#x):not(#y) .mlNames .mlCo{margin-top:2px;font-size:14px;color:var(--mut);opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44vw}
+html.ml:not(#x):not(#y) .roL{display:grid;gap:6px}html.ml:not(#x):not(#y) .roL:empty{display:none}html.ml:not(#x):not(#y) .roL p{margin:0}
+html.ml:not(#x):not(#y) .roL button{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card2);color:var(--ink);font:400 15px/1.25 var(--ui);text-align:start;cursor:pointer}.roL button b{flex:none;min-width:52px}.roL button span{color:var(--mut)}
+.bgU{margin:0;padding-inline-start:22px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:start}
+.stM>summary{min-height:48px;display:flex;align-items:center;margin-top:10px;font-weight:600;font-size:16px;cursor:pointer}
