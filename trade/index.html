@@ -748,7 +748,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798143903';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798143904';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -3654,7 +3654,7 @@ function $Leq(usd){const c=FXC[CUR];if(!c||!(usd!=null&&isFinite(usd)))return ''
   return ` <span class="mut" style="font-size:.92em">(≈ ${v<0?'−':''}${n} ${c} at 1 USD = ${f.r.toFixed(2)} ${c}, ${E(new Date(f.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))})</span>`}
 // one rule, one name (three readers, 25 Dec 2026, B9): the same rule was "Trend · WOLF" in My trades and "WOLF Swing" on Signals. The name comes from the claims file, as on the rule's own card
 const sysName=(k,t)=>clName(k==='m4'||k==='M4'?(t&&CR[t]?'crypto':'swing'):k==='m4x'?'intense':k);
-function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:flex-end;justify-content:center;padding:16px';
+function sheet(html){askW();const m=document.createElement('div');m.id='sheet';m.style.cssText='position:fixed;inset:0;background:#000a;z-index:99;display:flex;align-items:flex-end;justify-content:center;padding:16px';
   m.innerHTML=`<div class="sum" role="dialog" aria-modal="true" style="width:100%;max-width:460px;padding:18px;max-height:92vh;overflow:auto">${html}</div>`;m.onclick=e=>{if(e.target===m)m.remove()};const o=$('sheet');if(o)o.remove();
   // accessibility (21 Dec 2026): a sheet is a dialog named by its first heading; Escape closes it (not the first-run welcome); Tab stays inside; focus returns to where it was
   const dlg=m.firstElementChild,hd=dlg.querySelector('b');if(hd){hd.id='shT'+Date.now();dlg.setAttribute('aria-labelledby',hd.id)}else dlg.setAttribute('aria-label','WOLF');
@@ -3665,14 +3665,18 @@ function sheet(html){const m=document.createElement('div');m.id='sheet';m.style.
   const f0=dlg.querySelector('input,button');if(f0)setTimeout(()=>{try{if(!dlg.contains(document.activeElement))f0.focus({preventScroll:true})}catch(x){}},30);return m}
 function pidGate(pid){return pidState(pid)==='ok'}
 const ASKW={};
-function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid])return;
+// what a person sees between the tap on an alert and the form: WOLF is fetching. sheet() takes it away; askW() without a name too
+function askW(t){const o=document.getElementById('askW');if(!t){if(o)o.remove();return}if(o)return;const m=document.createElement('div');m.id='askW';m.setAttribute('role','status');
+  m.style.cssText='position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:98;max-width:460px;margin:0 auto;padding:16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;font-weight:700;text-align:center;box-shadow:0 8px 30px #0006';
+  m.textContent=`⌛ Getting the latest signals for ${t}…`;document.body.appendChild(m);setTimeout(()=>m.remove(),45e3)}
+function askBought(pid,tries){const t=pid.split('|')[0];if(POS[pid]){askW();return}
   // 29 Dec 2026: on a slow connection the form opened before the signals had arrived and said "Entry window closed", which was not true. It waits for them, 20 s at most, then says that it does not know. The same while the first prices are on their way, 8 s at most: the form stood on "waiting for a fresh price" after the price had come
-  if(tries!=='past'&&!pid.startsWith('own|')&&!oppX(pid)&&(!D.at||!M4||M4.miss)){if((ASKW[pid]=(ASKW[pid]||0)+1)<=40){setTimeout(()=>askBought(pid,tries),500);return}delete ASKW[pid];
+  if(tries!=='past'&&!pid.startsWith('own|')&&!oppX(pid)&&(!D.at||!M4||M4.miss)){if((ASKW[pid]=(ASKW[pid]||0)+1)<=40){askW(t);setTimeout(()=>askBought(pid,tries),500);return}delete ASKW[pid];
     const m0=sheet(`<div style="font-size:28px">⌛</div><b style="font-size:20px">No answer yet for ${E(t)}</b><p class="mut" data-why="notloaded" style="margin:8px 0 12px;font-size:14px">The signals have not arrived on this phone, so WOLF can not say if this one still holds. Check the connection and open it again.</p><button class="chip" id="abN" style="width:100%;padding:12px;font-weight:700">OK</button>`);m0.querySelector('#abN').onclick=()=>m0.remove();return}
-  if(tries!=='past'&&!pid.startsWith('own|')&&!D.pxat&&['stale','noprice'].includes(decide(pid).why)&&(ASKW[pid]=(ASKW[pid]||0)+1)<=16){setTimeout(()=>askBought(pid,tries),500);return}
-  const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
+  if(tries!=='past'&&!pid.startsWith('own|')&&!D.pxat&&['stale','noprice'].includes(decide(pid).why)&&(ASKW[pid]=(ASKW[pid]||0)+1)<=16){askW(t);setTimeout(()=>askBought(pid,tries),500);return}
+  const px=pxNow(t)||sigPx(pid);if(!px&&(tries||0)<12){askW(t);setTimeout(()=>askBought(pid,(tries||0)+1),500);return}
   // audit W05/W20: re-check the signal at the moment the form opens (also from an old alert). Not valid any more = no new BUY; logging an earlier real buy stays possible.
-  {const it=(D.items||{})[t];if(tries!=='past'&&!pid.startsWith('own|')&&it&&!it.ch&&!SRCL[pid]&&decide(pid).why==='sourceunknown'){SRCL[pid]=1;ensureCh(t).then(()=>askBought(pid,tries));return}}   // the candles for the price check are not here yet: load them, then decide
+  {const it=(D.items||{})[t];if(tries!=='past'&&!pid.startsWith('own|')&&it&&!it.ch&&!SRCL[pid]&&decide(pid).why==='sourceunknown'){SRCL[pid]=1;askW(t);ensureCh(t).then(()=>askBought(pid,tries));return}}   // the candles for the price check are not here yet: load them, then decide
   if(tries!=='past'&&!pid.startsWith('own|')&&!pidGate(pid)){const dd=decide(pid);   // 25 Dec 2026 (I33): the one true reason, not a list of five possible ones
     const mm=sheet(`<div style="font-size:28px">⌛</div><b style="font-size:20px">${dd.k==='EXPIRED'?'Entry window closed for '+E(t):'No new buy now for '+E(t)}</b><p class="mut" data-why="${dd.why}" style="margin:8px 0 12px;font-size:14px">${decText(dd)}</p><button class="chip" id="abP" style="width:100%;padding:12px">I already bought it earlier: log it</button><button class="chip" id="abN" style="width:100%;padding:12px;margin-top:8px;font-weight:700">OK</button>`);
     mm.querySelector('#abN').onclick=()=>mm.remove();mm.querySelector('#abP').onclick=()=>{mm.remove();askBought(pid,'past')};return}
