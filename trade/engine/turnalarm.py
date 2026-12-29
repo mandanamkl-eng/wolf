@@ -108,17 +108,18 @@ def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     if not L: return None
     ar = lambda e: '↗' if e['way'] > 0 else '↘'
     rank = {'low4': 0, 'low1': 1}; L = sorted(L, key=lambda e: (not e.get('mine'), rank.get(e.get('kind'), 2), -abs(e['z4']) - abs(e['zd'])))   # own watchlist first, then a turn up from low, then the strongest
-    sig = lambda e: (f"1h {SIG(e['z1'])}, " if 'z1' in e else '') + f"4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"; low = lambda e: e.get('kind') in rank
+    sig = lambda e: (f"1h {SIG(e['z1'])}, " if 'z1' in e else '') + f"4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"; low = lambda e: e.get('kind') in rank and e['way'] > 0   # from low is only ever a turn up
     if len(L) == 1:
         e = L[0]; up = e['way'] > 0; w = 'up' if up else 'down'; g = 'rising' if up else 'falling'
-        line = f"The 1-hour chart just turned {w}. 4-hour and daily were already {g}." if e['new'] == ['1h'] else f"The 4-hour and daily charts both just turned {w}." if len(e['new']) == 2 else \
-               f"The {'4-hour' if e['new'] == ['4h'] else 'daily'} chart just turned {w}, {'daily' if e['new'] == ['4h'] else '4-hour'} was already {g}."
+        # the first line names Momentum, because a short title no longer does; one sentence, since a phone shows only the first
+        line = f"Momentum just turned {w} on 1-hour, 4-hour and daily were already {g}." if e['new'] == ['1h'] else f"Momentum just turned {w} on both 4-hour and daily." if len(e['new']) == 2 else \
+               f"Momentum just turned {w} on {'4-hour' if e['new'] == ['4h'] else 'daily'}, {'daily' if e['new'] == ['4h'] else '4-hour'} was already {g}."
         return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: {f'turned {w} from low' if low(e) else f'momentum turned {w}'}",
                     body=f"{line}\nYellow line now: {sig(e)}.\n{WHAT} Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
     n = [f"{e['sym']} {ar(e)}" for e in L]; k = sum(map(low, L)); up = sum(e['way'] > 0 for e in L); dn = len(L) - up
     # an iPhone shows about 34 characters of a title (29 Dec 2026): the count and the way there, the names in the first line
     ttl = f"turned: {up} up, {dn} down" if up and dn else f"turned {'up' if up else 'down'}"
-    line = f"{', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}: 4-hour and daily charts together{f' ({k} from low)' if k else ''}."
+    line = f"{', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}: Momentum on 4-hour and daily{f' ({k} from low)' if k else ''}."
     return dict(kind='look', turn='both', sym=None, title=f"🌙 {len(L)} names {ttl}",
                 body=f"{line}\n" + '\n'.join(f"{e['sym']} {ar(e)}{' from low' if low(e) else ''}: {sig(e)}" for e in L) + f'\nThe yellow line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
 
@@ -132,6 +133,6 @@ def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
         if k in sent: continue
         if any((x.get('y') or {}).get('s', a['s']) != a['s'] for x in (a, d)): continue   # 28 Dec 2026: never "turned up" while the yellow line itself still falls
         grp = _grp(t, it, AI)   # owner 25 Dec 2026: the alarm covers the AI stocks and the coins (and a phone's own watchlist)
-        out.append((k, dict(kind='look', turn=way, sym=t, grp=grp, title=f"{'🌙↗' if way == 'up' else '🌙↘'} {t}: Cycle and Momentum turned {way}",
-                            body=f"Two WOLF charts now point {way} on 4-hour and daily. Information, not a {'buy' if way == 'up' else 'sell'} signal. You decide.", url=f"{base}?turn={way}#{t}")))
+        out.append((k, dict(kind='look', turn=way, sym=t, grp=grp, title=f"{'🌙↗' if way == 'up' else '🌙↘'} {t}: Cycle and Momentum {way}",
+                            body=f"Both have now turned {way} on 4-hour, daily points {way} too. Information, not a {'buy' if way == 'up' else 'sell'} signal. You decide.", url=f"{base}?turn={way}#{t}")))
     return out
