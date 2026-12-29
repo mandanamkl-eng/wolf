@@ -48,6 +48,9 @@ jobs:
         if: always()
         working-directory: trade/engine/tests
         run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules node -r ./_offline.js tf_agree.js ../../index.html
+      - name: fingerprints of the page's own scripts (only when the page carries them)
+        if: always()
+        run: if [ -f trade/tools/csp.js ]; then node trade/tools/csp.js --check; else echo "no trade/tools/csp.js here"; fi
       - name: app in the browser
         if: always()
         run: |   # the same invented data as above; the "old app" of the saved-data test is the newest app on main with another build number
