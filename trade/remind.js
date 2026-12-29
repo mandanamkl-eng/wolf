@@ -29,6 +29,10 @@ function check(pid){const o=X.POS[pid];if(!o||o.own)return null;const q=posState
   const d=due(p,{rule:!!(q&&!q.hold&&!q.why),px,now:Date.now(),no:R.no[pid],hit:q&&!q.hold&&q.why||R.hit[pid]});
   if(d&&(d.k==='stop'||d.k==='price')&&R.hit[pid]!==d.k){R.hit[pid]=d.k;save()}return d?{...d,plan:p}:{k:q&&!q.unknown&&(px>0||!(p.st>0))?'keep':'unknown',plan:p}}
 const WHY={rule:'WOLF\u2019s rule now says sell.',stop:'It fell to the stop price. Sell to limit the loss.',time:'The time is up: sell whatever the price is.',price:'It reached your sell price.',day:'Today is the last day to sell.'};
+// row 63, 29 Dec 2026: "It reached your sell price" stood beside a lower price. When the price has moved back, both are said: what was reached, when (if the job wrote the day), and the price now
+function whyOf(pid,k){const w=WHY[k];if(k!=='price'&&k!=='stop')return w;const p=plan(pid),L=k==='price'?p.tg:p.st,n=price(sym(pid));if(!(L>0)||!(n>0)||(k==='price'?n>=L:n<=L))return w;
+  const j=isDip(pid)&&DP()&&DP().get(pid)||{},d=/^\d{4}-\d\d-\d\d$/.test(j.exit_day||'')?' on '+new Date(j.exit_day+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short'}):' earlier';
+  return `It ${k==='price'?'reached your sell price of':'fell to the stop price of'} $${pxFmt(L)}${d}. The price is now $${pxFmt(n)}.`}
 // ---- "Did you buy it?"
 function shown(pid,P){if(!simple()||document.hidden||X.POS[pid]||R.seen[pid])return;const d=decide(pid);if(d.k!=='READY')return;const n=tradeNums(pid),now=Date.now();R.seen[pid]={px:d.px,st:n.stop||null,tg:n.tg||null,at:now,end:d.until>now?d.until:now+DAY};save(true)}
 const asks=()=>Object.keys(R.seen).filter(k=>!X.POS[k]&&!X.SKIP[k]&&open(R.seen[k],Date.now()));
@@ -111,7 +115,7 @@ const later=(pid,c)=>`<p class="rmP">WOLF said sell. ${E(WHY[c.of])} You chose \
 function list(){const L=[];for(const k in X.POS){const c=check(k);if(c)L.push({pid:k,t:sym(k),...c})}const o={stop:0,rule:1,time:2,price:3,day:4,later:5,unknown:6,keep:7};return L.sort((a,b)=>o[a.k]-o[b.k])}
 // what stands on top of Home when it is not a new Buy. buys = names WOLF says Buy for now. null = moon.js draws its own Home
 function top(buys){const L=list(),S=L.filter(x=>WHY[x.k]);buys=buys.filter(t=>!L.some(x=>x.t===t));const A=asks().filter(k=>!buys.includes(sym(k))),K=L.filter(x=>!WHY[x.k]),ln=(x,w)=>`<button type="button" class="rmL" data-nm="${E(x.t)}">${w} ${E(x.t)}</button>`,rest=a=>a.map(x=>ln(x,x.k==='later'?'You own':'Keep')).join('');
-  if(S.length){const x=S[0],P=(plainOf(x.t)||{}).plan;return {own:true,html:`<section data-k="sell" aria-label="Sell ${E(x.t)}"><h2 class="rmH" data-k="sell">Sell ${E(x.t)}${co(x.t)}</h2><p class="rmP">${WHY[x.k]}</p>${P&&P.k==='sell'?rowsOf(P):''}${sellBtns(x.pid,x.k)}</section>`,more:S.slice(1).map(y=>ln(y,'Also sell')).join('')+(buys.length?`<button type="button" class="rmL" data-nm="${E(buys[0])}">${buys.length} to buy</button>`:'')+rest(K)}}
+  if(S.length){const x=S[0],P=(plainOf(x.t)||{}).plan;return {own:true,html:`<section data-k="sell" aria-label="Sell ${E(x.t)}"><h2 class="rmH" data-k="sell">Sell ${E(x.t)}${co(x.t)}</h2><p class="rmP">${E(whyOf(x.pid,x.k))}</p>${P&&P.k==='sell'?rowsOf(P):''}${sellBtns(x.pid,x.k)}</section>`,more:S.slice(1).map(y=>ln(y,'Also sell')).join('')+(buys.length?`<button type="button" class="rmL" data-nm="${E(buys[0])}">${buys.length} to buy</button>`:'')+rest(K)}}
   if(A.length){const k=A[0],s=R.seen[k],t=sym(k);return {own:true,html:`<section data-k="ask" aria-label="Did you buy ${E(t)}"><h2 class="rmH">Did you buy ${E(t)}?${co(t)}</h2><p class="rmP">WOLF showed it on ${dayN(s.at)}. If you bought it, WOLF tells you when to sell.</p><button type="button" class="mlDo" data-ryes="${E(k)}">Yes, I bought it</button><button type="button" class="rmN rmBig" data-rask="${E(k)}">No</button></section>`,more:(buys.length?`<button type="button" class="rmL" data-nm="${E(buys[0])}">${buys.length} to buy</button>`:'')+rest(K)}}
   if(!K.length)return null;if(buys.length)return {own:false,html:'',more:rest(K)};
   const x=K[0],P=(plainOf(x.t)||{}).plan,one=x.k==='keep'&&P&&P.k==='keep'?`<h2 class="rmH">Keep ${E(x.t)}${co(x.t)}</h2><p class="rmP">Nothing to do now.</p>${rowsOf(P)}`:x.k==='later'?`<h2 class="rmH">You own ${E(x.t)}${co(x.t)}</h2>${later(x.pid,x)}${sellBtns(x.pid,'later')}`:`<h2 class="rmH">You own ${E(x.t)}${co(x.t)}</h2><p class="rmP">WOLF could not check it now. Look again later.</p>${P?rowsOf(P):''}`;
@@ -124,6 +128,6 @@ function again(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function home(){try{again()}catch(e){__quiet(e)}}
 // a tapped phone message: ?rem=<id>[&w=stop|price]. The question or the sale stands on top of Home
 function tapped(id,w){const [k,t]=String(id).split('|'),I=ids(),p=k==='S'?Object.keys(I).find(x=>I[x].id===id):null,h={stop:'stop',price:'price',wolf:'rule'}[w];if(p&&h){R.hit[p]=h;save()}go('trade');if(simple())return;const q=k==='Q'&&asks().find(x=>ask(t,R.seen[x]).id===id);if(p)askSold(p);else if(q)askBought(q,'past')}
-root.WREM=Object.assign(api,{list,top,shown,amOk,entries,ready,sig,sent,saved,form,add,mine,alarm,strip,tapped,turnOn,check,WHY,later,sellBtns,get R(){return R}});
+root.WREM=Object.assign(api,{list,top,shown,amOk,entries,ready,sig,sent,saved,form,add,mine,alarm,strip,tapped,turnOn,check,WHY,whyOf,later,sellBtns,get R(){return R}});
 try{const u=new URLSearchParams(location.search),i=u.get('rem');if(i)tapped(i,u.get('w'))}catch(e){__quiet(e)}
 })(typeof self!=='undefined'?self:this);
