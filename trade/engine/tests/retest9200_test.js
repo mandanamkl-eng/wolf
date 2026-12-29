@@ -1,7 +1,9 @@
 // ChatGPT retest of build 9200 (18 Dec 2026): the 6 priority items, against THIS build. Fixed clock and data; fake keys only;
 // every eToro call goes to a local mock (no network, no account, no order leaves the test).
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(TEST|ZZT|ZZQ)$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const errs=[];
 const ny=s=>{const d=new Date(s+':00Z');const o=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(d).find(x=>x.type==='timeZoneName').value.match(/GMT([+-]\d+)/);return d.getTime()-(+o[1])*36e5};
 const M={open:{TEST:{kind:'stocks',sig_d:'2026-12-17',px:100,stop:95,tg:105}},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{TEST:{px:100}}};
 const ctx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await ctx.clock.install({time:ny('2026-12-18T09:45')});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -70,7 +72,7 @@ const r6=await p.evaluate(()=>{__wt.ledgerReset();const P_=__wt.POS;for(const k 
   Storage.prototype.setItem=set;const s=document.getElementById('sheet');if(s)s.remove();
   return {open:!!__wt.POS['ZZ|own|1'],done:__wt.DONE.length,ls:JSON.parse(localStorage.getItem('wt_done')||'[]').length,pos:!!JSON.parse(localStorage.getItem('wt_pos')||'{}')['ZZ|own|1']}});
 ok(r6.open&&r6.done===0&&r6.ls===0&&r6.pos,'item 6: wt_pos write fails -> sale not booked, trade still open (also after reload) '+JSON.stringify(r6));
-const r6b=await p.evaluate(pid=>{const P_=__wt.POS;for(const k in P_)delete P_[k];__wt.posSave();askBought(pid,'past');const m=document.getElementById('sheet');m.querySelector('#mtPx').value='';m.querySelector('#mtA').value='100';m.querySelector('#mtY').click();
+const r6b=await p.evaluate(pid=>{const P_=__wt.POS;for(const k in P_)delete P_[k];__wt.posSave();askBought(pid,'past');const m=document.getElementById('sheet');m.querySelector('#mtDt').value='2026-12-17';m.querySelector('#mtPx').value='';m.querySelector('#mtA').value='100';m.querySelector('#mtY').click();
   const a={saved:!!__wt.POS[pid],still:!!document.getElementById('sheet')};m.querySelector('#mtPx').value='99.5';m.querySelector('#mtY').click();a.px=(__wt.POS[pid]||{}).px;return a},PID);
 ok(!r6b.saved&&r6b.still&&r6b.px===99.5,'item 6: manual buy with an empty price is refused (no estimate), a real price is saved '+JSON.stringify(r6b));
 // ---- review 7600 §4: 4h stock windows stay inside the real NYSE session (16:00 NY; 13:00 on 24 Dec)

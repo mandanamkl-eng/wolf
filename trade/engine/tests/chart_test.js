@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0
 const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
 const p=await b.newPage({viewport:{width:390,height:900},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
-await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
+await p.addInitScript(()=>{localStorage.setItem('wt_tfsel',JSON.stringify(['5m','10m','15m','30m','1h','2h','3h','4h','8h','1d','1w','2w','1M']));localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_lvl','pro')});
 let zones=0,dvp=0,fills=0,checked=0;
 for(const t of ['BTC','ETH','SOL','DOGE','NVDA','TSLA','AAPL','AMD','QQQ','SPY']){await p.goto('https://mandanamkl-eng.github.io/wolf/trade/?s='+t+'#'+t,{waitUntil:'networkidle'});await p.waitForTimeout(2000);
   const card=()=>p.evaluateHandle(()=>{const h=[...document.querySelectorAll('#view b')].find(x=>x.textContent.trim()==='Cycle Line · Momentum (live)');return h&&h.closest('.sum')});
