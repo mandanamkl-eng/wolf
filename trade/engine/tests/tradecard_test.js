@@ -1,6 +1,8 @@
 // BUY card keeps buy / stop / target on screen (copyable) until "I bought" or "Not this time"; held trades keep them too; WOLF Swing first
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, inside the 30-min entry window (review 1358: a signal of today waits for the next open)
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(TEST|ZZT|ZZQ)$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');   // fixed clock: a Thursday, inside the 30-min entry window (review 1358: a signal of today waits for the next open)
 const errs=[];
 const today=new Date(T0).toISOString().slice(0,10);
 const M={open:{ZZT:{kind:'stocks',sig_d:'2026-12-16',px:100,stop:85,tg:104.5},ZZQ:{kind:'stocks',sig_d:'2026-12-16',px:50,stop:42.5}},closed:[],wk:{},intense:{open:null},start:today,mkt:{ok:true},view:{ZZQ:{px:50,e20:53.2}}};

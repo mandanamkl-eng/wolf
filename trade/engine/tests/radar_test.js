@@ -14,7 +14,7 @@ const mk=async(url,rad,h)=>{const p=await (await b.newContext({viewport:{width:3
  await p.route(/data\/radar\.json/,r=>rad===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(rad)}));
  await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1')});
  await p.goto(url,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
-let p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',RAD);
+let p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD);
 const rows=await p.$$eval('#radc [data-radrow]',x=>x.map(e=>e.dataset.radrow));
 ok(rows.join()==='ABC,MOD,CHWY','newest first, older than 6 days hidden: '+rows.join());
 let tx=await p.textContent('#radc');
@@ -34,9 +34,9 @@ p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD,700);await
 ok(await p.evaluate(()=>{const r=document.getElementById('radc').getBoundingClientRect();return r.top>-5&&r.top<200}),'?radar=1 scrolls to the radar');
 ok(!(await p.evaluate(()=>location.hash)),'no symbol opened from the radar link');
 // empty and missing
-p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',{at:ts(0),n:1000,items:[]});ok(/No \+8% jump/.test(await p.textContent('#radc')),'empty state');
-p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',null);ok(!(await p.$('#radc')),'no radar file: no card');
+p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',{at:ts(0),n:1000,items:[]});ok(/No \+8% jump/.test(await p.textContent('#radc')),'empty state');
+p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',null);ok(!(await p.$('#radc')),'no radar file: no card');
 // pro + advanced views show it too
-for(const lv of ['adv','pro']){p=await mk('https://mandanamkl-eng.github.io/wolf/trade/',RAD);await p.evaluate(l=>{localStorage.setItem('wt_lvl',l)},lv);await p.reload({waitUntil:'networkidle'});await p.waitForSelector('#radc',{timeout:15000}).catch(()=>{});ok(!!(await p.$('#radc')),'radar in '+lv)}
+for(const lv of ['adv','pro']){p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD);await p.evaluate(l=>{localStorage.setItem('wt_lvl',l)},lv);await p.reload({waitUntil:'networkidle'});await p.waitForSelector('#radc',{timeout:15000}).catch(()=>{});ok(!!(await p.$('#radc')),'radar in '+lv)}
 ok(errs.length===0,'no page errors: '+errs.join(' | '));
 console.log(`radar: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();

@@ -97,13 +97,10 @@ p=await open({wt_cur:'$',wt_budget:JSON.stringify({amt:2000,pct:0.1}),wt_broker:
   if(q.op==='order')return J(r,{ok:true,status:200,data:{status:{id:3},positionExecutions:[{positionId:77,openingData:{units:1.5,avgPrice:101}}]}});
   if(q.op==='portfolio')return J(r,pf);return J(r,{ok:true,status:200,data:{}})})});
 const cc=o=>p.evaluate(o=>{const r=WSEC.capCheck(o);return r},o);
-let c=await cc({env:'real',usd:200,stop:95,budget:{amt:2000,pct:0.1},cur:'$'});ok(c.ok&&!c.retype,'D1 usual amount with a stop: plain confirm');
-c=await cc({env:'real',usd:350,stop:95,budget:{amt:2000,pct:0.1},cur:'$'});ok(c.ok&&c.retype&&/usual amount/.test(c.why[0]),'D2 more than 1.5x the usual amount: type the amount again');
-c=await cc({env:'real',usd:200,stop:null,budget:{amt:2000,pct:0.1},cur:'$'});ok(c.ok&&c.retype&&/NO stop-loss/.test(c.why[0]),'D3 no stop-loss: type the amount again');
-c=await cc({env:'real',usd:1000,stop:95,budget:{amt:2000,pct:0.1},cur:'$'});ok(!c.ok&&/above your limit of \$400/.test(c.msg),'D4 one zero too many (1000 instead of 100): blocked at 20% of the budget: '+c.msg);
-c=await cc({env:'real',usd:600,stop:95,budget:null,cur:'kr'});ok(!c.ok&&/\$500/.test(c.msg),'D5 no dollar budget: default limit $500');
+// 22 Dec 2026 (owner, jury package): WOLF does not send real-money BUYs at all. Selling and practice orders stay. Every earlier real-money case must now be refused.
+let c;for(const [n,o] of [['D1 usual amount with a stop',{usd:200,stop:95,budget:{amt:2000,pct:0.1},cur:'$'}],['D2 more than usual',{usd:350,stop:95,budget:{amt:2000,pct:0.1},cur:'$'}],['D3 no stop-loss',{usd:200,stop:null,budget:{amt:2000,pct:0.1},cur:'$'}],['D4 one zero too many',{usd:1000,stop:95,budget:{amt:2000,pct:0.1},cur:'$'}],['D5 no dollar budget',{usd:600,stop:95,budget:null,cur:'kr'}]]){c=await cc({env:'real',...o});ok(!c.ok&&/Real-money buys are switched off/.test(c.msg)&&/Nothing was sent/.test(c.msg),n+': a real-money buy is refused: '+c.msg)}
 c=await cc({env:'demo',usd:5000,stop:null,budget:{amt:2000,pct:0.1},cur:'$'});ok(c.ok&&!c.retype,'D6 practice money is not limited');
-ok(await p.evaluate(()=>{WSEC.capNote(400);WSEC.capNote(300);const a=WSEC.capCheck({env:'real',usd:200,stop:95,budget:{amt:2000,pct:0.1},cur:'$'});const d=WSEC.capDay();localStorage.setItem('wt_etday',JSON.stringify({d:'2020-01-01',usd:9999,n:9}));const b=WSEC.capCheck({env:'real',usd:200,stop:95,budget:{amt:2000,pct:0.1},cur:'$'});return !a.ok&&/for one day/.test(a.msg)&&d.usd===700&&d.n===2&&b.ok}),'D7 day total: 700 bought + 200 would pass 800 = blocked; a new day starts at zero');
+ok(await p.evaluate(()=>{WSEC.capNote(400);WSEC.capNote(300);const d=WSEC.capDay();localStorage.setItem('wt_etday',JSON.stringify({d:'2020-01-01',usd:9999,n:9}));return d.usd===700&&d.n===2&&WSEC.capDay().usd===0}),'D7 the day total counts and a new day starts at zero');
 ok(await p.evaluate(()=>{WSEC.capSet(1500);const L=WSEC.capLimits({budget:{amt:2000,pct:0.1},cur:'$'});WSEC.capSet(0);return L.order===1500&&L.day===3000&&WSEC.capLimits({budget:{amt:2000,pct:0.1},cur:'$'}).order===400}),'D8 the person can set an own limit');
 // the confirm sheet itself: with a stop it shows the stop; "Buy" resolves true, "Cancel" false
 const cf=await p.evaluate(async()=>{const pr=WSEC.confirmReal({t:'ZZT',usd:150,stop:85,retype:false,why:[]});const tx=document.getElementById('wsReal').textContent,inp=!!document.getElementById('wsA');document.getElementById('wsGo').click();const a=await pr;
@@ -114,24 +111,8 @@ await p.evaluate(()=>{localStorage.removeItem('wt_etday');const m=sheet('<label>
 const amt=async a=>{await p.evaluate(()=>document.querySelectorAll('#wsReal').forEach(x=>x.remove()));await p.fill('#mtA',a);await p.dispatchEvent('#mtA','input');await p.waitForTimeout(100)};
 const hasBtn=await p.$('#etB')!==null;ok(hasBtn,'D9 eToro buy button on the sheet');
 if(hasBtn){
-  await amt('5000');sent.length=0;await p.click('#etB');await p.waitForTimeout(300);ok(/above your limit/.test(await p.textContent('#etBM'))&&await p.$('#wsReal')===null&&!sent.some(x=>x.op==='buy'),'D10 5000 typed by mistake: blocked on the phone, nothing sent: '+(await p.textContent('#etBM')).slice(0,70));
-  await amt('100');sent.length=0;await p.click('#etB');await p.waitForSelector('#wsReal',{timeout:5000}).catch(async()=>console.log('no confirm sheet: '+await p.textContent('#etBM')));const tx=await p.textContent('#wsReal');
-  ok(/REAL MONEY/.test(tx)&&/\$100/.test(tx)&&/NONE/.test(tx)&&/NO stop-loss/.test(tx)&&await p.$('#wsA')!==null,'D11 confirm sheet shows account, amount, "stop-loss NONE" and asks to type the amount: '+tx.slice(0,140));
-  await p.click('#wsGo');await p.waitForTimeout(200);ok(await p.$('#wsReal')!==null&&/does not match/.test(await p.textContent('#wsE'))&&!sent.some(x=>x.op==='buy'),'D12 amount not typed: nothing sent');
-  await p.fill('#wsA','1000');await p.click('#wsGo');await p.waitForTimeout(200);ok(await p.$('#wsReal')!==null&&!sent.some(x=>x.op==='buy'),'D13 wrong amount typed: nothing sent');
-  await p.click('#wsNo');await p.waitForTimeout(200);ok(await p.$('#wsReal')===null&&!sent.some(x=>x.op==='buy'),'D14 cancel: nothing sent');
-  await p.click('#etB');await p.waitForSelector('#wsReal');await p.fill('#wsA','100');await p.click('#wsGo');await p.waitForTimeout(2500);
-  const by=sent.find(x=>x.op==='buy');ok(by&&by.env==='real'&&by.args.amount===100&&by.args.confirmAmount===100&&by.args.noStopOk===true&&!by.args.stopLossRate&&'dk' in by,'D15 after typing the amount: order sent with the confirmed amount and the confirmed "no stop": '+JSON.stringify(by&&by.args)+' | '+await p.textContent('#etBM').catch(()=>''));
-  ok(await p.evaluate(()=>WSEC.capDay().usd)===100,'D16 the order counts toward the day total');
+  for(const [n,v] of [['D10 a usual amount','100'],['D11 a typing mistake','5000']]){await amt(v);sent.length=0;await p.click('#etB');await p.waitForTimeout(600);ok(/Real-money buys are switched off/.test(await p.textContent('#etBM'))&&await p.$('#wsReal')===null&&!sent.some(x=>x.op==='buy'),n+' on a real account: refused on the phone, no order leaves: '+(await p.textContent('#etBM')).slice(0,80))}
   ok(await p.evaluate(()=>{const r=localStorage.getItem('wt_etoro');return !/"api"/.test(r)&&JSON.parse(r).v===2}),'D16b the keys the page started with are encrypted in storage by now');
-  // with Face ID on the app lock, a real-money buy asks for it first; when it does not confirm, the sheet says so
-  await p.evaluate(async()=>{const s=document.getElementById('sheet');if(s)s.remove();localStorage.removeItem('wt_etlk');sessionStorage.removeItem('wt_etrid');const P=__wt.POS;for(const k in P)delete P[k];
-    localStorage.setItem('wt_lock',JSON.stringify({id:'AAAA',pk:await WSEC.pinMake('135790')}));sessionStorage.setItem('wt_unl',String(Date.now()));window.__fid=0;window.__fidOk=true;
-    Object.defineProperty(navigator,'credentials',{value:{get:async()=>{window.__fid++;if(!window.__fidOk)throw new Error('NotAllowedError');return {}}},configurable:true});
-    const m=sheet('<label>Amount<input id="mtA" value="100"></label>');etBuyUI(m,'own|ZZT|2',100)});
-  await p.click('#etB');await p.waitForSelector('#wsReal');ok(await p.evaluate(()=>window.__fid)===1&&!/did not confirm/.test(await p.textContent('#wsReal')),'D16c real-money buy asks for Face ID first');await p.click('#wsNo');
-  await p.evaluate(()=>{window.__fidOk=false});await p.click('#etB');await p.waitForSelector('#wsReal');ok(/Face ID \/ Touch ID did not confirm/.test(await p.textContent('#wsReal'))&&await p.$('#wsA')!==null,'D16d Face ID did not confirm: the amount must be typed');await p.click('#wsNo');
-  await p.evaluate(()=>{localStorage.removeItem('wt_lock');return WSEC.pinOff()});
 }
 // stop-loss check after the fill
 const so=async pos=>{pf={ok:true,status:200,data:{clientPortfolio:{positions:pos}}};return p.evaluate(()=>__wt.etStopOk(77,95))};

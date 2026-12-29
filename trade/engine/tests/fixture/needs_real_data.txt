@@ -1,0 +1,1 @@
+# Browser tests that only run against the private snapshot (WOLF_TEST_DATA=...). Empty since 29 Dec 2026: the invented data (fixture/build.py, prices.py, scene.py) now hold every situation they check.
