@@ -125,6 +125,35 @@ def gate_ids():
         return set(j['ids']) if j.get('ok') and isinstance(j.get('ids'), list) else None
     except Exception as e:
         print('phone list not available:', type(e).__name__); return None
+KEEP_H = 24   # the last allowed list counts for this long when the WOLF server does not answer (judge and owner's coordinator, 29 Dec 2026)
+def _keep_file():
+    import tempfile
+    return os.environ.get('WOLF_ACCESS_FILE') or os.path.join(tempfile.gettempdir(), '.wolf-access.json')   # on the job's own disk only: phone ids never go into the app data or the log
+def access():
+    """(ids, known). known True = the list of right now, or the last one the server gave in this job, at most 24 hours old.
+    known False = no list at all: only SELL and STOP of a phone's own trades may go out (own_only)."""
+    import time
+    ids = gate_ids(); f = _keep_file()
+    if ids is not None:
+        try:
+            fd = os.open(f + '.tmp', os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, 'w') as h: json.dump(dict(at=time.time(), ids=sorted(ids)), h)
+            os.replace(f + '.tmp', f)
+        except Exception as e: print('phone list not kept:', type(e).__name__)
+        return ids, True
+    try:
+        k = json.load(open(f)); age = time.time() - float(k['at'])
+        if 0 <= age <= KEEP_H * 3600 and isinstance(k['ids'], list):
+            print(f'phone list: the server did not answer, using its list of {age / 3600:.1f} hours ago'); return set(k['ids']), True
+    except Exception: pass
+    print('phone list: none, only SELL and STOP of own trades go out'); return None, False
+def own_only(s, m):
+    """May this message go out while nobody can say who has access? Only the SELL, or the stop warning, of a trade this phone logged itself."""
+    pos = s.get('pos')
+    return isinstance(pos, list) and trade_of(m) in pos and (m.get('kind') == 'sell' or str(m.get('title') or '').startswith('⚠️ Near stop'))
+def no_id(subs):
+    """How many registered phones have no id (they would go silent if PUSH_ALLOW_LEGACY were switched off). A number only, the log is public."""
+    n = sum(1 for s in subs if not s.get('dev')); print(f'phones registered without an id: {n} of {len(subs)}'); return n
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     msgs = [globals().get('look', lambda m: m)(m) for m in globals().get('phone_only', lambda m: m)(msgs) or []]   # signals only on the phone (rest stays in the inbox)
@@ -138,9 +167,9 @@ def webpush_all(msgs):
     except Exception as e: print('push list fail', type(e).__name__); return
     # Phone lock (security review 3, 19 Dec 2026): an alert goes only to a phone that registered WITH its WOLF access key (the push
     # server keeps that phone's id as "dev") and that still has access now. A phone whose access was taken back gets nothing.
-    # If the WOLF server cannot be asked right now, phones that proved their access when they registered still get their alerts.
+    # If the WOLF server cannot be asked right now, its last list counts for 24 hours; without one only SELL and STOP of a phone's own trades go out.
     # A registration without an id (made by an old app version) is skipped, unless PUSH_ALLOW_LEGACY=1 (only for the changeover days).
-    ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
+    ids, known = access(); no_id(subs); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
     except Exception: remind = None
     gone = []; okn = badn = 0; rung = set(); took = {str(m.get('title') or ''): 0 for m in msgs if m.get('kind') != 'sell' and not str(m.get('title') or '').startswith(globals().get('OWN_TITLES', ()))}   # not for messages that follow one person's own trade   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
@@ -149,6 +178,7 @@ def webpush_all(msgs):
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         for m in msgs:
+            if not known and not own_only(s, m): continue
             if s.get('fav') and m.get('sym') not in s['fav'] and os.environ.get('PUSH_FAV_ONLY') == '1': continue
             held = isinstance(pos, list) and m.get('pid') in pos
             if globals().get('is_info', lambda m: False)(m):   # information: only a phone with info alerts on; near stop / near target only for the phone's own trade
