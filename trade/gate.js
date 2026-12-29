@@ -494,5 +494,10 @@
       return j._s === 404 ? '?k=' + encodeURIComponent(d.t) : '';
     }, function () { return '' });
   }
-  window.WG = { face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
+  // when did a data file change on the WOLF server? (ms, 0 = no answer). HEAD: the server sends no body, and the service worker keeps nothing
+  function when(rel) {
+    var d = dev(), v = d && d.t && vaultUrl(new URL(rel, location.href)); if (!v || !F0) return Promise.resolve(0);
+    return F0(v, { method: 'HEAD', headers: { Authorization: 'Bearer ' + d.t }, cache: 'no-store' }).then(function (r) { if (r.status === 401) check(false); return r.ok && Date.parse(r.headers.get('last-modified') || '') || 0 }, function () { return 0 });
+  }
+  window.WG = { when: when, face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
 })();

@@ -9,7 +9,7 @@ const FEE={cost:.002,max:.0035};
 function feeCheck(amount,fee){if(!(amount>0)||!(fee>=0))return null;const share=FEE.cost+2*fee/amount;return {ok:share<=FEE.max+1e-12,share,min:Math.ceil(2*fee/(FEE.max-FEE.cost)/100-1e-9)*100}}
 const api={feeCheck,oslo};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
-const E=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),n0=v=>Math.round(v).toLocaleString('en-US'),kr=v=>n0(v)+'\u00a0kr',get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const E=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),n0=v=>Math.round(v).toLocaleString('en-US'),kr=v=>n0(v)+'\u00a0kr',get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){__quiet(e)}};
 const sg=v=>(v<0?'\u2212':'+')+kr(Math.abs(v)),dayS=d=>new Date(d+'T12:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}),monS=d=>new Date(d+'-15T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
 const IC={short:'<path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>',money:'<path d="M4 7.500h16v11H4zM4 11h16M15.500 15h2"/>',month:'<path d="M5 6h14v14H5zM5 10.500h14M9 3.500v4M15 3.500v4M12 13v4.500M9.750 15.250h4.500"/>'};
 function home(){const c=document.getElementById('mtc'),b=document.body;if(!c)return;let r=c.querySelector(':scope>.bgR');
@@ -20,7 +20,7 @@ function home(){const c=document.getElementById('mtc'),b=document.body;if(!c)ret
 const rows=R=>`<dl class="mlPl">${R.map(([l,v,s])=>`<div${/^(Sell|Stop|Latest|What|When)$/.test(l)?' class="w"':''}><dt>${E(l)}</dt><dd>${E(v)}${s?`<small>${E(s)}</small>`:''}</dd></div>`).join('')}</dl>`;
 const END={'sell price reached':'It reached the sell price','stop price reached':'It fell to the stop price','last day':'The last day came','rule said sell':'WOLF said sell'};
 let J=null;
-async function tradeSheet(){if(!J)try{const r=await fetch('past-trades.json');if(r.ok)J=await r.json()}catch(e){}
+async function tradeSheet(){if(!J)try{const r=await fetch('past-trades.json');if(r.ok)J=await r.json()}catch(e){__quiet(e)}
   if(!J||!J.summary){const m=sheet('<div class="bgB" data-nofold><b class="bgH">Could not load the past trades</b><p>Try again later.</p><button type="button" class="mlDo" id="bgX">Close</button></div>');m.querySelector('#bgX').onclick=()=>m.remove();return}
   const S=J.summary,MM=[['usual_month','A usual month'],['bad_month','The latest full month'],['good_month','The best month']],sum=k=>J[k].trades.reduce((a,t)=>a+t.result_kr,0),won=k=>J[k].trades.filter(t=>t.result_kr>0).length;let k='usual_month',i=0;
   const m=sheet(`<div class="bgB" data-nofold><b class="bgH">How a trade works</b><p class="bgS">Past example, not a signal</p><div id="bgL"></div><p>${S.won} of 100 won. The worst lost ${Math.abs(Math.round(S.worst))}%. About 1 month in 3 lost money. Not shown to beat an S&amp;P 500 fund.</p>
@@ -33,11 +33,11 @@ async function tradeSheet(){if(!J)try{const r=await fetch('past-trades.json');if
 const px=v=>(+v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 // the money and goal guide (pocket.js, about 65 KB) is fetched when it is opened. Nothing has to be chosen in it, and nothing is recommended
 const js=f=>new Promise((r,j)=>{const s=document.createElement('script');s.src=f+'?v='+(root.BUILDV||'');s.onload=r;s.onerror=()=>{s.remove();j()};document.body.appendChild(s)});
-async function moneySheet(){try{if(!root.PocketData)await js('pocket-data.js');if(!root.Pocket)await js('pocket.js')}catch(e){}
+async function moneySheet(){try{if(!root.PocketData)await js('pocket-data.js');if(!root.Pocket)await js('pocket.js')}catch(e){__quiet(e)}
   const okP=root.Pocket&&root.PocketData,m=sheet(`<div class="bgB" data-nofold>${okP?'<div id="bgP"></div>':'<b class="bgH">Could not load this</b><p>Try again later.</p>'}<button type="button" class="rmN rmBig" data-bg="month">Invest every month</button><button type="button" class="mlDo" id="bgX">Close</button></div>`);m.querySelector('#bgX').onclick=()=>m.remove();m.querySelector('[data-bg=month]').onclick=()=>{m.remove();monthSheet()};
   if(okP)root.Pocket.mount(m.querySelector('#bgP'),{short:true,general:root.WGENERAL===true,fee:((get('wt_fee_cur')||'kr')==='kr'&&get('wt_fee'))?+get('wt_fee'):undefined})}
 function monthSheet(){const P=root.InvestPlan;if(!P)return;const now=new Date(),start=oslo(now).day.slice(0,7),y0=+start.slice(0,4),v={amount:1000,year:y0+15,size:''};
-  try{const q=JSON.parse(get('investPlan')||'{}');if(q.amount>=0&&typeof q.amount==='number')v.amount=q.amount;if(Number.isInteger(q.year))v.year=q.year;if(P.RULE.shares[q.size])v.size=q.size}catch(e){}   // the same saved choices as on the Invest page
+  try{const q=JSON.parse(get('investPlan')||'{}');if(q.amount>=0&&typeof q.amount==='number')v.amount=q.amount;if(Number.isInteger(q.year))v.year=q.year;if(P.RULE.shares[q.size])v.size=q.size}catch(e){__quiet(e)}   // the same saved choices as on the Invest page
   const low=k=>kr(100000*(1-P.FACTS.fall[k]/100)),m=sheet(`<div class="bgB" data-nofold><b class="bgH">Invest every month</b><div class="bgF"><label>Each month (kr)<input id="bgM" type="number" inputmode="numeric" min="0" value="${v.amount}"></label><label>Year I need it<input id="bgY" type="number" inputmode="numeric" value="${v.year}"></label></div>
     <p>If 100,000 kr fell for a while, what could you live with?</p><div class="bgK">${['full','calm'].map(k=>`<button type="button" data-k="${k}">Down to ${low(k)}</button>`).join('')}</div><div id="bgO" aria-live="polite"></div><button type="button" class="mlDo" id="bgX">Close</button></div>`),q=i=>m.querySelector('#'+i);
   const mon=s=>new Date(s+'-15T12:00:00Z').toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});

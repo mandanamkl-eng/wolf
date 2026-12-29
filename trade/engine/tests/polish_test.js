@@ -11,7 +11,7 @@ ok(mt.length>=3&&Math.max(...mt)<=44,'market tabs stay on one line in Pro at 390
 const lab=await p.evaluate(()=>[...document.querySelectorAll('.pt small')].slice(0,4).map(s=>s.scrollWidth<=s.clientWidth+1));
 ok(lab.length&&lab.every(Boolean),'tile labels are not cut at 390 px: '+lab);
 for(const l of ['beg','adv']){await p.evaluate(l=>{localStorage.setItem('wt_lvl',l);setLvl(l);go('trade')},l);await p.waitForTimeout(900);
-  const y=await p.evaluate(()=>{const b=document.querySelector('#view [data-lvl]');return b?b.getBoundingClientRect().top+scrollY:9e9});ok(y<700,`owner 18 Dec: ${l} level switch near the top of Home (y=${Math.round(y)})`)}
+  const y=await p.evaluate(()=>{const b=document.querySelector('#topL [data-lvl]');return b?b.getBoundingClientRect().top+scrollY:9e9});ok(y<700,`owner 18 Dec: ${l} level switch near the top of Home (y=${Math.round(y)})`)}
 await p.evaluate(()=>{__wt.FAV.length=0;go('watch')});await p.waitForTimeout(800);
 ok(await p.isVisible('#wlq'),'empty Watchlist shows the add box (not folded shut)');
 ok((await p.$$('[data-wqa]')).length===6,'empty Watchlist offers quick-add chips');
@@ -23,6 +23,6 @@ await p.evaluate(()=>{go('trade')});await p.fill('#q','NVDA');await p.evaluate((
 await swipe('#wcBox svg, #wcBox',-150);await p.waitForTimeout(400);ok(!!(await p.$('#bk')),'swipe on the chart keeps the stock page');
 await p.evaluate(()=>window.scrollTo(0,0));const sw=await swipe('#view h2, #view .sum, #view',-150);await p.waitForTimeout(1500);
 ok(sw==='ok'&&!(await p.$('#bk'))&&await p.isVisible('[data-lvl]'),'swipe left on a stock page goes back to Home '+sw+' '+JSON.stringify(await p.evaluate(()=>[!!document.getElementById('bk'),[...document.querySelectorAll('[data-lvl]')].map(e=>e.checkVisibility()),scrollY])));
-await p.evaluate(()=>go('news'));await p.waitForTimeout(600);await swipe('#view h3',160);await p.waitForTimeout(700);ok(await p.evaluate(()=>!!document.querySelector('#view [data-lvl]')),'swipe right on News goes back to Home');
+await p.evaluate(()=>go('news'));await p.waitForTimeout(600);await swipe('#view h3',160);await p.waitForTimeout(700);ok(await p.evaluate(()=>document.body.dataset.pg==='trade'),'swipe right on News goes back to Home');
 ok(!errs.length,'no page errors '+errs.join(' | '));
 console.log(`polish: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})();
