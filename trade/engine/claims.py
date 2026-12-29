@@ -68,9 +68,9 @@ PUBLIC = {
                                      'Worst trade −79%: in 2009 one stock opened 79% lower overnight, far past the 15% stop.']),
                   risk=['Safety stop 15% under the signal-day close. In a gap the loss can be bigger than 15%.']),
     'crypto': dict(name='WOLF Crypto', grp='CRYPTO', level='simple', tag='tested', hold='2–10 days', stop_pct=25,
-                   test=dict(period='2018–2026', n=219, win=69, avg=0.68, worst=-26.1, entry='next daily open', cost_pct=0.2, universe='15 biggest coins',
+                   test=dict(period='2018–2026', n=219, win=69, avg=0.68, worst=-26.1, entry='next daily open', cost_pct=0.2, at2=dict(avg=-1.12, win=62), universe='15 biggest coins',   # at2: the same 219 stored trades with 2% taken off
                              base=dict(avg=0.88, win=47, what='any of these coins on any day and holding 7 days'), years=9, episodes=219,
-                             caveats=['Re-run and stored on 23 Dec 2026 with the engine\'s own rule (wolf-tech/crypto-replay-2018-2026.json): 219 trades, 69% won, +0.68% a trade. Earlier published results (273 trades, +3.0% and 190 trades, +1.5%) were not stored.',
+                             caveats=['Re-run and stored on 23 Dec 2026 with the engine\'s own rule (wolf-tech/crypto-replay-2018-2026.json): 219 trades, 69% won, +0.68% a trade at 0.2% costs. With 2% costs (1% to buy and 1% to sell, as on eToro) the same trades lost 1.12% on average. Earlier published results (273 trades, +3.0% and 190 trades, +1.5%) were not stored.',
                                       'Buying any of these coins on any day and holding 7 days gave +0.88% a trade (47% won), and +1.56% on days when the rule was switched on. The rule wins more often but earned less on average.',
                                       'Losing years: 2018, 2024 and 2026.',
                                       'Only 15 coins that are big today: coins that died are missing.']),
@@ -110,8 +110,8 @@ PUBLIC = {
                            caveats=['The number of test trades was never written down.', 'Only 60 days of data.']),
                  risk=['Paused since 10 Dec 2026.']),
     '8h': dict(name='Crypto 8h', grp='CRYPTO', level='pro', tag='too_few', hold='2–3 weeks', stop_pct=25,
-               test=dict(period='about 2 years', n=None, win=54, avg=5.0, worst=None, entry='close of the signal candle', cost_pct=0.2, universe='coins in the app',
-                         caveats=['Experimental. The number of test trades was never written down.']),
+               test=dict(period='June 2025 to October 2026', n=75, n_indep=9, win=56, avg=0.85, worst=-27.0, entry='next 8h open', cost_pct=2.0, universe='coins in the app', years=1.3, episodes=9, base=dict(avg=-4.44, win=None, what='any of these coins at any moment with the same selling rule'),
+                         caveats=['Experimental. Counted again on 28 Dec 2026: 75 trades in only 9 separate periods, far too few to judge.', 'The first test (451 trades on 89 signal days, 2020–2026, 2% cost) said 54% and +4.9%, with a loss in 2025; the lower count is shown.']),
                risk=['Safety stop 25%. Coins trade all night and weekend.']),
 }
 # ---- models whose rules are in the private engine. These are the public facts of the independent re-test (research-validity review, 19 Dec 2026:
@@ -123,11 +123,13 @@ PRIVATE = {
     'etfr': dict(name='ETF RSI Pullback', grp='ETF', tag='tested', stop_pct=8, test=dict(period='2005–2026', n=None, win=70, avg=0.15, worst=None, caveats=['With 0.3% cost the average is about zero.'])),
     'snap': dict(name='Index Snapback', grp='ETF', tag='too_few', stop_pct=8, test=dict(period='2005–2026', n=None, n_days=74, win=70, avg=0.57, worst=-8.2, caveats=['Only 74 signal days in 22 years.'])),
     'flush': dict(name='Market Flush Rebound', grp='STOCK', tag='shadow', stop_pct=8, test=dict(period='2005–2026', n=None, win=66, avg=0.06, worst=-17.8, caveats=['About zero after costs (−0.09% with 0.3% cost), so it sends no BUY: signals are only logged.'])),
-    'cbs': dict(name='BTC/ETH Snapback', grp='CRYPTO', tag='too_few', stop_pct=15, test=dict(period=None, n=None, win=55, avg=2.2, worst=None, entry='daily close', cost_pct=2.0, caveats=['Not part of the independent re-test. Sample size not written down.'])),
-    'wash': dict(name='Momentum Washout 4H', grp='STOCK', tag='too_few', stop_pct=10, test=dict(period=None, n=None, win=65, avg=1.48, worst=-26.0, caveats=['Experimental. Not part of the independent re-test.'])),
+    'cbs': dict(name='BTC/ETH Snapback', grp='CRYPTO', tag='too_few', stop_pct=15, test=dict(period='2017–2026', n=122, win=48, avg=1.27, worst=-17.0, entry='next daily open', cost_pct=2.0, years=9, episodes=82, base=dict(avg=-0.6, win=None, what='BTC or ETH on any day and holding as long'),
+                          caveats=['Counted again on 28 Dec 2026, separately from the first test: 122 trades. With so few trades the average can still be zero by chance (likely range −0.8% to +3.3%).', 'The first test said 55% and +2.2%; its trades were never stored, so the lower count is shown.'])),
+    'wash': dict(name='Momentum Washout 4H', grp='STOCK', tag='too_few', stop_pct=10, test=dict(period='2024–2026', n=423, n_indep=23, win=58, avg=0.68, worst=-26.7, entry='next 4h open', cost_pct=0.2, years=2.5, episodes=23, base=dict(avg=0.06, win=None, what='any of these stocks at any moment with the same selling rule'),
+                          caveats=['Other stocks bought at the same moments gave about +0.9%: the choice of the stock added nothing.', 'Experimental. Counted again on 28 Dec 2026, separately from the first test: 423 trades in only 23 separate periods. The average can still be zero by chance (likely range −0.5% to +1.9%).', 'The first test said 65% and +1.48%; its trades were never stored, so the lower count is shown.'])),
     'hermes': dict(name='Hermes', grp='STOCK', tag='too_few', stop_pct=15, label='3-year test only',
-                   test=dict(period='2024–2026', n=5597, n_indep=10, win=82, avg=0.45, worst=-15.0, entry='limit 1% under the setup or 5-minute turn', cost_pct=0.2,
-                             caveats=['3-year test only. The 5,597 test trades came in about 10 separate market-fear periods, so this is closer to 10 independent bets than to 5,597.',
+                   test=dict(period='2024–2026', n=922, n_indep=23, win=89, avg=0.27, worst=-15.2, entry='limit 1% under the setup', cost_pct=0.2, years=2.5, episodes=23, base=dict(avg=-0.06, win=None, what='any of these stocks at any moment with the same selling rule'),
+                             caveats=['3-year test only, counted again on 28 Dec 2026: 922 trades in 23 separate periods. The figures shown before (82%, +0.45%, 5,597 trades) mixed two different tests.',
                                       'None of these periods was a real crash (like 2008 or 2020). A 20-year daily version of the same idea lost money: 82% won, but the average was −0.50% per trade, and −1.2% per trade in 2008 and 2020.',
                                       'The high win rate comes from selling early (+1%). Losses are rare but large (stop −15%), and all stocks lose together.', SURV]),
                    risk=['Small wins, rare big losses: target +1%, stop −15%. One bad week can take the gains of many months.']),
@@ -247,7 +249,7 @@ def line(o):
     p.append(s)
     few = t.get('n') is not None and t['n'] < 30   # judge 23 Dec 2026: "90% won" from 10 trades is not a win rate
     if few: p.append('too few trades for a win rate or an average')
-    if not few and t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after costs")
+    if not few and t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after {t.get('cost_pct', 0.2):g}% costs" + (f", {t['at2']['avg']:+g}% after 2% costs (1% to buy, 1% to sell, as on eToro)" if t.get('at2') else ''))   # 29 Dec 2026: the cost has a number; a coin rule also says what is left at 2%
     if not few and t.get('win') is not None: p.append(f"{t['win']}% closed in profit")
     if t.get('worst') is not None: p.append(f"worst {t['worst']:g}%")
     if t.get('small'): p.append('small sample')

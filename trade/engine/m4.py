@@ -165,7 +165,7 @@ def _pc(a, b): return f"{100 * (a / b - 1):+.1f}%"
 # The "💰 Amount" line is replaced on the phone by the person's own amount (sw.js, from the budget saved in the app), never sent to the server.
 AMT = '💰 Amount: about 10% of your trading money'
 def _text(m):
-    t = m['t']; res = lambda: f"Result about {100 * (m['px'] / m['entry'] - 1 - 0.002):+.1f}% after costs"   # the same number as the record (0.2% costs taken off)
+    t = m['t']; g = lambda: 100 * (m['px'] / m['entry'] - 1); res = lambda: f"Result about {g() - 2:+.1f}% after 2% costs (as on eToro), {g() - 0.2:+.1f}% with 0.2% costs" if m['src'] == 'coins' else f"Result about {g() - 0.2:+.1f}% after 0.2% costs"   # the same number as the record (0.2% costs taken off)
     if m['src'] == 'intense':
         if m['kind'] == 'buy':
             return (f"👀 Take a look: QQQ · 🔥 INTENSE",   # coordinator's choice for the owner, 25 Dec 2026: the app only watches this rule (10 trades), so the phone does not say BUY
@@ -178,7 +178,7 @@ def _text(m):
     name = 'WOLF Crypto' if coin else 'WOLF Swing'; when = 'now' if coin else 'when the US market opens next'   # the names the app uses
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = '📊 Tested on old prices 2018-2026, the 15 biggest coins (not real trades): about 7 of 10 ended in profit' if coin else '📊 Tested on old prices 2006-2026 (not real trades): about 68% ended in profit, +0.5% on average after costs'
+        tested = '📊 Tested on old prices 2018-2026, the 15 biggest coins (not real trades): about 7 of 10 ended in profit, +0.68% on average after 0.2% costs. With 2% costs (1% to buy, 1% to sell, as on eToro) it lost 1.12% on average' if coin else '📊 Tested on old prices 2006-2026 (not real trades): about 68% ended in profit, +0.53% on average after 0.2% costs'
         tg = f"🎯 When to sell: around {N(m['tg'])} ({_pc(m['tg'], m['px'])}), its average price of the last weeks. WOLF sends a SELL alert if you told the app that you bought" if m.get('tg') else '🎯 When to sell: when the bounce is over. WOLF sends a SELL alert if you told the app that you bought'
         amt = AMT + (' - the US market is weak now, so use HALF of your usual money' if m.get('half') else '')
         # owner, 25 Dec 2026 ("bale"): the phone says what the app says. Swing and Crypto have not passed WOLF's bar for a buy call,
