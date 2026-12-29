@@ -5,7 +5,8 @@ const html=fs.readFileSync(process.argv[2]||'trade/index.html','utf8');
 function between(a,b){const i=html.indexOf(a),j=html.indexOf(b,i+a.length);assert(i>=0&&j>i,a);return html.slice(i,j)}
 const RealDate=Date;let now=Date.parse('2026-12-22T16:00:00Z');
 class DateMock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return now}}
-const ctx={__quiet(){},Date:DateMock,Intl,console,CR:{BTC:true},D:{at:'2026-12-22T15:58:00Z',items:{}},window:{PXT:{}},
+const ctx={__quiet(){},tdChk:()=>'',   /* '' = the server confirmed every part of the answer; without it there is no Buy (slow_phone_test) */
+  Date:DateMock,Intl,console,CR:{BTC:true},D:{at:'2026-12-22T15:58:00Z',items:{}},window:{PXT:{}},
   pxNow:()=>100,entryDeadline:()=>now+60000,tradeNums:()=>({buy:100,stop:95,tg:110}),m4Wait:()=>false,
   kind:t=>t==='BTC'?'crypto':'stocks',TF:['5m','10m','15m','30m','1h','2h','3h','4h','8h','1d','1w','2w','1M'],PTF:'5m',
   S:{en:{fc_up:'Leaning up',fc_dn:'Leaning down',fc_mx:'Mixed',fc_cyu:'cycle rising',fc_cyd:'cycle falling',fc_mlo:'low momentum',fc_mhi:'high momentum',fc_mmid:'mid momentum',fc_ta:'above trend',fc_tb:'below trend',fc_until:'until'}},

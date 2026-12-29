@@ -1180,3 +1180,25 @@ html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait])
 html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) .mlFrW svg{display:none}
 html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) .mlFrW b{font-size:20px!important;letter-spacing:0!important}
 html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) :is(p,.mlFrN){font-size:15px;color:var(--mut)!important}
+
+/* the answer is on its way (29 Dec 2026): the same space as the answer, one quiet ring in it, no word and no grey block */
+.wtR{display:inline-block;width:48px;height:48px;border-radius:50%;position:relative;vertical-align:middle;box-sizing:border-box}
+.wtR::before,.wtR::after{content:"";position:absolute;inset:0;border-radius:50%;box-sizing:border-box}
+.wtR::before{border:1.5px dotted var(--mut);opacity:.6}.wtR::after{border:2px solid transparent;border-top-color:var(--acc);animation:wtR 1.6s linear infinite}
+@keyframes wtR{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.wtR::after{display:none}.wtR::before{opacity:.5}}
+.tdR .wtR,.mlMine .wtR{width:20px;height:20px}.wtM{color:var(--mut);opacity:.6}
+html.ml:not(#x):not(#y):not(#z) #mth.wtW .wtS{font:500 15px/1.4 var(--ui);letter-spacing:0;color:var(--ink);max-width:19em}#mth.wtW .wtS:empty{display:none}
+html.ml:not(#x):not(#y):not(#z) #mth.wtW .wtR{flex:none}
+html.ml:not(#x):not(#y):not(#z) #mth.wtW b{min-height:120px;justify-content:center!important;padding:0 10px!important;gap:12px!important;background:none!important;border-color:transparent!important;box-shadow:none!important}
+html.ml:not(#x):not(#y):not(#z) #mth.wtW b::before{display:none!important}
+html.ml:not(#x):not(#y):not(#z) body:not([data-lv=beg]) #mth.wtW b{min-height:72px}
+html.ml:not(#x):not(#y):not(#z) #mth.wtW .mlCta{visibility:hidden}
+/* the height of the last answer is known (min-height on #mtc): the ring takes exactly the space that is left, so the rows below stand where they will stay */
+html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]:has(>#mth.wtW){display:flex!important;flex-direction:column}
+html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW{flex:1 0 auto!important}html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW b{min-height:64px!important}
+html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW .mlCta{display:none!important}
+/* one ring, nothing beside it: no empty moon and no line about a moon that is not there yet */
+html.ml:not(#x):not(#y):not(#z) #mth.wtW .hmoon{visibility:hidden}html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW .hmoon{display:none!important}
+html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]:has(>#mth.wtW)>.bgR{margin-bottom:0}
+html.ml:not(#x):not(#y):not(#z) body[data-lv=beg] #mtc[style*="min-height"]>#mth.wtW{justify-content:center!important}
