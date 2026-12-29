@@ -748,7 +748,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798143901';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798143902';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -4587,9 +4587,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const r=await navigator.serviceWorker.ready;let s=await r.pushManager.getSubscription();
     if(s&&fresh){try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})})}catch(e){}try{await s.unsubscribe()}catch(e){}s=null}
     if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
-    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(!q.ok){srvSet('the alert server answered '+q.status);throw new Error(q.status)}srvSet('');
+    const q=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})});if(q.status===403&&!fresh)return pushSub(true);   // 29 Dec 2026: this phone got a new access code, its old registration belongs to the old one: do by itself what 🔄 Reconnect alerts does
+    if(!q.ok){srvSet(q.status===403?RC_WHY:'the alert server answered '+q.status);throw new Error(q.status)}srvSet('');
     try{localStorage.setItem('wt_push','1');localStorage.removeItem('wt_push_off')}catch(e){}bellUI();r.showNotification('WOLF Trade',{body:T('push_ok'),icon:'icon.png'})}
   // 28 Dec 2026: "registered" is true only when the alert server took this phone too, not just when the phone has a subscription
+  const RC_WHY='the alerts still belong to an old access code';let rcBusy=false;
   const srvSet=w=>{try{w?localStorage.setItem('wt_push_srv',w):localStorage.removeItem('wt_push_srv')}catch(e){}};
   async function pushState(){try{if(!('Notification' in window))return{ok:false,why:'not supported here'};if(Notification.permission!=='granted')return{ok:false,why:'notifications not allowed in iPhone Settings'};
     const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();let w='';try{w=localStorage.getItem('wt_push_srv')||''}catch(e){}return !s?{ok:false,why:'no subscription on this phone'}:w?{ok:false,why:w}:{ok:true}}catch(e){return{ok:false,why:e.message}}}
@@ -4601,7 +4603,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
     const sig=WREM.sig();try{const r=await navigator.serviceWorker.ready,s=await r.pushManager.getSubscription();
     if(!s&&pushAuto()){try{await pushSub(false);return}catch(e){}}   // owner 18 Dec 2026: subscription lost (e.g. after the phone lock) but alerts still allowed: re-register by itself
     if(!s||('Notification' in window&&Notification.permission==='denied')){try{localStorage.removeItem('wt_push')}catch(e){}bellUI();return}   // lost: grey bell, one tap re-registers
-    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(q=>{if(q.ok)WREM.sent(sig);srvSet(q.ok?'':q.status===401?'this phone has no WOLF access':'the alert server answered '+q.status)})}catch(e){srvSet('the alert server could not be reached')}}
+    if(s)await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:s.toJSON(),lang:L,fav:FAV,pos:posIds(),own:ownList(),np:NP(),dk:(window.WG&&WG.key())||''})}).then(async q=>{if(q.status===403){if(rcBusy)return;rcBusy=true;srvSet(RC_WHY);try{await pushSub(true)}catch(e){srvSet(RC_WHY);try{localStorage.removeItem('wt_push')}catch(x){}bellUI()}finally{rcBusy=false}return}if(q.ok)WREM.sent(sig);srvSet(q.ok?'':q.status===401?'this phone has no WOLF access':'the alert server answered '+q.status)})}catch(e){srvSet('the alert server could not be reached')}}
   $('bell').onclick=async()=>{const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone,ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
     if(ios&&!standalone){alert(T('push_inst'));return}
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!PUSH_URL){alert(T('push_soon'));return}
