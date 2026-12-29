@@ -38,10 +38,12 @@ ok(go({'BTC': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4, sym='BTC-USD', inst='crypto')}
 # 3. the text
 first = lambda b: (re.match(r'^.{12,}?[.!?](?=\s|$)', b.split('\n')[0]) or [b.split('\n')[0]])[0]   # what sw.js shows on the phone
 m = T.yellow_message([dict(x[0][1], mine=True)])
-ok(m['title'] == '🌙↗ MU: momentum turned up from low' and x[0][1]['kind'] == 'low4' and first(m['body']) == 'The 4-hour chart just turned up, daily was already rising.' and '4h −0.9σ, Daily +0.3σ' in m['body'], 'one name: ' + m['title'] + ' | ' + first(m['body']))
+ok(m['title'] == '🌙↗ MU: turned up from low' and x[0][1]['kind'] == 'low4' and first(m['body']) == 'The 4-hour chart just turned up, daily was already rising.' and '4h −0.9σ, Daily +0.3σ' in m['body'], 'one name: ' + m['title'] + ' | ' + first(m['body']))
 L = [dict(sym=n, way=w, z4=z, zd=.2, new=['4h'], grp='ai', far=True, mine=n == 'MU') for n, w, z in (('NVDA', 1, -1.2), ('BTC', -1, 1.4), ('MU', 1, -.4), ('AMD', 1, -1.1), ('ETH', -1, 1.0))]
-j = T.yellow_message(L); ok(j['title'] == '🌙 Momentum turned: MU ↗, BTC ↘, NVDA ↗ +2 more' and first(j['body']) == '3 turned up and 2 turned down, 4-hour and daily charts together.' and all(q['sym'] in j['body'] for q in L) and len(first(j['body'])) <= 120, 'many names in one message, own first: ' + j['title'])
+j = T.yellow_message(L); ok(j['title'] == '🌙 5 names turned: 3 up, 2 down' and first(j['body']) == 'MU ↗, BTC ↘, NVDA ↗ +2 more: 4-hour and daily charts together.' and all(q['sym'] in j['body'] for q in L) and len(first(j['body'])) <= 90, 'many names in one message, own first: ' + j['title'])
 ok(all('Information, not a' in q['body'] and 'You decide' in q['body'] and not re.search(r'\bBUY\b|\bSELL\b|Buy now', q['title'] + q['body']) for q in (m, j)), 'information, never an order')
+long = [dict(q, sym='GOOGL', kind=k, way=w_) for q in L[:1] for k in ('low4', None) for w_ in (1, -1) if not (k and w_ < 0)]; many = T.yellow_message([dict(L[0], sym='GOOGL', kind='low4', way=1 if i % 2 else -1) for i in range(24)])
+ok(all(len(T.yellow_message([q])['title']) <= 34 for q in long) and len(many['title']) <= 34 and len(first(many['body'])) <= 90, 'titles fit an iPhone (34 characters), first line 90 | ' + ' | '.join([T.yellow_message([q])['title'] for q in long] + [many['title'], first(many['body'])]))
 # 3b. from low (owner 29 Dec 2026): 4h up from low with daily rising is its own kind; 1h up from low only when 4h and daily already rise
 def h1(I, s=1, p=-1, z=-.9, z0=-1.3, at='2026-12-23 20:00', end='2026-12-23T21:00:00Z'): I['tf']['1h'] = {'turn': dict(at=at, end=end, y=dict(s=s, p=p, z=z, z0=z0))}; return I
 up = lambda: it(1, 1, -.5, -.9, 1, 1, .3, .1)
@@ -51,8 +53,8 @@ ok(all(go({'MU': v}) == [] for v in (h1(up(), z0=-.9), h1(up(), s=-1, p=1, z0=1.
 ok(go({'MU': h1(up(), at='2026-12-23 17:00', end='2026-12-23T18:00:00Z')}) == [], '1h: a candle that closed three hours ago is no news')
 w = go({'MU': h1(it(1, -1, -.9, -1.4, 1, 1, .3, .1))}); ok(len(w) == 1 and w[0][1]['kind'] == 'low4' and 'MU|vol|1h|2026-12-23 20:00' in w[0][0], '4h and 1h turned together: one entry, the 4h one, and 1h does not follow')
 ok(go({'MU': it(1, -1, -.5, -.8, 1, -1, -1.0, -1.2)})[0][1]['kind'] == 'yellow' and go({'NVDA': it(-1, 1, 1.0, 1.3, -1, -1, .3, .4)})[0][1]['kind'] == 'yellow', 'other turns stay the general kind')
-q = T.yellow_message([y[0][1]]); ok(q['title'] == '🌙↗ MU: momentum turned up from low' and '1-hour chart just turned up' in first(q['body']) and len(first(q['body'])) <= 90 and 'not a buy signal' in q['body'], '1h text ' + str(q))
-q = T.yellow_message([dict(L[0], sym='AMD'), dict(y[0][1]), dict(w[0][1], sym='NVDA')]); ok(q['title'].startswith('🌙 Momentum turned: NVDA ↗, MU ↗, AMD') and '3 turned up (2 from low)' in first(q['body']) and 'MU ↗ from low: 1h −0.9σ, 4h' in q['body'], 'joined: from low first ' + str(q))
+q = T.yellow_message([y[0][1]]); ok(q['title'] == '🌙↗ MU: turned up from low' and '1-hour chart just turned up' in first(q['body']) and len(first(q['body'])) <= 90 and 'not a buy signal' in q['body'], '1h text ' + str(q))
+q = T.yellow_message([dict(L[0], sym='AMD'), dict(y[0][1]), dict(w[0][1], sym='NVDA')]); ok(q['title'] == '🌙 3 names turned up' and first(q['body']) == 'NVDA ↗, MU ↗, AMD ↗: 4-hour and daily charts together (2 from low).' and 'MU ↗ from low: 1h −0.9σ, 4h' in q['body'], 'joined: from low first ' + str(q))
 import msglog
 ok([(r['rule'], r['way'], r['phones']) for r in msglog.turns([dict(y[0][1], phones=2), dict(w[0][1], phones=0)], [], '2026-12-29T15:00:00Z', lambda t: False)] == [('low1', 1, 2), ('low4', 1, 0)], 'each its own kind in the record')
 c1 = pd.DataFrame({'Close': c.values}, index=pd.date_range('2026-06-01', periods=900, freq='1h', tz='America/New_York')); a = T.turn(c1, '1h', False, now=c1.index[-1] + pd.Timedelta(minutes=30)); ok('s' not in a and a['end'] == c1.index[-1].tz_convert('UTC').strftime('%Y-%m-%dT%H:%M:%SZ') and a['y'], '1h: finished candles, only the yellow line ' + str(a))
