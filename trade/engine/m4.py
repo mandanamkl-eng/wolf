@@ -164,6 +164,9 @@ def _pc(a, b): return f"{100 * (a / b - 1):+.1f}%"
 # Every number is the rule's own (tested values from the docstring above, stop/target from step()); nothing new is invented here.
 # The "💰 Amount" line is replaced on the phone by the person's own amount (sw.js, from the budget saved in the app), never sent to the server.
 AMT = '💰 Amount: about 10% of your trading money'
+def _reg(t=None):
+    from wolfdata import session
+    return session(t) == 'reg'   # the US market is open at this moment
 def _text(m):
     t = m['t']; g = lambda: 100 * (m['px'] / m['entry'] - 1); res = lambda: f"Result about {g() - 2:+.1f}% after 2% costs (as on eToro), {g() - 0.2:+.1f}% with 0.2% costs" if m['src'] == 'coins' else f"Result about {g() - 0.2:+.1f}% after 0.2% costs"   # the same number as the record (0.2% costs taken off)
     if m['src'] == 'intense':
@@ -186,7 +189,8 @@ def _text(m):
         return (f"👀 Take a look: {t} · {name}", f"{t} reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\nThis rule is not proven well enough for WOLF to say buy. If you still buy: WOLF's own test buys {when}.\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%). Sell if it falls to this price; set it at your broker\n{tg}\n{amt}\n{tested}\n"
                 f"⏱ Usually 2 to 10 days. WOLF's own test closes it on {_by(21) if coin else _last(m, 22)} at the latest\nNever with borrowed money.")
     if m['why'] == 'stop':
-        return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If you set a stop order at your broker, it is already sold. If not, sell now.\nWOLF counted from {N(m['entry'])}. {res()}")
+        # judge, 29 Dec 2026: a share's stop is seen after the close, when nobody can sell; and a stop order that met a price gap may have sold lower, so the reader looks
+        return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If you set a stop order at your broker, look there if it has sold. If not, sell {'now' if coin or _reg() else 'when the US market opens next'}.\nWOLF counted from {N(m['entry'])}. {res()}")
     why = 'the bounce is over, the price is back at its average of the last weeks' if m['why'] == 'signal' else 'the longest holding time (20 days) is over'
     return (f"🔴 SELL {t} · {name}", f"Sell {t} {when} (~{N(m['px'])})\nWhy: {why}\nWOLF counted from {N(m['entry'])}. {res()}")
 
