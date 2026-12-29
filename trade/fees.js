@@ -91,5 +91,5 @@ function sheetTax(){const n0=v=>Math.round(v).toLocaleString('en-US')+'\u00a0kr'
   q('wfG').oninput=paint;q('wfX').onclick=()=>m.remove();paint()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wfee]');if(b){e.preventDefault();sheetFees(b.dataset.wfee)}});
 root.WFEES=Object.assign(api,{line,fees:sheetFees,rules:sheetTax,preset,krWay,calc,kindOf,pick,me});
-if(me()&&!document.getElementById('sheet'))try{const y=root.scrollY;X.render();root.scrollTo(0,y)}catch(e){__quiet(e)}   // the decision was made without the broker's price until now
+if((me()||root.WFHELD)&&!document.getElementById('sheet'))try{const y=root.scrollY;X.render();root.scrollTo(0,y)}catch(e){__quiet(e)}   // the decision was made without the broker's price until now
 })(typeof self!=='undefined'?self:this);
