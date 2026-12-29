@@ -54,7 +54,8 @@ function oneLine(b, kind) {
   let o;
   if (kind === 'buy') { const st = sl && sl[1], by = (L.find(x => /sells? by/i.test(x)) || '').match(/sells? by ([^,.(]+)/i);
     o = L[0].replace(/\s+now\s+/i, ' ').replace(/\.? A look, not a buy call\.?( You decide\.?)?/i, '') + (st ? ' · stop ' + st : '') + (by ? ' · sell by ' + by[1].replace(/\s+at the latest/i, '').trim() : '') }
-  else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = 'Sell now' + (r ? ' · result ' + r : '') }
+  // a stock's sale by a daily rule waits for the next open; the phone said "Sell now" under it (29 Dec 2026)
+  else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = (/when (the US market|New York) opens|next (US |New York )?open/i.test(L.slice(0, 2).join(' ')) ? 'Sell when New York opens' : 'Sell now') + (r ? ' · result ' + r : '') }
   else o = (L[0].match(/^.{12,}?[.!?](?=\s|$)/) || [L[0]])[0];
   o = o.replace(/\s+/g, ' ').trim();
   return o.length > 90 ? o.slice(0, 88).replace(/\s+\S*$/, '').replace(/[\s·,;:.]+$/, '') + '…' : o;
