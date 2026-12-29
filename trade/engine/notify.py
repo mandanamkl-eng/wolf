@@ -40,12 +40,17 @@ def webpush_all(msgs):
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
     except Exception: remind = None
-    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
+    gone = []; okn = badn = 0; rung = set(); took = {str(m.get('title') or ''): 0 for m in msgs or []}; tooky = {e['sym']: 0 for e in YEL}   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         nturn = 0; mine = []
+        def count(m):   # how many phones took it (three-week test): the joined yellow message counts for each of its names
+            if m in mine:
+                for e in YEL:
+                    if e['grp'] or e['sym'] in (s.get('fav') or []): tooky[e['sym']] += 1
+            else: took[str(m.get('title') or '')] += 1
         if np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks and coins only
             import turnalarm
             mine = [turnalarm.yellow_message([dict(e, mine=e['sym'] in (s.get('fav') or [])) for e in YEL if e['grp'] or e['sym'] in (s.get('fav') or [])])]
@@ -62,13 +67,17 @@ def webpush_all(msgs):
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
             if remind and s.get('own') and remind.hold(s, m, m.get('pid')): continue
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); told = remind.mark(s, m) if remind and s.get('own') else []
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); count(m); told = remind.mark(s, m) if remind and s.get('own') else []
             except Exception as e:
                 badn += 1; told = []
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
             if told: s['fired'] = (s.get('fired') or []) + told; remind.store(url, key, s['id'], told)
     print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
+    for m in msgs or []: m['phones'] = took[str(m.get('title') or '')]
+    for e in YEL: e['phones'] = tooky[e['sym']]
+    try: from pushlib import reached; reached({str(m.get('title') or ''): m['phones'] for m in msgs or [] if m.get('kind') == 'buy'})
+    except Exception as e: print('phone count fail', type(e).__name__)
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass

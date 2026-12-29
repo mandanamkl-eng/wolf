@@ -23,10 +23,28 @@ def log_alerts(msgs, path=None):
     at = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
     new = [dict(at=at, title=m.get('title', ''), body=disc(m.get('body', '')), sym=m.get('sym'), kind=m.get('kind'), lv=m.get('lv'), url=m.get('url'),
                 **{k: m[k] for k in ('pid', 'src', 'ev') if m.get(k)}) for m in msgs]   # pid, src and ev ([[name, way, rule], ...]) are for the message record (msglog.py)
+    # the models job hands its messages in twice (once itself, once from its workflow, minutes later): the same text within 45 minutes is one message
+    near = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - 2700)); had = {(x.get('title'), x.get('sym'), x.get('body')) for x in old if x.get('at', '') >= near}
+    new = [x for x in new if (x['title'], x['sym'], x['body']) not in had]
     try:
         with open(path + '.tmp', 'w') as f: json.dump(dict(at=at, items=(new[::-1] + old)[:300]), f, ensure_ascii=False, separators=(',', ':'))
         os.replace(path + '.tmp', path)
     except Exception as e: print('alert log fail', e)
+def reached(counts, path=None, jumps=None):
+    """Three-week test (owner, 29 Dec 2026): how many phones took a message, {title: n}, is written beside it in the shared list. Only the number, never which phone.
+    jumps = {symbol: n} for the names of a joined jump message (each jump stands in the list by itself, up to a day before)."""
+    if path is None:
+        if os.environ.get('GITHUB_ACTIONS') != 'true': return
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'alerts.json')
+    import time
+    try:
+        S = json.load(open(path)); near, day = (time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - s)) for s in (2700, 90000)); left = dict(counts)
+        for x in S.get('items', []):
+            if x.get('at', '') >= near and x.get('title') in left: x['phones'] = left.pop(x['title'])
+            elif x.get('at', '') >= day and 'radar=' in str(x.get('url')) and x.get('sym') in (jumps or {}) and 'phones' not in x: x['phones'] = jumps[x['sym']]
+        with open(path + '.tmp', 'w') as f: json.dump(S, f, ensure_ascii=False, separators=(',', ':'))
+        os.replace(path + '.tmp', path)
+    except Exception as e: print('phone count fail', type(e).__name__)
 # owner 18 Dec 2026 17:15 Oslo: "notification faghat vase kharid va forosh biad felan" = phone pushes ONLY for BUY and SELL for now.
 # Game plan, trade-time reminder, near stop/target, weekly review, radar, AI panic, news, oil shadow: inbox only (log_alerts keeps them).
 # Her own price-line alerts (owncheck.py) send directly and stay on. PUSH_ALL_KINDS=1 brings every kind back.
@@ -66,8 +84,9 @@ def one_line(body, kind):
     L = [x for x in L if x and not re.match(r'(Not financial advice|X1, not advice|Not advice)', x, re.I)]
     if not L: return ''
     if kind == 'buy':
-        o = re.sub(r'\s+now\s+', ' ', L[0], flags=re.I)
-        st = next((re.search(r'(-?\d[\d,]*\.?\d*)', x) for x in L[1:] if re.search(r'stop', x, re.I)), None)
+        o = re.sub(r'\.? A look, not a buy call\.?( You decide\.?)?', '', re.sub(r'\s+now\s+', ' ', L[0], flags=re.I), flags=re.I)
+        stop = lambda x: re.search(r'stop(?:-loss)?:?\s+[~$]*(\d[\d,]*\.?\d*)', x, re.I)   # the number right after the word stop
+        st = None if stop(L[0]) else next((stop(x) for x in L[1:] if stop(x)), None)
         if st: o += ' · stop ' + st.group(1)
     elif kind == 'sell':
         r = re.search(r'result (?:about )?([+\-−]?\d[\d.]*%)', ' '.join(L), re.I)
@@ -124,7 +143,7 @@ def webpush_all(msgs):
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
     except Exception: remind = None
-    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
+    gone = []; okn = badn = 0; rung = set(); took = {str(m.get('title') or ''): 0 for m in msgs if m.get('kind') != 'sell' and not str(m.get('title') or '').startswith(globals().get('OWN_TITLES', ()))}   # not for messages that follow one person's own trade   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
@@ -138,17 +157,18 @@ def webpush_all(msgs):
             if m.get('own') and not held: continue   # 25 Dec 2026: a paused rule's SELL goes only to a phone that logged that very trade (also not to old registrations or 'every SELL')
             if m.get('lv') and isinstance(np.get('lv'), list) and m['lv'] not in np['lv'] and not held: continue   # this phone switched this level off (its own trades always come)
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
-            mm = dict(m); mm.pop('lv', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
+            mm = dict(m); mm.pop('lv', None); mm.pop('names', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
             if remind and s.get('own') and remind.hold(s, m, trade_of(m) if 'trade_of' in globals() else m.get('pid')): continue
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); told = remind.mark(s, m) if remind and s.get('own') else []
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); took[str(m.get('title') or '')] = took.get(str(m.get('title') or ''), 0) + 1; told = remind.mark(s, m) if remind and s.get('own') else []
             except Exception as e:
                 badn += 1; told = []
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))   # never the full error: it can hold the phone's push address
             if told: s['fired'] = (s.get('fired') or []) + told; remind.store(url, key, s['id'], told)
     print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
+    globals().get('reached', lambda c, **k: None)({m['title']: took[m['title']] for m in msgs if m.get('title') in took and m.get('kind') != 'sell'}, jumps={n: took[str(m.get('title') or '')] for m in msgs for n in m.get('names') or []})
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass

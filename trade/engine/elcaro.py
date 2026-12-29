@@ -296,7 +296,7 @@ def E(df, tf=None, cr=False):
             P = fm.gprice(c); M = fm.gmomentum(c)   # Mandana (ELC-G) Goertzel = the Elcaro-exact line
             if P: r['fmp'] = P
             if M: r['fmm'] = M
-            if tf in ('4h', '1d'):   # owner 23 Dec 2026: turn alarm, read on closed candles only (turnalarm.py)
+            if tf in ('1h', '4h', '1d'):   # 1h: only the yellow line (owner 29 Dec 2026). owner 23 Dec 2026: turn alarm, read on closed candles only (turnalarm.py)
                 tn = turnalarm.turn(df, tf, cr)
                 if tn: r['turn'] = tn
             if P or M: r['cyc'] = dict(pu=P and P['up'], pn=P and P['nt'], pw=P and P['now'], mu=M and M['up'], mn=M and M['nt'], mw=M and M['now'])

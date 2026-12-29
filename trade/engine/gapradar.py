@@ -242,7 +242,7 @@ def joined(js):
     if len(js) == 1: title = f"🚀 {one(js[0])}: big jump"
     else: title = f"🚀 {len(js)} stocks jumped 8% or more"
     return dict(title=title, body=f"{', '.join(one(j) for j in js[:4])}{f' and {len(js) - 4} more' if len(js) > 4 else ''}.\nCompared with the last closing price, at the moment WOLF saw it. About half of such jumps fell back later. Information, not a buy signal. You decide.",
-                url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", sym=js[0]['t'] if len(js) == 1 else None, kind='info', info=1)
+                url="https://mandanamkl-eng.github.io/wolf/trade/?radar=1", sym=js[0]['t'] if len(js) == 1 else None, kind='info', info=1, names=[j['t'] for j in js])
 
 def load_base(syms, DD):
     """Last regular close and the EMA200 trend for every symbol, refreshed once per New York day."""

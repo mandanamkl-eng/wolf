@@ -10,7 +10,12 @@ says what turned and "take a look"; it never says buy or sell.
 Yellow line (owner, 28 Dec 2026: "MU is turning up on 4h and daily, I mean the yellow volume line, with its sigma"): the VOL line itself, not
 the two forecasts above. It rings when the line has just turned so that 4h and daily now go the same way, on closed candles, with the sigma of
 both. Only AI stocks and coins (owner 28 Dec 2026, for now): a turn that starts 1 sigma or more from the middle; of those on a phone's own watchlist every turn.
-One run sends each phone ONE message with all names in it."""
+One run sends each phone ONE message with all names in it.
+
+From low (owner, 29 Dec 2026: "4h turns up from the bottom while daily goes up, that is very important; follow 1h too"): two kinds of their own in the
+record, both only up and only when the turn starts 1 sigma or more below the middle: 'low4' = 4h just turned up, daily rises; 'low1' = 1h just
+turned up while 4h AND daily already rise. Counted on 26 weeks (June to Dec 2026, 47 AI stocks, 33 coins): low1 about 20 names in 11 messages a week.
+What followed after 24 hours was no clear edge, so it stays information."""
 import os
 import datetime as _dt
 import numpy as np, pandas as pd
@@ -29,6 +34,7 @@ def state(c):
 def _end(ts, tf, cr):
     """When the candle that starts at ts is finished (UTC)."""
     raw = pd.Timestamp(ts); ts = raw.tz_localize('UTC') if raw.tzinfo is None else raw.tz_convert('UTC')
+    if tf == '1h': return ts + pd.Timedelta(hours=1)
     if tf == '4h':
         e = ts + pd.Timedelta(hours=4)
         if not cr:   # a stock day ends at 16:00 New York, so its last 4h candle is shorter
@@ -54,7 +60,7 @@ def turn(df, tf, cr, now=None):
         now = now.tz_localize('UTC') if now.tzinfo is None else now.tz_convert('UTC')
         if _end(c.index[-1], tf, cr) > now: c = c.iloc[:-1]   # the running candle is not counted
         v = c.values; ix = c.index[-1]; ix = ix.tz_localize('UTC') if ix.tzinfo is None else ix.tz_convert('UTC')
-        r = dict(s=int(state(v)), prev=int(state(v[:-1])), at=ix.strftime('%Y-%m-%d %H:%M'), end=_end(c.index[-1], tf, cr).strftime('%Y-%m-%dT%H:%M:%SZ'))
+        r = dict(**(dict(s=int(state(v)), prev=int(state(v[:-1]))) if tf != '1h' else {}), at=ix.strftime('%Y-%m-%d %H:%M'), end=_end(c.index[-1], tf, cr).strftime('%Y-%m-%dT%H:%M:%SZ'))
         y = yellow(v)
         if y: r['y'] = y
         return r
@@ -70,6 +76,7 @@ def _grp(t, it, AI):
     return 'coin' if it.get('inst') == 'crypto' or it.get('src') == 'binance' or str(it.get('sym') or t).endswith('-USD') else 'ai' if t in AI else None
 
 def SIG(z): z = round(z, 1); return f"{'+' if z > 0 else '−' if z < 0 else ''}{abs(z):.1f}σ"
+FRESH1 = 2 * 3600   # the same for a 1h candle
 FRESH = 6 * 3600   # a candle that closed longer ago is no news any more (first run after a stop or a holiday)
 
 def yellow_turns(items, sent, now=None):
@@ -81,28 +88,37 @@ def yellow_turns(items, sent, now=None):
         s = q[0][1]['y']['s']; g = _grp(t, it, AI)
         if not g: continue   # owner 28 Dec 2026: for now only coins and AI stocks, up and down
         if q[1][1]['y']['s'] != s: continue
+        h = (tf.get('1h') or {}).get('turn') or {}; hy = h.get('y') or {}; hk = f"{t}|vol|1h|{h.get('at')}"
+        low1 = s > 0 and hy.get('s') == 1 and hy.get('p') == -1 and hy.get('z0', 0) <= -1 and h.get('end') and (now - pd.Timestamp(h['end'])).total_seconds() <= FRESH1 and hk not in sent
         new = [(k, x) for k, x in q if x['y']['p'] != s and (now - pd.Timestamp(x['end'])).total_seconds() <= FRESH and f"{t}|vol|{k}|{x['at']}" not in sent]
-        if not new: continue
+        if not new:
+            if low1: out.append(([hk], dict(sym=t, way=s, z1=hy['z'], z4=q[0][1]['y']['z'], zd=q[1][1]['y']['z'], new=['1h'], grp=g, far=True, kind='low1')))
+            continue
+        low4 = s > 0 and any(k == '4h' and x['y']['z0'] <= -1 for k, x in new)
         far = any(-s * x['y']['z0'] >= 1 for _, x in new); a, d = (x['y']['z'] for _, x in q)
-        out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new], dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=g if far else None, far=far)))
+        out.append(([f"{t}|vol|{k}|{x['at']}" for k, x in new] + ([hk] if low1 else []), dict(sym=t, way=s, z4=a, zd=d, new=[k for k, _ in new], grp=g if far else None, far=far, kind='low4' if low4 else 'yellow')))
     return out
 
 # for a reader who does not know the chart
 WHAT = 'The yellow line (Momentum chart) shows how fast the price is moving. σ = how far it is from normal: below 0 is low, above 0 is high.'
 
 def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
-    """One message for one phone. The first sentence is all a locked phone shows, so it carries the names and the sigmas."""
+    """One message for one phone. Title and first line are all a locked phone shows: plain words, no sigma (owner's rule for beginners, 29 Dec 2026).
+    The sigmas follow under it, for the alert list in the app."""
     if not L: return None
     ar = lambda e: '↗' if e['way'] > 0 else '↘'
-    L = sorted(L, key=lambda e: (not e.get('mine'), -abs(e['z4']) - abs(e['zd'])))   # own watchlist first, then the strongest
+    rank = {'low4': 0, 'low1': 1}; L = sorted(L, key=lambda e: (not e.get('mine'), rank.get(e.get('kind'), 2), -abs(e['z4']) - abs(e['zd'])))   # own watchlist first, then a turn up from low, then the strongest
+    sig = lambda e: (f"1h {SIG(e['z1'])}, " if 'z1' in e else '') + f"4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"; low = lambda e: e.get('kind') in rank
     if len(L) == 1:
         e = L[0]; up = e['way'] > 0; w = 'up' if up else 'down'; g = 'rising' if up else 'falling'
-        part = lambda k, n, z: f"{n} just turned {w} ({SIG(z)})" if k in e['new'] else f"{n} was already {g} ({SIG(z)})"
-        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: yellow line {g} on 4-hour and daily",
-                    body=f"{part('4h', '4-hour', e['z4'])}, {part('1d', 'daily', e['zd'])}.\n{WHAT} Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
-    n = [f"{e['sym']} {ar(e)}" for e in L]; one = lambda e: f"{e['sym']} {ar(e)} 4h {SIG(e['z4'])}, Daily {SIG(e['zd'])}"
-    return dict(kind='look', turn='both', sym=None, title=f"🌙 Yellow line turned: {', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}",
-                body=f"{' · '.join(one(e) for e in L[:2])}{' …' if len(L) > 2 else ''}\n" + '\n'.join(one(e) for e in L[2:]) + ('\n' if len(L) > 2 else '') + f'The line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
+        line = f"The 1-hour chart just turned {w}. 4-hour and daily were already {g}." if e['new'] == ['1h'] else f"The 4-hour and daily charts both just turned {w}." if len(e['new']) == 2 else \
+               f"The {'4-hour' if e['new'] == ['4h'] else 'daily'} chart just turned {w}, {'daily' if e['new'] == ['4h'] else '4-hour'} was already {g}."
+        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: momentum turned {w}{' from low' if low(e) else ''}",
+                    body=f"{line}\nYellow line now: {sig(e)}.\n{WHAT} Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
+    n = [f"{e['sym']} {ar(e)}" for e in L]; k = sum(map(low, L)); up = sum(e['way'] > 0 for e in L); dn = len(L) - up
+    line = ' and '.join(x for x in (f"{up} turned up{f' ({k} from low)' if k else ''}" if up else '', f"{dn} turned down" if dn else '') if x)
+    return dict(kind='look', turn='both', sym=None, title=f"🌙 Momentum turned: {', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}",
+                body=f"{line}, 4-hour and daily charts together.\n" + '\n'.join(f"{e['sym']} {ar(e)}{' from low' if low(e) else ''}: {sig(e)}" for e in L) + f'\nThe yellow line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
 
 def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     """[(key, push message)] for every symbol whose 4h state has just turned with the daily state behind it. One per turn: the key carries the candle."""
