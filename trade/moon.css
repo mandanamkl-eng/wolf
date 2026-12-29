@@ -759,7 +759,7 @@ html.ml:not(#x) .det>h2:has(>.mlNm)>small{grid-row:3}html.ml:not(#x) .det>h2:has
 /* the page foot in front: only the line that must stay; the time of the data stands at the top, the guide opens with the box */
 html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot{font-size:0!important;text-align:center;margin:6px 0 0}
 html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot *{display:none!important}
-html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)):not(:has(#mtc,.det>.mlFront>.mlFrC)) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
 /* Home in Simple: the answer alone */
 html.ml:not(#x):not(#y) body[data-lv=beg] #mlTabs.mlOne{display:block;border:0;padding:0;margin:18px 0 10px;order:-36!important}
 html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlNames,html.ml:not(#x):not(#y) body.mlSoloH #mth .mlSay,html.ml:not(#x):not(#y) body.mlSoloH #mth .nxt{display:none!important}
