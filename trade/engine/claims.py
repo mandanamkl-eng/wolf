@@ -68,9 +68,9 @@ PUBLIC = {
                                      'Worst trade −79%: in 2009 one stock opened 79% lower overnight, far past the 15% stop.']),
                   risk=['Safety stop 15% under the signal-day close. In a gap the loss can be bigger than 15%.']),
     'crypto': dict(name='WOLF Crypto', grp='CRYPTO', level='simple', tag='tested', hold='2–10 days', stop_pct=25,
-                   test=dict(period='2018–2026', n=219, win=69, avg=0.68, worst=-26.1, entry='next daily open', cost_pct=0.2, universe='15 biggest coins',
+                   test=dict(period='2018–2026', n=219, win=69, avg=0.68, worst=-26.1, entry='next daily open', cost_pct=0.2, at2=dict(avg=-1.12, win=62), universe='15 biggest coins',   # at2: the same 219 stored trades with 2% taken off
                              base=dict(avg=0.88, win=47, what='any of these coins on any day and holding 7 days'), years=9, episodes=219,
-                             caveats=['Re-run and stored on 23 Dec 2026 with the engine\'s own rule (wolf-tech/crypto-replay-2018-2026.json): 219 trades, 69% won, +0.68% a trade. Earlier published results (273 trades, +3.0% and 190 trades, +1.5%) were not stored.',
+                             caveats=['Re-run and stored on 23 Dec 2026 with the engine\'s own rule (wolf-tech/crypto-replay-2018-2026.json): 219 trades, 69% won, +0.68% a trade at 0.2% costs. With 2% costs (1% to buy and 1% to sell, as on eToro) the same trades lost 1.12% on average. Earlier published results (273 trades, +3.0% and 190 trades, +1.5%) were not stored.',
                                       'Buying any of these coins on any day and holding 7 days gave +0.88% a trade (47% won), and +1.56% on days when the rule was switched on. The rule wins more often but earned less on average.',
                                       'Losing years: 2018, 2024 and 2026.',
                                       'Only 15 coins that are big today: coins that died are missing.']),
@@ -249,7 +249,7 @@ def line(o):
     p.append(s)
     few = t.get('n') is not None and t['n'] < 30   # judge 23 Dec 2026: "90% won" from 10 trades is not a win rate
     if few: p.append('too few trades for a win rate or an average')
-    if not few and t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after costs")
+    if not few and t.get('avg') is not None: p.append(f"average {t['avg']:+g}% a trade after {t.get('cost_pct', 0.2):g}% costs" + (f", {t['at2']['avg']:+g}% after 2% costs (1% to buy, 1% to sell, as on eToro)" if t.get('at2') else ''))   # 29 Dec 2026: the cost has a number; a coin rule also says what is left at 2%
     if not few and t.get('win') is not None: p.append(f"{t['win']}% closed in profit")
     if t.get('worst') is not None: p.append(f"worst {t['worst']:g}%")
     if t.get('small'): p.append('small sample')
