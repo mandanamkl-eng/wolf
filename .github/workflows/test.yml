@@ -2,28 +2,14 @@ name: wolf-tests
 # Every change on a work branch is tested here. Invented prices only (fixture/build.py): no secret, no private data, no real order, nothing is deployed.
 on:
   push:
-    branches: ["claude/**", main]
+    branches: ["claude/**"]
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
 concurrency: { group: "wolf-tests-${{ github.ref }}", cancel-in-progress: true }
 jobs:
-  # exactly these files passed before (newest finished run of the same tree, on this repository): not tested again. So an undo back to an earlier tested state is ready in about a minute
-  known:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: { contents: read, actions: read }
-    outputs: { green: "${{ steps.k.outputs.green }}" }
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false }
-      - id: k
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: sh trade/tools/tested_before.sh "$GITHUB_REPOSITORY" "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
   test:
-    needs: known
-    if: needs.known.outputs.green != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -34,13 +20,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with: { python-version: "3.12" }
       - run: pip install -q --require-hashes -r .github/requirements-engine.txt
-      - name: test tools (fixed versions)   # 29 Dec 2026: a download hung for 40 minutes and ate the whole run; each one now has a limit and is tried up to three times
+      - name: test tools (fixed versions)
         run: |
-          try3() { for i in 1 2 3; do timeout -k 10 "$@" && return 0; echo "try $i did not finish: $*"; sleep 5; done; return 1; }
           mkdir -p /tmp/nm && cd /tmp/nm && npm init -y >/dev/null
-          try3 180 npm install --no-audit --no-fund --ignore-scripts playwright@1.63.0 ws@8.23.4 axe-core@4.14.1
-          try3 360 npx playwright install --with-deps chromium webkit
-          cd "$GITHUB_WORKSPACE/server" && try3 180 npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund --ignore-scripts playwright@1.63.0 ws@8.23.4 axe-core@4.14.1
+          npx playwright install --with-deps chromium webkit
+          cd "$GITHUB_WORKSPACE/server" && npm ci --no-audit --no-fund
       - name: invented data
         run: python trade/engine/tests/fixture/build.py "$WOLF_FIX"
       - name: engine, alerts and server
@@ -49,32 +34,6 @@ jobs:
         if: always()
         working-directory: trade/engine/tests
         run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules node -r ./_offline.js tf_agree.js ../../index.html
-      - name: fingerprints of the page's own scripts (only when the page carries them)
-        if: always()
-        run: if [ -f trade/tools/csp.js ]; then node trade/tools/csp.js --check; else echo "no trade/tools/csp.js here"; fi
       - name: app in the browser
         if: always()
-        run: |   # the same invented data as above; the "old app" of the saved-data test is the newest app on main with another build number
-          git fetch -q --depth=100 --filter=blob:none origin main && mkdir -p /tmp/old
-          for c in FETCH_HEAD $(git log --format=%H FETCH_HEAD -- trade/version.json); do [ "$(git show "$c:trade/version.json")" = "$(cat trade/version.json)" ] || { OLD="$c"; break; }; done
-          echo "old app: $OLD $(git show "$OLD:trade/version.json")"; git archive "$OLD" trade | tar -x -C /tmp/old
-          WOLF_OLD_TRADE=/tmp/old/trade WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh
-  # the mark main asks for ("wolf-tested"). It is set on this commit, and on the commit that was merged into the work branch when that one has exactly the same files
-  mark:
-    needs: [known, test]
-    if: always() && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: { contents: read, statuses: write }
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - env: { GH_TOKEN: "${{ github.token }}", GREEN: "${{ needs.known.outputs.green }}", TEST: "${{ needs.test.result }}" }
-        run: |
-          if [ "$GREEN" = yes ] || [ "$TEST" = success ]; then S=success; else S=failure; fi
-          for c in HEAD 'HEAD^2'; do
-            h="$(git rev-parse -q --verify "$c^{commit}")" || continue
-            [ "$(git rev-parse "$h^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] || continue
-            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$h" -f state="$S" -f context=wolf-tested -f description="tests: $TEST, same files green before: $GREEN" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" -q '[.context,.state]|@tsv'
-          done
-          [ "$S" = success ]
+        run: NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh

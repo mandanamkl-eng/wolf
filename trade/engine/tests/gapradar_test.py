@@ -87,6 +87,6 @@ def dl2(ch,**k):
     return df
 yf.download=dl2;G.main()
 ok2('AAA' in asked and 'ZZZ' not in asked,'quick pass downloads the AI stocks only: '+str(sorted(set(asked))[:6]))
-ok2(len(logd)==1 and '🤖 AAA' in logd[0]['title'] and [m.get('info') for m in sent]==[1] and 'AAA' in sent[0]['title'],'AI jump: full text in the inbox, one short joined info message for the phone (owner 28 Dec)')
+ok2(len(logd)==1 and '🤖 AAA' in logd[0]['title'] and sent==[],'AI jump goes to the inbox from the quick pass, no phone push (owner 15 Dec)')
 ok2(json.load(open(os.path.join(d3,'radar.json')))['items'][0]['ai'] is True,'jump marked as AI in radar.json')
 print(f'gap radar (AI pass): {P2} passed, {F2} failed');sys.exit(1 if (F or F2) else 0)

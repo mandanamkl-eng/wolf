@@ -2,7 +2,7 @@
 """Acceptance 03: replaying the same engine output three times must not add rows (journal.py is keyed by symbol|rule|bar).
 Runs on a disposable copy of the repo snapshot; never touches trade/data.   python3 journal_replay_test.py"""
 import json, os, subprocess, sys, tempfile, shutil
-H = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(H, '..', '..', 'data'); J = os.path.join(H, '..', 'journal.py')
+H = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(os.environ['WOLF_TEST_DATA'], 'trade', 'data') if os.environ.get('WOLF_TEST_DATA') else os.path.join(H, '..', '..', 'data'); J = os.path.join(H, '..', 'journal.py')
 P = F = 0
 def ok(c, m):
     global P, F

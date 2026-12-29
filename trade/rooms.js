@@ -8,7 +8,7 @@ var O=null,ROOM='',HANDLE='',timer=null,REPLY=null,ST='info',ITEMS=[],LISTD=null
 function srv(){return window.WG&&WG.srv||''}
 async function api(op,body,q){var k=window.WG&&WG.key&&WG.key();if(!srv()||!k)return {status:0,j:{ok:false,why:'This phone is not approved yet. Ask the owner for an access code, then open Rooms again.'}};
   var h={'Authorization':'Bearer '+k,'X-Wolf-Session':ls('wt_sess')||''};if(body)h['Content-Type']='application/json';
-  try{var r=await fetch(srv()+'/rooms/'+op+(q||''),{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});var j={};try{j=await r.json()}catch(e){}return {status:r.status,j:j}}
+  try{var r=await fetch(srv()+'/rooms/'+op+(q||''),{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'});var j={};try{j=await r.json()}catch(e){__quiet(e)}return {status:r.status,j:j}}
   catch(e){return {status:0,j:{ok:false,why:'Cannot reach the WOLF server. Check your connection and try again.'}}}}
 function ago(t){var m=Math.max(0,Math.round((Date.now()-t)/6e4));return m<2?'now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
 function px(sym){try{var it=(window.WT_TV&&WT_TV.items()||{})[sym];return (window.PXL&&PXL[sym])||(it&&it.px)||null}catch(e){return null}}
@@ -71,7 +71,7 @@ function evBlock(p){var a=p.memberEvidence||(p.ev||p.px?{px:p.px,ev:p.ev}:null);
 var LAB=['Claim','Counter-evidence','Source','Would change my mind','My position','My view now','What I changed'],CH={};
 function one(v,n){return String(v||'').replace(/\s+/g,' ').trim().slice(0,n)}
 function parse(t){var L=String(t||'').split('\n'),o=[],n=0;L.forEach(function(l){var i=l.indexOf(': '),k=i>0?l.slice(0,i):'';if(LAB.indexOf(k)>=0){o.push([k,l.slice(i+2)]);n++}else if(o.length)o[o.length-1][1]+='\n'+l;else o.push(['',l])});return n>=2?o:null}
-function src(v){var u=null;try{u=new URL(v)}catch(e){}return u&&/^https?:$/.test(u.protocol)&&!u.username?'<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer nofollow ugc" style="overflow-wrap:anywhere">'+esc(u.hostname)+'</a> <span class="mut" style="font-size:12px">not checked by WOLF</span>':esc(v)}
+function src(v){var u=null;try{u=new URL(v)}catch(e){__quiet(e)}return u&&/^https?:$/.test(u.protocol)&&!u.username?'<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer nofollow ugc" style="overflow-wrap:anywhere">'+esc(u.hostname)+'</a> <span class="mut" style="font-size:12px">not checked by WOLF</span>':esc(v)}
 function body(t){var o=parse(t);if(!o)return '<div style="margin-top:6px;white-space:pre-wrap;line-height:1.5;font-size:15px;overflow-wrap:anywhere">'+esc(t)+'</div>';
   return '<dl class="rmD" style="margin:8px 0 0;font-size:15px;line-height:1.5">'+o.map(function(x){return (x[0]?'<dt class="mut" style="font-size:13px;margin-top:8px">'+esc(x[0])+'</dt>':'')+'<dd style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">'+(x[0]==='Source'?src(x[1]):esc(x[1]))+'</dd>'}).join('')+'</dl>'}
 function tally(p){var c=ITEMS.filter(function(x){return x.parent===p.id&&!x.hidden}),h=c.filter(function(x){return x.kind==='challenge'||x.stance==='challenge'});if(!h.length)return '';var s=h.filter(function(x){return (parse(x.text)||[]).some(function(l){return l[0]==='Source'&&/^https?:\/\//.test(l[1])})}).length,last=h[h.length-1].at,a=c.some(function(x){return x.by===p.by&&x.at>last});
