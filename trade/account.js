@@ -17,6 +17,9 @@ function welcome(force){
   if(!force&&ls('wt_welcomed'))return;
   if(!force&&navigator.webdriver&&ls('wt_wtest')!=='1')return;   /* automated browsers (older tests) skip the first-run sheet; account_test.js sets wt_wtest=1 */
   /* 29 Dec 2026: three short cards: what the moon is, Simple or Pro, what an alert looks like */
+  if(!force&&window.WHOME&&WHOME.need()&&!welcome.late){   /* iPhone in the browser: the Home Screen app keeps its own settings, so the step comes before every other question (scorecard row 39) */
+    var h=open('<div class="bgB wlC" data-nofold><b class="bgH">First, put WOLF on your Home Screen</b><p>Alerts reach your phone only from there.</p>'+WHOME.steps()+'<button type="button" class="rmN" id="wlLt">Later, without alerts</button></div>');
+    h.onclick=null;h.querySelector('#wlLt').onclick=function(){welcome.late=1;h.remove();welcome()};return}
   var dots=function(n){return '<div class="wlD" role="img" aria-label="Card '+n+' of 3">'+[1,2,3].map(function(k){return '<i'+(k===n?' class="on"':'')+'></i>'}).join('')+'</div>'};
   var mo=function(k,t){return '<span><svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#1d2338"/>'+['<path d="M24 2a22 22 0 0 1 0 44a30 30 0 0 0 0-44z" fill="#E9C46A"/>','<path d="M24 2a22 22 0 0 1 0 44z" fill="#E9C46A"/>','<circle cx="24" cy="24" r="22" fill="#E9C46A"/>'][k]+'<circle cx="24" cy="24" r="22" fill="none" stroke="#E9C46A" stroke-opacity=".45"/></svg>'+t+'</span>'};
   var m=open('<div class="bgB wlC" data-nofold><div data-w="1">'+dots(1)+'<b class="bgH">You have some money and don’t know what to do with it?</b>'

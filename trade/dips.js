@@ -5,7 +5,8 @@
 const isDip=pid=>/^[^|]+\|dips\|\d{4}-\d\d-\d\d$/.test(String(pid));
 const WHY={sold_target:'price',sold_stop:'stop',time_up:'time'};
 const find=(J,pid)=>J&&((J.trades||[]).find(t=>t.id===pid)||(J.closed||[]).find(t=>t.id===pid))||null;
-const nyDay=x=>{try{return new Date(x).toLocaleDateString('en-CA',{timeZone:'America/New_York'})}catch(e){return ''}};
+// the New York date never changes inside an hour of world time: asked once per hour of the calendar (29 Dec 2026, row 34)
+const NYD=new Map(),nyDay=x=>{try{const d=new Date(x),h=Math.floor(+d/36e5);let v=NYD.get(h);if(v===undefined){v=d.toLocaleDateString('en-CA',{timeZone:'America/New_York'});if(NYD.size>999)NYD.clear();if(h===h)NYD.set(h,v)}return v}catch(e){return ''}};
 // day = the newest New York day whose evening check must be there. 'off' = the job does not run (no file)
 // a check without a readable time, from the future or without its list is no check
 function status(J,day,now){if(!J)return 'off';const a=J.check&&Date.parse(J.check.at);if(J.lost||J.ok!==true||!(a>0)||!Array.isArray(J.check.buy)||now&&a>now+6e5)return 'unknown';return nyDay(a)>=day?'ok':'unknown'}
@@ -27,7 +28,7 @@ async function load(){let n=null;try{const r=await fetch('data/dips.json?x='+Dat
   if(n&&n.lost)n=J?{...J,lost:1}:own().length?n:null;
   J=n;const L=[...new Set([...buys(J,Date.now()).map(t=>t.sym),...own().map(k=>k.split('|')[0])])];
   if(L.length)try{await Promise.all(L.filter(t=>!X.D.items[t]).map(ensureItem));if(window.ySub)window.ySub(L)}catch(e){}   // a name outside the app's list: its data and its live price
-  const s=JSON.stringify([J&&[J.ok,J.lost,J.check,J.trades,(J.closed||[]).length],L.filter(t=>X.D.items[t])]);if(s===sig)return;sig=s;if(!document.getElementById('sheet'))try{const y=window.scrollY;X.render();window.scrollTo(0,y)}catch(e){}}
+  const s=JSON.stringify([J&&[J.ok,J.lost,J.check,J.trades,(J.closed||[]).length],L.filter(t=>X.D.items[t])]);if(s===sig)return;sig=s;if(!document.getElementById('sheet'))try{window.bgRender?window.bgRender(()=>!document.getElementById('sheet')):X.render()}catch(e){}}
 root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
 load();setInterval(()=>{if(!document.hidden)load()},6e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 // "First check your broker's fee": one field, then the card says whether the trade is large enough
