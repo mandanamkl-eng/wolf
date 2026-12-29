@@ -1,7 +1,7 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v248';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'moon.js', 'moon.css', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
+const C = 'wt-v252';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'moon.js', 'moon.css', 'invest-plan.js', 'beginner.js', 'remind.js', 'results.js', 'past-trades.json', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -42,18 +42,22 @@ const pushGate = async () => {
     return 'unknown';
   } catch (err) { return 'unknown' } finally { if (tm) clearTimeout(tm) }
 };
-// one short line for the lock screen: BUY = what, price, stop, sell-by; SELL = what + result; anything else = its first sentence
+// one short line for the lock screen: BUY = what, price, stop, sell-by; SELL = what + result; anything else = its first sentence.
+// Under it always the same short second line (owner, 29 Dec 2026: on every notification). The first line is kept to 90 characters, so that
+// both fit in the about four lines a locked iPhone shows and the second one is never what gets cut off.
+const NFA = 'Not financial advice';
 function oneLine(b, kind) {
   const L = String(b || '').split('\n').map(x => x.trim()).filter(x => x && !/^(Not financial advice|X1, not advice|Not advice)/i.test(x));
   if (!L.length) return '';
-  const num = re => { const l = L.find(x => re.test(x)); const m = l && l.match(/(-?\d[\d,]*\.?\d*)/); return m ? m[1] : null };
+  // only the number right after the word stop, and only when the line does not name it already (29 Dec 2026: a Hermes line named its buy price as a second stop)
+  const STOP = /stop(?:-loss)?:?\s+[~$]*(\d[\d,]*\.?\d*)/i, sl = STOP.test(L[0]) ? null : L.slice(1).map(x => x.match(STOP)).find(Boolean);
   let o;
-  if (kind === 'buy') { const st = num(/stop/i), by = (L.find(x => /sells? by/i.test(x)) || '').match(/sells? by ([^,.(]+)/i);
-    o = L[0].replace(/\s+now\s+/i, ' ') + (st ? ' · stop ' + st : '') + (by ? ' · sell by ' + by[1].replace(/\s+at the latest/i, '').trim() : '') }
+  if (kind === 'buy') { const st = sl && sl[1], by = (L.find(x => /sells? by/i.test(x)) || '').match(/sells? by ([^,.(]+)/i);
+    o = L[0].replace(/\s+now\s+/i, ' ').replace(/\.? A look, not a buy call\.?( You decide\.?)?/i, '') + (st ? ' · stop ' + st : '') + (by ? ' · sell by ' + by[1].replace(/\s+at the latest/i, '').trim() : '') }
   else if (kind === 'sell') { const r = (L.join(' ').match(/Result about ([+\-−]?\d[\d.]*%)/) || [])[1]; o = 'Sell now' + (r ? ' · result ' + r : '') }
   else o = (L[0].match(/^.{12,}?[.!?](?=\s|$)/) || [L[0]])[0];
   o = o.replace(/\s+/g, ' ').trim();
-  return o.length > 120 ? o.slice(0, 117).replace(/\s+\S*$/, '') + '…' : o;
+  return o.length > 90 ? o.slice(0, 88).replace(/\s+\S*$/, '').replace(/[\s·,;:.]+$/, '') + '…' : o;
 }
 self.addEventListener('push', e => {
   let d = {}; try { d = e.data.json() } catch (err) { d = { body: e.data && e.data.text() } }
@@ -62,9 +66,9 @@ self.addEventListener('push', e => {
     const access = await pushGate();
     if (access === 'revoked') {
       try { const s = await self.registration.pushManager.getSubscription(); if (s) { fetch('https://wolf-push.wolf5b66b5.workers.dev/unsub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: s.endpoint }) }).catch(() => 0); await s.unsubscribe() } } catch (err) {}
-      return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.', icon: 'icon.png', tag: 'wgoff' });
+      return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.\n' + NFA, icon: 'icon.png', tag: 'wgoff' });
     }
-    if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.', icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
+    if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.\n' + NFA, icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
     const cfg = await cfgGet();
     let silent = !!d.silent;
     try { if (Array.isArray(cfg.qh)) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date()) % 24, [a, b] = cfg.qh; if (a > b ? (h >= a || h < b) : (h >= a && h < b)) silent = true } } catch (err) {}
@@ -73,7 +77,7 @@ self.addEventListener('push', e => {
     try { if (d.kind === 'buy' && cfg.per > 0 && d.sz > 0) { let a = cfg.per * d.sz; const st = a >= 5000 ? 500 : a >= 1000 ? 100 : a >= 200 ? 50 : a >= 50 ? 10 : a >= 10 ? 5 : 1; a = Math.max(st, Math.floor(a / st) * st); const n = a.toLocaleString('en-US'); bd = bd.replace(/💰 Amount:[^\n]*/, '💰 Amount: ' + (cfg.cur === 'kr' ? n.replace(/,/g, ' ') + ' kr' : (cfg.cur || '$') + n) + (d.sz === 0.5 ? ' (half money: weak market)' : '')) } } catch (err) {}
     // owner 18 Dec 2026: a phone notification is ONE short line (the full text, with the disclaimer, stays in the app's alert inbox)
     bd = oneLine(bd, d.kind);
-    const title = cfg.priv ? '🐺 WOLF Trade' : String(d.title || 'WOLF Trade').replace(/^[^·]*\b(ADVANCED|SIMPLE|PRO|BEGINNER)\b[^·]*·\s*/i, ''), body = cfg.priv ? 'New alert. Open WOLF to see it.' : bd;
+    const title = cfg.priv ? '🐺 WOLF Trade' : String(d.title || 'WOLF Trade').replace(/^[^·]*\b(ADVANCED|SIMPLE|PRO|BEGINNER)\b[^·]*·\s*/i, ''), body = (cfg.priv ? 'New alert. Open WOLF to see it.' : bd) + (cfg.priv || bd ? '\n' : '') + NFA;
     const tag = 'w' + String((d.title || '') + '|' + (d.body || '')).split('').reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7);
     await note('last', { at: Date.now(), title: cfg.priv ? '' : (d.title || '') });
     await self.registration.showNotification(title, { body, icon: 'icon.png', badge: 'badge96.png', data: d.url || './', silent, tag });

@@ -1,5 +1,6 @@
 """owncheck.py tests: 400 random trades on real symbols / real prices + edge cases, expected results computed independently."""
 import types, sys, json, io, os, random, urllib.request
+import time as _t, tempfile as _tf; os.environ['WOLF_ACCESS_FILE'] = os.path.join(_tf.mkdtemp(), 'access.json'); json.dump(dict(at=_t.time(), ids=[]), open(os.environ['WOLF_ACCESS_FILE'], 'w'))   # the phone lock is not this test's subject (push_gate_test.py): the server has just said who has access
 DD = sys.argv[1]; random.seed(7)
 PX = json.load(open(os.path.join(DD, 'px.json')))['px']
 syms = [t for t in PX if os.path.exists(os.path.join(DD, 'c', t + '.json'))]
@@ -21,7 +22,7 @@ def run(subs, binance=None):
         raise Exception('net')
     urllib.request.urlopen = fake
     os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p', PUSH_ALLOW_LEGACY='1'); sys.argv = ['x', DD]
-    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck'})
+    try: exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')).read(), {'__name__': 'owncheck', '__file__': os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'owncheck.py')})
     except SystemExit: pass
     return sent, posted
 P = F = 0

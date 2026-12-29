@@ -28,7 +28,7 @@ m = T.msgs(items, []); keys = [k for k, _ in m]
 ok(keys == ['UP|turn|up|2026-12-23 16:00', 'DN|turn|down|2026-12-23 16:00'], 'only a fresh 4h turn with the daily behind it: ' + str(keys))
 ok(T.msgs(items, keys) == [], 'one message per turn')
 txt = ' '.join(x['title'] + ' ' + x['body'] for _, x in m)
-ok('turned up' in txt and 'turned down' in txt and 'Take a look' in txt and 'Not a buy signal' in txt and 'Not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
+ok('turned up' in txt and 'turned down' in txt and 'You decide' in txt and 'not a buy signal' in txt and 'not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
 ok(all(x['kind'] == 'look' and x['turn'] in ('up', 'down') and '?turn=' in x['url'] and x['url'].endswith('#' + x['sym']) for _, x in m), 'opens the symbol with the note')
 # routing (owner 25 Dec 2026): only a phone that switched the alarm on; AI stocks, coins and the names it follows; at most 3 a run; never in the shared inbox
 src = open(os.path.join(ENG, 'notify.py')).read(); fn = src[src.index('def webpush_all'):src.index('\nnew = []')]
@@ -40,7 +40,7 @@ class R(io.BytesIO):
     def __enter__(self): return self
     def __exit__(self, *a): pass
 urllib.request.urlopen = lambda rq, timeout=0: R(json.dumps({'subs': subs}).encode())
-os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'gate_ids': lambda: {'da', 'db', 'dc', 'dd'}}; exec(fn, g)
+os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'access': lambda: ({'da', 'db', 'dc', 'dd'}, True), 'no_id': len, 'own_only': lambda s, m: False}; exec(fn, g)
 four = [x for _, x in T.msgs({k: it(1, 0, 1) for k in ('UP', 'DN', 'X1', 'X2')}, [])]
 ok(all(x['grp'] is None for x in four), 'a name that is neither an AI stock nor a coin has no group')
 scope = [x for _, x in T.msgs({'NVDA': it(1, 0, 1), 'BTC': dict(it(-1, 1, -1), sym='BTC-USD', inst='crypto'), 'KO': it(1, 0, 1)}, [])]
@@ -53,6 +53,6 @@ g['webpush_all'](four + [dict(kind='buy', sym='KO', title='BUY KO', body='b', pi
 ends = [e for e, d in got if d.get('turn')]
 ok(ends == ['on+follows'] * 3, 'turn alarm: only the phone that asked and follows the name, at most 3 in a run: ' + str(ends))
 ok(sorted(e for e, d in got if d.get('kind') == 'buy') == sorted(s['sub']['endpoint'] for s in subs), 'other alerts are untouched')
-ok("log_alerts([m for m in PUSH if not m.get('turn')])" in src, 'a turn alarm is personal: not written to the shared inbox')
+ok("log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)" in src and "if e['grp']])] if m]" in src, 'a turn alarm is personal: not written to the shared inbox')
 wk = open(os.path.join(ENG, 'push', 'worker.js')).read(); ok('turn: !!b.np.turn' in wk, 'the push server keeps the switch of each phone')
 print(f'turn alarm: {P} passed, {F} failed'); sys.exit(1 if F else 0)
