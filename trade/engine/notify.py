@@ -11,13 +11,13 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '62% win, about +1.55% per trade', '4hb': '58% win, about +1.27% per trade', '8h': '54% win, about +5% per trade'}
+EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '60% win, about +0.67% per trade', '4hb': '57% win, about +1.08% per trade', '8h': '54% win, about +5% per trade'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
-EXPN = {'30m': (60, None), '4h': (62, 1.55), '4hb': (58, 1.27), '8h': (54, 5.0)}
+EXPN = {'30m': (60, None), '4h': (60, 0.67), '4hb': (57, 1.08), '8h': (54, 5.0)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
 # data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
-TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 1,258 trades', '4hb': 'about 2 years of data, 3,895 trades', '8h': 'experimental, sample size not recorded'}
+TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 876 trades', '4hb': 'about 2 years of data, 2,805 trades', '8h': 'experimental, sample size not recorded'}
 LEVEL = {'tps': '🌱 SIMPLE · ', '4h': '📈 ADVANCED · ', '4hb': '📈 ADVANCED · ', '30m': '🎯 PRO · ', '8h': '🎯 PRO · '}
 PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
@@ -40,12 +40,17 @@ def webpush_all(msgs):
     ids = globals().get('gate_ids', lambda: None)(); legacy = os.environ.get('PUSH_ALLOW_LEGACY') == '1'; skipped = 0
     try: import remind   # 28 Dec 2026: a phone whose sell reminder already said it does not hear it twice
     except Exception: remind = None
-    gone = []; okn = badn = 0; rung = set()   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
+    gone = []; okn = badn = 0; rung = set(); took = {str(m.get('title') or ''): 0 for m in msgs or []}; tooky = {e['sym']: 0 for e in YEL}   # 28 Dec 2026: the log says what was really handed over, not only how many phones exist
     for s in subs:
         if (s.get('dev') and ids is not None and s['dev'] not in ids) or (not s.get('dev') and not legacy): skipped += 1; continue
         pos = s.get('pos')   # list of trades this phone marked "I bought" (None = older app: gets every SELL as before)
         np = s.get('np') or {}   # this phone's alert settings (levels, every SELL, quiet); empty = everything as before
         nturn = 0; mine = []
+        def count(m):   # how many phones took it (three-week test): the joined yellow message counts for each of its names
+            if m in mine:
+                for e in YEL:
+                    if e['grp'] or e['sym'] in (s.get('fav') or []): tooky[e['sym']] += 1
+            else: took[str(m.get('title') or '')] += 1
         if np.get('turn') and YEL:   # yellow line (owner 28 Dec 2026): everything of this run in ONE message; AI stocks and coins only
             import turnalarm
             mine = [turnalarm.yellow_message([dict(e, mine=e['sym'] in (s.get('fav') or [])) for e in YEL if e['grp'] or e['sym'] in (s.get('fav') or [])])]
@@ -62,13 +67,17 @@ def webpush_all(msgs):
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
             if np.get('quiet'): mm['silent'] = True
             if remind and s.get('own') and remind.hold(s, m, m.get('pid')): continue
-            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); told = remind.mark(s, m) if remind and s.get('own') else []
+            try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); count(m); told = remind.mark(s, m) if remind and s.get('own') else []
             except Exception as e:
                 badn += 1; told = []
                 if getattr(getattr(e, 'response', None), 'status_code', 0) in (404, 410): gone.append(s['id']); break
                 print('push fail', type(e).__name__, getattr(getattr(e, 'response', None), 'status_code', ''))
             if told: s['fired'] = (s.get('fired') or []) + told; remind.store(url, key, s['id'], told)
     print(f"push: {len(subs) - skipped} phones registered, {len(msgs or [])} messages, {okn} accepted by the push service on {len(rung)} phones, {badn} refused" + (f' ({skipped} phones skipped: no WOLF access or old registration)' if skipped else ''))
+    for m in msgs or []: m['phones'] = took[str(m.get('title') or '')]
+    for e in YEL: e['phones'] = tooky[e['sym']]
+    try: from pushlib import reached; reached({str(m.get('title') or ''): m['phones'] for m in msgs or [] if m.get('kind') == 'buy'})
+    except Exception as e: print('phone count fail', type(e).__name__)
     if gone:
         try: urllib.request.urlopen(urllib.request.Request(url.rstrip('/') + '/gone', data=json.dumps({'ids': gone}).encode(), method='POST', headers={'X-Key': key, 'Content-Type': 'application/json'}), timeout=20)
         except Exception: pass

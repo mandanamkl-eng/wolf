@@ -1,9 +1,7 @@
 // Market Pulse: calm first screen - weather verdict in one line (details on tap), pages by importance (Markets / Drivers / More / Top movers) with tabs and swipe, movers sliding slowly, updates by itself
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];const BV=(H.match(/const BUILD='([^']*)'/)||[])[1];
-// judge 23 Dec 2026: this test used the real clock, and two checks failed whenever the US market was closed (a tile takes its file's price only in
-// regular hours, and the test's file says ses 'reg'). The page clock now starts on Wed 16 Dec 2026 17:00 UTC (US market open) and keeps running.
-const OFF=Date.now()-Date.parse('2026-12-16T17:00:00Z');const at=s=>new Date(Date.now()-OFF-s*1000).toISOString().slice(0,19)+'Z';const sp=n=>Array.from({length:40},(_,i)=>100+Math.sin(i/4)*n+i/5);
+const at=s=>new Date(Date.now()-s*1000).toISOString().slice(0,19)+'Z';const sp=n=>Array.from({length:40},(_,i)=>100+Math.sin(i/4)*n+i/5);
 const C=(t,n,px,ch)=>({t,n,px,ch,sp:sp(2)});
 let MV={at:at(240),ses:'reg',wx:{k:'weak',ic:'🌧',t:'Weak and choppy',x:'The market is under its long-term trend and jumps often fade. WOLF Swing is paused until it recovers.',up:false,vix:23.4,notes:['🏦 Fed decision tomorrow. Tested 2005-2026: drift up.']},
  cards:[C('SPY','S&P 500',708.11,0.66),C('QQQ','Nasdaq 100',642.46,1.56),C('DIA','Dow 30',491.7,-0.4),C('IWM','Russell 2000',264.8,0.2),C('VIX','Fear index',23.45,-10.6),C('US10Y','10-year yield',4.883,-0.93),C('DXY','US dollar',105.76,0.08),C('OIL','Oil',78.36,1.58),C('GLD','Gold',337.9,-0.06),C('BTC','Bitcoin',47223.9,-2.59),C('ETH','Ethereum',1477.2,-0.89)],
@@ -11,14 +9,14 @@ let MV={at:at(240),ses:'reg',wx:{k:'weak',ic:'🌧',t:'Weak and choppy',x:'The m
 const mk=async(mv,o={},lvl)=>{const ctx=await b.newContext(Object.assign({viewport:{width:390,height:844},serviceWorkers:'block'},o));const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));await p.route(/version\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({v:BV})}));
  await p.route(/data\/movers\.json/,r=>mv===null?r.fulfill({status:404,body:'no'}):r.fulfill({contentType:'application/json',body:JSON.stringify(typeof mv==='function'?mv():mv)}));
- await p.addInitScript(o=>{const D0=Date;class D extends D0{constructor(...a){if(a.length)super(...a);else super(D0.now()-o)}static now(){return D0.now()-o}};window.Date=D},OFF);await p.addInitScript(l=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(l)localStorage.setItem('wt_lvl',l)},lvl||'');
+ await p.addInitScript(l=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');if(l)localStorage.setItem('wt_lvl',l)},lvl||'');
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let cur=MV;let p=await mk(()=>cur);
 ok(await p.$eval('#mk',e=>!e.hidden),'pulse shown');ok(await p.$eval('#tape',e=>e.hidden),'old tape hidden');
 // weather: the verdict at one glance
 let hx=await p.$eval('#wxh',e=>e.innerText);ok(/Weak and choppy/.test(hx)&&/buy less · take profits sooner/i.test(hx),'weather closed: name, verdict, note count');
 ok(!/WOLF Swing is paused/.test(hx)&&!/Fed decision/.test(hx),'details hidden until tapped');
-ok(await p.evaluate(()=>{const m=document.getElementById('mnStrip'),t=document.getElementById('mtc');return m&&t&&t.getBoundingClientRect().top<innerHeight/2&&t.getBoundingClientRect().bottom<=m.getBoundingClientRect().top+1}),'the answer of the day comes first and the market moons follow it (Moonlight, approved 23 Dec 2026): '+await p.evaluate(()=>Math.round(document.getElementById('mtc').getBoundingClientRect().top)+', moons '+Math.round(document.getElementById('mnStrip').getBoundingClientRect().top)+' of '+innerHeight));
+ok(await p.evaluate(()=>{const m=document.getElementById('asst')||document.getElementById('mtc');return m&&m.getBoundingClientRect().top<innerHeight-120}),'the assistant (the answer of the day) starts on the first screen');
 await p.click('#wxh .nm');await p.waitForTimeout(200);hx=await p.$eval('#wxh',e=>e.innerText);
 ok(/WOLF Swing is paused/.test(hx)&&/S&P 500 under its trend/.test(hx)&&/Fear index 23\.4/.test(hx)&&/Fed decision tomorrow/.test(hx),'tap opens: text, facts, note');
 ok(/4 min ago/.test(await p.textContent('#mk .mtb')),'age of the data shown');

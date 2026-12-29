@@ -145,6 +145,17 @@ def intense(S, spy, qqq, vix, day, msgs):
 def N(a): return f'{a:,.2f}' if a >= 1 else f'{a:.4g}'
 def text(m):
     a, b = _text(m); return ('🌱 SIMPLE · ' + a, b)   # WOLF Swing / Crypto / INTENSE are the Simple-level systems
+def _last(m, n):
+    """The day of the latest sale, n market days after the signal day (the alert's own date; 28 Dec 2026: the text used 29 and 85 calendar days,
+    which is 1 to 6 days too early). The rule buys on market day 1, holds 20 (crash rule 60) and sells at the next open."""
+    import datetime as _d
+    from wolfdata import NY_HOLIDAYS as H
+    try: d = _d.date.fromisoformat(m['pid'].split('|')[2])
+    except Exception: d = _d.datetime.now(_d.timezone.utc).date()
+    while n:
+        d += _d.timedelta(days=1)
+        if d.weekday() < 5 and d.isoformat() not in H: n -= 1
+    return d.strftime('%a %d %b')
 def _by(days):
     import datetime as _d
     return (_d.datetime.now(_d.timezone.utc) + _d.timedelta(days=days)).strftime('%a %d %b')
@@ -161,7 +172,7 @@ def _text(m):
                     f"QQQ reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\n"
                     f"The US market has crashed: the S&P 500 is {abs(m['dd'])}% below its high and the market's fear index (VIX) is {m['vix']}. This rule has too few past trades for a buy call. If you still buy: WOLF's own test buys when the US market opens next.\n"
                     f"🛑 No safety stop: it can fall further first, so keep the amount small\n🎯 When to sell: when the market has recovered (about {N(m['px'] * 1.08)} on average in the test, +8%). WOLF sends a SELL alert if you told the app that you bought\n"
-                    f"{AMT}\n📊 Tested on old prices since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Usually 1 to 3 months. WOLF's own test closes it on {_by(85)} at the latest\nNever with borrowed money.")
+                    f"{AMT}\n📊 Tested on old prices since 2004: 9 of 10 ended in profit, but that is only 10 crashes (too few to count on)\n⏱ Usually 1 to 3 months. WOLF's own test closes it on {_last(m, 62)} at the latest\nNever with borrowed money.")
         return (f"🔴 SELL QQQ · INTENSE", f"Sell QQQ when the US market opens next (~{N(m['px'])}).\nWhy: the market has recovered\nWOLF counted from {N(m['entry'])}. {res()}")
     coin = m['src'] == 'coins'
     name = 'WOLF Crypto' if coin else 'WOLF Swing'; when = 'now' if coin else 'when the US market opens next'   # the names the app uses
@@ -173,7 +184,7 @@ def _text(m):
         # owner, 25 Dec 2026 ("bale"): the phone says what the app says. Swing and Crypto have not passed WOLF's bar for a buy call,
         # so the alert still arrives, as "take a look"; the decision is the person's. SELL and STOP alerts are unchanged.
         return (f"👀 Take a look: {t} · {name}", f"{t} reached this rule's buy point, ~{N(m['px'])}. A look, not a buy call. You decide.\nThis rule is not proven well enough for WOLF to say buy. If you still buy: WOLF's own test buys {when}.\n🛑 Stop-loss: {N(m['stop'])} (-{pct}%). Sell if it falls to this price; set it at your broker\n{tg}\n{amt}\n{tested}\n"
-                f"⏱ Usually 2 to 10 days. WOLF's own test closes it on {_by(29 if not coin else 21)} at the latest\nNever with borrowed money.")
+                f"⏱ Usually 2 to 10 days. WOLF's own test closes it on {_by(21) if coin else _last(m, 22)} at the latest\nNever with borrowed money.")
     if m['why'] == 'stop':
         return (f"🛑 STOP {t} · {name}", f"{t} fell to the stop-loss ({N(m['px'])}). If you set a stop order at your broker, it is already sold. If not, sell now.\nWOLF counted from {N(m['entry'])}. {res()}")
     why = 'the bounce is over, the price is back at its average of the last weeks' if m['why'] == 'signal' else 'the longest holding time (20 days) is over'

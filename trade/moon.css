@@ -565,3 +565,477 @@ html.ml:not(#x) #lvb:has(>[data-tblage]){flex-wrap:wrap;row-gap:2px}
 html.ml:not(#x) #lvb>[data-tblage]{flex:1 0 100%;justify-content:flex-end;color:var(--warn)}
 html.ml:not(#x):not(#y) #mth.mlHero b:has(>[data-tblold]){font:600 20px/1.35 var(--ui)!important;letter-spacing:0;max-width:19em;margin:0 auto}
 html.ml:not(#x):not(#y) .actcard>.mut[data-tblold],html.ml:not(#x):not(#y) #sgTodo [data-tblold]{font-size:14px!important;line-height:1.45;color:var(--warn)}
+
+/* ───── Tiles (owner, 26 Dec 2026, with her drawings): everything that opens is a fine tinted box that reads as a button,
+   with its short subtitle; it answers the finger (press), and when open its edge and title light up in gold.
+   Only the closed row and its frame change. What is inside, and her charts, are untouched. ───── */
+html.ml{--tile:color-mix(in srgb,var(--acc) 6%,var(--card));--tileE:color-mix(in srgb,var(--acc) 14%,var(--edge));--tileP:color-mix(in srgb,var(--acc) 16%,var(--card))}
+/* closed */
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum:not([open]),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#mnStrip) details.tapB,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]{background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:16px!important;padding:8px 14px!important;margin:8px 0!important;box-shadow:none;transition:background .12s,border-color .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut>.mlOpen{left:0;right:0;border-radius:16px;height:100%}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut>.mlOpen::after{right:18px}
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB{padding:10px 14px!important}
+/* press */
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlShut:has(>.mlOpen:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum:has(>b.fdo:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum:not([open]):has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) .det details.tapB:has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB:active,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:has(>summary:active),
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]:active{background:var(--tileP)!important;border-color:var(--acc)!important;transform:scale(.985)}
+/* open: gold edge and gold title */
+html.ml:not(#x):not(#y):not(#z) .det details.tapB[open],
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1[open],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB[aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[aria-expanded=true]{border-color:var(--acc)!important}
+html.ml:not(#x):not(#y):not(#z) .det details.tapB[open]>summary,
+html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1[open]>summary,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.mlMoreB[aria-expanded=true] b,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum.mlFold:not(.mlShut)>:first-child,
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>.sum>b[data-fd][aria-expanded=true],
+html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum[open]>summary b{color:var(--acc)!important}
+/* the arrow is gold on every tile */
+html.ml:not(#x):not(#y):not(#z) .det .mlOpen::after,
+html.ml:not(#x):not(#y):not(#z) .det .f2a::after,html.ml:not(#x):not(#y):not(#z) .det .fdb::after,
+html.ml:not(#x):not(#y):not(#z) .det details.tapB>summary::after,html.ml:not(#x):not(#y):not(#z) .det details.tap1>summary::after,html.ml:not(#x):not(#y):not(#z) :is(.det,#view,#homeMore)>details.sum>summary::after,
+html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH[role=button]::after,html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after{border-color:var(--acc)!important;border-right-width:2px!important;border-bottom-width:2px!important}
+
+/* Simple stock page: price as a picture (a dot on its 12-month range) and what it did lately as two small marks */
+html.ml:not(#x) .mlViz{margin:2px 0 10px}
+html.ml:not(#x) .mlViz .mlVzT{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+html.ml:not(#x) .mlViz .mlVzT b{display:inline;font:600 12px/1.3 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--acc)}
+html.ml:not(#x) .mlViz .mlVzT span{font:400 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x) .mlViz .mlVzBar{position:relative;height:6px;border-radius:3px;margin:14px 7px 6px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 18%,transparent),color-mix(in srgb,var(--acc) 55%,transparent))}
+html.ml:not(#x) .mlViz .mlVzBar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg),0 0 10px color-mix(in srgb,var(--acc) 60%,transparent)}
+html.ml:not(#x) .mlViz .mlVzE{display:flex;justify-content:space-between;font:400 14px/1.3 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlViz .mlVzC{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+html.ml:not(#x) .mlViz .mlVzC span{display:inline-flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;font:600 14px/1.3 var(--ui);font-variant-numeric:tabular-nums;border:1px solid var(--edge)}
+html.ml:not(#x) .mlViz .mlVzC span.up{color:var(--up)}html.ml:not(#x) .mlViz .mlVzC span.dn{color:var(--dn)}
+html.ml:not(#x) .mlViz .mlVzC u{text-decoration:none;font-weight:400;font-size:14px;color:var(--mut)}
+
+/* What she circled (26 Dec): the search, the Watchlist button and the four tabs must read as things to press */
+html.ml:not(#x):not(#y) .det .mlTabs{gap:4px;border-bottom:0;padding:6px 0}
+html.ml:not(#x):not(#y) .det .mlTabs button{flex:1 0 auto;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--tileE);border-radius:999px;background:var(--tile);color:var(--ink);font-size:14px;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y) .det .mlTabs button:active{transform:scale(.97);background:var(--tileP)}
+html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14100A;font-weight:600}
+html.ml:not(#x):not(#y) .det .mlTabs button[aria-pressed=true]::after{display:none}
+@media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 4px}}
+@media(min-width:900px){html.ml:not(#x):not(#y) .det .mlTabs{gap:10px}html.ml:not(#x):not(#y) .det .mlTabs button{flex:0 0 auto;padding:0 20px}}
+html.ml:not(#x):not(#y) .symbar #fv{border:1px solid var(--acc)!important;background:var(--tile)!important;color:var(--acc)!important;border-radius:999px!important;padding:0 14px!important;min-height:40px;font-weight:600}
+html.ml:not(#x):not(#y) .symbar #fv:active{background:var(--tileP)!important;transform:scale(.97)}
+html.ml:not(#x):not(#y) #f input{border:1px solid var(--tileE)!important;background:var(--tile)!important}
+html.ml:not(#x):not(#y) #f input:focus{border-color:var(--acc)!important;outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+html.ml:not(#x):not(#y) #f button{background:var(--tile)!important;border:1px solid var(--acc)!important;color:var(--acc)!important;font-weight:600}
+/* Wolf Moon: the one tile with a gold edge already when shut */
+html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{border-color:var(--acc)!important;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 14%,transparent)}
+
+/* Simple Home: under the hero two small quiet marks, what there is to buy and to sell; gold only when there is one */
+html.ml:not(#x) .mlTok{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+html.ml:not(#x) .mlTok button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:none;color:var(--mut);font:400 14px/1.2 var(--ui);cursor:pointer;transition:transform .12s,background .12s}
+html.ml:not(#x) .mlTok button:active{transform:scale(.97);background:var(--tileP)}
+html.ml:not(#x) .mlTok button i{font-style:normal;font-size:9px}
+html.ml:not(#x) .mlTok button b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlTok button u{text-decoration:none}
+html.ml:not(#x) .mlTok button.on{border-color:var(--acc);background:var(--tile);color:var(--ink)}
+html.ml:not(#x) .mlTok button.on i{color:var(--acc)}
+html.ml:not(#x) .actcard .ws-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+html.ml:not(#x) .mlNP{font:600 14px/1.3 var(--ui);letter-spacing:.01em;color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);border-radius:999px;padding:3px 9px;text-transform:none}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine{background:var(--tile);border:1px solid var(--tileE);border-radius:16px;padding:8px 14px;margin:8px 0;transition:background .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine:active{background:var(--tileP);border-color:var(--acc);transform:scale(.985)}
+html.ml:not(#x):not(#y):not(#z) #view>.mlLine::after{border-color:var(--acc);border-right-width:2px;border-bottom-width:2px}
+
+html.ml:not(#x):not(#y):not(#z) .det>.sum.moonc{box-shadow:none}
+html.ml:not(#x) .mlLess .actcard .mlDeepC{display:none!important}
+/* Simple Home: the three marks are the answer; the headline that said the same stays for screen readers only */
+
+/* Explanations (owner, 26 Dec): what WOLF explains is told apart from a signal at once: a fine frame with a gold edge and its own quieter type.
+   The sign that opens it is gold and clearly seen, one style on every page, 44 px to the finger. */
+html.ml:not(#x):not(#y) .nfoT,html.ml:not(#x):not(#y) details.nfo>summary::after,html.ml:not(#x):not(#y) .mlExF{color:var(--acc)!important;font-size:17px!important;font-weight:500!important;opacity:1!important}
+html.ml:not(#x):not(#y) .mlExF{font-size:14px!important;color:var(--mut)!important}
+html.ml:not(#x):not(#y) .nfoT:active,html.ml:not(#x):not(#y) details.nfo>summary:active{transform:scale(.9)}
+html.ml:not(#x):not(#y) #view details.nfo[open],html.ml:not(#x):not(#y) .mlExX:not([hidden]){display:block;margin:8px 0!important;padding:10px 12px 10px 14px!important;border:1px solid var(--tileE)!important;border-left:2px solid var(--acc)!important;border-radius:4px 14px 14px 4px!important;background:var(--tile)!important;font:400 14px/1.55 var(--ui)!important;letter-spacing:.01em;color:color-mix(in srgb,var(--ink) 82%,var(--acc))!important;text-transform:none!important}
+html.ml:not(#x):not(#y) #view details.nfo[open] *{font-size:14px!important;font-weight:400!important;color:inherit!important;letter-spacing:.01em!important;text-transform:none!important}
+html.ml:not(#x):not(#y) #view details.nfo[open] b{font-weight:600!important}
+html.ml:not(#x) button.mlNP{background:none;cursor:pointer;min-height:32px}
+html.ml:not(#x) button.mlNP:active{transform:scale(.96)}
+html.ml:not(#x):not(#y) .det .mlTabs button.mlNws::before{content:"";position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--warn)}
+/* Advanced and Pro: boxes by question. Each shows on its own tab only */
+html.ml:not(#x):not(#y) #view[data-ml-cur=turns] .mlLess>.mlMoreB[data-g=research]:not([data-mz-off]){display:flex}
+html.ml:not(#x) #wwait>.mlShort{display:block;font:600 16px/1.4 var(--ui);color:var(--ink);margin:2px 0 6px}
+@media(max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;padding:0 5px;letter-spacing:0}}
+@media(max-width:359px){html.ml:not(#x):not(#y) .det .mlTabs{gap:2px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:12px;padding:0 2px;border-color:transparent}}
+html.ml:not(#x):not(#y):not(#z) #view>#mlAsk.mlLine{margin-top:8px!important;border-top:1px solid var(--tileE)!important;border-radius:16px!important}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) .det .mlTabs{display:grid!important;grid-template-columns:1fr 1fr;gap:4px}html.ml:not(#x):not(#y) .det .mlTabs button{font-size:13px;border-color:var(--tileE)}}
+@media(min-width:360px) and (max-width:430px){html.ml:not(#x):not(#y) .det .mlTabs{gap:3px}html.ml:not(#x):not(#y) .det .mlTabs button{padding:0 3px}}
+/* watched name: stop, signal and now on one line */
+html.ml:not(#x) .mlSig{margin:2px 0 14px}
+html.ml:not(#x) .mlSig .mlSgT{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+html.ml:not(#x) .mlSig .mlSgT b{display:inline;font:600 14px/1.3 var(--ui);color:var(--warn)}
+html.ml:not(#x) .mlSig .mlSgT span{font:400 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x) .mlSig .mlSgL{position:relative;height:2px;margin:18px 4px 14px;background:var(--edge)}
+html.ml:not(#x) .mlSig .mlSgL i{position:absolute;top:50%;transform:translate(-50%,-50%);font-style:normal;font-size:14px;line-height:1;color:var(--ink);background:var(--bg);padding:0 2px}
+html.ml:not(#x) .mlSig .mlSgL i.stop{color:var(--dn)}html.ml:not(#x) .mlSig .mlSgL i.now{color:var(--acc);font-size:16px}
+html.ml:not(#x) .mlSig .mlSgK{display:flex;flex-wrap:wrap;gap:4px 14px;font:400 14px/1.4 var(--ui);color:var(--mut);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlSig .mlSgK i{font-style:normal;font-size:12px}html.ml:not(#x) .mlSig .mlSgK b{font-weight:600;color:var(--ink)}
+/* Simple Home (coordinator, 26 Dec): the watched names stand as rows under the answer; the gold button is not needed then. Moon legend and money line shrink */
+html.ml:not(#x) .mlNames{display:flex;flex-direction:column;margin:14px 0 4px;border:1px solid var(--tileE);border-radius:16px;background:var(--tile);overflow:hidden}
+html.ml:not(#x) .mlNames button{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;background:none;border:0;border-top:1px solid var(--edge);color:var(--ink);cursor:pointer;text-align:left;font:inherit;transition:background .12s}
+html.ml:not(#x) .mlNames button:first-child{border-top:0}
+html.ml:not(#x) .mlNames button:active{background:var(--tileP)}
+html.ml:not(#x) .mlNames button svg{flex:none}
+html.ml:not(#x) .mlNames button b{font:600 16px/1.2 var(--ui);letter-spacing:.02em}
+html.ml:not(#x) .mlNames button span{margin-left:auto;font:400 14px/1.2 var(--ui);color:var(--mut)}
+html.ml:not(#x) .mlNames button::after{content:"";width:8px;height:8px;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(-45deg);margin-left:4px}
+html.ml:not(#x):not(#y) body:is([data-lv=beg],[data-lv=adv]) #mtc:has(>.mlNames) #mth .mlCta{display:none!important}
+html.ml:not(#x) .mlSig .mlSgL i.now.up{transform:translate(-50%,-125%);background:none}
+html.ml:not(#x) .mlNames button svg{flex:none;width:28px;height:28px;min-width:28px}
+html.ml:not(#x):not(#y):not(#z):not(#w) #view>#mlAsk.mlLine{margin-top:8px!important;border:1px solid var(--tileE)!important;border-radius:16px!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF{font-size:0!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] #mnStrip .mlKey .mlExF::before{content:"About the moons ";font-size:14px;color:var(--mut)}
+html.ml:not(#x) .mlNames button span.up{color:var(--up);font-variant-numeric:tabular-nums}html.ml:not(#x) .mlNames button span.dn{color:var(--dn);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlNames button span u{text-decoration:none;color:var(--mut);font-size:14px;margin-right:4px}
+/* Advanced and Pro: the facts as label and number */
+html.ml:not(#x) .mlPro{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin:12px 0;border:1px solid var(--edge);border-radius:14px;overflow:hidden;background:var(--edge)}
+html.ml:not(#x) .mlPro>div{background:var(--bg);padding:9px 12px;min-width:0}
+html.ml:not(#x) .mlPro>div.w{grid-column:1/-1}
+html.ml:not(#x) .mlPro>div:last-child:nth-child(odd){grid-column:1/-1}
+html.ml:not(#x) .mlPro span{display:block;font:600 12px/1.3 var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+html.ml:not(#x) .mlPro p{margin:2px 0 0;font:400 14px/1.4 var(--ui);color:var(--ink);font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlPro p b{font-weight:600}
+html.ml:not(#x) .mlPro p u{text-decoration:none;color:var(--mut)}
+html.ml:not(#x) .mlPro p i{display:inline-block;width:14px}
+html.ml:not(#x) .mlPro p em{font-style:normal;font-weight:600;display:inline-block;margin-right:18px}html.ml:not(#x) .mlPro p em.up{color:var(--up)}html.ml:not(#x) .mlPro p em.dn{color:var(--dn)}html.ml:not(#x) .mlPro p em u{font-weight:400;margin-right:2px}
+
+/* ───── Simple, one screen (owner, 26 Dec 2026: "much less", "only the buy and sell signals", "the search must be fully clear and first").
+   moon.js front() builds .mlFront on a stock page; on Home the answer (#mtc) stands alone. One box "More" holds all the rest. ───── */
+/* search: first under the header, large and clear, on every page and at every level */
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap{display:flex;flex-direction:column}
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap>.hdr{order:-42!important}
+html.ml:not(#x):not(#y):not(.mlAll) body .wrap>#f,html.ml:not(#x):not(#y):not(.mlAll) body[data-pg=trade]:has(#view>.det) .wrap>#f{position:relative!important;left:auto!important;width:auto!important;display:flex!important;order:-41!important;margin:6px 0 10px!important}
+html.ml:not(#x):not(#y):not(.mlAll) #mlFind{display:none!important}
+html.ml:not(#x):not(#y):not(#z) #f input{height:56px!important;min-height:56px!important;font-size:17px!important;padding:0 14px 0 48px!important;border:1.5px solid color-mix(in srgb,var(--acc) 62%,transparent)!important;border-radius:18px!important;background:color-mix(in srgb,var(--ink) 9%,var(--card))!important;color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) #f input::placeholder{color:color-mix(in srgb,var(--ink) 74%,transparent)!important;opacity:1}
+html.ml:not(#x):not(#y):not(#z) #f button.go{height:56px!important;min-height:56px!important;border-radius:18px!important;padding:0 20px!important;font-size:16px}
+html.ml:not(#x):not(#y) #f::before{content:"";position:absolute;left:17px;top:18px;width:14px;height:14px;border:2px solid var(--acc);border-radius:50%;z-index:1;pointer-events:none}
+html.ml:not(#x):not(#y) #f::after{content:"";position:absolute;left:31px;top:35px;width:8px;height:2px;border-radius:2px;background:var(--acc);transform:rotate(45deg);z-index:1;pointer-events:none}
+/* the one box */
+html.ml:not(#x):not(#y):not(#z) .mlMore{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:10px 18px;border:1px solid var(--tileE)!important;border-radius:18px!important;background:var(--tile)!important;color:var(--ink)!important;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,transform .12s}
+html.ml:not(#x):not(#y):not(#z) .mlMore span{flex:1;min-width:0}
+html.ml:not(#x):not(#y):not(#z) .mlMore b{display:block;font:600 17px/1.3 var(--ui)!important;color:inherit}
+html.ml:not(#x):not(#y):not(#z) .mlMore i{display:block;font:400 14px/1.4 var(--ui)!important;color:var(--mut)}
+html.ml:not(#x):not(#y):not(#z) .mlMore::after{content:""!important;display:block!important;position:static!important;flex:none;width:9px;height:9px;margin:-5px 4px 0 0;border:0;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);border-radius:0;background:none;box-shadow:none;transform:rotate(45deg);transition:transform .15s}
+html.ml:not(#x):not(#y):not(#z) .mlMore:active{background:var(--tileP)!important;border-color:var(--acc)!important;transform:scale(.985)}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true]{border-color:var(--acc)!important}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true] b{color:var(--acc)}
+html.ml:not(#x):not(#y):not(#z) .mlMore[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:5px}
+/* a stock: one word */
+.mlDet>.mlFront{order:-9}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det.mlSolo>.mlTabs{display:none!important}
+html.ml:not(#x) .det.mlOpened>.actcard>:is(.ws-top,.big1,[data-tblold]){display:none!important}
+html.ml:not(#x) .mlFront{margin:14px 0 10px;max-width:688px}
+html.ml:not(#x) .mlFrC{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 18px 24px;margin-bottom:14px;text-align:center;border-radius:26px;--k:var(--mut);background:color-mix(in srgb,var(--k) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--k) 30%,transparent)}
+html.ml:not(#x) .mlFrC:has([data-k=buy]){--k:var(--up)}html.ml:not(#x) .mlFrC:has([data-k=sell]){--k:var(--dn)}html.ml:not(#x) .mlFrC:has([data-k=hold]){--k:var(--acc)}
+html.ml:not(#x) .mlFrW{display:flex;align-items:center;justify-content:center;gap:16px}
+html.ml:not(#x) .mlFrW svg{flex:none;width:60px;height:60px;box-sizing:border-box;padding:5px;border-radius:50%;border:2px solid var(--k);fill:var(--k)}
+html.ml:not(#x) .mlFrW svg .ln{fill:none;stroke:var(--k);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x) .mlFrW b{font:400 76px/1 var(--serif);color:var(--ink)}
+html.ml:not(#x) .mlFrC:has([data-k=buy]) b,html.ml:not(#x) .mlFrC:has([data-k=sell]) .mlFrW b{color:var(--k)}
+html.ml:not(#x) .mlFrW b.lg{font-size:30px;line-height:1.15}
+html.ml:not(#x) .mlFrC p{margin:0;font:400 17px/1.45 var(--ui);color:var(--ink);max-width:22em}
+html.ml:not(#x) .mlFrS{display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;font:400 16px/1.4 var(--ui);color:var(--ink)}
+html.ml:not(#x) .mlFrS b{font-weight:600;font-variant-numeric:tabular-nums}
+html.ml:not(#x) .mlFrO{font:400 16px/1.4 var(--ui);color:var(--ink)}
+html.ml:not(#x) .mlFrN{font:600 14px/1.3 var(--ui);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:999px;padding:3px 10px}
+html.ml:not(#x) .det>h2:has(>.mlNm){row-gap:4px}
+html.ml:not(#x) .det>h2>.mlNm{grid-column:1/3;grid-row:2;font:400 15px/1.3 var(--ui);letter-spacing:0;color:var(--mut)}
+html.ml:not(#x) .det>h2:has(>.mlNm)>small{grid-row:3}html.ml:not(#x) .det>h2:has(>.mlNm)>.symmn{grid-row:1/4}
+/* the page foot in front: only the line that must stay; the time of the data stands at the top, the guide opens with the box */
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot{font-size:0!important;text-align:center;margin:6px 0 0}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot *{display:none!important}
+html.ml:not(#x):not(#y) :is(body.mlSoloH,body:has(.det.mlSolo)) #foot::after{content:"Not financial advice";font:400 14px/1.4 var(--ui);color:var(--mut)}
+/* Home in Simple: the answer alone */
+html.ml:not(#x):not(#y) body[data-lv=beg] #mlTabs.mlOne{display:block;border:0;padding:0;margin:18px 0 10px;order:-36!important}
+html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlNames,html.ml:not(#x):not(#y) body.mlSoloH #mth .mlSay,html.ml:not(#x):not(#y) body.mlSoloH #mth .nxt{display:none!important}
+html.ml:not(#x):not(#y) body[data-lv=beg] .lvb .mc{display:none}
+html.ml:not(#x):not(#y):not(#z) .mlMore{white-space:normal}
+html.ml:not(#x) .mlFrW b.lg{font-size:26px;white-space:normal;overflow:visible;text-overflow:clip;text-align:left}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) #f input{font-size:16px!important;padding:0 6px 0 38px!important}html.ml:not(#x):not(#y) #f::before{left:12px}html.ml:not(#x):not(#y) #f::after{left:26px}html.ml:not(#x):not(#y):not(#z) #f button.go{padding:0 12px!important}
+html.ml:not(#x) .mlFrC{padding:14px 12px;gap:6px}html.ml:not(#x) .mlFrW b{font-size:54px}html.ml:not(#x) .mlFrW b.lg{font-size:22px}html.ml:not(#x) .mlFrW svg{width:44px;height:44px}html.ml:not(#x) .mlFront{margin:4px 0 8px}}
+@media(max-height:700px){html.ml:not(#x) .det.mlSolo>h2{margin:6px 0 8px!important}}
+/* a computer screen in Simple: the same one column, in the middle */
+@media(min-width:1100px){
+html.ml:not(#x) .det.mlDet>h2{order:-10}
+html.ml:not(#x):not(#y) body[data-lv=beg][data-pg=trade] #view:has(>.mlTabs.mlOne),html.ml:not(#x):not(#y) #view>.det.mlDet.mlSolo{display:flex!important;flex-direction:column;align-items:stretch;width:100%;max-width:600px;margin:0 auto}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>.lvlrow{order:-39}
+html.ml:not(#x):not(#y) body[data-lv=beg] #view:has(>.mlTabs.mlOne)>#mtc{order:-36}
+}
+@media(min-width:1100px){html.ml:not(#x) .det.mlDet.mlSolo>.symbar{order:-11}}
+/* the big answer in the plain, bold letter (coordinator's choice 26 Dec, waiting for the owner's word). Undo: delete this block; the WOLF name keeps its own letter */
+html.ml:not(#x):not(#y) #mth.mlHero b:not(:has(>[data-tblold])){font-family:var(--ui)!important;font-weight:700!important;letter-spacing:-.02em!important}
+html.ml:not(#x):not(#y) .mlFrW b,html.ml:not(#x):not(#y) .det .actcard .big1{font-family:var(--ui)!important;font-weight:700!important;letter-spacing:-.03em!important}
+html.ml:not(#x):not(#y) .mlAns b{font-family:var(--ui);font-weight:700;letter-spacing:-.01em}
+/* closed Home in Simple: the answer only. The count line and the person's running trades wait in More; a trade to sell is the headline itself */
+html.ml:not(#x):not(#y) body.mlSoloH #mth>div>.mut,html.ml:not(#x):not(#y) body.mlSoloH #mtc>.mlMine,html.ml:not(#x):not(#y) body.mlSoloH #mth.mlAct~.mlTok{display:none!important}
+html.ml:not(#x):not(#y) body.mlSoloH #mth:not(.mlAct) .mlCta{display:none!important}
+/* the signal is the first thing the eye meets (owner, 26 Dec 2026): one filled panel. Buy green with an arrow up, Sell red with an arrow down, Wait grey with a pause: colour, sign and word together */
+html.ml{--sgB:#3ddc9f;--sgBi:#04150e;--sgS:#ff6f61;--sgSi:#1c0503;--sgW:#2b3347;--sgWi:#f4f1ea;--sgWl:#5a6580}
+html.ml:not(#x):not(#y) .mlFrC{--bg:var(--sgW);--fg:var(--sgWi);background:var(--bg);color:var(--fg);border:1px solid var(--sgWl);padding:22px 16px 18px}
+html.ml:not(#x):not(#y) .mlFrC:has([data-k=buy]){--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrC:has([data-k=sell]){--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrC :is(.mlFrW b,p,.mlFrS,.mlFrS *,.mlFrO,.mlFrN){color:var(--fg)!important}
+html.ml:not(#x):not(#y) .mlFrC .mlFrN{border-color:currentColor;background:none}
+html.ml:not(#x):not(#y) .mlFrW b:not(.lg){font-size:84px}
+html.ml:not(#x):not(#y) .mlFrW svg{width:64px;height:64px;flex:none;border:0;background:var(--fg);border-radius:50%;color:var(--bg)}
+html.ml:not(#x):not(#y) .mlFrW svg :is(path,rect):not(.ln){fill:var(--bg)!important;stroke:none}
+html.ml:not(#x):not(#y) .mlFrW svg .ln{fill:none!important;stroke:var(--bg)!important;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .mlFrS{border-color:color-mix(in srgb,var(--fg) 30%,transparent)}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlFrW b:not(.lg){font-size:62px}html.ml:not(#x):not(#y) .mlFrW svg{width:48px;height:48px}html.ml:not(#x):not(#y) .mlFrC{padding:14px 10px 12px}}
+/* the same panel on Home, above the moon */
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]{--bg:var(--sgW);--fg:var(--sgWi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM17 13h4v22h-6V13zm10 0h6v22h-6z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg=buy]{--bg:var(--sgB);--fg:var(--sgBi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM21.5 38V17.5L14 25l-3.5-3.5L24 8l13.5 13.500L34 25l-7.500-7.500V38z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg=sell]{--bg:var(--sgS);--fg:var(--sgSi);--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill-rule='evenodd' d='M24 0a24 24 0 1 0 0 48 24 24 0 0 0 0-48zM21.500 10v20.500L14 23l-3.500 3.500L24 40l13.500-13.500L34 23l-7.500 7.500V10z'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]{display:flex!important;flex-direction:column;align-items:stretch}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon{order:2;align-self:center;margin-top:18px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.mlCta{order:1;align-self:center}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);color:var(--fg)!important;border:1px solid var(--sgWl);border-radius:24px;padding:24px 8px;font-size:33px!important;line-height:1.1!important;text-align:center}
+html.ml:not(#x):not(#y) #mth.mlHero:is([data-sg=buy],[data-sg=sell]) b{border-color:var(--bg);font-size:46px!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold]))::before{content:"";width:64px;height:64px;background:var(--fg);-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>.hmoon svg{width:96px!important;height:96px!important}
+@media(max-width:359px){html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:29px!important;padding:16px 10px;gap:10px}html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b::before{width:48px!important;height:48px!important}}
+html.ml:not(#x):not(#y) .mlFrC .mlFrO *{color:var(--fg)!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg]>div:has(>b){width:100%;max-width:none;align-self:stretch}
+html.ml:not(#x):not(#y) #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){width:100%;box-sizing:border-box}
+/* the four answers of a beginner (owner, 28 Dec 2026): on the stock page inside the coloured panel, on Home right under it */
+html.ml:not(#x):not(#y) .mlPl{width:100%;box-sizing:border-box;margin:0;text-align:left}
+html.ml:not(#x):not(#y) .mlPl>div{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 2px;border-top:1px solid color-mix(in srgb,var(--fg,var(--ink)) 24%,transparent)}
+html.ml:not(#x):not(#y) .mlPl dt{font:500 15px/1.3 var(--ui);color:var(--fg,var(--ink))}
+html.ml:not(#x):not(#y) .mlPl dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 9px;margin:0;font:700 19px/1.25 var(--ui);font-variant-numeric:tabular-nums;color:var(--fg,var(--ink))}
+html.ml:not(#x):not(#y) .mlPl dd small{font:500 14px/1.3 var(--ui);color:inherit}
+html.ml:not(#x):not(#y) .mlDo{width:100%;min-height:52px;padding:8px 14px;border:0;border-radius:16px;background:var(--fg,var(--ink));color:var(--bg);font:700 18px/1.2 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .mlDo small{display:block;margin-top:2px;font:500 14px/1.3 var(--ui);color:inherit}
+html.ml:not(#x):not(#y) .mlHp{display:grid;gap:12px;margin:12px 0 6px}
+html.ml:not(#x):not(#y) .mlHp>section{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 16px 14px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+html.ml:not(#x):not(#y) .mlHp h3{width:100%;margin:6px 0 0;font:700 22px/1.2 var(--ui);color:var(--ink)}
+html.ml:not(#x):not(#y) .mlHp .mlPl>div:first-child{border-top:0}
+html.ml:not(#x):not(#y) .mlHp .mlSee{min-height:44px;padding:6px 18px;border:0;background:none;color:var(--acc);font:600 16px/1.2 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .mlPl>.w dd small{width:100%}
+html.ml:not(#x):not(#y) .mlHasP .mlFrC{padding:14px 16px}
+html.ml:not(#x):not(#y) .mlHasP .mlFrW b:not(.lg){font-size:56px}
+html.ml:not(#x):not(#y) .mlHasP .mlFrW svg{width:46px;height:46px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4] b:not(:has(>[data-tblold])){flex-direction:row;padding:14px 10px;font-size:34px!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4] b:not(:has(>[data-tblold]))::before{width:44px!important;height:44px!important;flex:none}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]::after{display:none!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.mlCta{display:none!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon{order:-1;margin:0 0 12px}
+html.ml:not(#x):not(#y) #mth.mlHero[data-p4]>.hmoon svg{width:64px!important;height:64px!important}
+/* the two tested rules for a beginner (beginner.js): two lines on Home, each opens one sheet. Never the green of a Buy: the short trades are being tested */
+html.ml:not(#x):not(#y) .bgR{display:grid;gap:10px;margin:14px 0 4px}
+html.ml:not(#x):not(#y) .bgR>button{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:9px 40px 9px 16px;text-align:left;border-radius:18px;border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--card)) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C9A24F' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E") right 14px center/20px no-repeat;color:var(--ink);cursor:pointer;--c:#7DA3DC}
+html.ml:not(#x):not(#y) .bgR>button[data-bg=short]{--c:#A9B8D6}
+html.ml:not(#x):not(#y) .bgR>button[data-st=unknown]{--c:var(--warn);border-style:dashed}
+html.ml:not(#x):not(#y) .bgR>button:active{transform:scale(.985)}
+html.ml:not(#x):not(#y) .bgR svg{flex:none;width:26px;height:26px;fill:none;stroke:var(--c);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .bgR b{display:block;font:700 18px/1.25 var(--ui)}
+html.ml:not(#x):not(#y) .bgR i{display:block;font:500 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) .bgB{display:flex;flex-direction:column;align-items:stretch;gap:12px;font:500 15px/1.4 var(--ui);color:var(--ink);--bg:var(--card)}
+html.ml:not(#x):not(#y) .bgB p{margin:0;font-size:15px}
+html.ml:not(#x):not(#y) #mlTabs.mlOne{z-index:1}
+html.ml:not(#x):not(#y):not(#z):not(#w) .bgB .bgH{font:700 24px/1.2 var(--ui)!important}
+html.ml:not(#x):not(#y) .bgB .mlFrN{align-self:flex-start}
+html.ml:not(#x):not(#y) .bgC{padding:12px 14px 4px;border-radius:18px;border:1px solid var(--line)}
+html.ml:not(#x):not(#y) .bgC.smp{border:2px dashed var(--warn)}
+html.ml:not(#x):not(#y) .bgC h3{margin:4px 0 8px;font:700 20px/1.2 var(--ui)!important}
+html.ml:not(#x):not(#y) #bgL{display:grid;gap:12px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait] b:not(:has(>[data-tblold])){padding:14px 8px;gap:8px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait] b:not(:has(>[data-tblold]))::before{width:48px;height:48px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait]>.hmoon{margin-top:10px}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR) #mth.mlHero[data-sg=wait]>.hmoon svg{width:68px!important;height:68px!important}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR)>.mlTok{margin:6px 0 0}
+html.ml:not(#x):not(#y) .bgC .bgS{font-weight:700;color:var(--warn)}
+html.ml:not(#x):not(#y) .bgB label{display:block;font-size:15px}
+html.ml:not(#x):not(#y) .bgB input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin-top:5px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font:700 19px/1.2 var(--ui)}
+html.ml:not(#x):not(#y) .bgF,html.ml:not(#x):not(#y) .bgK{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.ml:not(#x):not(#y) .bgK button{min-height:52px;padding:6px 8px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 16px/1.25 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .bgK button[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+html.ml:not(#x):not(#y) .bgB summary{min-height:44px;display:flex;align-items:center;color:var(--acc);font-weight:600;cursor:pointer}
+/* ── Pro (owner, 26 Dec 2026: "very professional, clean and direct"): the signal strip, one grid of numbers, then named boxes ── */
+html.ml:not(#x):not(#y) .mlProC>.mlSgP{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;text-align:left;padding:14px 16px;margin:0 0 10px;border-radius:18px}
+html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=buy]{--bg:var(--sgB);--fg:var(--sgBi);border-color:var(--bg)}html.ml:not(#x):not(#y) .mlProC>.mlSgP[data-k=sell]{--bg:var(--sgS);--fg:var(--sgSi);border-color:var(--bg)}
+html.ml:not(#x):not(#y) .mlSgP svg{flex:none;width:44px;height:44px;box-sizing:border-box;padding:4px;border-radius:50%;background:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP svg :is(path,rect):not(.ln){fill:var(--bg)}html.ml:not(#x):not(#y) .mlSgP svg .ln{fill:none;stroke:var(--bg);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+html.ml:not(#x):not(#y) .mlSgP b{display:block;font:700 30px/1.1 var(--ui);letter-spacing:-.02em;color:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP b small{font:500 15px/1 var(--ui);letter-spacing:0;margin-left:4px;color:var(--fg)}
+html.ml:not(#x):not(#y) .mlSgP span{display:block;margin-top:4px;font:400 14px/1.35 var(--ui);color:var(--fg)}
+html.ml:not(#x):not(#y) .mlProC:not(.mlCardOpen)>*:not(.mlSgP,.mlPro,.big2,[data-own],[data-tblold]){display:none!important}
+html.ml:not(#x):not(#y) .mlProC>:is(.ws-top,.big1){display:none!important}
+html.ml:not(#x):not(#y) .mlProC>.mlPro{grid-template-columns:repeat(3,1fr);margin:0;border-radius:16px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>div{padding:10px 12px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>div:last-child:nth-child(odd):not(.w){grid-column:auto}
+html.ml:not(#x):not(#y) .mlProC>.mlPro span{font:500 12px/1.3 var(--ui);letter-spacing:0;text-transform:none}
+html.ml:not(#x):not(#y) .mlProC>.mlPro p{font-size:15px;line-height:1.35}
+html.ml:not(#x):not(#y) .mlProC>.mlPro p u{font-size:13px}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w{display:flex;align-items:baseline;gap:14px}html.ml:not(#x):not(#y) .mlProC>.mlPro>.w p{margin:0}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>#symImp{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Pro Home: strip, table, market */
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg]>.hmoon{display:none!important}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:14px 16px;border-radius:18px;font-size:26px!important}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold]))::before{width:44px;height:44px;flex:none}
+html.ml:not(#x):not(#y) body[data-lv=pro] #mtc:has(>.mlNames) #mth .mlCta,html.ml:not(#x):not(#y) body[data-lv=pro] #mtc:has(>.mlNames) #mth .mlSay{display:none!important}
+html.ml:not(#x):not(#y) .mlTb{margin-top:10px}
+html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){display:grid!important;grid-template-columns:1.1fr 1.3fr 1fr 1fr .9fr;gap:6px;align-items:center;padding:0 14px}
+html.ml:not(#x):not(#y) .mlTb .mlTbH{min-height:34px}html.ml:not(#x):not(#y) .mlTb button::after{display:none}
+html.ml:not(#x):not(#y) .mlTb i{font:400 15px/1.3 var(--ui);font-style:normal;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+html.ml:not(#x):not(#y) .mlTb .mlTbH i{font-size:12px;color:var(--mut)}html.ml:not(#x):not(#y) .mlTb .mlTbH i:first-child{text-align:left}
+html.ml:not(#x):not(#y) .mlTb i span{display:block;margin:0;font-size:12px}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>#symImp>*{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mlH{display:none!important}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w span{white-space:nowrap}
+html.ml:not(#x):not(#y) .mlProC>.mlPro>.w p{font-size:14px}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut{min-height:56px;display:flex;flex-direction:column;justify-content:center;position:relative}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mnh{padding-right:40px;margin:0}
+html.ml:not(#x):not(#y) body[data-lv=pro] .det>.moonc.mlShut>.mlOpen{top:0;height:100%}
+html.ml:not(#x):not(#y) .mlTb i span{white-space:nowrap}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlTb :is(.mlTbH,button){padding:0 10px;gap:4px}html.ml:not(#x):not(#y) .mlTb i{font-size:13px}html.ml:not(#x):not(#y) body[data-lv=pro] #mth.mlHero[data-sg] b:not(:has(>[data-tblold])){font-size:22px!important}}
+/* ── one opening box for the whole app (owner, 26 Dec 2026): large title, one line under it, one gold arrow, one frame. .mlMore and .mlMoreB get the same type ── */
+.mlBx{display:none}
+html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep),html.ml:not(#x):not(#y):not(#z) .wwH.mlBxh[aria-expanded=false]{font-size:0!important;line-height:0!important;display:block!important;position:relative;letter-spacing:0;text-transform:none}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>:not(.mlBx):not(.mlOpen):not(b.fdo){display:none!important}
+html.ml:not(#x):not(#y):not(#z) .mlBxh:has(>b.fdo):not(.mlDeep)>b.fdo{position:absolute!important;inset:0;opacity:0;margin:0!important;height:100%;width:100%;z-index:1}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.wwH.mlBxh[aria-expanded=false])::after,html.ml:not(#x):not(#y):not(#z) .mlBxh.mlShut:not(.mlDeep)>.mlOpen::after{display:none!important}
+html.ml:not(#x):not(#y):not(#z) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false])>.mlBx{display:block;position:relative;padding:2px 34px 2px 0;text-align:left}
+html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{display:block;font:600 19px/1.25 var(--ui)!important;letter-spacing:-.015em;text-transform:none;color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{display:block;margin-top:3px;font:400 15px/1.35 var(--ui)!important;font-style:normal;letter-spacing:0;text-transform:none;color:var(--mut)}
+html.ml:not(#x):not(#y):not(#z) .mlBx::after,html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after,html.ml:not(#x):not(#y):not(#z) .mlMore::after{content:"";width:11px!important;height:11px!important;border:0 solid var(--acc)!important;border-right-width:2.5px!important;border-bottom-width:2.5px!important;border-radius:1px;transform:rotate(45deg)}
+html.ml:not(#x):not(#y):not(#z) .mlBx::after{position:absolute;right:4px;top:50%;margin-top:-9px}
+html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB::after{margin:0 4px 5px 0}
+html.ml:not(#x):not(#y):not(#z) :is(.mlMoreB,.mlMore)[aria-expanded=true]::after{transform:rotate(-135deg)!important}
+html.ml:not(#x):not(#y):not(#z) :is(.sum,.riskR,.tapB):is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep)),html.ml:not(#x):not(#y):not(#z) .mlLess>.mlMoreB:not([aria-expanded=true]),html.ml:not(#x):not(#y):not(#z) .mlLess #wwait>.wwH.mlBxh[aria-expanded=false],html.ml:not(#x):not(#y):not(#z) .det .actcard details.tap1:not([open]):has(>summary.mlBxh){box-sizing:border-box;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important;min-height:0!important}
+html.ml:not(#x):not(#y):not(#z) details:not([open])>summary.mlBxh{padding:0!important;margin:0!important;min-height:44px!important}
+html.ml:not(#x):not(#y):not(#z) .mlMore{border-radius:18px;padding:14px 18px}
+@media(max-width:359px){html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>b{font-size:18px!important}html.ml:not(#x):not(#y):not(#z) :is(.mlBx,.mlMoreB>span,.mlMore>span)>i{font-size:14px!important}}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlBxh.mlShut:not(.mlDeep)>.mlBx{display:block!important}
+html.ml:not(#x):not(#y):not(#z) :is(#mlAsk,#den){box-sizing:border-box;width:100%;background:var(--tile)!important;border:1px solid var(--tileE)!important;border-radius:18px!important;padding:14px 18px!important;margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z) #mlAsk b{font:600 19px/1.25 var(--ui)!important;letter-spacing:-.015em}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh{display:block!important;font-size:0!important;line-height:0!important;position:relative;text-align:left}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh>:not(.mlBx){display:none!important}html.ml:not(#x):not(#y):not(#z) #den.mlBxh::after{display:none!important}
+html.ml:not(#x):not(#y):not(#z) #den.mlBxh>.mlBx{display:block;position:relative;padding:2px 34px 2px 0}html.ml:not(#x):not(#y):not(#z) #den .mlBx::after{transform:rotate(-45deg);margin-top:-6px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.mlMoreB,#den,#mlAsk.mlLine){padding:14px 18px!important;border-radius:18px!important;border:1px solid var(--tileE)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlMoreB[aria-expanded=true]{border-color:var(--acc)!important}
+/* Colour families of the boxes (owner, 26 Dec 2026 14:12): a thin soft border and one small line drawing in the colour of what is inside.
+   Never the green or red of Buy and Sell. The mix with --ink keeps the drawing readable in the dark and the light look */
+html.ml :is([data-bc=risk]){--c:#E39A45;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.500L22 20.500H2zM12 10v4.500M12 17.500v.1'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=moon]){--c:#DDB95A;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=market],.mlMoreB[data-g=numbers]){--c:#7DA3DC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5.500-6 4 3.500L21 6M3 21h18'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=sig],.mlMoreB[data-g=rules],.mlMoreB[data-g=why],.mlMore){--c:#A9B8D6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h.1M9 6h11M4 12h.1M9 12h11M4 18h.1M9 18h11'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=past],.mlMoreB[data-g=research]){--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0zM12 7v5l3.500 2'/%3E%3C/svg%3E")}
+html.ml :is([data-bc=mine],#mlAsk){--c:#CB95BC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM14 6.500l3.500 3.500'/%3E%3C/svg%3E")}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open]):has(>summary.mlBxh),.mlBxh.mlShut:not(.mlDeep),.sum.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],.mlMoreB:not([aria-expanded=true]),.mlMore,#den,#mlAsk.mlLine){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important;background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,.mlMore)[aria-expanded=true]{border-color:color-mix(in srgb,var(--c,var(--acc)) 85%,var(--ink))!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(details:not([open])>summary.mlBxh,.mlBxh.mlShut:not(.mlDeep),.mlBxh:has(>b.fdo):not(.mlDeep),.wwH.mlBxh[aria-expanded=false],#den.mlBxh)>.mlBx{padding-left:38px!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlBx,.mlMoreB,#mlAsk)::before{content:""!important;display:block;flex:none;width:23px;height:23px;background:color-mix(in srgb,var(--c,var(--acc)) 78%,var(--ink));-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlBx::before{position:absolute;left:0;top:50%;margin-top:-12px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk){gap:0!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)::before{margin-right:15px}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(.mlMoreB,#mlAsk)>span{flex:1 1 auto;min-width:0;text-align:left}
+@media(max-width:359px){html.ml:not(#x):not(#y) .mlProC>.mlPro>.w{flex-wrap:wrap;gap:2px 12px}html.ml:not(#x):not(#y) .mlProC>.mlPro>.w span{flex:none}}
+html.ml:not(#x):not(#y):not(#z):not(#w) :is(#mdl>details:not([open]):has(>summary.mlBxh),#view>details.sum:not([open]):has(>summary.mlBxh)){margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z) .mlSl{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;min-height:48px;margin:10px 0;padding:10px 18px;border-radius:14px;border:1px solid color-mix(in srgb,var(--dn) 55%,transparent);background:none;text-align:left;color:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) .mlSl b{font:600 16px/1.3 var(--ui);color:var(--dn)}html.ml:not(#x):not(#y):not(#z) .mlSl i{font:400 14px/1.3 var(--ui);color:var(--mut)}
+/* the fear index: up or down is a direction here, not good or bad, so it has no green or red */
+html.ml:not(#x):not(#y):not(#z):not(#w) #mnStrip :is([data-mm=VIX],[data-ft=VIX]) .mmC{color:var(--ink)!important}
+/* Simple Home after More: four boxes, the cards wait inside */
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlHid{display:none!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlHb{display:flex;align-items:center;width:100%;box-sizing:border-box;margin:10px 0 0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:56px}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlHb::after{content:"";flex:none;width:11px;height:11px;border:0 solid var(--acc);border-right-width:2.5px;border-bottom-width:2.5px;border-radius:1px;transform:rotate(45deg);margin:0 4px 5px 8px}
+html.ml .mlHb[data-g=hmarket]{--c:#7DA3DC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5.500-6 4 3.500L21 6M3 21h18'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=hmoney]{--c:#CB95BC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l12-3.500V7M16.500 13.500h.1'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=hpast]{--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a9 9 0 1 0 .01 0zM12 7v5l3.500 2'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=htools]{--c:#A9B8D6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z'/%3E%3C/svg%3E")}
+/* "More" on a stock in Simple: five boxes, one open at a time (moon.js stockBoxes). The tab row is not needed there; the answer card shows the half its box asks for */
+html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo]>.mlTabs{display:none!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo=price]>.actcard>:not(.mlPlainS),html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo=price]>.actcard:not(:has(>.mlPlainS)),html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo=why]>.actcard>:is(.mlPlainS,.mlCta){display:none!important}
+html.ml:not(#x):not(#y) .det[data-sbo]>.actcard{padding:14px 2px 6px!important}
+html.ml:not(#x):not(#y):not(#z) .det[data-sbo=price]>.actcard>.mlPlainS{margin:0!important;padding:0!important;border:0!important}
+html.ml .mlHb[data-g=swhy]{--c:#A9B8D6;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6h.1M9 6h11M4 12h.1M9 12h11M4 18h.1M9 18h11'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=sprice]{--c:#D9A05B;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3zM12 10v5M12 17.500v.1'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=sturns]{--c:#D8B45A;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=schart]{--c:#7DA3DC;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l5.500-6 4 3.500L21 6M3 21h18'/%3E%3C/svg%3E")}
+html.ml .mlHb[data-g=snews]{--c:#A893DE;--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5'/%3E%3C/svg%3E")}
+/* what belongs to the open box stands a step in, so its own small boxes are not read as the five */
+html.ml:not(#x):not(#y):not(#z):not(#w) .det:is([data-sbo=why],[data-sbo=price])>[data-sb]:not([data-mz-off]):not(.actcard){width:auto!important;margin:12px 0 8px 22px!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det:is([data-sbo=why],[data-sbo=price])>.actcard{margin:0 0 0 22px!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det[data-sbo=why]>.actcard>.mut{border:0!important;font-size:15px!important;padding:6px 0!important;margin:0!important}
+/* a paragraph that only explains, as one short line (moon.js readTx) */
+html.ml:not(#x):not(#y) .mlRdB{display:flex;align-items:center;gap:8px;min-height:44px;padding:0;margin:4px 0 0;background:none;border:0;color:var(--mut);font:400 15px/1.35 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x):not(#y) .mlRdB::after{content:"";width:7px;height:7px;border:0 solid var(--acc);border-right-width:2px;border-bottom-width:2px;transform:rotate(45deg);margin:0 0 4px 2px}
+html.ml:not(#x):not(#y) .mlRdB[aria-expanded=true]::after{transform:rotate(-135deg);margin:4px 0 0 2px}
+html.ml:not(#x):not(#y):not(#z) [data-rd][hidden]{display:none!important}
+html.ml:not(#x):not(#y):not(.mlAll) .wxh:not(.open) .wxy{display:none}
+/* remind.js (owner, 28 Dec 2026): the one thing on top of Simple Home when the reader owns something. Full green and red stay for Buy and Sell only */
+html.ml:not(#x):not(#y):not(#z):not(#w) #mtc>#mth.mlHero[data-own],html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-own]{display:none!important}
+html.ml:not(#x):not(#y) .mlHp .rmH{width:100%;margin:14px 0 0;text-align:center;font:700 34px/1.15 var(--ui);color:var(--ink)}
+html.ml:not(#x):not(#y) .mlHp .rmH[data-k=sell]{box-sizing:border-box;margin:0;padding:18px 12px;border-radius:20px;background:var(--dn);color:var(--onc)}
+html.ml:not(#x):not(#y) .rmP{margin:0;text-align:center;font:500 17px/1.4 var(--ui);color:var(--ink)}
+html.ml:not(#x):not(#y) .rmN{width:100%;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ink);font:600 16px/1.2 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .rmBig{min-height:52px;border-radius:16px;border:1px solid var(--line);font-size:18px}
+html.ml:not(#x):not(#y) .rmL{width:100%;min-height:48px;padding:8px 16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:600 16px/1.2 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x):not(#y) .rmL u{color:var(--acc);text-underline-offset:3px}
+html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-own]~.mlTok:not(.ty){display:none!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-own]~.mlTok.ty [data-tok=sell]{display:none}
+html.ml:not(#x):not(#y) .rmO{padding:12px 0;border-top:1px solid var(--line)}
+html.ml:not(#x):not(#y) .rmO b{font:700 18px/1.3 var(--ui)}
+html.ml:not(#x):not(#y) .rmO button{margin-top:8px}
+html.ml:not(#x):not(#y) .rmL.rmOff{min-height:44px;margin:0;border:0;background:none;text-align:center;font-size:15px;color:var(--mut)}
+html.ml:not(#x):not(#y) #mtc:has(>.bgR)>.rmOff{margin:-6px 0 -12px}
+html.ml:not(#x):not(#y) #mtc:has(>.rmOff)>.bgR{gap:8px}
+html.ml:not(#x):not(#y) #mtc:has(>.rmOff)>.bgR>button{min-height:58px;padding-block:6px}
+/* past trades (beginner.js): three months side by side, the bad one as large as the good one */
+html.ml:not(#x):not(#y) .bgM{display:grid;gap:8px}
+html.ml:not(#x):not(#y) .bgM button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:6px 14px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 16px/1.25 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x):not(#y) .bgM button[aria-pressed=true]{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+html.ml:not(#x):not(#y) .bgM i{display:block;font:500 14px/1.3 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) .bgM b{flex:none;font:700 18px/1 var(--ui);font-variant-numeric:tabular-nums}
+html.ml:not(#x):not(#y) .bgB>.bgS{font-weight:700;color:var(--warn)}
+html.ml:not(#x):not(#y) .bgN{display:flex;align-items:center;justify-content:space-between;color:var(--mut)}
+html.ml:not(#x):not(#y) .bgN button{min-width:48px;min-height:44px;border:0;background:none;color:var(--acc);font:600 26px/1 var(--ui);cursor:pointer}
+html.ml:not(#x):not(#y) .bgN button:disabled{opacity:.3}
+
+/* 28 Dec 2026: the moon of a symbol page, its words under it, and a thin line round every row that opens */
+html.ml:not(#x):not(#y) .det>h2:has(.mnDial){margin:4px 0 12px!important;grid-template-rows:56px 1fr auto;row-gap:2px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.mlNm{align-self:start}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.symmn{grid-row:1/3;margin:0 0 6px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>small{grid-row:3;grid-column:1/-1}
+html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:184px!important;height:191px!important;margin:0;filter:none!important}
+.mnDial{--mnY:#F2C230;--mnN:#111726;--mnM:#E9D3A0;--mnE:rgba(233,211,160,.4)}[data-theme=nordic] .mnDial{--mnY:#9A6A00;--mnN:#E3D9C4;--mnM:#E2BE6E;--mnE:rgba(150,110,40,.6)}
+.mnDial text{font:500 10.5px/1 var(--ui);letter-spacing:.01em;text-anchor:middle;fill:var(--mut)}.mnDial .mnY{fill:var(--mnY)}.mnDial .mnSg{font-weight:600;font-size:11.5px}.mnDial .mnQ{fill:var(--acc);font-size:13px}
+@media(max-width:350px){html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:168px!important;height:174px!important}}
+.mnSt{margin:0 0 4px}.mnStH{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.mnSt p{margin:10px 0 0;font:400 15px/1.45 var(--ui);color:var(--ink)}.mnSt p>.mut{display:block;font-size:14px}
+.mnSt .chip{min-width:0;min-height:44px;margin:0;padding-inline:4px}
+html.ml:not(#x):not(#y) .mnSt .chip.on{background:var(--tile)!important;border-color:var(--acc)!important;color:var(--ink)!important}
+html.ml:not(#x) .mlDet>.mnSt{order:-10}
+html.ml:not(#x):not(#y):not(#z) :is(#view .det>details.tfg,#view details.mut:has(>summary):not(.nfo),#view details:has(>summary.mut):not(.nfo),body[data-pg=sig] #view>details.sum,#view .sum>b[data-fd]:not(.fdo)){border:1px solid color-mix(in srgb,var(--acc) 38%,var(--edge))!important;border-radius:14px!important;padding:0 14px!important;margin:10px 0!important}
+html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){display:flex!important;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 14px!important}
+html.ml:not(#x):not(#y):not(#z) #view details.mut[open]:has(>summary):not(.nfo){padding-bottom:12px!important}
+html.ml:not(#x):not(#y):not(#z) #view .det>details.tfg>summary{min-height:52px}
+html.ml:not(#x):not(#y):not(#z) #view .sum>b[data-fd]:not(.fdo){font-size:16px!important;line-height:1.25!important}
+.mnKey{list-style:none;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px}.mnKey[hidden]{display:none}.mnKey li{display:flex;gap:12px;align-items:flex-start;margin:0;padding:4px 0;font:400 14px/1.4 var(--ui);color:var(--ink)}
+.mnKd::before{content:'';width:12px;height:12px;border-radius:50%;background:#E0AE1C}.mnKw::before{background:var(--ink)}
+.mnKey i{flex:none;width:22px;height:20px;display:grid;place-items:center;font:700 16px/1 var(--ui);font-style:normal}
+/* owner 28 Dec 2026 20:19: the plain boxes get the soft border of their family too: direction = market blue, how far = risk amber, how it is made = past violet, how to read = moon gold */
+html.ml details.tapB:is([data-tb=ph],[data-tb=tr]){--c:#7DA3DC}html.ml details.tapB[data-tb=phw]{--c:#E39A45}html.ml details.tapB[data-tb=phn]{--c:#A893DE}html.ml details.tapB[data-tb=mnh]{--c:#DDB95A}html.ml .det>details.tfg{--c:#7DA3DC}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg){border:1px solid color-mix(in srgb,color-mix(in srgb,var(--c,var(--acc)) 82%,var(--ink)) 48%,transparent)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det details.tapB:not([open]){background:linear-gradient(100deg,color-mix(in srgb,var(--c,var(--acc)) 15%,transparent),color-mix(in srgb,var(--c,var(--acc)) 4%,transparent) 62%)!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg)[open]{border-color:color-mix(in srgb,var(--c,var(--acc)) 85%,var(--ink))!important}
+/* 28 Dec 2026: the frosted band iOS lays over the top of a home-screen app reaches about 40 points below the safe area; the page starts and the tab row sticks below it */
+html.iosapp{--iosT:calc(env(safe-area-inset-top) + 26px)}html.iosapp:root:not(#x) .wrap{padding-top:var(--iosT)}
+@media(max-width:1099px){html.ml.iosapp:not(#x):not(#y) .det .symbar{position:static}html.ml.iosapp:not(#x):not(#y) .det .mlTabs{top:var(--iosT)}}
+html.iosapp body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--iosT);background:var(--bg);z-index:18;pointer-events:none}
+@media(max-width:359px){html.ml:not(#x):not(#y) .phR>.phL:first-child>span:first-child{font-size:16px}html.ml:not(#x):not(#y) .phR>.phL>b{font-size:19px!important}}
+/* owner 29 Dec 2026: "Not financial advice" stands in every section that gives a signal or an opportunity, not only at the foot of the page */
+:is(#mtc,.det>.mlFront>.mlFrC,.det>.actcard,.det>.moonc,.det>.sum:has(>#bc),.det>.mlGd,.det>details.tfg[open],#rare,#mdl,#focC[open],#sgTodo,details[data-f2=sig][open],body[data-pg=sig] #view>details.sum[open])::after{content:'Not financial advice';display:block;grid-column:1/-1;flex-basis:100%;margin:10px 0 2px;font:400 12px/1.4 var(--ui);letter-spacing:0;text-align:center;color:var(--mut)}
+/* one-screen Home in Simple: the line stands in the gap that was already there, so that More stays on the first screen */
+body[data-lv=beg].mlSoloH #mtc::after{margin:8px 0 -24px!important;line-height:16px!important}
