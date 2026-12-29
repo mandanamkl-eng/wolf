@@ -31,9 +31,12 @@ function html(now){const J=root.WDIPS&&WDIPS.checked?WDIPS.checked():null;let H=
     own=`<section class="qdO" aria-label="What you own, ${E(lb)}">${own}${S.map(r=>`<button type="button" data-qd="${E(r.t)}">${moon(r.t)}<span><b>${E(r.t)}</b><small>${E(X.nmOf(r.t)||'')}</small></span><span class="v">${r.c?`<b class="${cl(r.raw)}">${E(sg(r.raw,r.c))}</b>`:r.part?'':`<b class="${cl(r.sum)}">${E(sg(r.sum))}</b>`}<small>${r.ch===null?'no price today':pc(r.ch)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="qdM" data-qm="1">${L.length-3} more</button>`:''}</section>`}
   return `<section class="qdH"><h2>${Array.isArray(H[0])?`${E(H[0][0])}: <b class="${H[0][2]}">${E(H[0][1])}</b>`:E(H[0])}</h2>${H[1]?`<p>${E(H[1])}</p>`:''}</section>${own}${near(now,J)}`}
 // close to a Buy: only in the last two hours before the look, because only there it is measured how often such a name became a Buy
-// (signal job, 29 Dec 2026, 713 days: 776 names within 1% two hours before, 289 were bought = 37%). Never called a Buy
-function near(now,J){const k=J&&now-J<6*DAY?look(now,J,C):null;if(!k||k.st!=='before'||k.at-now>2*36e5||!WDIPS.near)return '';const L=WDIPS.near();if(!L.length)return '';
-  return `<section class="qdO qdN" aria-label="Close to a Buy"><div class="qdT"><span>Close to a Buy</span><i>not a Buy yet</i></div>${L.map(n=>`<button type="button" data-qd="${E(n.sym)}">${moon(n.sym)}<span><b>${E(n.sym)}</b><small>${E(X.nmOf(n.sym)||'')}</small></span><span class="v"><b>$${n.px.toFixed(2)}</b><small>${n.px<=n.need?'low enough now':(100*(n.px/n.need-1)).toFixed(1)+'% too high'}</small></span></button>`).join('')}<p>In past tests about 4 in 10 like these became a Buy. Wait for the answer at ${hm(k.at)}.</p></section>`}
+// (signal job, 29 Dec 2026, 713 days: 577 names at the price two hours before, the job bought 46%). No row says that a condition is met (judge, 29 Dec 2026)
+function nearL(now,J){const k=J&&now-J<6*DAY?look(now,J,C):null;return !k||k.st!=='before'||k.at-now>2*36e5||!WDIPS.near?null:{at:k.at,L:WDIPS.near()}}
+function near(now,J){const N=nearL(now,J);if(!N||!N.L.length)return '';
+  return `<section class="qdO qdN" aria-label="Close to a Buy"><div class="qdT"><span>Close to a Buy</span><i>not a Buy yet</i></div>${N.L.map(n=>`<button type="button" data-qd="${E(n.sym)}">${moon(n.sym)}<span><b>${E(n.sym)}</b><small>${E(X.nmOf(n.sym)||'')}</small></span><span class="v"><b>$${n.px.toFixed(2)}</b></span></button>`).join('')}<p>WOLF decides at ${hm(N.at)}. In past tests, more than half of such names did not become a Buy.</p></section>`}
+// the page of such a name gives the same reason under its Wait
+function nearWhy(t){const now=Date.now(),J=root.WDIPS&&WDIPS.checked?WDIPS.checked():null,N=nearL(now,J);return N&&N.L.some(n=>n.sym===t)?`Not a Buy yet. WOLF decides at ${hm(N.at)}.`:''}
 function label(L,now){if(L.every(r=>r.coin))return 'last 24 hours';const at=Math.max(...L.filter(r=>!r.coin).map(r=>r.at)),k=nyDay(at),t=nyDay(now);if(k===t)return 'today';const y=new Date(Date.parse(t+'T12:00:00Z')-DAY).toISOString().slice(0,10);return k===y?'yesterday':wd(Date.parse(k+'T12:00:00Z'))}
 const moon=t=>{try{return root.moonOf(t,30,'4h')||'<i></i>'}catch(e){return '<i></i>'}};
 // on = the page of a day without a Buy: Simple, today's list is read, the table is fresh, and nothing to sell, buy or answer stands on Home
@@ -42,5 +45,5 @@ function home(){const m=document.getElementById('mth'),c=document.getElementById
   m.toggleAttribute('data-q',on);if(!on){if(r)r.remove();return}let h='';try{h=html(Date.now())}catch(e){__quiet(e);m.removeAttribute('data-q');if(r)r.remove();return}
   if(!r){r=document.createElement('div');r.className='qdy';r.setAttribute('data-nofold','');m.after(r);r.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qd)location.hash=b.dataset.qd;else if(root.WREM)WREM.mine()})}
   if(m.nextElementSibling!==r)m.after(r);if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h}}
-root.WQUIET=Object.assign(api,{home});setInterval(()=>{if(!document.hidden)home()},3e4);
+root.WQUIET=Object.assign(api,{home,nearWhy});setInterval(()=>{if(!document.hidden)home()},3e4);
 })(typeof window!=='undefined'?window:globalThis);
