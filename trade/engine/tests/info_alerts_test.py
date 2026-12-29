@@ -103,4 +103,13 @@ bad = [w for a, c in txt for w in ('EMA', 'RSI', 'X1', 'Bought', 'dip', 'candle'
 nt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'notify.py'), encoding='utf-8').read(); bad += [w for w in ('X1, not', 'RSI(2) crossed', '\\nBought at', 'take profit reached') if w in nt]
 ok(not bad, 'plain words only: ' + str(bad))
 ok(all('stop' not in pushlib.one_line(c, 'buy').lower() for a, c in txt[4:5]) and 'stop 149.76' in pushlib.one_line(txt[0][1], 'buy'), 'the short line names a stop only when there is one')
+# 8. a stop message says "now" only when the sale is possible now; the locked phone follows (judge, 29 Dec 2026)
+import wolfdata as W, datetime as _dt
+_s = W.session
+for nm, sym, src, at, want in (('share after the close', 'AAPL', 'stocks', '2026-12-29T21:20:00+00:00', 'when the US market opens next'), ('share in the session', 'AAPL', 'stocks', '2026-12-29T16:00:00+00:00', 'now'),
+                          ('share on a holiday', 'AAPL', 'stocks', '2026-12-25T16:00:00+00:00', 'when the US market opens next'), ('coin at night', 'BTC', 'coins', '2026-12-30T00:10:00+00:00', 'now')):
+    W.session = lambda t=None, at=at: _s(_dt.datetime.fromisoformat(at))
+    tx = m4.text(dict(b, t=sym, src=src, kind='sell', why='stop', px=149.76))[1].split('\n')[0]
+    ok(tx.endswith(f'If not, sell {want}.') and 'already sold' not in tx, nm + ': ' + tx)
+W.session = _s
 print(f'info alerts: {P} passed, {F} failed'); sys.exit(1 if F else 0)
