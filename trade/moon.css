@@ -493,7 +493,7 @@ html.ml:not(#x) .det>.grid+details.nfo:not([open])>summary::before{content:"How 
 html.ml:not(#x) #bk,html.ml:not(#x) .det button.chip{min-width:44px}
 html.ml:not(#x) small .live{margin-right:5px}
 html.ml:not(#x) .det>.grid+details.nfo{margin-left:6px}
-@media(max-width:340px){html.ml:not(#x) #nav button{font-size:11.5px!important;letter-spacing:0!important}}
+@media(max-width:340px){html.ml:not(#x) #nav button{font-size:12px!important;letter-spacing:0!important}}
 
 /* faults from the three-reader walk (25 Dec 2026) */
 html.ml:not(#x):not(#y) .sum>.drT>b,html.ml:not(#x):not(#y) .sum>.pkT>b{font-size:13px!important}
@@ -1131,3 +1131,12 @@ html.ml:not(#x):not(#y) .wrap.wRail:not(#zz)>#view>.det.mlDet:not(.mlSolo){colum
 /* live, delayed or last price stands small and quiet beside the price, on the same line in the lists */
 html.ml:not(#x):not(#y) .fd b{font-weight:500;color:var(--mut)}html.ml:not(#x):not(#y) .fd b.fdL{color:var(--up)}html.ml:not(#x):not(#y) #view .srow .px>br{display:none}html.ml:not(#x):not(#y) #view .srow .px>[data-lp]{margin-inline-end:7px}
 @media(max-width:374px){html.ml:not(#x):not(#y) body[data-pg=watch] #view .row.srow{grid-template-columns:44px minmax(0,1fr) 78px 40px!important;gap:8px}html.ml:not(#x):not(#y) body[data-pg=watch] #view .row.srow>.rmn svg{width:44px;height:44px}}
+/* 29 Dec 2026, small layout rows of the scorecard: 44 px targets, no chip cut at the edge, a two-line footer, alerts switch as a button */
+html.ml:not(#x):not(#y) .hdr>.chip{min-width:44px}html.ml:not(#x):not(#y) .lvlrow .seg button{min-width:44px;text-align:start}
+html.ml:not(#x):not(#y) #foot{text-align:center}html.ml:not(#x):not(#y) #foot a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+html.ml:not(#x):not(#y) body[data-pg=news] #view .tabs{flex-wrap:wrap!important;overflow:visible!important}html.ml:not(#x):not(#y) body[data-pg=news] #view .tabs>.chip{flex:0 0 auto!important}
+html.ml:not(#x):not(#y):not(#z) .rmL.rmOff{display:block;justify-self:center;align-self:center;width:fit-content;padding:0 18px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);border-radius:999px;margin:6px auto 0!important}
+html.ml:not(#x):not(#y) body[data-pg=company] #view h2 .symmn u{text-align:center}
+html.ml:not(#x):not(#y) :is(.mlMoreB,#den,.det>a.chip,.det>button.chip){min-height:44px}
+html.ml:not(#x):not(#y) :is(.f2a,.fdb){min-height:44px;margin-block:-8px}html.ml:not(#x):not(#y) .mlbar>.tabs{flex-wrap:wrap!important;overflow:visible!important}
+@media(max-width:350px){html.ml:not(#x):not(#y) .tabs:has(>.tfM){gap:4px!important;flex-wrap:wrap!important}html.ml:not(#x):not(#y) .tabs:has(>.tfM)>.chip{flex:1 1 0!important;min-width:44px;padding-inline:0!important;text-align:center;justify-content:center}html.ml:not(#x):not(#y) .tabs>.tfM[aria-expanded=false]{font-size:0!important}html.ml:not(#x):not(#y) .tabs>.tfM[aria-expanded=false]::before{content:"＋";font-size:16px}html.ml:not(#x):not(#y) .tabs>.tfE{flex:1 0 100%}}

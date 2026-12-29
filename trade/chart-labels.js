@@ -15,13 +15,13 @@ function tidy(sv){const V=sv.viewBox&&sv.viewBox.baseVal,r=sv.getBoundingClientR
     const s=t.textContent.trim(),ax=t.dataset.ax!=null||(wc&&!box&&t.getAttribute('text-anchor')==='middle')||(!box&&/^\d{2}$/.test(s)&&wc)||(!box&&t.getAttribute('fill')==='var(--mut)'&&/^[\d.,]+$/.test(s));
     return {t,box,ax,pr:t.dataset.now!=null||/^Last price/.test(t.dataset.lz||'')?0:t.dataset.lz?1:/^[+\u2212-]?\dσ$/.test(s)?2:t.dataset.turn?3:ax?9:5,i}}).sort((a,b)=>a.pr-b.pr||a.i-b.i);
   const pts=lines(sv),done=[],hit=(a,b)=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.5&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.5;
-  for(const q of L){const b=q.t.getBBox(),pd=q.box?2.5:0,o=q.t.__o;let B={x:b.x-pd,y:b.y+b.height*.1,w:b.width+2*pd,h:b.height*.8},best=null,bs=1e9;
+  for(const q of L){const b=q.t.getBBox(),pd=q.box?2.5:0,o=q.t.__o;let B={x:b.x-pd,y:b.y,w:b.width+2*pd,h:b.height},best=null,bs=1e9;
     let sx=0;if(B.x<1)sx=1-B.x;else if(B.x+B.w>W-1)sx=W-1-B.x-B.w;B.x+=sx;
-    const step=B.h/2,free=q.pr>=3&&!q.ax,DX=free?[0,-(B.w+6),B.w+6,-(B.w/2),B.w/2]:[0],N=q.ax?1:free?24:14;
-    for(let i=0;i<N;i++)for(const sg of i?[-1,1]:[1])for(const dx of DX){const c={x:B.x+dx,y:B.y+sg*i*step,w:B.w,h:B.h};if(c.x<0||c.x+c.w>W||c.y<0||c.y+c.h+b.height*.07>H)continue;if(wc&&PX&&!q.box&&c.x<PX&&o.x>=PX)continue;
+    const step=B.h/2,free=q.pr>=3&&!q.ax,end=q.t.getAttribute('text-anchor')==='end',DX=q.t.dataset.turn!=null?[0,end?B.w+6:-(B.w+6)]/* a date stays at its own line, on the one side or the other */:free?[0,-(B.w+6),B.w+6,-(B.w/2),B.w/2]:[0],N=q.ax?1:free?24:14;
+    for(let i=0;i<N;i++)for(const sg of i?[-1,1]:[1])for(const dx of DX){const c={x:B.x+dx,y:B.y+sg*i*step,w:B.w,h:B.h};if(c.x<0||c.x+c.w>W||c.y<-b.height*.12||c.y+c.h-b.height*.03>H)continue;if(wc&&PX&&!q.box&&c.x<PX&&o.x>=PX)continue;
       if(done.some(d=>hit(c,d)))continue;let z=i*step+Math.abs(dx)*.8;if(z>=bs)continue;if(free){let n=0;for(const p of pts)if(p[0]>c.x-1&&p[0]<c.x+c.w+1&&p[1]>c.y-1&&p[1]<c.y+c.h+1)n++;z+=Math.min(n,12)*7}if(z<bs){bs=z;best=[c,dx+sx,sg*i*step]}}
-    if(!best&&!q.ax&&B.y+B.h+b.height*.07>H)B.y-=B.y+B.h+b.height*.07-H;
-    if(!best){if(q.ax){q.t.style.display='none';continue}best=[B,sx,B.y-(b.y+b.height*.1)]}
+    if(!best&&!q.ax&&B.y+B.h-b.height*.03>H)B.y-=B.y+B.h-b.height*.03-H;
+    if(!best){if(q.ax){q.t.style.display='none';continue}best=[B,sx,B.y-b.y]}
     const [c,dx,dy]=best;q.t.setAttribute('x',(o.x+dx).toFixed(2));q.t.setAttribute('y',(o.y+dy).toFixed(2));q.t.querySelectorAll('tspan').forEach(s=>s.setAttribute('x',(o.x+dx).toFixed(2)));
     if(q.box){q.box.setAttribute('x',c.x.toFixed(2));q.box.setAttribute('width',c.w.toFixed(2));q.box.setAttribute('y',(c.y-1).toFixed(2));q.box.setAttribute('height',(c.h+2).toFixed(2))}
     done.push(q.box?{x:c.x,y:c.y-1.5,w:c.w,h:c.h+3}:{x:c.x-2.5,y:c.y,w:c.w+5,h:c.h})}
