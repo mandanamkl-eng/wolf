@@ -30,7 +30,7 @@ async function load(){let n=null;try{const r=await fetch('data/dips.json?x='+Dat
   J=n;const L=[...new Set([...buys(J,Date.now()).map(t=>t.sym),...own().map(k=>k.split('|')[0])])];
   if(L.length)try{await Promise.all(L.filter(t=>!X.D.items[t]).map(ensureItem));if(window.ySub)window.ySub(L)}catch(e){}   // a name outside the app's list: its data and its live price
   const s=JSON.stringify([J&&[J.ok,J.lost,J.check,J.trades,(J.closed||[]).length],L.filter(t=>X.D.items[t])]);if(s===sig)return;sig=s;if(!document.getElementById('sheet'))try{window.bgRender?window.bgRender(()=>!document.getElementById('sheet')):X.render()}catch(e){}}
-root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,heard:()=>heard,failed:()=>failed,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
+root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,heard:()=>heard,checked:()=>status(J,day(),Date.now())==='ok'?Date.parse(J.check.at):null,failed:()=>failed,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
 load();setInterval(()=>{if(!document.hidden)load()},6e4);setInterval(()=>{if(failed&&!heard&&!document.hidden)load()},1e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 // "First check your broker's fee": one field, then the card says whether the trade is large enough
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-fee]'))return;e.preventDefault();e.stopPropagation();const c=X.CUR==='kr'?'kr':X.CUR==='€'?'euro':'dollars';

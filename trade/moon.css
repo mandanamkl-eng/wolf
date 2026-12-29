@@ -1161,3 +1161,21 @@ html.ml:not(#x):not(#y) .bgB #wfO,html.ml:not(#x):not(#y) .bgB #wfT{display:grid
 html.ml:not(#x):not(#y) .bgB #wfM label{margin-bottom:8px}html.ml:not(#x):not(#y) .bgB label[hidden]{display:none}
 html.ml:not(#x):not(#y) .wfS1 details>summary,html.ml:not(#x):not(#y) .bgB .wfTp>summary{justify-content:space-between;border-top:1px solid var(--line)}html.ml:not(#x):not(#y) .wfS1 details>summary::after,html.ml:not(#x):not(#y) .bgB .wfTp>summary::after{content:'\203a';color:var(--acc);font-size:24px;line-height:1;transform:rotate(90deg);margin-right:6px}html.ml:not(#x):not(#y) .wfS1 details[open]>summary::after,html.ml:not(#x):not(#y) .bgB .wfTp[open]>summary::after{transform:rotate(-90deg)}
 html.ml:not(#x):not(#y) .bgB .wfH{font-size:18px;font-weight:600;margin-top:8px}
+
+/* ── Home on a day without a Buy (quiet.js) and the small "Wait" of a symbol page (owner, 29 Dec 2026): large colour only for Buy and Sell ── */
+html.ml:not(#x):not(#y):not(#z):not(#w) #mth.mlHero[data-q]>div:has(>b),html.ml:not(#x):not(#y):not(#z):not(#w) #mth.mlHero[data-q]>.mlCta{display:none!important}
+html.ml:not(#x):not(#y) #mth.mlHero[data-q]>.hmoon{margin-top:4px!important}
+html.ml:not(#x):not(#y) .qdH{text-align:center;padding:12px 4px 4px}html.ml:not(#x):not(#y) .qdH h2{margin:0;font:700 27px/1.2 var(--ui);letter-spacing:-.015em;color:var(--ink);text-wrap:balance}
+html.ml:not(#x):not(#y) .qdH p{margin:8px auto 0;max-width:22em;font:400 15px/1.45 var(--ui);color:var(--mut);text-wrap:balance}
+html.ml:not(#x):not(#y) .qdO{margin:16px 0 4px;padding:6px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);text-align:left}
+html.ml:not(#x):not(#y) .qdT{display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-height:44px;padding-top:10px;font:600 17px/1.3 var(--ui);color:var(--ink)}html.ml:not(#x):not(#y) .qdT b{font-size:22px;font-weight:700}html.ml:not(#x):not(#y) .qdT i{font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}
+html.ml:not(#x):not(#y) .qdO button{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;min-height:58px;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;background:none;color:var(--ink);font:400 14px/1.3 var(--ui);text-align:left;cursor:pointer}
+html.ml:not(#x):not(#y) .qdO button.qdT{display:flex;align-items:center;min-height:48px;padding:4px 0;border-top:0;font:600 17px/1.3 var(--ui)}html.ml:not(#x):not(#y) .qdO button.qdT i{margin-left:auto}html.ml:not(#x):not(#y) .qdO button.qdT svg{flex:none;color:var(--acc);margin-left:-4px}
+html.ml:not(#x):not(#y) .qdO button.qdM{display:block;min-height:44px;color:var(--acc);text-align:center}
+html.ml:not(#x):not(#y) .qdO button b{display:block;font-size:16px;font-weight:600}html.ml:not(#x):not(#y) .qdO button small{display:block;font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}html.ml:not(#x):not(#y) .qdO .v{text-align:right}
+html.ml:not(#x):not(#y) .qdy :is(b).up{color:var(--up)}html.ml:not(#x):not(#y) .qdy :is(b).dn{color:var(--dn)}
+html.ml:not(#x):not(#y) #mtc:has(>.qdy .qdO)>.mlTok.ty [data-tok=mine]{display:none}
+html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])){background:none;border:0;padding:4px 8px 2px;gap:4px;margin-bottom:10px;--fg:var(--ink)}
+html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) .mlFrW svg{display:none}
+html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) .mlFrW b{font-size:20px!important;letter-spacing:0!important}
+html.ml:not(#x):not(#y):not(#z) .mlFront:not(.mlHasP) .mlFrC:has(>[data-k=wait]):not(:has([data-small])) :is(p,.mlFrN){font-size:15px;color:var(--mut)!important}
