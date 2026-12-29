@@ -1160,3 +1160,4 @@ html.ml:not(#x):not(#y) .bgB .wfL a{display:inline-flex;align-items:center;min-h
 html.ml:not(#x):not(#y) .bgB #wfO,html.ml:not(#x):not(#y) .bgB #wfT{display:grid;gap:10px}html.ml:not(#x):not(#y) .bgB .wfTp .bgU{padding-bottom:8px}
 html.ml:not(#x):not(#y) .bgB #wfM label{margin-bottom:8px}html.ml:not(#x):not(#y) .bgB label[hidden]{display:none}
 html.ml:not(#x):not(#y) .wfS1 details>summary,html.ml:not(#x):not(#y) .bgB .wfTp>summary{justify-content:space-between;border-top:1px solid var(--line)}html.ml:not(#x):not(#y) .wfS1 details>summary::after,html.ml:not(#x):not(#y) .bgB .wfTp>summary::after{content:'\203a';color:var(--acc);font-size:24px;line-height:1;transform:rotate(90deg);margin-right:6px}html.ml:not(#x):not(#y) .wfS1 details[open]>summary::after,html.ml:not(#x):not(#y) .bgB .wfTp[open]>summary::after{transform:rotate(-90deg)}
+html.ml:not(#x):not(#y) .bgB .wfH{font-size:18px;font-weight:600;margin-top:8px}
