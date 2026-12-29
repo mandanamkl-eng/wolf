@@ -178,7 +178,7 @@ def _text(m):
     name = 'WOLF Crypto' if coin else 'WOLF Swing'; when = 'now' if coin else 'when the US market opens next'   # the names the app uses
     if m['kind'] == 'buy':
         pct = int(100 * STOP[m['src']])
-        tested = '📊 Tested on old prices 2018-2026, the 15 biggest coins (not real trades): about 7 of 10 ended in profit' if coin else '📊 Tested on old prices 2006-2026 (not real trades): about 68% ended in profit, +0.5% on average after costs'
+        tested = '📊 Tested on old prices 2018-2026, the 15 biggest coins (not real trades): about 7 of 10 ended in profit, +0.7% on average after costs' if coin else '📊 Tested on old prices 2006-2026 (not real trades): about 68% ended in profit, +0.5% on average after costs'
         tg = f"🎯 When to sell: around {N(m['tg'])} ({_pc(m['tg'], m['px'])}), its average price of the last weeks. WOLF sends a SELL alert if you told the app that you bought" if m.get('tg') else '🎯 When to sell: when the bounce is over. WOLF sends a SELL alert if you told the app that you bought'
         amt = AMT + (' - the US market is weak now, so use HALF of your usual money' if m.get('half') else '')
         # owner, 25 Dec 2026 ("bale"): the phone says what the app says. Swing and Crypto have not passed WOLF's bar for a buy call,
