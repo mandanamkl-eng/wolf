@@ -107,7 +107,8 @@ const nw=await p.evaluate(async()=>{__wt.NEWS=null;await __wt.loadNews(true);win
 const nrows=await p.evaluate(async()=>{const F=__wt.FAV;F.length=0;F.push('WLX');__wt.PAGE='news';__wt.NG='watch';await __wt.newsPage();const a=[...document.querySelectorAll('#view .nrow b')].map(x=>x.textContent);__wt.NG='pre';await __wt.newsPage();const b=[...document.querySelectorAll('#view .tabs + .sum .nrow b,#view .tabs + #dayHub + .sum .nrow b')].map(x=>x.textContent);return [a,b]}).catch(e=>String(e));
 ok(Array.isArray(nrows)&&nrows[0].length===3&&new Set(nrows[0]).size===3,'§3: Watchlist, 1 symbol with 3 stories -> exactly 3 unique rows (was 6): '+JSON.stringify(nrows[0]||nrows));
 ok(Array.isArray(nrows)&&[...nrows[1]].sort().join()==='Fri after close,Mon 08:00,Sunday','§3: Before the open (Mon 08:00) = Fri after close + Sunday + Mon 08:00, not Thursday: '+JSON.stringify(nrows[1]));
-NW='down';const off=await p.evaluate(async()=>{__wt.NEWS=null;__wt.NEWS_OK=0;await __wt.loadNews(true);__wt.NG='all';await __wt.newsPage();return document.getElementById('view').textContent});
+NW='down';await p.waitForTimeout(5200);   // a file is shared for 5 s
+const off=await p.evaluate(async()=>{__wt.NEWS=null;__wt.NEWS_OK=0;await __wt.loadNews(true);__wt.NG='all';await __wt.newsPage();return document.getElementById('view').textContent});
 ok(/could not be loaded/.test(off)&&/not the same as "no news"/.test(off),'§3: network error shows "could not be loaded", not "no news"');
 await p.evaluate(()=>{__wt.PAGE='trade';render()});
 // §3 Copy: only "Copied" when the browser confirms

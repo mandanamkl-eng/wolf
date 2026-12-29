@@ -20,7 +20,7 @@ const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trad
  ok(G.watch.join()==='GD,PFE,ZTS'&&G.ready===0&&G.wait===0,'the three two-star signals are watched, none is ready | '+JSON.stringify(G));ok(G.dec.every(d=>d==='WAIT/watch')&&G.raw.every(k=>k!=='READY'),'the one decision says watching, also for a real order');
  ok(G.bc===0&&G.ib===0&&G.btn===0,'no buy card on Home, no buy in the inbox, no buy button | '+G.bc+' '+G.ib+' '+G.btn);
  await p.locator('#nav button',{hasText:'Signals'}).click();await p.clock.runFor(1500);await p.waitForTimeout(300);const sgN=await p.evaluate(()=>(document.getElementById('view').innerText.match(/Nothing to (do|buy) now/g)||[]).length);const sg=await p.evaluate(()=>{document.querySelectorAll('#sgTodo details').forEach(d=>d.open=true);return document.getElementById('sgTodo').innerText});
- ok(sgN===1&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));
+ ok(sgN===1&&/Watching only \(3\)/.test(sg)&&/WATCHING\s*PFE/i.test(sg)&&!/BUY NOW/.test(sg),'Signals says the same: nothing to do, 3 watching | '+sg.replace(/\n+/g,' ').slice(0,150));
  // ---- judge round 2 (23 Dec 2026), A: Home said "Waiting for the US open" for the names Signals called "Watching only"
  await p.locator('#nav button').first().click();await p.clock.runFor(1500);await p.waitForTimeout(300);const hm=await p.evaluate(()=>document.getElementById('view').innerText);
  const hmAll=await p.evaluate(()=>document.getElementById('view').textContent);
@@ -32,7 +32,7 @@ const CL=Date.parse('2026-12-17T20:45:00Z'),TD=process.env.WOLF_TEST_DATA+'/trad
  // ---- G: no "HOLD" on any list for a name the reader does not own
  await p.evaluate(()=>localStorage.setItem('wt_fav',JSON.stringify(['NVDA','BTC','ETH','SOL','SPY'])));await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(500);await p.clock.runFor(3000);await p.waitForTimeout(300);
  for(const pg of ['watch','sig','trade']){await p.evaluate(g=>{const x=document.querySelector('#nav [data-pg="'+g+'"]');x&&x.click()},pg);await p.clock.runFor(1200);await p.waitForTimeout(250);const v=await p.evaluate(()=>document.getElementById('view').innerText);
-  ok(!/\bHOLD\b/.test(v),'G: no HOLD on '+pg+' | '+(v.match(/[^\n]*\bHOLD\b[^\n]*/)||[''])[0].slice(0,80));if(pg==='watch')ok(/NVDA[\s\S]{0,60}WAIT\s+no buy now/.test(v),'G: Watchlist row of NVDA says the same as its page (wait, no buy now) | '+(v.match(/NVDA[^\n]*(\n[^\n]*){0,4}/)||[''])[0].replace(/\n+/g,' / ').slice(0,90))}
+  ok(!/\bHOLD\b/.test(v),'G: no HOLD on '+pg+' | '+(v.match(/[^\n]*\bHOLD\b[^\n]*/)||[''])[0].slice(0,80));if(pg==='watch')ok(/NVDA[\s\S]{0,60}Wait\s+no buy now/.test(v),'G: Watchlist row of NVDA says the same as its page (wait, no buy now) | '+(v.match(/NVDA[^\n]*(\n[^\n]*){0,4}/)||[''])[0].replace(/\n+/g,' / ').slice(0,90))}
  // ---- G2: in Pro too, the model's open signals are named as the model's, never "Hold" (hidden lists included)
  await c.close()}
 {const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',hasTouch:true,isMobile:true});await c.clock.install({time:CL});await c.addInitScript(()=>{try{localStorage.setItem('wt_lvl','pro');localStorage.setItem('wt_inst','1')}catch(e){}});
@@ -77,7 +77,7 @@ for(const lv of ['beg','pro']){const c=await b.newContext({viewport:{width:390,h
  await open('#NVDA');await W(2500);
  const N=await p.evaluate(()=>({a:(document.querySelector('.actcard')||{}).innerText||'',pp:(document.querySelector('.ppass summary')||{}).innerText||'',st:__wt.D.items.NVDA.sig['4hb'].state,own:Object.keys(__wt.POS).length}));
  ok(N.st==='hold'&&N.own===0,'NVDA: the model holds it and the reader owns nothing');ok(!/\bHold\b/i.test(N.a)&&/No buy now/.test(N.a),lv+': the answer does not tell a non-owner to hold | '+N.a.replace(/\n+/g,' ').slice(0,120));
- ok(/WAIT/.test(N.pp)&&!/HOLD/.test(N.pp),lv+': the passport says the same as the answer | '+N.pp.replace(/\n+/g,' '));ok(!/\b[1-9] trades,|too few trades to mean/.test(N.a),lv+': no win rate from a handful of trades');
+ ok(/Wait/.test(N.pp)&&!/HOLD/i.test(N.pp),lv+': the passport says the same as the answer | '+N.pp.replace(/\n+/g,' '));ok(!/\b[1-9] trades,|too few trades to mean/.test(N.a),lv+': no win rate from a handful of trades');
  // ---- item 11: one condition per row, one RSI(2), one distance to EMA 200
  await open('#BTC');await W(2500);await p.evaluate(()=>document.querySelectorAll('#view details').forEach(d=>d.open=true));await W(800);
  const B=await p.evaluate(()=>({rows:[...document.querySelectorAll('.actcard .wwR')].map(e=>[e.classList.contains('ok'),e.innerText.replace(/\n+/g,' ')]),a:document.querySelector('.actcard').innerText,all:document.body.innerText}));

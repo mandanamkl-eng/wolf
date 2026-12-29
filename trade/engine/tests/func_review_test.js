@@ -13,7 +13,7 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(has>0&&r.inp>=1&&r.hid===0&&/Done/.test(r.btn),lv+': Watchlist Add shows the editor (inputs '+r.inp+', hidden parts '+r.hid+', buttons '+r.btn+')');
  // a title that carries an info sign opens and closes with a tap
  const t=await p.evaluate(()=>{window.__ev("go('news')");return 1});await p.waitForTimeout(900);
- const d=await p.evaluate(()=>{const h=[...document.querySelectorAll('#view [data-fd]')].find(e=>e.getBoundingClientRect().height>0);if(!h)return null;const a=h.getAttribute('aria-expanded');h.click();const b2=h.getAttribute('aria-expanded');h.click();return [a,b2,h.getAttribute('aria-expanded')]});
+ const d=await p.evaluate(()=>{const h=[...document.querySelectorAll('#view [data-fd]')].find(e=>e.getBoundingClientRect().height>0);if(!h)return null;const a=h.querySelector('.fdb').getAttribute('aria-expanded');h.click();const b2=h.querySelector('.fdb').getAttribute('aria-expanded');h.click();return [a,b2,h.querySelector('.fdb').getAttribute('aria-expanded')]});
  ok(!d||(d[0]!==d[1]&&d[0]===d[2]),lv+': a section title on News opens and closes with a tap '+JSON.stringify(d));await c.close()}
 // 1. a newer elc.json must not take away the charts of the open page
 {let newer=false;const {c,p}=await mk('pro','#NVDA',async p=>{await p.route(/data\/elc\.json/,async r=>{const j=JSON.parse(fs.readFileSync(TD+'elc.json','utf8'));if(newer)j.at=new Date(Date.parse(j.at)+60e3).toISOString().replace('.000Z','Z');r.fulfill({body:JSON.stringify(j),contentType:'application/json'})})});
@@ -55,7 +55,7 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  const n=await p.evaluate(()=>{const O=Intl.DateTimeFormat;let k=0;Intl.DateTimeFormat=function(...a){k++;return new O(...a)};Intl.DateTimeFormat.prototype=O.prototype;for(let i=0;i<300;i++){window.__ev('nyParts(new Date('+(1798000000000+i*6e4)+'))');window.__ev('nyMs("2026-12-17 10:30")')}Intl.DateTimeFormat=O;return k});
  ok(n<=2,'600 New York time calls build at most 2 date formatters (before: one each) '+n);
  const bk=await p.evaluate(()=>window.__ev('BK.includes("wt_lines")&&BK.includes("wt_rem")'));ok(bk&&/'wt_rem','wt_ho','wt_lines'\]/.test(fs.readFileSync(require('path').join(__dirname,'..','..','account.js'),'utf8')),'own price-line alerts and the sell reminders are in both backup lists');
- const sw=fs.readFileSync(require('path').join(__dirname,'..','..','sw.js'),'utf8');ok(/mode === 'navigate'/.test(sw)&&/caches\.match\('\.\/'\)/.test(sw),'offline, a tapped alert opens the app from the cache');
+const sw=fs.readFileSync(require('path').join(__dirname,'..','..','sw.js'),'utf8');ok(/mode === 'navigate'/.test(sw)&&/HERE = '.\/'/.test(sw)&&/caches\.match\(HERE\)/.test(sw),'offline, a tapped alert opens the app from the cache (played for real in sw_shell_test.js)');
  // D1, D10: rows of data are never folded into an info sign
  const fo=await p.evaluate(()=>{const v=document.getElementById('view');const d=document.createElement('div');d.className='sum';d.innerHTML='<b>T</b><div class="mdLi">'+'word '.repeat(30)+'</div><div class="jr">'+'word '.repeat(30)+'</div><p>'+'word '.repeat(30)+'</p>';v.appendChild(d);window.__ev('tidyNotes(document.getElementById("view"))');const r={li:!!d.querySelector('details .mdLi'),jr:!!d.querySelector('details .jr'),p:!!d.querySelector('details p')};d.remove();return r});
  ok(!fo.li&&!fo.jr&&fo.p,'long rows of Models and Journal stay open, a long note still folds '+JSON.stringify(fo));await c.close()}
