@@ -1,6 +1,8 @@
 // "Open in my broker": right link per broker and asset, shown in the buy and sell sheets, no account access
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(ZZT|ZHF)$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const errs=[];
 const M={open:{ZZT:{kind:'stocks',sig_d:WOLF_SIG_D,px:100,stop:85}},closed:[],wk:{},intense:{open:null},start:WOLF_SIG_D,mkt:{ok:true}};
 const PID='ZZT|m4|'+WOLF_SIG_D;
 const open=async(ls,url)=>{const p=await b.newPage({viewport:{width:390,height:1200},serviceWorkers:'block'});p.on('pageerror',e=>errs.push(e.message));

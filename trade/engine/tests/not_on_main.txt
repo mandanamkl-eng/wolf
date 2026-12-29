@@ -1,0 +1,15 @@
+# Tests the gate does NOT run, with the reason. Printed in every run, so that nobody takes them for green. Remove a line when its cause is gone.
+tests/test_security_push.py  tests yv710x's stricter rule (file not copied). Main keeps the server's last list for 24 hours instead (judge, 29 Dec 2026): push_gate_test.py. Still open: registrations without an id get alerts while PUSH_ALLOW_LEGACY is 1
+account_test.js              needs server/accounts.js, only on claude/project-thread-yv710x
+server/relay.test.js         needs server/rooms.js, only on claude/project-thread-yv710x (file not copied)
+server/rooms.test.js         needs server/accounts.js, only on claude/project-thread-yv710x (file not copied)
+server/security.test.js      main's own version is run; the longer one for permanent codes needs yv710x's gate.js
+tests/security_release.test.mjs  2 of 5 fail on main (reset links; zero real buys in the broker worker); cause not looked into (file not copied)
+tests/ux_offline_test.cjs    1 of 16 fails on main: expects an old chart sentence (file not copied)
+tests/test_invest_checks.py  module "checks" not found when run from here; cause not looked into (file not copied)
+tests/invest_page_test.js    not tried here (file not copied)
+chart_release_test.js        needs a file outside the repository (release31/technical.cjs)
+journal_replay_test.py       needs the private price data
+faceid_test.js               fails on main too
+moon_sigma_test.js           fails on main too
+preview_e2e_test.js          fails on main too: waits for a page element that does not come

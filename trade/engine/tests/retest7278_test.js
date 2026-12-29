@@ -1,7 +1,9 @@
 // ChatGPT retest of build 7278 (17 Dec 2026): before/after checks for the price, session, calendar, risk and practice items.
 // Before = what the review measured on 7278; after = this build. Clock fixed on Thu 17 Dec 2026.
 const {chromium}=require('playwright');const fs=require('fs');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');const errs=[];
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* made-up symbols have no candles, so the second price source is given here; the real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){if(/^(TEST|ZZT|ZZQ|ZQ[A-Z])$/.test(t))return {ok:true,fixture:true};');const b=await chromium.launch();const T0=Date.parse('2026-12-17T14:50:00Z');const errs=[];
 const op=(px)=>({kind:'stocks',sig_d:'2026-12-16',px,stop:px*0.9,tg:px*1.05});
 const M={open:{ZQA:op(100),ZQB:op(100),ZQC:op(100),ZQD:op(100)},closed:[],wk:{},intense:{open:null},start:'2026-12-16',mkt:{ok:true},view:{}};
 const ctx=await b.newContext({viewport:{width:390,height:1200},serviceWorkers:'block'});await ctx.clock.install({time:T0});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
@@ -10,11 +12,12 @@ await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_inst','1')});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 // review 9200 item 1: only a real (listed) model trade keeps its own card window, so the test ideas are declared as model trades
-const st=(t,ts)=>p.evaluate(([t,ts])=>{const Mo=__wt.MDL||{};Mo.trades=Mo.trades||[];__wt.MDL=Mo;__wt.D.at=new Date(Date.now()-60e3).toISOString();if(!Mo.trades.some(y=>y.id===t+'|m4|2026-12-16'))Mo.trades.push({id:t+'|m4|2026-12-16',sym:t,day:'2026-12-16',at:'2026-12-16T21:00:00Z',px:100});window.PXL[t]=100;delete window.PXT[t];pxTake(t,100,ts,'test');return oppState(t,t+'|m4|2026-12-16',100,102).k},[t,ts]);
+const st=(t,ts)=>p.evaluate(([t,ts])=>{const Mo=__wt.MDL||{};Mo.trades=Mo.trades||[];__wt.MDL=Mo;__wt.D.at=new Date(Date.now()-60e3).toISOString();if(!Mo.trades.some(y=>y.id===t+'|m4|2026-12-16'))Mo.trades.push({id:t+'|m4|2026-12-16',sym:t,day:'2026-12-16',at:'2026-12-16T21:00:00Z',px:100,stop:95});window.PXL[t]=100;delete window.PXT[t];pxTake(t,100,ts,'test');return oppState(t,t+'|m4|2026-12-16',100,102).k},[t,ts]);
 // item 2: a price without a time is never READY (7278: READY); 19 min old during the session = DELAYED (7278: READY)
 ok(await st('ZQA',undefined)==='DELAYED','item 2: price without time -> DELAYED');
 ok(await st('ZQB',T0-19*60e3)==='DELAYED','item 2: 19-minute-old price during the session -> DELAYED');
 ok(await st('ZQC',T0-60e3)==='READY','fresh price inside the limit during the session -> READY');
+{const v=await p.evaluate(()=>{const q=__wt.M4.open.ZQC,s0=q.stop;q.stop=null;const k=oppState('ZQC','ZQC|m4|2026-12-16',100,102);q.stop=s0;return k.k+k.why});ok(v==='WAITriskunverified','no stop-loss -> never READY '+v)}
 // item 1: before the open a stock idea waits, even with a fresh price (7278: HON showed BUY NOW before the open)
 await p.clock.setSystemTime(Date.parse('2026-12-17T14:20:00Z'));
 ok(await st('ZQD',Date.parse('2026-12-17T14:19:00Z'))==='WAIT','item 1: pre-market -> WAIT, not BUY NOW');
