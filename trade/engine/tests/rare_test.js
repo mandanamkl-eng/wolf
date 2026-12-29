@@ -1,7 +1,7 @@
 // Rare rules card (22 Dec 2026): the numbers in the app are the numbers of the re-test, the state is never guessed, and "rule met" is not a BUY.
 // node -r ./_offline.js rare_test.js ../../index.html
 const fs=require('fs'),path=require('path'),{chromium}=require('playwright');let ok_=0,bad=0;const ok=(c,n)=>{c?ok_++:bad++;console.log((c?'PASS ':'FAIL ')+n)};
-const ROOT=path.resolve(__dirname,'../../..'),H=fs.readFileSync(path.resolve(process.argv[2]||path.join(ROOT,'trade/index.html')),'utf8'),R=JSON.parse(fs.readFileSync(path.join(ROOT,'engine/retest_rare.json'),'utf8')).rules,DATA=process.env.WOLF_TEST_DATA;
+const ROOT=path.resolve(__dirname,'../../..'),H=fs.readFileSync(path.resolve(process.argv[2]||path.join(ROOT,'trade/index.html')),'utf8'),R=JSON.parse(fs.readFileSync(path.join(__dirname,'fixture/retest_rare.json'),'utf8')).rules,DATA=process.env.WOLF_TEST_DATA;
 (async()=>{const A=JSON.parse(H.match(/const RARE=(\{.*?\});\n/)[1]);for(const k of ['intense','w90','swing','panic','ladder','quick2'])ok(['n','win02','avg02','win05','avg05','win10','avg10','worst'].every(f=>A[k][f]===R[k][f]),k+': app = re-test file');
 const IDX=JSON.parse(fs.readFileSync(path.join(DATA,'data/index.json'),'utf8'));const b=await chromium.launch();
 const start=async(lvl,look,idx,w=390)=>{const c=await b.newContext({viewport:{width:w,height:844},serviceWorkers:'block'});await c.clock.install({time:Date.parse('2026-12-17T21:42:00Z')});const p=await c.newPage();p.er=[];p.on('pageerror',e=>p.er.push(e.message));

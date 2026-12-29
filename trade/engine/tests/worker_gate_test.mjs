@@ -28,10 +28,13 @@ let [s, j] = await post('/sub', { sub: sub(1) }); ok(s === 401, 'no key: not reg
 [s, j] = await post('/sub', { sub: sub(1), dk: K('GOODaaaa') }); ok(s === 200 && j.ok, 'approved phone registered');
 let L = await subs(); ok(L.length === 1 && L[0].dev === 'id-aaaa', 'phone id kept with the registration: ' + L[0].dev);
 ok(!JSON.stringify([...kv.values()]).includes('GOODaaaa'), 'the device key itself is never stored');
-const n0 = gateCalls; await post('/sub', { sub: sub(1), dk: K('GOODaaaa') }); ok(gateCalls === n0, 'answer remembered for 5 minutes (no second question to the server)');
-[s] = await post('/sub', { sub: sub(2), dk: K('DOWNbbbb') }); L = await subs(); ok(s === 200 && L.find(x => x.sub.endpoint.endsWith('/2')).dev === null, 'server down: stored without an id (the sender skips it)');
+const n0 = gateCalls; await post('/sub', { sub: sub(1), dk: K('GOODaaaa') }); ok(gateCalls === n0 + 1, 'access is asked every time: access taken back counts at once');
+[s] = await post('/sub', { sub: sub(2), dk: K('DOWNbbbb') }); L = await subs(); ok(s === 503 && L.length === 1, 'server down: a new phone is not registered');
+[s] = await post('/sub', { sub: sub(1), dk: K('GOODbbbb') }); ok(s === 403 && (await subs())[0].dev === 'id-aaaa', 'another phone cannot take over a registration');
+{ const k = 's:nodev'; kv.set(k, 'x'); kv.delete(k); const h = [...kv.keys()].find(x => x.startsWith('s:')), o = JSON.parse(kv.get(h)); delete o.dev; kv.set(h, JSON.stringify({ ...o, own: [{ id: 'S|MU|abc', t: 'MU', px: 100 }], fired: ['S|MU|abc|tp|x'] }));
+  [s] = await post('/sub', { sub: sub(1), dk: K('GOODaaaa'), own: [{ id: 'S|MU|abc', t: 'MU', px: 100, tp: 5 }], np: { turn: true } }); const o2 = JSON.parse(kv.get(h)); ok(s === 200 && o2.dev === 'id-aaaa' && o2.fired.length === 1 && o2.np.turn === true, 'a registration of today (no id) gets its id at the next opening and keeps what was already said: ' + JSON.stringify(o2.fired)) }
 kv.set('s:old', JSON.stringify({ sub: sub(3), dev: 'id-keep' })); 
-[s] = await post('/sub', { sub: sub(1), dk: K('DOWNaaaa') }); L = await subs(); ok(L.find(x => x.sub.endpoint.endsWith('/1')).dev === 'id-aaaa', 'server down on a later sync: the known id is kept');
+[s] = await post('/sub', { sub: sub(1), dk: K('DOWNaaaa') }); L = await subs(); ok(s === 503 && L.find(x => x.sub.endpoint.endsWith('/1')).dev === 'id-aaaa', 'server down on a later sync: the registration stays as it was');
 ok((await W.fetch(new Request('https://w/subs', { headers: { 'X-Key': 'wrong' } }), env)).status === 403, '/subs needs the engine key');
 [s] = await post('/gone', { ids: ['cap:x', 's:old'] }, { 'X-Key': 'k' }); ok(!kv.has('s:old'), '/gone removes only registrations');
 // ---- /etoro behind the phone lock
@@ -39,43 +42,16 @@ ok((await W.fetch(new Request('https://w/subs', { headers: { 'X-Key': 'wrong' } 
 [s, j] = await et({ op: 'portfolio', dk: K('BAD2') }); ok(s === 401 && sent.length === 0, 'eToro bridge: unknown key, nothing sent');
 [s, j] = await et({ op: 'portfolio', dk: K('GOODaaaa') }); ok(s === 200 && sent.length === 1, 'approved phone passes');
 sent = []; [s, j] = await et({ op: 'close', dk: K('DOWNcccc'), args: { positionId: 5, instrumentId: 9 } }); ok(s === 200 && sent.length === 1, 'server down: SELL still goes through');
-sent = []; [s, j] = await et({ op: 'buy', dk: K('DOWNcccc'), args: { instrumentId: 9, amount: 50, stopLossRate: 10 } }); ok(s === 503 && j.status === 403 && sent.length === 0 && /Nothing was sent/.test(j.data.errorMessage), 'server down: BUY is not sent, clear message');
+sent = []; [s, j] = await et({ op: 'buy', dk: K('DOWNcccc'), args: { instrumentId: 9, amount: 50, stopLossRate: 10 } }); ok(s === 503 && j.status === 503 && sent.length === 0 && /Nothing was sent/.test(j.data.errorMessage), 'server down: BUY is not sent, clear message');
 // ---- demo buy: no confirm needed, sanity limit only
 sent = []; [s, j] = await et({ op: 'buy', dk: K('GOODaaaa'), args: { instrumentId: 9, amount: 500 } }); ok(s === 200 && sent.length === 1, 'demo buy passes');
 [s, j] = await et({ op: 'buy', dk: K('GOODaaaa'), args: { instrumentId: 9, amount: 200000 } }); ok(s === 400, 'demo: absurd amount refused');
-// ---- real buy: limits
-const real = (a, key = 'GOODreal') => et({ env: 'real', op: 'buy', dk: K(key), args: { instrumentId: 9, ...a } });
-sent = []; [s, j] = await real({ amount: 100, stopLossRate: 10 }); ok(s === 400 && j.error === 'confirm' && j.status === 422 && sent.length === 0, 'real: amount not confirmed = not sent');
-[s, j] = await real({ amount: 100, confirmAmount: 1000, stopLossRate: 10 }, 'GOODcnf1'); ok(j.error === 'confirm' && sent.length === 0, 'real: confirmed amount differs = not sent');
-[s, j] = await real({ amount: 100, confirmAmount: 100 }, 'GOODcnf1'); ok(j.error === 'stop' && sent.length === 0, 'real: no stop and not confirmed = not sent');
-[s, j] = await real({ amount: 100, confirmAmount: 100, noStopOk: true }); ok(s === 200 && sent.length === 1 && !sent[0].body.stopLossRate, 'real: no stop, confirmed = sent');
-sent = []; [s, j] = await real({ amount: 2500, confirmAmount: 2500, stopLossRate: 10 }, 'GOODcnf1'); ok(j.error === 'cap' && sent.length === 0 && /\$2000/.test(j.data.errorMessage), 'real: over the per-order limit = not sent');
-[s, j] = await real({ amount: 2000, confirmAmount: 2000, stopLossRate: 10 }); ok(s === 200 && sent.length === 1, 'real: exactly the limit passes');
-[s, j] = await real({ amount: 2000, confirmAmount: 2000, stopLossRate: 10 }); ok(s === 200, 'real: second 2000 (total 4100)');
-sent = []; [s, j] = await real({ amount: 1000, confirmAmount: 1000, stopLossRate: 10 }); ok(j.error === 'cap' && sent.length === 0 && /a day/.test(j.data.errorMessage), 'real: over the day total = not sent: ' + (j.data && j.data.errorMessage));
-[s, j] = await real({ amount: 1000, confirmAmount: 1000, stopLossRate: 10 }, 'GOODzzzz'); ok(s === 200 && sent.length === 1, 'another phone has its own day total');
-// same request id again (retry after an unclear answer) is not counted twice
-const rid = '11111111-2222-4333-8444-555555555555';
-[s, j] = await real({ amount: 400, confirmAmount: 400, stopLossRate: 10, rid }, 'GOODrrrr'); [s, j] = await real({ amount: 400, confirmAmount: 400, stopLossRate: 10, rid }, 'GOODrrrr');
-ok(JSON.parse(kv.get([...kv.keys()].find(k => k.startsWith('cap:dev:id-rrrr')))).usd === 400, 'same request id counted once');
-// a clear "no" from eToro gives the allowance back, an unclear answer does not
-reply = { status: 400, body: { errorMessage: 'market closed' } }; [s, j] = await real({ amount: 300, confirmAmount: 300, stopLossRate: 10 }, 'GOODrrrr');
-ok(JSON.parse(kv.get([...kv.keys()].find(k => k.startsWith('cap:dev:id-rrrr')))).usd === 400 && j.status === 400, 'eToro said no: allowance given back');
-reply = { status: 502, body: {} }; [s, j] = await real({ amount: 300, confirmAmount: 300, stopLossRate: 10 }, 'GOODrrrr');
-ok(JSON.parse(kv.get([...kv.keys()].find(k => k.startsWith('cap:dev:id-rrrr')))).usd === 700, 'unclear answer: stays counted');
-reply = { status: 200, body: { orderId: 77 } };
-// count limit: 6 buys a day
-env = mkEnv({ ETORO_MAX_BUYS_DAY: '2', ETORO_MAX_ORDER_USD: '50', ETORO_MAX_DAY_USD: '1000' });
-[s] = await real({ amount: 10, confirmAmount: 10, noStopOk: true }, 'GOODnnnn'); [s] = await real({ amount: 10, confirmAmount: 10, noStopOk: true }, 'GOODnnnn'); sent = [];
-[s, j] = await real({ amount: 10, confirmAmount: 10, noStopOk: true }, 'GOODnnnn'); ok(j.error === 'cap' && sent.length === 0, 'third buy of the day refused when the limit is 2');
-[s, j] = await real({ amount: 60, confirmAmount: 60, noStopOk: true }, 'GOODmmmm'); ok(j.error === 'cap', 'limits come from the worker settings');
-// the day counter cannot be written = not sent
-kvFail = true; sent = []; [s, j] = await real({ amount: 10, confirmAmount: 10, noStopOk: true }, 'GOODkkkk'); kvFail = false; ok(s === 503 && sent.length === 0, 'limit cannot be checked = not sent');
-// selling real money is never limited
-env = mkEnv(); sent = []; [s, j] = await et({ env: 'real', op: 'close', dk: K('GOODreal'), args: { positionId: 5, instrumentId: 9 } }); ok(s === 200 && sent.length === 1, 'real SELL is never limited');
+// ---- real buy: switched off, whatever is confirmed and whatever the worker settings say; selling real money always works
+for (const e of [mkEnv(), mkEnv({ GATE_ENFORCE: '0', ETORO_MAX_ORDER_USD: '1000000' })]) { sent = []; [s, j] = await et({ env: 'real', op: 'buy', dk: K('GOODreal'), args: { instrumentId: 9, amount: 10, confirmAmount: 10, stopLossRate: 5 } }, e); ok(s === 403 && j.error === 'real_disabled' && !sent.length && /Nothing was sent/.test(j.data.errorMessage), 'real buy refused') }
+env = mkEnv(); for (const k of ['GOODreal', 'DOWNreal']) { sent = []; [s] = await et({ env: 'real', op: 'close', dk: K(k), args: { positionId: 5, instrumentId: 9 } }); ok(s === 200 && sent.length === 1, 'real SELL works: ' + k) }
+[s] = await et({ env: 'real', op: 'close', dk: K('BADreal'), args: { positionId: 5, instrumentId: 9 } }); ok(s === 401, 'a phone without access does not use the bridge');
 // ---- brake: 7th buy within a minute from one phone
 env = mkEnv(); let last = 0; for (let i = 0; i < 8; i++) [last, j] = await et({ op: 'buy', dk: K('GOODfast'), args: { instrumentId: 9, amount: 5 } }); ok(last === 429 && j.status === 429, 'buy brake: ' + last);
-// ---- GATE_ENFORCE=0 keeps old app versions working (no key asked)
-env = mkEnv({ GATE_ENFORCE: '0' }); sent = []; [s, j] = await et({ op: 'portfolio' }); ok(s === 200 && sent.length === 1, 'switch off = old behaviour');
-[s, j] = await et({ env: 'real', op: 'buy', args: { instrumentId: 9, amount: 9000, confirmAmount: 9000, stopLossRate: 1 } }); ok(j.error === 'cap', 'the money limits hold even with the phone lock switched off');
+// ---- the old switch GATE_ENFORCE=0 opens nothing any more
+env = mkEnv({ GATE_ENFORCE: '0' }); sent = []; [s, j] = await et({ op: 'portfolio' }); ok(s === 401 && !sent.length, 'old switch: still no access without a key');
 console.log(`worker gate + limits: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

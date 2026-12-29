@@ -36,4 +36,6 @@ jobs:
         run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules node -r ./_offline.js tf_agree.js ../../index.html
       - name: app in the browser
         if: always()
-        run: NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh
+        run: |   # the same invented data as above; the app now on main is the "old app" of the saved-data test
+          git fetch -q --depth=1 origin main && mkdir -p /tmp/old && git archive FETCH_HEAD trade | tar -x -C /tmp/old
+          WOLF_OLD_TRADE=/tmp/old/trade WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh
