@@ -99,7 +99,8 @@ def run(cmd, env=None, to=900):
     except Exception as ex: print('run failed', cmd[:3], ex, flush=True); return 1
 def full():
     t = time.time()
-    if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=600) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
+    # 26 Dec 2026: the refresh needs 591 to 604 s; at 600 it was cut off on whole days (21 Dec: 7 of 7), which left the table un-renewed
+    if run([sys.executable, os.path.join(ENG, 'elcaro.py'), SYM, os.path.join(DD, 'elc.json')], to=780) == 0 and os.path.getsize(os.path.join(DD, 'elc.json')) > 1000:
         run([sys.executable, os.path.join(ENG, 'journal.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'journal.json')])
         run([sys.executable, os.path.join(ENG, 'notify.py'), os.path.join(DD, 'elc.json'), os.path.join(DD, 'sent2.json')], env={'NTFY_TFS': '4hb,8h,tps'})
         # data-QA review 6: 'Check these first' was built once before the open and shown as 'today' all day. It now follows every refresh
@@ -116,7 +117,7 @@ def next_run():
                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json'})
         urllib.request.urlopen(rq, timeout=20); print('next run started', flush=True)
     except Exception as ex: print('could not start next run', ex, flush=True)
-last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''; lastclose = ''
+last5 = last30 = None; lastfull = 0; lastrad = 0; lastai = 0; last8 = None; lastnews = 0; lastco = ''; lastown = 0; lastm4s = lastm4c = ''; lastclose = ''; lastrare = ''; rtry = 0; lastlog = 0
 try: lastco = json.load(open(os.path.join(DD, 'company.json')))['at'][:10]
 except Exception: pass
 first = True
@@ -159,6 +160,19 @@ while time.time() - T0 < MAXS:
         if u.hour * 60 + u.minute >= 10 and lastm4c != u.strftime('%Y-%m-%d'):
             run([sys.executable, os.path.join(ENG, 'm4.py'), 'live', DD, 'coins'], to=300); git_push('m4 coins ' + time.strftime('%H:%M')); lastm4c = u.strftime('%Y-%m-%d')
     except Exception as ex: print('m4 error', ex, flush=True)
+    try:   # rare rules (owner 28 Dec 2026): once a weekday after the daily file is made (about 05:30 to 06:30 UTC), one message if a rule is met
+        dk = u.strftime('%Y-%m-%d'); rf = os.path.join(DD, 'rare_sent.json')
+        if u.dayofweek < 5 and u.hour >= 7 and lastrare != dk and time.time() - rtry > 1800:
+            rtry = time.time()
+            try: rs = json.load(open(rf)).get('at')
+            except Exception: rs = None
+            sys.path.insert(0, ENG); import vault, rarepush
+            vault.fetch('root', '/tmp/rootdata', only=['index.json']); idx = json.load(open('/tmp/rootdata/index.json')); m = rarepush.message(idx)
+            if str(idx.get('at'))[:10] == dk or u.hour >= 12: lastrare = dk
+            if m and idx.get('at') != rs:
+                from pushlib import webpush_all, log_alerts
+                json.dump({'at': idx['at']}, open(rf, 'w')); log_alerts([m]); webpush_all([m]); git_push('rare rules'); lastrare = dk; print('rare rules', m['title'], flush=True)
+    except Exception as ex: print('rare rules error', type(ex).__name__, ex, flush=True)
     try:   # weekly ding (Sunday 18:00 Oslo): "see how much you earned this week". The numbers live only on each phone; this just opens the result card.
         ow = pd.Timestamp.now(tz='Europe/Oslo'); wkid = ow.strftime('%G-%V'); wf = os.path.join(DD, 'weekly.json')
         if ow.dayofweek == 6 and ow.hour >= 18:
@@ -173,5 +187,10 @@ while time.time() - T0 < MAXS:
         if time.time() - lastown > 300:   # personal alerts for each phone's own trades (every 5 min, 24/7 for coins)
             run([sys.executable, os.path.join(ENG, 'owncheck.py'), DD], to=120); lastown = time.time()
     except Exception as ex: print('own error', ex, flush=True)
+    try:   # owner 28 Dec 2026: every message saved with its price and what came after (sent-alerts.json); in market hours only in the quiet minutes, never at a candle close
+        if time.time() - lastlog > 1500 and (not mkt or 12 <= pd.Timestamp.now(tz='UTC').minute % 30 <= 22):
+            lastlog = time.time()
+            if run([sys.executable, os.path.join(ENG, 'msglog.py'), DD], to=180) == 0: git_push('message record')
+    except Exception as ex: print('message record error', ex, flush=True)
     first = False; time.sleep(15)
 next_run(); print('done')

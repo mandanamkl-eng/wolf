@@ -53,16 +53,32 @@ def ny(t=None):
     if t.tzinfo is None: t = t.replace(tzinfo=UTC)
     return t.astimezone(_tz(NY))
 
+# New York Stock Exchange: full-day holidays and 13:00 early closes, 2026 and 2027 (the same days as NYH / NYE in the app).
+# readers, 25 Dec 2026: on a holiday the engine said 'reg' and the pages said "the market has not opened yet". Add the next year each December.
+NY_HOLIDAYS = {'2026-01-01', '2026-01-19', '2026-02-16', '2026-04-03', '2026-05-25', '2026-06-19', '2026-07-03', '2026-09-07', '2026-11-26', '2026-12-25',
+               '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'}
+NY_EARLY = {'2026-11-27', '2026-12-24', '2027-11-26'}
+
 def session(t=None):
     """US stock session from the New York clock: 'pre' 04:00-09:30, 'reg' 09:30-16:00, 'post' 16:00-20:00, else 'closed'.
-    Weekends are closed. Exchange holidays are not known here: on a holiday the clock says 'reg' but no new price arrives,
-    so every price also carries its own time."""
-    e = ny(t); m = e.hour * 60 + e.minute
-    if e.weekday() >= 5: return 'closed'
+    Weekends and exchange holidays (NY_HOLIDAYS) are closed; on an early-close day (NY_EARLY) the regular session ends at 13:00
+    and the late session at 17:00."""
+    e = ny(t); m = e.hour * 60 + e.minute; d = e.strftime('%Y-%m-%d')
+    if e.weekday() >= 5 or d in NY_HOLIDAYS: return 'closed'
+    close, late = (780, 1020) if d in NY_EARLY else (960, 1200)
     if 240 <= m < 570: return 'pre'
-    if 570 <= m < 960: return 'reg'
-    if 960 <= m < 1200: return 'post'
+    if 570 <= m < close: return 'reg'
+    if close <= m < late: return 'post'
     return 'closed'
+
+def fed_oslo(day):
+    """The Fed publishes its rate decision at 14:00 New York. In Oslo that is 20:00, except in the weeks when only one side has
+    changed its clocks (19:00). The file said 20:00 for every meeting (information check, 25 Dec 2026)."""
+    try:
+        y, mo, d = (int(x) for x in str(day)[:10].split('-'))
+        o = dt.datetime(y, mo, d, 14, 0, tzinfo=_tz(NY)).astimezone(_tz('Europe/Oslo'))
+        return o.strftime('%H:%M') + ' Oslo'
+    except Exception: return '14:00 New York'
 
 OFFICIAL_AFTER = 16 * 60 + 5   # minutes after midnight, New York: from 16:05 the stored stock price is the official close
 

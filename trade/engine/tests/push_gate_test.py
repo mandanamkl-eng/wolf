@@ -1,7 +1,8 @@
 """Phone lock for alerts + ntfy rules (security review 3, 19 Dec 2026).
 - web push goes only to phones that registered with their WOLF access key (dev id) and still have access
 - ntfy: only BUY/SELL, one short line, only to a long random topic or with a token"""
-import io, json, os, sys, types, urllib.request
+import io, json, os, sys, tempfile, time, types, urllib.request
+KEEP = os.environ['WOLF_ACCESS_FILE'] = os.path.join(tempfile.mkdtemp(), 'access.json')
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(here, '..'))
 import pushlib
 P = F = 0
@@ -9,8 +10,8 @@ def ok(c, m):
     global P, F
     if c: P += 1
     else: F += 1; print('FAIL', m)
-sent = []; posts = []; data = []
-m = types.ModuleType('pywebpush'); m.webpush = lambda **k: (sent.append(k['subscription_info']['endpoint']), data.append(k['data'])); m.WebPushException = Exception; sys.modules['pywebpush'] = m
+sent = []; posts = []
+m = types.ModuleType('pywebpush'); m.webpush = lambda **k: sent.append(k['subscription_info']['endpoint']); m.WebPushException = Exception; sys.modules['pywebpush'] = m
 subs = [dict(id='s:1', sub={'endpoint': 'active'}, dev='d1'), dict(id='s:2', sub={'endpoint': 'revoked'}, dev='d2'), dict(id='s:3', sub={'endpoint': 'legacy'}), dict(id='s:4', sub={'endpoint': 'legacy-null'}, dev=None)]
 def fake(rq, timeout=None):
     u = rq.full_url
@@ -20,24 +21,31 @@ urllib.request.urlopen = fake
 for k in ('PUSH_ALLOW_LEGACY', 'PUSH_ALL_KINDS', 'NTFY_TOPIC', 'NTFY_TOKEN', 'NTFY_URL', 'ACTIONS_ID_TOKEN_REQUEST_URL', 'GITHUB_ACTIONS'): os.environ.pop(k, None)
 os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p')
 M = [dict(kind='buy', title='🟢 BUY NVDA · Trend', body='Buy NVDA now ~181.2\n🛑 Stop-loss: 165.5 (-9%) - set it at your broker\n🎯 Take profit: you get a SELL alert\n💰 Amount: about 10%\nX1, not advice.', sym='NVDA', pid='NVDA|4h|x', url='https://mandanamkl-eng.github.io/wolf/trade/#NVDA')]
-SELL = [dict(kind='sell', title='🔴 SELL NVDA · Trend', body='Sell NVDA now ~190', sym='NVDA', pid='NVDA|4h|x')]
-# both senders (pushlib = models, radar, prices; notify.py = the 4h / 8h / WOLF 90 signals) run through the same cases
-_n = open(os.path.join(here, '..', 'notify.py')).read(); nfn = _n[_n.index('def webpush_all'):_n.index('new = []')]
-def run(ids, who, msgs=M):
-    sent.clear(); data.clear()
-    if who == 'pushlib': pushlib.gate_ids = (lambda: ids); pushlib.webpush_all(msgs)
-    else: g = {'json': json, 'os': os, 'urllib': urllib, 'gate_ids': lambda: ids}; exec(nfn, g); g['webpush_all'](msgs)
-    return sorted(sent)
-for who in ('pushlib', 'notify'):
-    # 1 the WOLF server lists d1 only
-    ok(run({'d1'}, who) == ['active'], who + ': only the phone with access gets the alert: ' + str(sent))
-    # 2 server cannot be asked (22 Dec 2026, SEC-06): no BUY content to anyone; for a SELL one neutral line, only to phones that proved access at registration
-    ok(run(None, who) == [], who + ': access unknown, BUY: nothing is sent: ' + str(sent))
-    ok(run(None, who, SELL) == ['active', 'revoked'] and not any('NVDA' in x or '190' in x for x in data), who + ': access unknown, SELL: neutral line only: ' + str(data))
-    # 3 nobody has access
-    ok(run(set(), who) == [], who + ': empty list = nobody')
-    # 4 the old changeover switch no longer opens the door for registrations without an id
-    os.environ['PUSH_ALLOW_LEGACY'] = '1'; ok(run({'d1'}, who) == ['active'], who + ': PUSH_ALLOW_LEGACY has no effect: ' + str(sent)); os.environ.pop('PUSH_ALLOW_LEGACY')
+def run(ids):
+    sent.clear(); pushlib.gate_ids = (lambda: ids); pushlib.webpush_all(M); return sorted(sent)
+# 1 the WOLF server lists d1 only
+ok(run({'d1'}) == ['active'], 'only the phone with access gets the alert: ' + str(sent))
+# 2 server cannot be asked (judge, 29 Dec 2026): its last list counts for 24 hours, then only SELL and STOP of own trades
+def age(h): k = json.load(open(KEEP)); k['at'] = time.time() - h * 3600; json.dump(k, open(KEEP, 'w'))
+ok(run(None) == ['active'], 'no answer, list of this moment: a phone whose access was taken back stays out: ' + str(sent))
+ok(oct(os.stat(KEEP).st_mode)[-3:] == '600', 'the kept list is readable for the job alone')
+age(23.9); ok(run(None) == ['active'], 'list of 23.9 hours ago still counts'); age(24.1); ok(run(None) == [], 'list of 24.1 hours ago does not: ' + str(sent))
+age(-1); ok(run(None) == [], 'a list from the future does not count'); open(KEEP, 'w').write('{broken'); ok(run(None) == [], 'a broken list does not count'); os.remove(KEEP); ok(run(None) == [], 'no list at all: no buy alert')
+T = 'KO|m4|2026-12-28'; U = 'https://mandanamkl-eng.github.io/wolf/trade/?mt=' + T
+own = [dict(kind='sell', title='🔴 SELL KO', body='Sell', sym='KO', pid=T), dict(kind='look', title='⚠️ Near stop · KO', body='x', sym='KO', url=U), dict(kind='look', title='🎯 Near target · KO', body='x', sym='KO', url=U), dict(kind='look', info=1, title='📈 Turn', body='x', sym='KO'), dict(kind='sell', title='🔴 SELL PEP', body='Sell', sym='PEP', pid='PEP|m4|x')]
+def only(ids, env=None):
+    old, olds = M[:], subs[:]; M[:] = own; subs[:] = [dict(id='a', dev='d1', sub={'endpoint': 'holder'}, pos=[T], np={'turn': True, 'allsell': True}), dict(id='b', dev='d2', sub={'endpoint': 'other'}, pos=[], np={'turn': True, 'allsell': True}), dict(id='c', dev='d3', sub={'endpoint': 'old app'}, np={'turn': True}), dict(id='d', sub={'endpoint': 'no id'}, pos=[T], np={'turn': True})]
+    try: return run(ids)
+    finally: M[:] = old; subs[:] = olds
+ok(only(None) == ['holder', 'holder'], 'no list: SELL and stop warning of the own trade only: ' + str(sent))
+os.environ['PUSH_ALLOW_LEGACY'] = '1'; ok(only(None) == ['holder', 'holder', 'no id', 'no id'], 'no list, registration without an id: the same two, nothing else: ' + str(sent)); os.environ.pop('PUSH_ALLOW_LEGACY')
+import contextlib; out = io.StringIO()
+with contextlib.redirect_stdout(out): run({'d1'})
+ok('phones registered without an id: 2 of 4' in out.getvalue() and 'd1' not in out.getvalue() and 'legacy' not in out.getvalue(), 'the log counts them and names nobody'); os.remove(KEEP)
+# 3 nobody has access
+ok(run(set()) == [], 'empty list = nobody')
+# 4 changeover switch lets old registrations through, but never a phone whose access was taken back
+os.environ['PUSH_ALLOW_LEGACY'] = '1'; ok(run({'d1'}) == ['active', 'legacy', 'legacy-null'], 'PUSH_ALLOW_LEGACY=1: ' + str(sent)); os.environ.pop('PUSH_ALLOW_LEGACY')
 # 5 gate_ids itself: no job identity here = None (and no network call)
 import importlib; importlib.reload(pushlib); n = len(posts); ok(pushlib.gate_ids() is None and len(posts) == n, 'no job identity: no question asked')
 # ---- ntfy

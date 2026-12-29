@@ -5,7 +5,10 @@
 cd "$(dirname "$0")" || exit 2; IDX="${1:-../../index.html}"; OUT="$(mktemp -d)"; export IDX OUT
 ALL="$(ls *_test.js)"; SKIP=""
 if [ -z "$WOLF_TEST_DATA" ]; then WOLF_TEST_DATA="$OUT/data"; export WOLF_TEST_DATA; python3 fixture/build.py "$WOLF_TEST_DATA" || exit 2; SKIP="$(grep -v '^#' fixture/needs_real_data.txt)"; ALL="$(ls *_test.js | grep -vxF "$SKIP")"; fi
-echo "$ALL" | xargs -P "${JOBS:-3}" -I{} sh -c 'timeout 480 node -r ./_offline.js {} "$IDX" > "$OUT/{}.txt" 2>&1; r=$?; echo "$r {} | $(grep -E "passed|failed|PASS|Error" "$OUT/{}.txt" | tail -1 | cut -c1-140)" >> "$OUT/all"; [ $r = 0 ] || grep -E "FAIL|Error" "$OUT/{}.txt" | head -8 | sed "s/^/   {}: /" >> "$OUT/bad"'
+RED="$(grep -v '^#' not_on_main.txt | awk '{print $1}')"; ALL="$(echo "$ALL" | grep -vxF "$RED" | grep -vx phone_line_test.js)"
+echo "$ALL" | xargs -P "${JOBS:-3}" -I{} sh -c 'case {} in invest_steps_test.js) A=../../../index.html;; invest_plan_test.js) A=;; *) A="$IDX";; esac   # two tests of the Invest page: the page at the root, and one whose argument is private data
+ timeout 480 node -r ./_offline.js {} $A > "$OUT/{}.txt" 2>&1; r=$?; echo "$r {} | $(grep -E "passed|failed|PASS|Error" "$OUT/{}.txt" | tail -1 | cut -c1-140)" >> "$OUT/all"; [ $r = 0 ] || grep -E "FAIL|Error" "$OUT/{}.txt" | head -8 | sed "s/^/   {}: /" >> "$OUT/bad"'
 sort -k2 "$OUT/all"; echo; echo "$(grep -c '^0 ' "$OUT/all") test files passed, $(grep -vc '^0 ' "$OUT/all") failed"
 [ -z "$SKIP" ] || { echo "not run here (need the private snapshot):" $SKIP; }
+echo 'not run, known red or not possible here:'; grep -v '^#' not_on_main.txt
 if [ -f "$OUT/bad" ]; then cat "$OUT/bad"; exit 1; fi

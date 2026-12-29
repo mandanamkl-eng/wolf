@@ -28,10 +28,10 @@ def pstdev(x, n):
 
 def hvv(c):
     c = np.asarray(c, float); out = np.full(len(c), np.nan)
-    for t in range(49, len(c)):
-        s = 0.0
-        for i in range(49): s += KV[i] * (c[t - i] - c[t - i - 1])
-        out[t] = s
+    if len(c) > 49:   # all candles at once, added in the same order as before (i = 0..48), so every value is the same to the last bit (26 Dec 2026: this was half of the refresh time)
+        d = np.diff(c); s = np.zeros(len(c) - 49)
+        for i in range(49): s += KV[i] * d[48 - i:len(d) - i]
+        out[49:] = s
     return out
 
 def fit(x, W, K, pMax, pMin=8):

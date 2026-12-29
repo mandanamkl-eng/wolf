@@ -1,7 +1,8 @@
 // Worker tests with an in-memory KV (no network)
 import W from '../push/worker.js';
-const kv=new Map();const env={READ_KEY:'k',GATE_ENFORCE:'0',SUBS:{get:async k=>kv.get(k)??null,put:async(k,v)=>kv.set(k,v),delete:async k=>kv.delete(k),list:async({prefix})=>({keys:[...kv.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true})}};
-const call=async(path,body,hdr={})=>{const r=await W.fetch(new Request('https://w'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...hdr},body:body===undefined?undefined:JSON.stringify(body)}),env);return [r.status,await r.json()]};
+globalThis.__gateFetch = async () => new Response(JSON.stringify({ ok: true, id: 'test-phone' }), { status: 200 });   // this phone has access; the lock itself: worker_gate_test.mjs
+const kv=new Map();const env={READ_KEY:'k',SUBS:{get:async k=>kv.get(k)??null,put:async(k,v)=>kv.set(k,v),delete:async k=>kv.delete(k),list:async({prefix})=>({keys:[...kv.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name})),list_complete:true})}};
+const call=async(path,body,hdr={})=>{const r=await W.fetch(new Request('https://w'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json',...hdr},body:body===undefined?undefined:JSON.stringify(path==='/sub'?{dk:'k'.repeat(30),...body}:body)}),env);return [r.status,await r.json()]};
 let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log('FAIL',m)}};
 const sub=e=>({endpoint:'https://push.example/'+e,keys:{p256dh:'p',auth:'a'}});
 // 1 valid own trades kept, bad ones dropped
@@ -27,8 +28,8 @@ ok((await call('/sub',{sub:{endpoint:'http://x',keys:{p256dh:'p',auth:'a'}}}))[0
 await call('/unsub',{endpoint:sub(3).endpoint});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(L.subs.length===2,'unsub');
 // 8 alert settings (np) are cleaned and stored; missing = null (old apps)
 await call('/sub',{sub:sub(9),np:{lv:['P','S','X','<script>'],allsell:1,quiet:'yes',junk:'x'}});[,L]=await call('/subs',undefined,{'X-Key':'k'});const o9=L.subs.find(x=>x.sub.endpoint.endsWith('/9'));
-ok(JSON.stringify(o9.np)==='{"lv":["S","P"],"allsell":true,"quiet":true}','np cleaned '+JSON.stringify(o9.np));
-await call('/sub',{sub:sub(9),np:{lv:[]}});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(JSON.stringify(L.subs.find(x=>x.sub.endpoint.endsWith('/9')).np)==='{"lv":[],"allsell":false,"quiet":false}','all levels off kept');
+ok(JSON.stringify(o9.np)==='{"lv":["S","P"],"allsell":true,"quiet":true,"turn":false}','np cleaned '+JSON.stringify(o9.np));
+await call('/sub',{sub:sub(9),np:{lv:[]}});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(JSON.stringify(L.subs.find(x=>x.sub.endpoint.endsWith('/9')).np)==='{"lv":[],"allsell":false,"quiet":false,"turn":false}','all levels off kept');
 await call('/sub',{sub:sub(9),np:'bad'});[,L]=await call('/subs',undefined,{'X-Key':'k'});ok(L.subs.find(x=>x.sub.endpoint.endsWith('/9')).np===null,'bad np -> null');
 ok(L.subs.find(x=>x.sub.endpoint.endsWith('/2')).np==null,'old app: no np');
 console.log(`worker: ${pass} passed, ${fail} failed`);process.exit(fail?1:0);
