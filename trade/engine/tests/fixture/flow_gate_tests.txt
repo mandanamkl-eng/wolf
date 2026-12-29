@@ -22,3 +22,4 @@ four_answers_test.js   when, price, how much, when to sell on a ready buy
 remind_test.js         buy, reminder to sell, sale in Simple
 calm_test.js           falling day and week in Simple, beside a ready buy
 dips_test.js           live dip trades: bought at the opening, sold, no check
+fees_test.js           Home with a WOLF Dips buy: too small for the known fee of the chosen broker is no Buy
