@@ -113,12 +113,14 @@ def yellow_message(L, base='https://mandanamkl-eng.github.io/wolf/trade/'):
         e = L[0]; up = e['way'] > 0; w = 'up' if up else 'down'; g = 'rising' if up else 'falling'
         line = f"The 1-hour chart just turned {w}. 4-hour and daily were already {g}." if e['new'] == ['1h'] else f"The 4-hour and daily charts both just turned {w}." if len(e['new']) == 2 else \
                f"The {'4-hour' if e['new'] == ['4h'] else 'daily'} chart just turned {w}, {'daily' if e['new'] == ['4h'] else '4-hour'} was already {g}."
-        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: momentum turned {w}{' from low' if low(e) else ''}",
+        return dict(kind='look', turn=w, sym=e['sym'], title=f"🌙{ar(e)} {e['sym']}: {f'turned {w} from low' if low(e) else f'momentum turned {w}'}",
                     body=f"{line}\nYellow line now: {sig(e)}.\n{WHAT} Information, not a {'buy' if up else 'sell'} signal. You decide.", url=f"{base}#{e['sym']}")
     n = [f"{e['sym']} {ar(e)}" for e in L]; k = sum(map(low, L)); up = sum(e['way'] > 0 for e in L); dn = len(L) - up
-    line = ' and '.join(x for x in (f"{up} turned up{f' ({k} from low)' if k else ''}" if up else '', f"{dn} turned down" if dn else '') if x)
-    return dict(kind='look', turn='both', sym=None, title=f"🌙 Momentum turned: {', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}",
-                body=f"{line}, 4-hour and daily charts together.\n" + '\n'.join(f"{e['sym']} {ar(e)}{' from low' if low(e) else ''}: {sig(e)}" for e in L) + f'\nThe yellow line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
+    # an iPhone shows about 34 characters of a title (29 Dec 2026): the count and the way there, the names in the first line
+    ttl = f"turned: {up} up, {dn} down" if up and dn else f"turned {'up' if up else 'down'}"
+    line = f"{', '.join(n[:3])}{f' +{len(n) - 3} more' if len(n) > 3 else ''}: 4-hour and daily charts together{f' ({k} from low)' if k else ''}."
+    return dict(kind='look', turn='both', sym=None, title=f"🌙 {len(L)} names {ttl}",
+                body=f"{line}\n" + '\n'.join(f"{e['sym']} {ar(e)}{' from low' if low(e) else ''}: {sig(e)}" for e in L) + f'\nThe yellow line goes the same way on 4-hour and daily. {WHAT} Information, not a buy or sell signal. You decide.', url=base)
 
 def msgs(items, sent, base='https://mandanamkl-eng.github.io/wolf/trade/'):
     """[(key, push message)] for every symbol whose 4h state has just turned with the daily state behind it. One per turn: the key carries the candle."""
