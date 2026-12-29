@@ -3,7 +3,9 @@
 // a position already closed by the stop, kroner users, the REAL-money confirm, and 100 random round trips.
 const {chromium}=require('playwright');const fs=require('fs');
 (async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8');
+const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
+ /* symbols without candles in the app have no second price source; it is given here. The real check is tested in science_release_test.js */
+ .replace('function sourceCheck(t){','function sourceCheck(t){return {ok:true,fixture:true};');
 const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));const dlg=[];let dlgAnswer=true;p.on('dialog',d=>{dlg.push(d.message());dlgAnswer?d.accept():d.dismiss()});
 // ---- simulated eToro
@@ -96,8 +98,9 @@ if(await p.$('#etSl')){await p.click('#etSl');await p.waitForTimeout(2500);ok(/a
   await p.fill('#mtP','29');await p.click('#mtS');await p.waitForTimeout(500);DONE=await LS('wt_done');ok(DONE[DONE.length-1].t==='CRBG'&&DONE[DONE.length-1].r<-14,'manual stop price saved')}
 else ok(false,'sell sheet for closed position');
 // 8 kroner user: separate dollar field for eToro, kroner kept for My result
+// judge 23 Dec 2026: the screens offer at most 2 new buys a market day (one list everywhere); QQQ is made one of today's two
 await p.evaluate(()=>{localStorage.setItem('wt_cur','kr');localStorage.setItem('wt_amt','2000')});
-const PID3=mp('QQQ');await p.goto(URL0+'?buy='+encodeURIComponent(PID3),{waitUntil:'networkidle'});await p.waitForTimeout(1500);
+const PID3=mp('QQQ');await p.evaluate(pid=>{const o=JSON.parse(localStorage.getItem('wt_bday')||'null');if(o){o.p=[o.p[0],pid].filter(Boolean);localStorage.setItem('wt_bday',JSON.stringify(o))}},PID3);await p.goto(URL0+'?buy='+encodeURIComponent(PID3),{waitUntil:'networkidle'});await p.waitForTimeout(1500);
 if(await p.$('#etAmt')){await p.fill('#etAmt','180');await p.dispatchEvent('#etAmt','input');SIM.seen=[];await p.click('#etB');await p.waitForTimeout(3500);
   const bq=SIM.seen.find(x=>x.op==='buy');POS=await LS('wt_pos');ok(bq&&+bq.args.amount===180&&Math.abs(bq.args.stopLossRate-442)<1e-6,'$180 sent with the WOLF stop');ok(POS[PID3]&&POS[PID3].amt===2000,'2000 kr kept for My result')}
 else ok(false,'dollar field for kroner users');

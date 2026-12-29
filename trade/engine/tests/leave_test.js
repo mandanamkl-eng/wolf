@@ -22,6 +22,6 @@ const pos={};pos[PID]={px:100,amt:200,ts:1};p=await open(true,'',{wt_pos:JSON.st
 ok((await p.evaluate(()=>window.__navs))[0]==='https://www.etoro.com/markets/zzt'&&JSON.parse(await p.evaluate(()=>sessionStorage.getItem('wt_back'))).k==='sell','sell: same');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2500);ok(await p.$('#sheet #mtS')!==null,'back: sell question again');await p.close();
 // normal browser (Android, computer): ordinary new tab, app stays
-p=await open(false,'?buy='+encodeURIComponent(PID));const pop=p.context().waitForEvent('page',{timeout:5000}).catch(()=>null);await p.click('#brGo');const np=await pop;
-ok(np&&/etoro\.com\/markets\/zzt/.test(np.url()),'browser: opens a new tab');ok((await p.evaluate(()=>window.__navs)).length===0&&await p.$('#sheet')!==null,'browser: WOLF stays with the question');
+p=await open(false,'?buy='+encodeURIComponent(PID));const pop=p.context().waitForEvent('page',{timeout:5000}).catch(()=>null);const href=await p.getAttribute('#brGo','href'),tgt=await p.getAttribute('#brGo','target');await p.click('#brGo');const np=await pop;
+ok(!!np&&tgt==='_blank'&&/etoro\.com\/markets\/zzt/.test(href),'browser: opens a new tab (a popup opened; the link is eToro, target=_blank; the test network blocks the page itself)');ok((await p.evaluate(()=>window.__navs)).length===0&&await p.$('#sheet')!==null,'browser: WOLF stays with the question');
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`leave: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()
