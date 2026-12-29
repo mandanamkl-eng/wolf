@@ -50,8 +50,10 @@ jobs:
         run: WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules node -r ./_offline.js tf_agree.js ../../index.html
       - name: app in the browser
         if: always()
-        run: |   # the same invented data as above; the app now on main is the "old app" of the saved-data test
-          git fetch -q --depth=1 origin main && mkdir -p /tmp/old && git archive FETCH_HEAD trade | tar -x -C /tmp/old
+        run: |   # the same invented data as above; the "old app" of the saved-data test is the newest app on main with another build number
+          git fetch -q --depth=100 --filter=blob:none origin main && mkdir -p /tmp/old
+          for c in FETCH_HEAD $(git log --format=%H FETCH_HEAD -- trade/version.json); do [ "$(git show "$c:trade/version.json")" = "$(cat trade/version.json)" ] || { OLD="$c"; break; }; done
+          echo "old app: $OLD $(git show "$OLD:trade/version.json")"; git archive "$OLD" trade | tar -x -C /tmp/old
           WOLF_OLD_TRADE=/tmp/old/trade WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh
   # the mark main asks for ("wolf-tested"). It is set on this commit, and on the commit that was merged into the work branch when that one has exactly the same files
   mark:
