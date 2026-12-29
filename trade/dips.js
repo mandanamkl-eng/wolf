@@ -16,7 +16,9 @@ function until(J,pid){const t=find(J,pid),b=t&&((J.check||{}).buy||[]).find(x=>x
 // one trade: hold, or sold and why. No trade in the file, or a file that is not good = unknown
 function state(J,pid,day){const t=find(J,pid);if(!t)return {hold:true,unknown:true};if(t.state==='holding')return status(J,day)==='ok'?{hold:true}:{hold:true,unknown:true};
   return {hold:false,why:WHY[t.state]||null,px:t.exit>0?t.exit:null,r:t.result!=null&&isFinite(t.result)?100*t.result:null}}
-const api={isDip,find,status,buys,until,state,nyDay};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
+// names close to the rule's Buy price, looked up every 15 minutes; an old look, or one the job could not do, is no list
+function near(J,now){const a=J&&J.ok===true&&!J.lost&&Date.parse(J.near_at);return a>0&&now-a<30*6e4&&a<=now+6e5&&Array.isArray(J.near)?J.near.filter(n=>n&&/^[A-Z][A-Z0-9.-]{0,9}$/.test(n.sym)&&n.px>0&&n.need>0&&n.px<=n.need*1.01).slice(0,3):[]}
+const api={isDip,find,status,buys,until,state,near,nyDay};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
 const X=root.WREMX;if(!X)return;const {nyHol,nyMs,nyClose,ensureItem}=X;let J=null,sig='',none=null,heard=false,failed=false;   // none: true = the server said there is no file (404), null = not asked yet
 const own=()=>Object.keys(X.POS).filter(isDip);
@@ -30,7 +32,7 @@ async function load(){let n=null;try{const r=await fetch('data/dips.json?x='+Dat
   J=n;const L=[...new Set([...buys(J,Date.now()).map(t=>t.sym),...own().map(k=>k.split('|')[0])])];
   if(L.length)try{await Promise.all(L.filter(t=>!X.D.items[t]).map(ensureItem));if(window.ySub)window.ySub(L)}catch(e){}   // a name outside the app's list: its data and its live price
   const s=JSON.stringify([J&&[J.ok,J.lost,J.check,J.trades,(J.closed||[]).length],L.filter(t=>X.D.items[t])]);if(s===sig)return;sig=s;if(!document.getElementById('sheet'))try{window.bgRender?window.bgRender(()=>!document.getElementById('sheet')):X.render()}catch(e){}}
-root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,heard:()=>heard,checked:()=>status(J,day(),Date.now())==='ok'?Date.parse(J.check.at):null,failed:()=>failed,buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
+root.WDIPS={isDip,get:pid=>find(J,pid),status:()=>status(J,day(),Date.now()),none:()=>none,heard:()=>heard,checked:()=>status(J,day(),Date.now())==='ok'?Date.parse(J.check.at):null,failed:()=>failed,near:()=>near(J,Date.now()),buys:()=>buys(J,Date.now()),until:pid=>until(J,pid),state:pid=>state(J,pid,day()),load};
 load();setInterval(()=>{if(!document.hidden)load()},6e4);setInterval(()=>{if(failed&&!heard&&!document.hidden)load()},1e4);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 // "First check your broker's fee": one field, then the card says whether the trade is large enough
 document.addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('[data-fee]'))return;e.preventDefault();e.stopPropagation();const c=X.CUR==='kr'?'kr':X.CUR==='€'?'euro':'dollars';
