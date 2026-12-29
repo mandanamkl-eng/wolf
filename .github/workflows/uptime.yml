@@ -1,17 +1,18 @@
 name: wolf-uptime
-# Looks at the WOLF server from outside every 10 minutes (free). Two wrong looks in a row make one run red (GitHub mails that) and send one ntfy line; the rest of the same outage stays quiet. Runs only from the main branch.
+# Looks at the WOLF server from outside every 10 minutes (free). One run looks for about five hours and then starts the next; the timetable below is only the safety net (GitHub starts it hours late). Two wrong looks in a row make one run red (GitHub mails that) and send one ntfy line; the rest of the same outage stays quiet. Runs only from the main branch.
 on:
-  schedule: [{ cron: "4,14,24,34,44,54 * * * *" }]
+  schedule: [{ cron: "17 * * * *" }]
   workflow_dispatch: {}
 permissions:
   contents: read
+  actions: write    # starts the next run of this same check
   statuses: write   # remembers that an outage was already told (no right to change code)
   id-token: write   # proves to the WOLF server that this is our job (reads the two files to see how old they are)
-concurrency: { group: wolf-uptime }
+concurrency: { group: wolf-uptime, cancel-in-progress: false }
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -21,8 +22,16 @@ jobs:
             trade/engine/vault.py
             trade/engine/pushlib.py
           sparse-checkout-cone-mode: false
-      - run: python3 trade/engine/uptime.py
+      - run: python3 trade/engine/uptime.py --watch 300
         env:
           GITHUB_TOKEN: "${{ github.token }}"
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"
           NTFY_TOKEN: "${{ secrets.NTFY_TOKEN }}"
+      - name: start the next run (also after a red one; not when a person stopped it)
+        if: ${{ !cancelled() }}
+        run: |
+          sleep 30
+          curl -sS --fail --retry 5 --retry-delay 20 --retry-all-errors -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/uptime.yml/dispatches" -d '{"ref":"main"}'
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"

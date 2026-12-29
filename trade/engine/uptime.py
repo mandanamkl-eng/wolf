@@ -1,4 +1,6 @@
-"""Watches the WOLF server from outside (29 Dec 2026, scorecard row 37). Run by .github/workflows/uptime.yml every 10 minutes, so it also works when the server itself is down.
+"""Watches the WOLF server from outside (29 Dec 2026, scorecard row 37). Run by .github/workflows/uptime.yml, so it also works when the server itself is down.
+GitHub's own timetable started it 0 times in the first 84 minutes (29 Dec 2026) and other jobs only every 4 to 8 hours, so one run now looks every 10 minutes for
+about five hours (--watch 300) and then starts the next one; the timetable only restarts a chain that stopped.
 
 Checks: 1) the server answers /health; 2) in US market hours the price file is at most 20 minutes old and the signal file at most 65 minutes (from 10:45 New York).
 When something is wrong twice in a row it speaks ONCE per outage: this run ends red (GitHub then mails) and one line goes over ntfy when a safe topic is set.
@@ -70,6 +72,9 @@ def look():
     if ok and market_open(now):
         try:
             import vault
+            for f in MAX:   # one run looks many times: a file of the last look must never count for this one
+                if os.path.exists('/tmp/up/' + f):
+                    os.remove('/tmp/up/' + f)
             vault.fetch('trade', '/tmp/up', only=list(MAX))
         except Exception as e:
             print('files not read:', type(e).__name__)
@@ -122,5 +127,25 @@ def main():
         sys.exit(1)
 
 
+def watch(minutes, step=600, clock=time.monotonic, sleep=time.sleep, one=main):
+    """Look every `step` seconds until the time is up. A look that breaks (GitHub silent for a moment) is no fault of WOLF: it is named and the next look goes on.
+    A new outage ends the run at once (red); the workflow then starts the next run, which knows that this outage was told."""
+    t0, n = clock(), 0
+    while True:
+        try:
+            one()
+        except Exception as e:
+            print('this look did not finish:', type(e).__name__)
+        n += 1
+        nxt = t0 + n * step
+        if nxt > t0 + minutes * 60:
+            return n
+        sleep(max(5, nxt - clock()))
+
+
 if __name__ == '__main__':
-    main()
+    if '--watch' in sys.argv:
+        sys.stdout.reconfigure(line_buffering=True)
+        watch(int(sys.argv[sys.argv.index('--watch') + 1]))
+    else:
+        main()
