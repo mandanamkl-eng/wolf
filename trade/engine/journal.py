@@ -17,9 +17,16 @@ TFS = ('4h', '30m', '4hb', '8h', '30mb')
 TWIN = {'4hb': '4h', '30mb': '30m'}                 # weaker model -> the stronger model that makes the same trade
 # one label per model, the same everywhere (the app showed one model under four names)
 MODEL = {'4h': dict(name='Trend 4h', stars=3, tz=W.NY), '4hb': dict(name='Trend 4h', stars=2, tz=W.NY),
-         '30m': dict(name='Scalp 30m', stars=3, tz=W.NY, paused=True, paused_since='2026-12-10'), '30mb': dict(name='Scalp 30m', stars=1, tz=W.NY, paused=True, paused_since='2026-12-10'),
+         '30m': dict(name='Scalp 30m', stars=3, tz=W.NY, paused=True, paused_since='2026-12-10', no_new_from='2026-12-26'), '30mb': dict(name='Scalp 30m', stars=1, tz=W.NY, paused=True, paused_since='2026-12-10', no_new_from='2026-12-26'),
          '8h': dict(name='Crypto 8h', stars=2, tz='UTC', experimental=True), 'tps': dict(name='WOLF 90', stars=3, tz=W.NY, no_stop=True)}
 COST = 0.2   # % round trip, already taken off every r
+
+def shut(tf, at):
+    """readers, 25 Dec 2026: Scalp was paused on 10 Dec, yet the journal went on logging its trades (167 of 481 finished rows).
+    A paused rule takes no trade bought on or after its no_new_from day. Rows already in the journal stay as they are, and a trade
+    that was open before that day is still closed by the rule's own sell."""
+    d = MODEL.get(tf, {}).get('no_new_from')
+    return bool(d and at and str(at)[:10] >= d)
 EXIT = {'sell': 'rule', 'stop': 'stop', 'time': 'time'}   # the same four words in every WOLF file: stop | target | time | rule (the model's own exit)
 
 def tradable(t, it):
@@ -98,7 +105,7 @@ def run(d, J):
             if s.get('state') in ('buy', 'hold'):
                 at = s.get('since') or (s.get('last') or {}).get('at'); ks = alias(t, tf, at)
                 k = next((x for x in ks if x in J['open']), None)
-                if at and at >= J['start'] and k is None and not any(x in done for x in ks):
+                if at and at >= J['start'] and k is None and not any(x in done for x in ks) and not shut(tf, at):
                     k = f'{t}|{tf}|{at}'; J['open'][k] = dict(t=t, tf=tf, at=at, px=s.get('entry') or s.get('px'), stop=s.get('stop'))
                 if k:
                     r = J['open'][k]
@@ -114,6 +121,7 @@ def run(d, J):
                     if c0 and c0['tf'] != tf: c0['also'] = sorted(set(c0.get('also', [])) | {tf})   # the twin sold the same trade: noted on the one row
                     continue
                 o = J['open'].pop(ko, None) if ko else None
+                if o is None and shut(tf, l['buy_at']): continue   # never opened here: a paused rule's trade
                 c = dict(k=f"{t}|{tf}|{l['buy_at']}", t=t, tf=tf, at=l['buy_at'], px=l.get('entry'), out=l.get('at'), opx=l.get('px'), r=l.get('r'), why=l.get('why'))
                 if o and o['tf'] != tf: c['tf'] = o['tf']; c['k'] = f"{t}|{o['tf']}|{l['buy_at']}"
                 al = sorted((set((o or {}).get('also', [])) | ({tf} if c['tf'] != tf else set())) - {c['tf']})
@@ -124,7 +132,7 @@ def run(d, J):
     J['closed'] = J['closed'][-1500:]
     J['v'] = 2; J['at'] = W.iso_utc(); J['start_ts'] = W.iso_wall(J['start'], 'UTC')
     J['cost_pct'] = COST; J['kind'] = 'model signals at the candle close (not real orders)'
-    J['models'] = {k: dict(name=v['name'], stars=v['stars'], paused=bool(v.get('paused')), paused_since=v.get('paused_since'), tz=v['tz'], twin=TWIN.get(k)) for k, v in MODEL.items()}
+    J['models'] = {k: dict(name=v['name'], stars=v['stars'], paused=bool(v.get('paused')), paused_since=v.get('paused_since'), no_new_from=v.get('no_new_from'), tz=v['tz'], twin=TWIN.get(k)) for k, v in MODEL.items()}
     J['rec'] = record(J['closed'])
     J['counts'] = dict(open=len(J['open']), closed=len(J['closed']))
     return J

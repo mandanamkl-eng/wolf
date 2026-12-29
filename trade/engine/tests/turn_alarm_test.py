@@ -28,10 +28,10 @@ m = T.msgs(items, []); keys = [k for k, _ in m]
 ok(keys == ['UP|turn|up|2026-12-23 16:00', 'DN|turn|down|2026-12-23 16:00'], 'only a fresh 4h turn with the daily behind it: ' + str(keys))
 ok(T.msgs(items, keys) == [], 'one message per turn')
 txt = ' '.join(x['title'] + ' ' + x['body'] for _, x in m)
-ok('turned up' in txt and 'turned down' in txt and 'Take a look' in txt and 'Not a buy signal' in txt and 'Not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
+ok('turned up' in txt and 'turned down' in txt and 'You decide' in txt and 'not a buy signal' in txt and 'not a sell signal' in txt and not any(w in txt for w in ('BUY', 'SELL', 'Buy ', 'Sell ')), 'says what happened, never an order: ' + txt)
 ok(all(x['kind'] == 'look' and x['turn'] in ('up', 'down') and '?turn=' in x['url'] and x['url'].endswith('#' + x['sym']) for _, x in m), 'opens the symbol with the note')
-# routing: only a phone that switched the alarm on, only for names it follows, at most 3 a run; never in the shared inbox
-src = open(os.path.join(ENG, 'notify.py')).read(); fn = src[src.index('def webpush_all'):src.index('# judge 23 Dec 2026 (item 1, F)')]
+# routing (owner 25 Dec 2026): only a phone that switched the alarm on; AI stocks, coins and the names it follows; at most 3 a run; never in the shared inbox
+src = open(os.path.join(ENG, 'notify.py')).read(); fn = src[src.index('def webpush_all'):src.index('\nnew = []')]
 got = []; pw = types.ModuleType('pywebpush'); pw.webpush = lambda subscription_info, data, **k: got.append((subscription_info['endpoint'], json.loads(data))); pw.WebPushException = Exception; sys.modules['pywebpush'] = pw
 subs = [dict(id='a', dev='da', sub={'endpoint': 'on+follows'}, pos=[], fav=['UP', 'DN', 'X1', 'X2'], np={'turn': True}), dict(id='b', dev='db', sub={'endpoint': 'on, other names'}, pos=[], fav=['KO'], np={'turn': True}),
         dict(id='c', dev='dc', sub={'endpoint': 'off'}, pos=[], fav=['UP'], np={}), dict(id='d', dev='dd', sub={'endpoint': 'old app'}, pos=None, fav=['UP'], np=None)]
@@ -40,12 +40,19 @@ class R(io.BytesIO):
     def __enter__(self): return self
     def __exit__(self, *a): pass
 urllib.request.urlopen = lambda rq, timeout=0: R(json.dumps({'subs': subs}).encode())
-os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'gate_ids': lambda: {'da', 'db', 'dc', 'dd'}}; exec(fn, g)
+os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'access': lambda: ({'da', 'db', 'dc', 'dd'}, True), 'no_id': len, 'own_only': lambda s, m: False}; exec(fn, g)
 four = [x for _, x in T.msgs({k: it(1, 0, 1) for k in ('UP', 'DN', 'X1', 'X2')}, [])]
+ok(all(x['grp'] is None for x in four), 'a name that is neither an AI stock nor a coin has no group')
+scope = [x for _, x in T.msgs({'NVDA': it(1, 0, 1), 'BTC': dict(it(-1, 1, -1), sym='BTC-USD', inst='crypto'), 'KO': it(1, 0, 1)}, [])]
+ok([(x['sym'], x['grp']) for x in scope] == [('NVDA', 'ai'), ('BTC', 'coin'), ('KO', None)] and 'NVDA' in T.ai_names() and len(T.ai_names()) >= 40, 'AI stocks come from ai_symbols.txt, coins from the price source: ' + str([(x['sym'], x['grp']) for x in scope]))
+got.clear(); g['webpush_all'](scope[:2]); e2 = sorted(e for e, d in got if d.get('turn'))
+ok(e2 == ['on+follows', 'on+follows', 'on, other names', 'on, other names'], 'AI stocks and coins reach every phone that switched the alarm on, also off its watchlist; never a phone that did not: ' + str(e2))
+got.clear(); g['webpush_all'](scope[2:]); ok(sorted(e for e, d in got if d.get('turn')) == ['on, other names'], 'any other name only on a phone that follows it')
+got.clear()
 g['webpush_all'](four + [dict(kind='buy', sym='KO', title='BUY KO', body='b', pid='KO|4h|x', lv='A')])
 ends = [e for e, d in got if d.get('turn')]
 ok(ends == ['on+follows'] * 3, 'turn alarm: only the phone that asked and follows the name, at most 3 in a run: ' + str(ends))
 ok(sorted(e for e, d in got if d.get('kind') == 'buy') == sorted(s['sub']['endpoint'] for s in subs), 'other alerts are untouched')
-ok("log_alerts([m for m in PUSH if not m.get('turn')])" in src, 'a turn alarm is personal: not written to the shared inbox')
+ok("log_alerts([m for m in PUSH if not m.get('turn')] + YINBOX)" in src and "if e['grp']])] if m]" in src, 'a turn alarm is personal: not written to the shared inbox')
 wk = open(os.path.join(ENG, 'push', 'worker.js')).read(); ok('turn: !!b.np.turn' in wk, 'the push server keeps the switch of each phone')
 print(f'turn alarm: {P} passed, {F} failed'); sys.exit(1 if F else 0)
