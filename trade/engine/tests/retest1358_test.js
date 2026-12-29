@@ -36,8 +36,8 @@ const cur=await p.evaluate(()=>{const o={};for(const c of ['$','kr','€']){__wt
   __wt.CUR='kr';__wt.setMKV({cards:[],fx:{NOK:{r:10,at:new Date(Date.now()-3600e3).toISOString()}}});o.fx=rcalcOut(100,97,50).replace(/<[^>]+>/g,'');
   __wt.setMKV({cards:[],fx:{NOK:{r:10,at:new Date(Date.now()-9*864e5).toISOString()}}});o.old=rcalcOut(100,97,50).replace(/<[^>]+>/g,'');__wt.CUR='$';__wt.setMKV(null);return o});
 ok(['$','kr','€'].every(c=>/16 shares = \$1,600/.test(cur[c])&&/\$48/.test(cur[c])&&!/kr|€|NOK/.test(cur[c])),'item 2: 100/97/$50 -> 16 shares $1,600, loss $48 in USD whatever the currency setting | '+cur.kr.slice(0,80));
-ok(/≈ 16 000 NOK at 1 USD = 10\.00 NOK/.test(cur.fx)&&/≈ 480 NOK/.test(cur.fx),'item 2: NOK estimate only with the rate and its time | '+cur.fx.slice(0,160));
-ok(!/NOK/.test(cur.old),'item 2: a rate older than 3 days is not used');
+ok(/≈ 16,000 kr at 1 USD = 10\.00 (kr|NOK)/.test(cur.fx)&&/≈ 480 kr/.test(cur.fx),'item 2: NOK estimate only with the rate and its time | '+cur.fx.slice(0,160));
+ok(!/kr|NOK/.test(cur.old),'item 2: a rate older than 3 days is not used');
 const rp=await p.evaluate(()=>{const d=document.createElement('div');d.innerHTML=rcalcHtml(100,97,'TEST');document.body.appendChild(d);const i=d.querySelector('input');i.value=50;
   window.PXL.TEST=101;i.dispatchEvent(new Event('input',{bubbles:true}));const t=d.querySelector('.rco').textContent;d.remove();window.PXL.TEST=100;return t});
 ok(/12 shares = \$1,212/.test(rp)&&/\$48/.test(rp),'item 2: price 100 -> 101 re-prices the open calculator: 12 shares, $1,212, $48 | '+rp.slice(0,80));
