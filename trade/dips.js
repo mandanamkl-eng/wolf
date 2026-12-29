@@ -16,8 +16,8 @@ function until(J,pid){const t=find(J,pid),b=t&&((J.check||{}).buy||[]).find(x=>x
 // one trade: hold, or sold and why. No trade in the file, or a file that is not good = unknown
 function state(J,pid,day){const t=find(J,pid);if(!t)return {hold:true,unknown:true};if(t.state==='holding')return status(J,day)==='ok'?{hold:true}:{hold:true,unknown:true};
   return {hold:false,why:WHY[t.state]||null,px:t.exit>0?t.exit:null,r:t.result!=null&&isFinite(t.result)?100*t.result:null}}
-// names close to the rule's Buy price, looked up every 15 minutes; an old look, or one the job could not do, is no list
-function near(J,now){const a=J&&J.ok===true&&!J.lost&&Date.parse(J.near_at);return a>0&&now-a<30*6e4&&a<=now+6e5&&Array.isArray(J.near)?J.near.filter(n=>n&&/^[A-Z][A-Z0-9.-]{0,9}$/.test(n.sym)&&n.px>0&&n.need>0&&n.px<=n.need*1.01).slice(0,3):[]}
+// names already at the rule's Buy price before the evening check, looked up every 15 minutes (names above it became a Buy too seldom to name them); an old look, or one the job could not do, is no list
+function near(J,now){const a=J&&J.ok===true&&!J.lost&&Date.parse(J.near_at);return a>0&&now-a<30*6e4&&a<=now+6e5&&Array.isArray(J.near)?J.near.filter(n=>n&&/^[A-Z][A-Z0-9.-]{0,9}$/.test(n.sym)&&n.px>0&&n.need>0&&n.px<=n.need).slice(0,3):[]}
 const api={isDip,find,status,buys,until,state,near,nyDay};if(typeof module!=='undefined'&&module.exports){module.exports=api;return}
 
 const X=root.WREMX;if(!X)return;const {nyHol,nyMs,nyClose,ensureItem}=X;let J=null,sig='',none=null,heard=false,failed=false;   // none: true = the server said there is no file (404), null = not asked yet
