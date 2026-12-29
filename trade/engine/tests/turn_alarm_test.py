@@ -40,7 +40,7 @@ class R(io.BytesIO):
     def __enter__(self): return self
     def __exit__(self, *a): pass
 urllib.request.urlopen = lambda rq, timeout=0: R(json.dumps({'subs': subs}).encode())
-os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'gate_ids': lambda: {'da', 'db', 'dc', 'dd'}}; exec(fn, g)
+os.environ.update(PUSH_URL='https://x', PUSH_KEY='k', VAPID_PRIV='p'); g = {'os': os, 'json': json, 'urllib': urllib, 'sys': sys, 'access': lambda: ({'da', 'db', 'dc', 'dd'}, True), 'no_id': len, 'own_only': lambda s, m: False}; exec(fn, g)
 four = [x for _, x in T.msgs({k: it(1, 0, 1) for k in ('UP', 'DN', 'X1', 'X2')}, [])]
 ok(all(x['grp'] is None for x in four), 'a name that is neither an AI stock nor a coin has no group')
 scope = [x for _, x in T.msgs({'NVDA': it(1, 0, 1), 'BTC': dict(it(-1, 1, -1), sym='BTC-USD', inst='crypto'), 'KO': it(1, 0, 1)}, [])]

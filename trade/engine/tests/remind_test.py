@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Sell reminders (owner 28 Dec 2026): each event once, one repeat, only while the exchange is open, never twice with WOLF's own SELL."""
 import sys, os, json, io, types, tempfile, datetime as dt, urllib.request, shutil
+import time as _t, tempfile as _tf; os.environ['WOLF_ACCESS_FILE'] = os.path.join(_tf.mkdtemp(), 'access.json'); json.dump(dict(at=_t.time(), ids=[]), open(os.environ['WOLF_ACCESS_FILE'], 'w'))   # the phone lock is not this test's subject (push_gate_test.py): the server has just said who has access
 ENG = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, ENG)
 import remind as R
 P = F = 0
@@ -120,4 +121,10 @@ ok(T([MO, ent('S', 'SMH.L', U(2026, 12, 28, 16))], U(2026, 12, 28, 7), feed=CH('
 rl, R.morning = R.morning, lambda n: True; R0 = R.daily; seen = []; R.daily = lambda s, n, last, feed, coin: seen.append((last('MU'), feed)) or (('M|DAILY|0|d|', dict(title='x', body='y', kind='rem', url='u')) if R.wants(s) else None)
 a, p = full([ph('a', [MO, ent('S', 'MU', tp=50)]), ph('b', [ent('S', 'MU', tp=50)])], {'MU': 100}); R.morning, R.daily = rl, R0
 ok([x[0] for x in a] == ['a'] and p == [dict(id='s:a', keys=['M|DAILY|0|d|'])] and seen[0] == (100, None), 'owncheck sends it to the phone that asked and remembers it ' + str(a) + str(p) + str(seen))
+# 29 Dec 2026: the WOLF server gives no list of phones at all: only selling and stop messages, the rest waits and is not remembered as said
+os.remove(os.environ['WOLF_ACCESS_FILE']); now = dt.datetime.now(dt.timezone.utc); rl, R.morning = R.morning, lambda n: True
+L36 = 'L|MU|' + R.b36((now - dt.timedelta(days=1)).timestamp() * 1000)
+mine = [MO, ent('S', 'MU', tp=5), dict(id=L36, t='MU', px=100, tp=2, sl=None, wx=False), dict(id='own1', t='KO', px=100, tp=None, sl=8, wx=False)]
+a, p = full([ph('a', mine, fired=[L36 + '|arm'])], {'MU': 106, 'KO': 90}); R.morning = rl
+ok(sorted(m['title'][:6] for _, m in a) == sorted(['🔔 Sell MU now'[:6], '🛑 KO hit your stop'[:6]]) and not any('DAILY' in k or k == L36 + '|hit' for q in p for k in q['keys']), 'no list: sale and stop only ' + str([m['title'] for _, m in a]) + str(p))
 print(f'sell reminders: {P} passed, {F} failed'); sys.exit(1 if F else 0)
