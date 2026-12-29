@@ -1,8 +1,9 @@
 """Watches the WOLF server from outside (29 Dec 2026, scorecard row 37). Run by .github/workflows/uptime.yml every 10 minutes, so it also works when the server itself is down.
 
 Checks: 1) the server answers /health; 2) in US market hours the price file is at most 20 minutes old and the signal file at most 45 minutes.
-When something is wrong twice in a row it opens ONE GitHub issue (GitHub then mails the owner of the repository) and sends one line over ntfy when a topic is set.
-When all is well again it closes the issue. Nothing about signals, names or phones is ever written: the repository is public.
+When something is wrong twice in a row it speaks ONCE per outage: this run ends red (GitHub then mails) and one line goes over ntfy when a safe topic is set.
+The later runs of the same outage stay quiet. When all is well again it says so once. What it said last is kept as a commit status on one fixed old commit
+(issues are switched off in this repository, and a commit status needs no right to change code). Nothing about signals, names or phones is ever written: the repository is public.
 """
 import datetime as dt, json, os, sys, time, urllib.request
 from zoneinfo import ZoneInfo
@@ -12,7 +13,7 @@ SRV = os.environ.get('WOLF_SRV', 'https://vps-ac631ce1.vps.ovh.net')
 CLOSED = {'2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24'}
 MAX = {'px.json': 20, 'elc.json': 45}
 NAME = {'px.json': 'price file', 'elc.json': 'signal file'}
-TITLE = 'WOLF server needs a look'
+CTX, MARK = 'wolf-uptime', '3925d93ef'   # name of the status, and the fixed commit that carries it
 
 
 def market_open(now):
@@ -40,9 +41,9 @@ def faults(health, ages, now):
     return out
 
 
-def decide(bad, open_issue):
+def decide(bad, was_bad):
     """One message per outage: 'open', 'close' or None."""
-    return 'open' if bad and not open_issue else 'close' if open_issue and not bad else None
+    return 'open' if bad and not was_bad else 'close' if was_bad and not bad else None
 
 
 def get(url, tries=1):
@@ -62,7 +63,6 @@ def look():
     ok = code == 200 and '"ok":true' in body.replace(' ', '')
     if ok and market_open(now):
         try:
-            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import vault
             vault.fetch('trade', '/tmp/up', only=list(MAX))
         except Exception as e:
@@ -84,9 +84,10 @@ def gh(method, path, data=None):
 
 
 def ntfy(text):
-    t = os.environ.get('NTFY_TOPIC', '')
-    if not t:
-        return
+    t = os.environ.get('NTFY_TOPIC', '').strip()
+    from pushlib import ntfy_strong   # the same rule as for the alerts: never to a short or guessable name
+    if not t or not (os.environ.get('NTFY_TOKEN', '').strip() or ntfy_strong(t)):
+        return print('ntfy: no safe topic, nothing sent')
     h = {'Title': 'WOLF', 'User-Agent': 'wolf-uptime'}
     if os.environ.get('NTFY_TOKEN'):
         h['Authorization'] = 'Bearer ' + os.environ['NTFY_TOKEN']
@@ -104,16 +105,15 @@ def main():
     print('\n'.join(bad) or 'all well')
     if '--dry' in sys.argv:
         return
-    op = [i for i in gh('GET', '/issues?state=open&labels=uptime&per_page=5') if i['title'] == TITLE]
-    d = decide(bad, bool(op))
-    if d == 'open':
-        gh('POST', '/issues', {'title': TITLE, 'labels': ['uptime'], 'body': '\n'.join(bad)})
-        ntfy(bad[0])
-    elif d == 'close':
-        n = op[0]['number']
-        gh('POST', f'/issues/{n}/comments', {'body': 'All well again.'})
-        gh('PATCH', f'/issues/{n}', {'state': 'closed'})
-        ntfy('The WOLF server works again.')
+    sha = gh('GET', '/commits/' + MARK)['sha']
+    was = next((x['state'] for x in gh('GET', f'/commits/{sha}/statuses?per_page=100') if x['context'] == CTX), 'success') == 'failure'   # newest first
+    d = decide(bad, was)
+    if not d:
+        return
+    gh('POST', '/statuses/' + sha, {'state': 'failure' if d == 'open' else 'success', 'context': CTX, 'description': (bad[0] if bad else 'All well again.')[:130]})
+    ntfy(bad[0] if bad else 'The WOLF server works again.')
+    if bad:
+        sys.exit(1)
 
 
 if __name__ == '__main__':

@@ -8,7 +8,6 @@
 // This file holds NO model formulas: it only moves public prices.
 const http = require('http');
 const { WebSocketServer, WebSocket } = require('ws');
-const care = require('./care');     // faults of all phones in one list, sealed backups (see care.js)
 const gate = require('./gate');     // owner, 17 Dec 2026: only approved phones (see gate.js)
 const vault = require('./vault');   // owner, 17 Dec 2026: app data lives here, only for approved phones (see vault.js)
 const tvhook = require('./tvhook'); // owner, 18 Dec 2026: TradingView alerts -> WOLF chart (see tvhook.js)
@@ -182,9 +181,6 @@ const server = http.createServer((req, res) => {
   if (!u.pathname.startsWith('/vault/') && limited(gate.ipOf(req))) { res.statusCode = 429; res.setHeader('Retry-After', '60'); return res.end('{"ok":false,"why":"too many requests"}'); }
   if (u.pathname.startsWith('/gate/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return gate.handle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
-  if (u.pathname.startsWith('/care/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); }
-    care.handle.names = () => Object.fromEntries((gate.ownerApi({ role: 'owner', id: '' }, 'list', {})[1].devices || []).map(d => [d.id, d.name]));
-    return care.handle(req, res, u, gate.deviceByToken(keyOf(req))).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } }); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
   if (u.pathname === '/health') {

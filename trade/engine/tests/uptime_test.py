@@ -15,4 +15,29 @@ assert not u.market_open(T('2026-12-24T18:30:00')) and u.market_open(T('2026-12-
 assert [u.decide(b, o) for b, o in ((['x'], False), (['x'], True), ([], True), ([], False))] == ['open', None, 'close', None]
 u.get = lambda url, tries=1: (0, '')
 assert u.look() == ['The WOLF server does not answer. Prices, signals and phone access stand still.']
-print('uptime: 12 passed, 0 failed')
+# a whole outage: told once, quiet after that, 'works again' once
+stat, said = [], []
+u.time.sleep = lambda n: None
+def gh(method, path, data=None):
+    if method == 'POST':
+        assert path == '/statuses/abc' and len(data['description']) <= 140
+        stat.insert(0, dict(context=data['context'], state=data['state']))
+    return {'sha': 'abc'} if path.startswith('/commits/') and 'statuses' not in path else [dict(context='other', state='failure')] + stat
+u.gh, u.ntfy = gh, said.append
+def run():
+    try:
+        u.main()
+        return 0
+    except SystemExit as e:
+        return e.code
+R = []
+for f in ([], ['down'], ['down'], ['down'], [], [], ['down']):
+    u.look = lambda f=f: f
+    R.append(run())
+assert R == [0, 1, 0, 0, 0, 0, 1], R
+assert said == ['down', 'The WOLF server works again.', 'down'], said
+seq = iter([['down'], []])
+u.look = lambda: next(seq)
+stat.clear()
+assert run() == 0 and len(said) == 3   # one wrong look alone (a restart) says nothing
+print('uptime: 16 passed, 0 failed')
