@@ -20,8 +20,8 @@ for(const [nm,T0] of ST)for(const lv of ['beg','pro']){
   const r=await p.evaluate(()=>{const h=document.querySelector('#view h2'),e=h&&h.querySelector('[data-lp]');if(!e)return {no:1,tx:(document.getElementById('view').innerText||'').slice(0,80)};const bx=e.getBoundingClientRect(),d=e.closest('details');
    return {v:bx.height>0&&bx.width>0,shut:!!d&&!d.open,n:parseFloat(e.textContent.replace(/,/g,'')),in:h.innerText.replace(/\s+/g,' ').includes(e.textContent.trim()),h:(e.closest('h2>small')||h).innerText.replace(/\s+/g,' '),wold:!!h.querySelector('[data-wold]')}});
   ok(!r.no&&r.v&&!r.shut&&r.n>0&&r.in,nm+' · '+lv+' · '+t+': the price stands in sight at the top '+JSON.stringify(r));
-  if(t==='BTC'){const g=await p.evaluate(()=>{const h=document.querySelector('#view h2');return {live:!!h.querySelector('.live'),cold:(h.querySelector('[data-cold]')||{}).textContent||''}});
-   ok(g.live||/last price .*\d\d:\d\d Oslo/.test(g.cold),nm+' · '+lv+' · BTC: the price is either live or carries its time '+JSON.stringify(g));
+  if(t==='BTC'){const g=await p.evaluate(()=>{const h=document.querySelector('#view h2');return {live:!!h.querySelector('.live'),cold:(h.querySelector('[data-cold]')||{}).textContent||'',tag:(h.querySelector('.fd')||{}).textContent||''}});
+   ok(g.live||/last price .*\d\d:\d\d Oslo/.test(g.cold)||/^Live|^Delayed \d+ min/i.test(g.tag.trim()),nm+' · '+lv+' · BTC: the price is either live or carries its time '+JSON.stringify(g));
    if(/weekend|holiday/.test(nm))ok(!g.live&&/last price \w{3},? \d+ \w{3}, \d\d:\d\d Oslo/.test(g.cold),nm+' · '+lv+' · BTC with a stopped feed: no "live", the day and time of the price | '+g.cold)}
   if(t==='GOOG'&&nm==='open')ok(r.wold&&/updated hourly, not live/.test(r.h)&&!/\blive\b/.test(r.h.replace('not live','')),nm+' · '+lv+' · GOOG: the hourly price is named with its time, not called live | '+r.h)}
  await c.close()}

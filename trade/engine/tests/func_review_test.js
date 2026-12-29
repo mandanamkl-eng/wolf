@@ -13,7 +13,7 @@ for(const lv of ['beg','adv','pro']){const {c,p}=await mk(lv);await p.waitForTim
  ok(has>0&&r.inp>=1&&r.hid===0&&/Done/.test(r.btn),lv+': Watchlist Add shows the editor (inputs '+r.inp+', hidden parts '+r.hid+', buttons '+r.btn+')');
  // a title that carries an info sign opens and closes with a tap
  const t=await p.evaluate(()=>{window.__ev("go('news')");return 1});await p.waitForTimeout(900);
- const d=await p.evaluate(()=>{const h=[...document.querySelectorAll('#view [data-fd]')].find(e=>e.getBoundingClientRect().height>0);if(!h)return null;const a=h.getAttribute('aria-expanded');h.click();const b2=h.getAttribute('aria-expanded');h.click();return [a,b2,h.getAttribute('aria-expanded')]});
+ const d=await p.evaluate(()=>{const h=[...document.querySelectorAll('#view [data-fd]')].find(e=>e.getBoundingClientRect().height>0);if(!h)return null;const a=h.querySelector('.fdb').getAttribute('aria-expanded');h.click();const b2=h.querySelector('.fdb').getAttribute('aria-expanded');h.click();return [a,b2,h.querySelector('.fdb').getAttribute('aria-expanded')]});
  ok(!d||(d[0]!==d[1]&&d[0]===d[2]),lv+': a section title on News opens and closes with a tap '+JSON.stringify(d));await c.close()}
 // 1. a newer elc.json must not take away the charts of the open page
 {let newer=false;const {c,p}=await mk('pro','#NVDA',async p=>{await p.route(/data\/elc\.json/,async r=>{const j=JSON.parse(fs.readFileSync(TD+'elc.json','utf8'));if(newer)j.at=new Date(Date.parse(j.at)+60e3).toISOString().replace('.000Z','Z');r.fulfill({body:JSON.stringify(j),contentType:'application/json'})})});
