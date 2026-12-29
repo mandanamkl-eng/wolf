@@ -68,7 +68,7 @@ put('journal', dict(start='2026-12-04 12:06', open=op, closed=cl, at=AT))
 put('live', dict(at='2026-12-17T21:01:39Z', sig={s: {k: {q: g[q] for q in g if q in ('state', 'z', 'up', 'bar', 'px', 'near', 'tl', 'last', 'n', 'win', 'avg')} for k, g in (it[s].get('sig') or {}).items() if k in ('30m', '4h')} for s in it if s not in COINS}))
 # 5. WOLF Models: the numbers the app shows for each model, one open and one finished trade
 M = dict(snap=('Index Snapback', '1–2 days', '~3 a year', 80, 1.1), flush=('Market Flush Rebound', '1–2 days', '~1.3 a week', 70, .39), plus=('Bounce Plus', '1–3 days', '~3 a week', 70, .41), dip=('Trend Dip Reversion', '4–5 days', '~5 a week', 66, .86),
-         cbs=('BTC/ETH Snapback', 'up to 10 days', '~2 a month', 55, 2.2), etfr=('ETF RSI Pullback', '~3 days', '~2 a week', 73, .32), wash=('Momentum Washout 4H', '~4 days', 'in bursts', 65, 1.48))
+         cbs=('BTC/ETH Snapback', 'up to 10 days', 'about once a month', 48, 1.27), etfr=('ETF RSI Pullback', '~3 days', '~2 a week', 73, .32), wash=('Momentum Washout 4H', '~4 days', 'in bursts', 58, .68))
 def tr(s, st):
     p = dict(XLP=88.4, XLV=176.9)[s]; en = R(p * .995); o = dict(id=f'etfr|{s}|2026-12-15', m='etfr', sym=s, at='2026-12-15T20:39:00Z', day='2026-12-15', entry=en, status=st, stop=R(en * .92), tp=None, k=2, f={}, exit_txt='the bounce (usually ~3 days): WOLF sends SELL', sell_by='2026-12-29', px=p, px_at='2026-12-17T15:30')
     if st == 'closed': o.update(exit=p, why='rule', exit_at='2026-12-17T20:36:18Z', r=round(100 * (p / en - 1) - .15, 2))
