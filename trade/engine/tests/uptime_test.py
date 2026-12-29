@@ -1,0 +1,18 @@
+"""Outside watch of the server: when it speaks, when it stays silent, one message per outage."""
+import datetime as dt, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+import uptime as u
+T = lambda s: dt.datetime.fromisoformat(s + '+00:00')
+OPEN, NIGHT, XMAS, EARLY = T('2026-12-29T17:00:00'), T('2026-12-29T03:00:00'), T('2026-12-25T17:00:00'), T('2026-12-29T14:40:00')
+good = {'px.json': 4, 'elc.json': 12}
+assert u.faults(True, good, OPEN) == []
+assert 'does not answer' in u.faults(False, {}, NIGHT)[0]
+assert u.faults(True, {'px.json': 25, 'elc.json': 12}, OPEN) == ['The price file is 25 minutes old (normal: under 20).']
+assert len(u.faults(True, {'px.json': None, 'elc.json': 90}, OPEN)) == 2
+for t in (NIGHT, XMAS, EARLY, T('2026-12-26T17:00:00')):
+    assert u.faults(True, {'px.json': 900, 'elc.json': 900}, t) == [], t
+assert not u.market_open(T('2026-12-24T18:30:00')) and u.market_open(T('2026-12-24T17:30:00'))
+assert [u.decide(b, o) for b, o in ((['x'], False), (['x'], True), ([], True), ([], False))] == ['open', None, 'close', None]
+u.get = lambda url, tries=1: (0, '')
+assert u.look() == ['The WOLF server does not answer. Prices, signals and phone access stand still.']
+print('uptime: 12 passed, 0 failed')

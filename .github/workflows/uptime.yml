@@ -1,0 +1,27 @@
+name: wolf-uptime
+# Looks at the WOLF server from outside every 10 minutes (free). Two wrong looks in a row open one GitHub issue, which GitHub mails to the owner. Runs only from the main branch.
+on:
+  schedule: [{ cron: "4,14,24,34,44,54 * * * *" }]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+  issues: write
+  id-token: write   # proves to the WOLF server that this is our job (reads the two files to see how old they are)
+concurrency: { group: wolf-uptime }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            trade/engine/uptime.py
+            trade/engine/vault.py
+          sparse-checkout-cone-mode: false
+      - run: python3 trade/engine/uptime.py
+        env:
+          GITHUB_TOKEN: "${{ github.token }}"
+          NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"
+          NTFY_TOKEN: "${{ secrets.NTFY_TOKEN }}"

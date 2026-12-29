@@ -182,6 +182,8 @@ function privacy(){
      ['Backup','only when you tap it. One copy, encrypted on the server, replaced by the next one, deleted with the account. The server holds the key, so this is not end-to-end encryption: whoever runs the server could open it.'],
      ['Alerts','an address of this phone for push messages and your alert choices. Kept until you turn alerts off.'],
      ['Rooms','your public name and what you post. Others can read it. Deleted when you delete the post or the account.'],
+     ['Live prices','this phone asks Yahoo and Binance itself, so they see your internet address and which names WOLF shows you. The WOLF server gives the rest.'],
+     ['Faults in the app','one short line about what went wrong, the page and the version. Never names of stocks, amounts, trades or your e-mail. You can read the list in Settings.'],
      ['Broker link','only if you use it: your broker keys go through a bridge to your broker.']].map(function(x){return '<div style="margin-top:8px"><b style="font-weight:600">'+x[0]+':</b> '+x[1]+'</div>'}).join('')+'</div>'
    +'<div style="'+bx+'"><b>Who can see it.</b> The owner of WOLF runs the server and can see accounts, e-mail addresses and Rooms posts there. Decision files, trades and costs stay on this phone unless you back them up. WOLF contains no advertising and no tracking code. News links, TradingView and price sources are other companies: when they load, they see your internet address.</div>'
    +'<button class="chip" id="pvEx" style="'+btn+'">📤 Export my data (file)</button>'
