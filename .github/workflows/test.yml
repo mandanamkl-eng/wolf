@@ -9,7 +9,21 @@ permissions:
   contents: read
 concurrency: { group: "wolf-tests-${{ github.ref }}", cancel-in-progress: true }
 jobs:
+  # exactly these files passed before (newest finished run of the same tree, on this repository): not tested again. So an undo back to an earlier tested state is ready in about a minute
+  known:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read }
+    outputs: { green: "${{ steps.k.outputs.green }}" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false }
+      - id: k
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: sh trade/tools/tested_before.sh "$GITHUB_REPOSITORY" "$(git rev-parse 'HEAD^{tree}')" "$GITHUB_RUN_ID" | tee -a "$GITHUB_OUTPUT"
   test:
+    needs: known
+    if: needs.known.outputs.green != 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -39,3 +53,22 @@ jobs:
         run: |   # the same invented data as above; the app now on main is the "old app" of the saved-data test
           git fetch -q --depth=1 origin main && mkdir -p /tmp/old && git archive FETCH_HEAD trade | tar -x -C /tmp/old
           WOLF_OLD_TRADE=/tmp/old/trade WOLF_TEST_DATA="$WOLF_FIX" NODE_PATH=/tmp/nm/node_modules sh trade/engine/tests/run_browser_tests.sh
+  # the mark main asks for ("wolf-tested"). It is set on this commit, and on the commit that was merged into the work branch when that one has exactly the same files
+  mark:
+    needs: [known, test]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: write }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - env: { GH_TOKEN: "${{ github.token }}", GREEN: "${{ needs.known.outputs.green }}", TEST: "${{ needs.test.result }}" }
+        run: |
+          if [ "$GREEN" = yes ] || [ "$TEST" = success ]; then S=success; else S=failure; fi
+          for c in HEAD 'HEAD^2'; do
+            h="$(git rev-parse -q --verify "$c^{commit}")" || continue
+            [ "$(git rev-parse "$h^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] || continue
+            gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$h" -f state="$S" -f context=wolf-tested -f description="tests: $TEST, same files green before: $GREEN" -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" -q '[.context,.state]|@tsv'
+          done
+          [ "$S" = success ]
