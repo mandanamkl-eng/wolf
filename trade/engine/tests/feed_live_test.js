@@ -1,4 +1,5 @@
 // Scorecard rows 11 and 12: every price says live or delayed with its source, and a new signal reaches the open app within 10 seconds (asked for with a tiny HEAD request).
+process.env.WOLF_ML='1';   // the real one-section layout
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');const DR=process.env.WOLF_TEST_DATA||path.join(__dirname,'fixture');
 let P=0,F=0;const ok=(c,m,x)=>{if(c)P++;else{F++;console.log('FAIL',m,x===undefined?'':JSON.stringify(x))}};const SH=process.env.SHOTS;
 const rd=f=>JSON.parse(fs.readFileSync(path.join(DR,'trade/data',f),'utf8'));
