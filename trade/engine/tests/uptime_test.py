@@ -51,4 +51,23 @@ seq = iter([['down'], []])
 u.look = lambda: next(seq)
 stat.clear()
 assert run() == 0 and len(said) == 3   # one wrong look alone (a restart) says nothing
-print('uptime: 20 passed, 0 failed')
+# one run looks every 10 minutes for five hours; a look that takes 3 minutes does not shift the next one; a broken look does not end the run; an outage does
+now, seen = [0.0], []
+def one(cost=180, bad=None, end=None):
+    def f():
+        seen.append(now[0]); now[0] += cost
+        if len(seen) == bad:
+            raise OSError
+        if len(seen) == end:
+            raise SystemExit(1)
+    return f
+nap = lambda s: now.__setitem__(0, now[0] + s)
+assert u.watch(300, clock=lambda: now[0], sleep=nap, one=one(bad=3)) == 31 and seen == [600.0 * i for i in range(31)]
+now[0], seen[:] = 0.0, []
+try:
+    u.watch(300, clock=lambda: now[0], sleep=nap, one=one(end=2)); assert False
+except SystemExit as e:
+    assert e.code == 1 and len(seen) == 2
+W = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../.github/workflows/uptime.yml')).read()
+assert '--watch 300' in W and 'timeout-minutes: 330' in W and 'cancel-in-progress: false' in W and 'uptime.yml/dispatches' in W and '!cancelled()' in W and 'contents: write' not in W
+print('uptime: 25 passed, 0 failed')
