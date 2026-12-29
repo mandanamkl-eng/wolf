@@ -11,10 +11,10 @@ try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals
 NM = {'tps': ('🔁 Swing · WOLF 90 ⭐⭐⭐', 0, '2-5 days'), '30m': ('⚡ Scalp ⭐⭐⭐', 0.5, '~1 trading day'), '4h': ('📈 Trend ⭐⭐⭐', 1.5, '~2 weeks'), '4hb': ('📈 Trend ⭐⭐', 1.5, '~2 weeks'), '8h': ('📈 Trend · crypto (experimental)', 2.0, '~2-3 weeks')}
-EXP = {'tps': '84% closed in profit, +0.9% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '60% win, about +0.67% per trade', '4hb': '57% win, about +1.08% per trade', '8h': '56% win, about +0.9% per trade after 2% costs'}
+EXP = {'tps': '84% closed in profit, +0.88% per trade on the money used (QQQ 2005-2026 past-price test, next-open entry, costs included)', '30m': '60% win', '4h': '60% win, about +0.67% per trade', '4hb': '57% win, about +1.08% per trade', '8h': '56% win, about +0.85% per trade after 2% costs'}
 # every alert starts with the app level it belongs to, so people know where to look
 # tested win % and average result per trade (same sources as EXP); calendar days until the rule's time limit closes the trade
-EXPN = {'30m': (60, None), '4h': (60, 0.67), '4hb': (57, 1.08), '8h': (56, 0.9)}
+EXPN = {'30m': (60, None), '4h': (60, 0.67), '4hb': (57, 1.08), '8h': (56, 0.85)}
 MAXD = {'30m': 2, '4h': 21, '4hb': 21, '8h': 30}
 # data-QA review 1 (19 Dec 2026): a win rate is never shown without the test it comes from
 TESTP = {'30m': '60 days of data only', '4h': 'about 2 years of data, 876 trades', '4hb': 'about 2 years of data, 2,805 trades', '8h': 'June 2025 to October 2026, 75 trades in only 9 separate periods, too few to count on'}
@@ -108,7 +108,7 @@ for k, t, tf, s in new:
             msg = (f"{t} reached WOLF 90's buy point, ~{l['px']} (part {u} of 4). A look, not a buy call. You decide.\n"
                    f"This rule passed WOLF's test, but it has no safety stop. If you still buy, WOLF's own test buys in small parts:\n"
                    f"🛑 Safety stop: none. In the test it was down 12% to 24% at worst before it came back, so keep the amount small\n"
-                   f"🎯 When to sell: when the price has bounced back (+{s.get('avg', 0.9)}% on average in the test). WOLF sends a SELL alert if you told the app that you bought\n"
+                   f"🎯 When to sell: when the price has bounced back (+{s.get('avg', 0.88)}% on average in the test). WOLF sends a SELL alert if you told the app that you bought\n"
                    f"💰 Amount: {money}% of the money set aside for WOLF 90\n"
                    f"📊 Tested on old prices, costs included ({(s.get('bt') or 'QQQ 2005-2026').replace('backtest ', '').replace('past-price test ', '').replace(', costs in', '')}): {s.get('win', 84)}% ended in profit, worst trade {s.get('worst', -7)}%. Not real trades, not a promise.\n"
                    f"⏱ Usually 2 to 5 days. {'The next part comes only if it closes lower. ' if u < 4 else 'This is the last part. '}Never with borrowed money.")
