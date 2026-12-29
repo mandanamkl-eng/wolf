@@ -1,6 +1,6 @@
 // WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
 // Network first for everything (so updates and live data always win); the cache is only the fallback.
-const C = 'wt-v251';
+const C = 'wt-v252';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'moon.js', 'moon.css', 'invest-plan.js', 'beginner.js', 'remind.js', 'results.js', 'past-trades.json', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
@@ -66,9 +66,9 @@ self.addEventListener('push', e => {
     const access = await pushGate();
     if (access === 'revoked') {
       try { const s = await self.registration.pushManager.getSubscription(); if (s) { fetch('https://wolf-push.wolf5b66b5.workers.dev/unsub', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: s.endpoint }) }).catch(() => 0); await s.unsubscribe() } } catch (err) {}
-      return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.', icon: 'icon.png', tag: 'wgoff' });
+      return self.registration.showNotification('WOLF', { body: 'WOLF is not active on this phone. Ask the owner for an access code.\n' + NFA, icon: 'icon.png', tag: 'wgoff' });
     }
-    if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.', icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
+    if (access !== 'allowed') return self.registration.showNotification('WOLF', { body: 'New WOLF alert. This phone could not be checked just now, so open WOLF to read it.\n' + NFA, icon: 'icon.png', tag: 'wgoffline', silent: d.kind !== 'sell' });
     const cfg = await cfgGet();
     let silent = !!d.silent;
     try { if (Array.isArray(cfg.qh)) { const h = +new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', hour: '2-digit', hour12: false }).format(new Date()) % 24, [a, b] = cfg.qh; if (a > b ? (h >= a || h < b) : (h >= a && h < b)) silent = true } } catch (err) {}

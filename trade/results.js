@@ -33,7 +33,7 @@ function row(r){const v=r.verdict||{},j=judged(r),fin=v.v?`${pc(v.pct)}${r.kind=
   return `<li><div><b>${X(r.sym)}</b> <span class="mut">${X(when(r.at))}</span></div>${j?pill(v.v,v.by):'<span class="mut">not counted</span>'}<p>${j?X(fin)+X(mk):X(clean(r.title))}${X(ph)}</p></li>`}
 function card(g){const w=n=>g.L.length?100*n/g.L.length:0,few=g.done<ENOUGH,rate=g.done?Math.round(100*g.hit/g.done):null;
   const res=g.done?`<p>${g.trade||g.way>0?`Average ${pc(g.avg)} after costs`:`The price moved ${pc(g.avg)} on average`}${g.market!=null?`. ${g.coin?'Bitcoin':'S&P 500'} at the same time ${pc(g.market)}`:''}.</p>`:'';
-  const base=!g.trade&&g.done?`<p>Hit ${rate} of 100. Any moment: ${g.any} of 100.</p>`:'',tg=g.trade&&g.named?`<p>Target reached: ${g.target} of ${g.named} that named one.</p>`:'';
+  const base=!g.trade&&!few?`<p>Hit ${rate} of 100. Any moment: ${g.any} of 100.</p>`:'',tg=g.trade&&g.named?`<p>Target reached: ${g.target} of ${g.named} that named one.</p>`:'';
   return `<details class="arK" data-ark="${X(g.k)}"><summary><b>${X(g.name)}</b><span class="mut">${X(g.sub)}</span><span class="arN">${g.L.length} alert${g.L.length>1?'s':''}: <b class="h">${g.hit} hit</b>, <b class="m">${g.miss} missed</b>, ${g.open} open</span>
     <span class="arB" aria-hidden="true"><i class="h" style="width:${w(g.hit)}%"></i><i class="m" style="width:${w(g.miss)}%"></i></span>${tg}${res}${base}${few?`<p class="mut">Too few to judge: ${g.done} of ${ENOUGH} finished.</p>`:''}</summary><ul>${g.L.map(row).join('')}</ul></details>`}
 const NFA='<p class="arF">Not financial advice</p>';
