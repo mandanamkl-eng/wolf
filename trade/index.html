@@ -1088,7 +1088,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 let LINES=[];try{LINES=JSON.parse(localStorage.getItem('wt_lines')||'[]')||[]}catch(e){LINES=[]}
 const linesSave=()=>{try{localStorage.setItem('wt_lines',JSON.stringify(LINES))}catch(e){};try{pushSync()}catch(e){}};
 // a price line rides on the push server's personal-alert list (same fields as "my trade"): base = price when set, tp/sl = % to the line
-const lineOwn=window.WT_LO=()=>LINES.filter(l=>l&&l.t&&l.b>0&&l.lv>0).slice(-30).map(l=>l.lv>=l.b?{id:l.id,t:l.t,px:l.b,tp:+(100*(l.lv/l.b-1)).toFixed(4)||0.0001,sl:null,wx:false}:{id:l.id,t:l.t,px:l.b,tp:null,sl:+(100*(1-l.lv/l.b)).toFixed(4)||0.0001,wx:false});
+const lineOwn=window.WT_LO=()=>LINES.filter(l=>l&&l.t&&l.b>0&&l.lv>0&&!(l.hit&&Date.now()-l.hit>864e5)).slice(-30).map(l=>l.lv>=l.b?{id:l.id,t:l.t,px:l.b,tp:+(100*(l.lv/l.b-1)).toFixed(4)||0.0001,sl:null,wx:false}:{id:l.id,t:l.t,px:l.b,tp:null,sl:+(100*(1-l.lv/l.b)).toFixed(4)||0.0001,wx:false});
+// one door for every own price alert (the box under the chart and the sheet of alerts.js): '' = saved, otherwise the reason why not
+const linePx=t=>(window.PXL||{})[t]||(D.items[t]||{}).px;
+function lineAdd(t,v){const px=linePx(t);if(!(v>0))return 'Type a price first, or press “Pick on chart”.';if(!(px>0))return 'No live price right now, try again later.';
+  if((D.items[t]||{}).wide&&!CR[t])return 'WOLF reads the price of '+t+' only once an hour, so it cannot send this alert.';
+  if(Math.abs(v/px-1)<0.0005)return 'That is the price right now. Pick a level above or below it.';if(LINES.some(l=>l.t===t&&!l.hit&&Math.abs(l.lv/v-1)<1e-6))return 'You already have this alert.';if(LINES.filter(l=>!l.hit).length>=30)return 'You have 30 price alerts. Remove one first.';
+  LINES.push({id:'L|'+t+'|'+Date.now().toString(36),t,lv:v,b:px,at:Date.now()});linesSave();return ''}
+window.WTL={all:()=>LINES.slice(),add:lineAdd,px:linePx,del(id){LINES=LINES.filter(l=>l.id!==id);linesSave()},hit(id){const l=LINES.find(x=>x.id===id);if(l&&!l.hit){l.hit=Date.now();try{localStorage.setItem('wt_lines',JSON.stringify(LINES))}catch(e){}}}};
 function indJ(a,n=400){// a: [time ms, high, low, close, open, volume]
   if(!a||a.length<60)return null;const c=a.map(x=>x[3]),ema=k=>{const al=2/(k+1);let e=c[0];return c.map(v=>e=e+al*(v-e))};
   const e9=ema(9),e20=ema(20),e50=ema(50),e200=ema(200),m12=ema(12),m26=ema(26),m=m12.map((v,i)=>v-m26[i]);let s=m[0];const ms=m.map(v=>s=s+0.2*(v-s));
@@ -1334,11 +1341,7 @@ document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closes
     if(y<top||y>top+ph)return;if(!WCPICK){wcXAt(sv,e.clientX,e.clientY,false);return}wcPick(false);const v=+sv.dataset.hi-(y-top)*(+sv.dataset.hi-+sv.dataset.lo)/ph,i=$('wcIn');if(i){i.value=+v.toPrecision(v>=1?6:4);const m=$('wcMsg');if(m)m.innerHTML=`Price <b>${N(+i.value)}</b> picked. Press “Alert me” to save it.`;i.scrollIntoView({block:'center'})}
     wcXAt(sv,e.clientX,e.clientY,false);return}
   if(el.dataset.wcadd){const i=$('wcIn'),m=$('wcMsg'),v=parseFloat(String(i&&i.value||'').replace(/\s/g,'').replace(/,(?=\d*$)/,'.').replace(/,/g,'')),px=(window.PXL||{})[t]||(D.items[t]||{}).px;
-    if(!(v>0)){if(m)m.textContent='Type a price first, or press “Pick on chart”.';return}
-    if(!(px>0)){if(m)m.textContent='No live price right now, try again later.';return}
-    if(Math.abs(v/px-1)<0.0005){if(m)m.textContent='That is the price right now. Pick a level above or below it.';return}
-    if(LINES.length>=30){if(m)m.textContent='You have 30 price alerts. Remove one first.';return}
-    LINES.push({id:'L|'+t+'|'+Date.now().toString(36),t,lv:v,b:px,at:Date.now()});linesSave();wcRedraw(t);
+    const er=lineAdd(t,v);if(er){if(m)m.textContent=er;return}wcRedraw(t);
     const m2=$('wcMsg');if(m2)m2.innerHTML=(localStorage.getItem('wt_push')==='1'?'✅ Saved. You get a notification when the price crosses your line (checked about every 5 minutes, so the price may have moved a little by the time it arrives).':'✅ Saved. <b>Turn on the 🔔 bell</b> to get the notification.')}});
 document.addEventListener('click',e=>{if(e.target&&e.target.id==='tvFull'){e.preventDefault();tvPage()}});
 // owner 18 Dec 2026: swipe the page sideways (left or right) to get back to Home, from a stock page or any other tab.
@@ -4543,6 +4546,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
       ${tg('allsell',np.allsell,E2.np_all,E2.np_alld)}
       <div class="mut" style="font-size:12px;margin:12px 0 0">Information, never an order</div>
       ${tg('turn',np.turn,'👀 Info alerts','The yellow line turning on 4h and Daily, or on 1h from low while both rise, Cycle and Momentum turns, big jumps, rare rules. AI stocks, coins and your watchlist. You decide.')}
+      ${window.WAL?WAL.row():''}
       <div class="mut" style="font-size:12px;margin:12px 0 0">${E2.np_soundh}</div>
       ${tg('quiet',np.quiet,E2.np_quiet,E2.np_quietd)}
       ${tg('qh',np.qh,'🌙 Quiet hours 22:00–07:00 (Oslo)','Alerts still arrive and stay in 📬, but without sound at night.')}
@@ -4819,4 +4823,4 @@ function emSwap(root){if(!root||localStorage.getItem('wt_emoji')==='1')return;co
   while(n=w.nextNode()){EMR.lastIndex=0;if(EMR.test(n.nodeValue)){let p=n.parentNode,ok=true;while(p&&p!==document.body){if(EMSKIP.test(p.nodeName)||p.isContentEditable){ok=false;break}p=p.parentNode}if(ok)L.push(n)}}
   L.forEach(t=>{const sp=document.createElement('span');sp.className='emw';EMR.lastIndex=0;sp.innerHTML=emEsc(t.nodeValue).replace(EMR,(m,k)=>emSvg(k));if(t.parentNode)t.parentNode.replaceChild(sp,t)})}
 try{emSwap(document.body);new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')emSwap(m.target);else m.addedNodes.forEach(x=>{if(x.nodeType===1||x.nodeType===3)emSwap(x)})}}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
-</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='rooms.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='lens.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='invest-plan.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='beginner.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='remind.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='results.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='moon.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>
+</script><nav id="nav" class="bnav"></nav><script>{const s=document.createElement('script');s.src='tvlink.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='account.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='rooms.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='lens.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='invest-plan.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='beginner.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='remind.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='results.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='alerts.js?v='+BUILD;document.body.appendChild(s)}{const s=document.createElement('script');s.src='moon.js?v='+BUILD;document.body.appendChild(s)}</script></body></html>
