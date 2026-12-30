@@ -1026,11 +1026,11 @@ html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .m>summary{color:var(--ink)}
 html.ml:not(#x):not(#y):not(#z):not(#w) #bgP .c button{padding:8px 12px}
 
 /* 28 Dec 2026: the moon of a symbol page, its words under it, and a thin line round every row that opens */
-html.ml:not(#x):not(#y) .det>h2:has(.mnDial){margin:4px 0 12px!important;grid-template-rows:56px 1fr auto;row-gap:2px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.mlNm{align-self:start}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.symmn{grid-row:1/3;margin:0 0 6px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>small{grid-row:3;grid-column:1/-1}
-html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:184px!important;height:191px!important;margin:0;filter:none!important}
+html.ml:not(#x):not(#y) .det>h2:has(.mnDial){margin:4px 0 12px!important;grid-template-rows:56px auto 1fr auto;row-gap:2px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.mlNm{align-self:start}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>.symmn{grid-row:1/4;margin:0 0 6px}html.ml:not(#x):not(#y) .det>h2:has(.mnDial)>small{grid-row:4;grid-column:1/-1}
+html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:184px!important;height:177px!important;margin:0;filter:none!important}
 .mnDial{--mnY:#F2C230;--mnN:#111726;--mnM:#E9D3A0;--mnE:rgba(233,211,160,.4)}[data-theme=nordic] .mnDial{--mnY:#9A6A00;--mnN:#E3D9C4;--mnM:#E2BE6E;--mnE:rgba(150,110,40,.6)}
 .mnDial text{font:500 10.5px/1 var(--ui);letter-spacing:.01em;text-anchor:middle;fill:var(--mut)}.mnDial .mnY{fill:var(--mnY)}.mnDial .mnSg{font-weight:600;font-size:13px}.mnDial .mnQ{fill:var(--acc);font-size:13px}
-@media(max-width:350px){html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:168px!important;height:174px!important}}
+@media(max-width:350px){html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:156px!important;height:150px!important}}
 .mnSt{margin:0 0 4px}.mnStH{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.mnNx p{margin:18px 2px 10px;font:400 15px/1.45 var(--ui);color:var(--ink)}html.ml:not(#x):not(#y):not(#z) .mnNx p>.mut{display:block;font-size:14px}
 .mnSt .chip{min-width:0;min-height:44px;margin:0;padding-inline:4px}
 html.ml:not(#x):not(#y) .mnSt .chip.on{background:var(--tile)!important;border-color:var(--acc)!important;color:var(--ink)!important}
@@ -1253,3 +1253,42 @@ html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=company] #view h2 .symmn u{
 @media(max-width:359px){html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=company] #view h2:has(.symmn){gap:2px 4px;padding-right:112px!important}html.ml:not(#x):not(#y):not(#z):not(#w) body[data-pg=company] #view h2 .symmn{width:108px}}
 /* a small phone: a long value of a fact table breaks into two lines, so that its label is not squeezed into six (judge, 30 Dec 2026) */
 @media(max-width:359px){html.ml:not(#x):not(#y) .dfK td{white-space:normal;max-width:46vw}html.ml:not(#x):not(#y) .dfK th{min-width:42vw}}
+
+/* the first Buy (owner, 30 Dec 2026): no amount or no broker known: a calm frame, never the green Buy */
+html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-ask]>*:not(.hmoon){display:none!important}html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-ask]{background:none!important;border:0!important;min-height:0!important;padding:0!important;pointer-events:none}html.ml:not(#x):not(#y):not(#z):not(#w) #mth[data-ask]::after{display:none!important}
+html.ml:not(#x):not(#y):not(#z):not(#w) body:not([data-lv=beg]) #mth[data-ask]{display:none!important}
+html.ml:not(#x):not(#y) .mlAskF{width:100%;box-sizing:border-box;padding:14px 12px;border:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:20px;text-align:center}
+html.ml:not(#x):not(#y) .mlAskF b{display:block;font:700 22px/1.25 var(--ui);color:var(--ink)}html.ml:not(#x):not(#y) .mlAskF small{display:block;margin-top:2px;font:400 16px/1.4 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) .mlAsk{width:100%;min-height:54px;padding:12px 16px;border:0;border-radius:18px;background:var(--acc);color:var(--bg);font:700 18px/1.2 var(--ui);cursor:pointer}
+/* phone: the head in two rows (owner, 30 Dec 2026) */
+@media(min-width:360px) and (max-width:599px){
+html.ml.hd2:not(#x):not(#y):not(#z) .wrap>.hdr{min-height:50px;gap:2px!important}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div{position:relative;width:112px;height:50px;flex:none}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div>h1{position:absolute;left:4px;top:0;margin:0;font-size:16px!important;line-height:20px!important;letter-spacing:.32em!important;pointer-events:none}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div>#lvT{position:absolute;left:0;top:6px;margin:0;padding:0;width:112px}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div>#lvT .seg{gap:0!important;margin:0!important;padding:0!important}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div>#lvT .seg button{height:44px;min-height:44px!important;min-width:44px;padding:18px 4px 0!important;font-size:15px!important;line-height:20px;text-align:start}
+html.ml.hd2:not(#x):not(#y):not(#z) .hdr>div>#lvT .seg button+button{padding-left:12px!important}
+html.ml.hd2:not(#x):not(#y):not(#z) #topL.e{display:none!important}
+html.ml.hd2:not(#x):not(#y):not(#z) #f>#lvb{position:absolute;right:14px;top:0;height:56px;margin:0!important;padding:0!important;border:0!important;width:auto;gap:6px;pointer-events:none;z-index:2;font-size:14px;background:none}
+html.ml.hd2:not(#x):not(#y):not(#z) #f>#lvb :is(.mc,.sp,.ag,i){display:none!important}html.ml.hd2:not(#x):not(#y):not(#z) #f>#lvb .ms{font-size:14px;color:var(--ink)}
+html.ml.hd2:not(#x):not(#y):not(#z) #f:is(:focus-within,:has(input:not(:placeholder-shown)))>#lvb{display:none!important}
+}
+@media(min-width:360px) and (max-width:379px){html.ml.hd2:not(#x):not(#y):not(#z) #f input{font-size:16px!important;padding-left:44px!important}}
+html.ml:not(#x) .lvb i{font-style:normal}
+html.ml #mtc[data-mt]::after{content:attr(data-mt) "\A Not financial advice"!important;white-space:pre-line}
+html.ml:not(#x):not(#y):not(#z):not(#w) .mlFront .mlFrC:has(>.mlAskF){background:var(--card)!important;border-color:var(--line)!important;--fg:var(--ink);color:var(--ink)}
+/* the moon's two readings in words, beside it (owner, 30 Dec 2026) */
+html.ml .mnR{--mnY:#F2C230}[data-theme=nordic] .mnR{--mnY:#9A6A00}
+html.ml:not(#x):not(#y) .det>h2>.mnR{grid-column:1/3;grid-row:3;align-self:center;display:grid;gap:8px;margin:4px 0 8px;letter-spacing:0;text-align:left;min-width:0}
+html.ml:not(#x):not(#y) .det>h2>.mnR>span{position:relative;display:block;padding-left:17px}
+html.ml:not(#x):not(#y) .det>h2>.mnR>span::before{content:'';position:absolute;left:0;top:5px;width:10px;height:10px;border-radius:50%;background:var(--ink)}html.ml:not(#x):not(#y) .det>h2>.mnR>.mnRm::before{background:var(--mnY)}
+html.ml:not(#x):not(#y) .det>h2>.mnR small{display:block;margin:0;font:400 15px/20px var(--ui)!important;color:var(--mut)!important}
+html.ml:not(#x):not(#y) .det>h2>.mnR b{display:block;font:600 17px/22px var(--ui)!important;color:var(--ink)!important;letter-spacing:0!important;text-transform:none}
+@media(max-width:419px){html.ml:not(#x):not(#y) .det>h2>.mnR b{font-size:16px!important}}@media(min-width:351px) and (max-width:379px){html.ml:not(#x):not(#y) .det>h2>.symmn svg.mnDial{width:168px!important;height:162px!important}}
+/* one question at a time on Home for somebody who does not know where to begin (steps.js) */
+html.ml:not(#x):not(#y) .stp{margin:12px 0 4px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--card);display:grid;gap:10px;text-align:left}
+html.ml:not(#x):not(#y) .stp small{font:600 14px/1.3 var(--ui);color:var(--mut)}html.ml:not(#x):not(#y) .stp h2{margin:0;font:700 21px/1.25 var(--ui);color:var(--ink);outline:0}html.ml:not(#x):not(#y) .stp p{margin:0;font:400 15px/1.45 var(--ui);color:var(--mut)}
+html.ml:not(#x):not(#y) .stp .bgK button{color:var(--ink)}html.ml:not(#x):not(#y) .stp .stpS{color:var(--ink)}html.ml:not(#x):not(#y) .stpS button{min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 15px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.ml:not(#x):not(#y):not(#z) #mtc[data-stp]>.mlTok:not(.ty):has([data-tok=add]:only-child),html.ml:not(#x):not(#y):not(#z) #mtc[data-stp]>.rmOff{display:none!important}
+html.ml:not(#x):not(#y) .mlSgP .mlAsk{margin-top:10px}html.ml:not(#x):not(#y) .mlSgP .rmP{margin:6px 0 0;font-size:14px;color:var(--mut);text-align:left}
