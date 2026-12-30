@@ -11,6 +11,7 @@ so the record is exactly what the backtest code would have done. Writes trade/da
 """
 import sys, json, datetime as dt
 import pandas as pd, numpy as np, yfinance as yf
+import retired
 
 START = '2026-12-15'   # shadow run began (owner chose: 2 weeks silent, then alerts)
 
@@ -67,7 +68,7 @@ def main(syms_files, out_path):
     syms = []
     for f in syms_files:
         for s in open(f).read().split():
-            if not s.startswith('^') and s not in syms: syms.append(s)
+            if not s.startswith('^') and s not in syms and not retired.blocked(s): syms.append(s)   # SATS now belongs to another company
     D = yf.download(syms + (['SPY'] if 'SPY' not in syms else []), period='2y', interval='1d', auto_adjust=True, group_by='ticker', threads=True, progress=False)
     spy = D['SPY']['Close'].dropna(); spy_ok = spy > spy.rolling(200).mean()
     allt = []

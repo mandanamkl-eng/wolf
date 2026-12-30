@@ -31,7 +31,7 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
   else if('albell' in d){const s=document.getElementById('sheet');if(s)s.remove();const b=document.getElementById('bell');if(window.WREM&&WREM.turnOn)WREM.turnOn();else if(b)b.click()}
   else{W.del(d.ald);const M=document.getElementById('alM');if(M)M.innerHTML=M.dataset.all?list('',true):list(sym());mark()}});
 // the button stands beside the star on the page of a name; it says how many alerts wait there
-function mark(){const s=document.querySelector('#view>.det>.symbar'),fv=document.getElementById('fv');if(!s||!fv)return;const t=sym();if(!t)return;let b=document.getElementById('alB');if(!b){b=document.createElement('button');b.type='button';b.id='alB';b.className='chip';fv.before(b)}
+function mark(){const s=document.querySelector('#view>.det>.symbar'),fv=document.getElementById('fv');if(!s||!fv||s.parentNode.classList.contains('gone'))return;const t=sym();if(!t)return;let b=document.getElementById('alB');if(!b){b=document.createElement('button');b.type='button';b.id='alB';b.className='chip';fv.before(b)}
   const n=open(t).length,x=n?`Price alert (${n})`:'Price alert';b.dataset.al=t;if(b.textContent!==x)b.textContent=x}
 new MutationObserver(mark).observe(document.getElementById('view'),{childList:true});mark();
 // the app is open and the price gets there: say it here too, once, and keep it in the list as reached
