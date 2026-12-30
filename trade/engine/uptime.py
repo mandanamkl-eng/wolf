@@ -104,6 +104,7 @@ def ntfy(text):
         h['Authorization'] = 'Bearer ' + os.environ['NTFY_TOKEN']
     try:
         urllib.request.urlopen(urllib.request.Request('https://ntfy.sh/' + t, data=text.encode(), headers=h), timeout=15)
+        return True
     except Exception as e:
         print('ntfy:', type(e).__name__)
 
@@ -144,6 +145,8 @@ def watch(minutes, step=600, clock=time.monotonic, sleep=time.sleep, one=main):
 
 
 if __name__ == '__main__':
+    if '--test' in sys.argv:
+        sys.exit(0 if ntfy('Test of the outage alarm. Nothing is wrong.') else 1)
     if '--watch' in sys.argv:
         sys.stdout.reconfigure(line_buffering=True)
         watch(int(sys.argv[sys.argv.index('--watch') + 1]))

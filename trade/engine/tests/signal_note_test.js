@@ -1,0 +1,41 @@
+// 30 Dec 2026: the WOLF server says over the open price line which signal file has changed, and the app reads that file at once (window.sigNote).
+// The line and the data are played here, no server is needed. Measured with real server files: signal_bench.js. The question every 7 s (signal_watch_test.js) stays as the safety net.
+process.env.WOLF_ML='1';
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');let P=0,X=0;const ok=(c,n,d)=>{if(c)P++;else{X++;console.log('FAIL',n,d===undefined?'':JSON.stringify(d).slice(0,500))}};
+const DR=process.env.WOLF_TEST_DATA,co={'access-control-allow-origin':'*','access-control-allow-headers':'*'},LAG=+(process.env.LAG||60),S=t=>new Promise(r=>setTimeout(r,t)),J=JSON.stringify;
+const T=Date.parse('2026-12-17T14:50:00Z'),DAY='2026-12-15 09:30',iso=t=>new Date(t).toISOString().slice(0,19)+'Z';
+const sig=st=>({'4hb':{state:st,entry:60,since:DAY,stop:48,pnl:3,px:62,up:true,z:0,last:{ev:st==='sell'?'sell':'buy',at:st==='sell'?'2026-12-17 09:30':DAY,buy_at:DAY,px:62,r:3}}});
+const dips=o=>({ok:true,why:'',check:{at:'2026-12-16T20:32:00Z',buy:[]},trades:[{id:'KO|dips|2026-12-15',sym:'KO',rule:'big_dip',signal_day:'2026-12-15',buy_day:'2026-12-15',state:'holding',buy:92.75,sell:97.61,stop:81.8,last_day:'2027-01-07',px:92.75,...o}],closed:[]});
+(async()=>{const b=await chromium.launch(),W=[];
+const start=async(lv,file)=>{const T0=Date.now(),now=()=>T+Date.now()-T0,D=file==='dips.json',base=JSON.parse(fs.readFileSync(path.join(DR,'trade/data/elc.json'),'utf8')),I=base.items;for(const k in I)I[k].sig={};I.KO=I.KO||JSON.parse(J(I.SPY));if(!D)I.KO.sig=sig('hold');base.at=iso(T-6e5);
+ const F={'elc.json':J(base),'live.json':J({at:iso(T-7e5),sig:{}}),'dips.json':J(dips()),'m4.json':J({open:{},closed:[],wk:{},intense:{open:null},start:'2026-12-08',mkt:{ok:true},view:{}})},mod={},g={},x={fail:0,lag:LAG,heads:0,ws:null,er:[],F,g,now};
+ const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await c.clock.install({time:T});const p=x.p=await c.newPage();p.on('pageerror',e=>x.er.push(e.message));
+ await p.addInitScript(([lv,k])=>{for(const [a,v] of [['wt_lvl',lv],['wt_gd','0'],['wt_inst','1'],['wt_welcomed','1'],['wt_gate_on','1'],['wt_dev',JSON.stringify({t:'test-key',ok:Date.now(),role:'user',name:'Test'})],['wt_pos',JSON.stringify({[k]:{px:92,amt:1000,cur:'$',ts:Date.parse('2026-12-15T14:40:00Z')}})]])localStorage.setItem(a,v)},[lv,D?'KO|dips|2026-12-15':'KO|4hb|'+DAY]);
+ await p.routeWebSocket(/^wss:\/\/vps-ac631ce1/,w=>{x.ws=w;w.onMessage(()=>{})});
+ await p.route(/^https:\/\/vps-ac631ce1\.vps\.ovh\.net\/data\//,async r=>{const q=r.request(),m=/^\/data\/(trade|root|wide)\/(.+)$/.exec(new URL(q.url()).pathname),n=m&&m[2],hd=q.method()==='HEAD';if(q.method()==='OPTIONS')return r.fulfill({status:204,headers:co});
+  if(m[1]==='trade'&&F[n]){const h={...co,'last-modified':new Date(mod[n]||T-6e5).toUTCString()};if(hd){x.heads++;return x.quiet?r.fulfill({status:500,headers:co,body:''}):r.fulfill({status:200,headers:h,body:''})}g[n]=(g[n]||0)+1;const body=F[n];await S(x.lag);if(x.fail>0){x.fail--;return r.abort()}return r.fulfill({status:200,headers:h,contentType:'application/json',body})}
+  await S(LAG);if(n==='px.json')return r.fulfill({status:200,headers:{...co,'last-modified':new Date(now()-3e4).toUTCString()},contentType:'application/json',body:hd?'':J({at:iso(now()-3e4),ses:'reg',px:{KO:93}})});
+  const f=path.join(DR,m[1]==='trade'?'trade/data':m[1]==='root'?'data':'wide',n);if(!fs.existsSync(f))return r.fulfill({status:404,headers:co,body:''});return r.fulfill({status:200,headers:co,contentType:'application/json',body:hd?'':fs.readFileSync(f)})});
+ await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(5000);
+ x.has=()=>p.evaluate(()=>/Sell KO|Sell now|says Sell|1 to sell/i.test(document.getElementById('view').innerText));
+ x.change=()=>{if(D)F[file]=J(dips({state:'sell',why:'target',px:97.7}));else if(file==='live.json')F[file]=J({at:iso(now()),sig:{KO:sig('sell')}});else{I.KO.sig=sig('sell');base.at=iso(now());F[file]=J(base)}mod[file]=Math.floor(now()/1000)*1000};
+ x.tell=(f=file)=>x.ws.send(J({t:'file',f:{[f]:mod[f]||T-6e5}}));x.wait=async ms=>{const t0=Date.now();while(Date.now()-t0<ms){if(await x.has())return Date.now()-t0;await S(20)}return null};x.end=()=>c.close();return x};
+const run=async(lv,file)=>{const nm=`${lv} ${file}: `,x=await start(lv,file);ok(!!x.ws,nm+'the price line is open');ok(!await x.has(),nm+'nothing to sell before the change');x.quiet=true;   // the 7-second question gets no answer here: only the message can bring the signal
+  const g0={...x.g};x.change();x.tell();const t=await x.wait(6000);W.push(t);ok(t!==null&&t<1500,nm+'the Sell stands on the screen at once',t);console.log(nm+(t===null?'never':t+' ms'));await S(400);
+  for(const f in x.F)ok((x.g[f]||0)-(g0[f]||0)===(f===file?1:0),nm+f+(f===file?' is read once':' is not read'),[g0[f],x.g[f]]);
+  const g1=x.g[file];x.tell();await S(300);ok(x.g[file]===g1,nm+'the same message twice: not read again');x.quiet=false;await x.p.waitForTimeout(7600);ok(x.g[file]===g1||file==='dips.json',nm+'the 7-second question finds nothing new after it',[g1,x.g[file]]);
+  x.ws.send(J({t:'file',f:{'evil.json':5,'../x':9}}));x.ws.send(J({t:'file'}));x.ws.send(J({t:'file',f:'no'}));x.ws.send(J({t:'px',d:{KO:[91,T+1e7]}}));await S(200);ok(!x.er.length,nm+'odd messages do no harm',x.er);await x.end()};
+await Promise.all([['pro','elc.json'],['beg','elc.json'],['pro','live.json'],['beg','dips.json']].map(a=>run(...a)));
+// the reading fails on the way: the 7-second question brings it, not the 2-minute one
+{const x=await start('beg','elc.json');x.change();x.fail=1;x.tell();const t=await x.wait(12000);ok(t!==null&&t<9000,'the file did not arrive: asked again within 7 s',t);console.log('lost file: '+t+' ms');await x.end()}
+// a message during a reading that still holds the old file
+{const x=await start('pro','elc.json');x.quiet=true;x.lag=1500;x.p.evaluate(()=>{sigNote({'elc.json':12345000})});await S(400);x.change();x.lag=LAG;x.tell();const t=await x.wait(6000);ok(t!==null&&t<3000,'a message while the old file is still coming: the new one is read after it',t);console.log('during a reading: '+t+' ms');await x.end()}
+// in the background nothing is read; on return the app reads by itself
+{const x=await start('beg','elc.json');x.quiet=true;await x.p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true})});const g=x.g['elc.json'];x.change();x.tell();await S(800);ok(x.g['elc.json']===g,'in the background nothing is read');
+ await x.p.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>false});document.dispatchEvent(new Event('visibilitychange'))});ok((await x.wait(4000))!==null,'back in front: the signal is there');await x.end()}
+// a dead price line: no message can come, the 7-second question brings the signal
+{const x=await start('beg','elc.json');await x.ws.close();await S(300);x.change();const t=await x.wait(12000);ok(t!==null&&t<10000,'the price line is cut: the 7-second question brings the signal',t);console.log('line cut: '+t+' ms');await x.end()}
+// who has no phone key: a new phone before its code is typed, or one whose access was taken back. It sees the code page and reads no signal at all, so nothing can be late there. (The 7 days without the server are for a phone that HAS its key.)
+{const c=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),p=await c.newPage(),q=[];await p.route(/\/gate\/me$/,r=>r.fulfill({status:401,headers:co,contentType:'application/json',body:'{"ok":false}'}));p.on('request',r=>{if(/vps-ac631ce1.*\/data\//.test(r.url()))q.push(r.url())});await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(4000);
+ ok(await p.evaluate(()=>!!document.getElementById('wgate')&&document.documentElement.classList.contains('wg-lock')&&!document.getElementById('view').offsetParent),'a phone without a key sees only the code page');ok(!q.length,'and asks the server for no signal file',q);await c.close()}
+await b.close();console.log(`signal note: ${P} passed, ${X} failed`);process.exit(X?1:0)})();
