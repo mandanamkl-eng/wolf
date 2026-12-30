@@ -186,7 +186,7 @@ function roomsHandle(req, res, u) {
 const failReq = (req, res, e) => { log('request failed', String(req.url || '').split('?')[0], e && e.message); try { if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); } res.end('{"ok":false,"why":"server error"}'); } catch (x) { } };
 const server = http.createServer((req, res) => { try { const r = route(req, res); if (r && typeof r.catch === 'function') r.catch(e => failReq(req, res, e)); } catch (e) { failReq(req, res, e); } });
 function route(req, res) {
-  res.setHeader('X-Wolf-Relay', '20261222c');   // which server file is running (no private information)
+  res.setHeader('X-Wolf-Relay', '20261229a');   // which server file is running (no private information)
   secHeaders(res); cors(req, res);
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.statusCode = 400; return res.end('bad request\n'); }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
@@ -195,6 +195,9 @@ function route(req, res) {
   if (u.pathname.startsWith('/acct/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return accounts.handle(req, res, u); }
   if (u.pathname.startsWith('/rooms/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return roomsHandle(req, res, u); }
   if (u.pathname.startsWith('/data/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); } return vault.serveData(req, res, u, gate.allowed, keyOf); }
+  if (u.pathname.startsWith('/care/')) { if (req.headers.origin && !okOrigin(req.headers.origin)) { res.statusCode = 403; return res.end('{}'); }   // faults of all phones in one list, sealed backups (see vault.js, care)
+    vault.care.handle.names = () => Object.fromEntries((gate.ownerApi({ role: 'owner', id: '' }, 'list', {})[1].devices || []).map(d => [d.id, d.name]));
+    return vault.care.handle(req, res, u, gate.deviceByToken(keyOf(req))); }
   if (u.pathname.startsWith('/tv/')) return tvhook.handle(req, res, u, gate, okOrigin);
   if (u.pathname.startsWith('/vault/')) return vault.vaultApi(req, res, u, { activeIds: gate.activeIds }).catch(() => { try { res.statusCode = 500; res.end('{}'); } catch (e) { } });
   if (u.pathname === '/health') {
