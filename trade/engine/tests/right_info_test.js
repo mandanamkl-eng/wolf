@@ -44,7 +44,7 @@ const rv=await ev("(()=>{const d=document.createElement('div');d.innerHTML=mdlRe
 ok(+rv[0]===rv[3]&&+rv[1]===rv[4]&&rv[6].includes(rv[0]+' finished, '+rv[1]+'%'),'Review and the one record agree '+JSON.stringify(rv));console.log('review',JSON.stringify(rv).slice(0,200));
 // one set of support and resistance: the first line of the WOLF chart is the line of the Price cycle chart on the same candles; agree_test does all names (I16)
 await ev("open('NVDA')");await p.waitForTimeout(1500);
-const sr=await ev("(()=>{let n=0,b=[];for(const t in D.items)for(const f of ['1h','4h','1d','1w']){const x=(D.items[t].tf||{})[f];if(!x||!x.pc||!x.pc.length||!x.ind)continue;const m=mainSR(x),q=srOne(x,wcSR(x.ind,{}));n++;if(m.r!=null&&q.r[0]!==m.r||m.s!=null&&q.s[0]!==m.s||q.r[1]<=q.r[0]||q.s[1]>=q.s[0])b.push(t+f)}return [n,b]})()");
+const sr=await ev("(()=>{let n=0,b=[];for(const t in D.items)for(const f of ['1h','4h','1d','1w']){const x=(D.items[t].tf||{})[f];if(!x||!x.pc||!x.pc.length||!x.ind)continue;const m=srNow(t,D.items[t],kind(t)==='crypto',f),q=srOne(t,D.items[t],f);n++;if(m.r!=null&&q.r[0]!==m.r||m.s!=null&&q.s[0]!==m.s||q.r[1]<=q.r[0]||q.s[1]>=q.s[0])b.push(t+f)}return [n,b]})()");
 ok(sr[0]>0&&!sr[1].length,'one support and resistance per timeframe '+JSON.stringify(sr));console.log('sr',sr[0]);
 const lt=await ev("(()=>{const h=levelsCard(D.items.NVDA).replace(/<[^>]+>/g,' ');return h})()");ok(!/\\b[RS][123]\\b/.test(lt)&&/Not support or resistance/.test(lt)&&/How far the price usually moves/.test(lt),'usual moves are not called R and S '+lt.slice(0,200));
 // one rule, one name on every page (B9)
