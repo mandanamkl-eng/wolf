@@ -1037,5 +1037,7 @@ html.iosapp body::before{content:'';position:fixed;top:0;left:0;right:0;height:v
 @media(max-width:359px){html.ml:not(#x):not(#y) .phR>.phL:first-child>span:first-child{font-size:16px}html.ml:not(#x):not(#y) .phR>.phL>b{font-size:19px!important}}
 /* owner 29 Dec 2026: "Not financial advice" stands in every section that gives a signal or an opportunity, not only at the foot of the page */
 :is(#mtc,.det>.mlFront>.mlFrC,.det>.actcard,.det>.moonc,.det>.sum:has(>#bc),.det>.mlGd,.det>details.tfg[open],#rare,#mdl,#focC[open],#sgTodo,details[data-f2=sig][open],body[data-pg=sig] #view>details.sum[open])::after{content:'Not financial advice';display:block;grid-column:1/-1;flex-basis:100%;margin:10px 0 2px;font:400 12px/1.4 var(--ui);letter-spacing:0;text-align:center;color:var(--mut)}
+/* on the filled Buy, Sell and Wait panel the line has the panel's own ink; grey on red was 1.2 to 1 and could not be read (30 Dec 2026) */
+html.ml:not(#x):not(#y) .det>.mlFront>.mlFrC::after,html.ml:not(#x):not(#y) .mlFrC .rmN{color:var(--fg)}
 /* one-screen Home in Simple: the line stands in the gap that was already there, so that More stays on the first screen */
 body[data-lv=beg].mlSoloH #mtc::after{margin:8px 0 -24px!important;line-height:16px!important}

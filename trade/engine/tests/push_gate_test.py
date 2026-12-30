@@ -49,6 +49,19 @@ def sells(np_=None):
     try: return run({'d1'})
     finally: M[:] = old; subs[:] = olds
 ok(sells() == ['trend'], 'SELL by another rule does not reach the holder of WOLF Swing: ' + str(sent)); ok(sells({'allsell': True}) == ['swing', 'trend'], 'unless that phone asked for every SELL: ' + str(sent)); os.path.exists(KEEP) and os.remove(KEEP)
+# 30 Dec 2026: such a phone holds KO by another rule, and the app says Keep: the message says whose sale it is, never only "Sell now"
+import re, subprocess
+def shown(pid, pos, sym='KO'):
+    got = []; keep = m.webpush; m.webpush = lambda **k: got.append(json.loads(k['data'])); old = M[:]; olds = subs[:]
+    M[:] = [dict(kind='sell', title=f'🔴 SELL {sym} · Trend 4h', body='Sell now ~62\nWhy: x\nResult about 3%', sym=sym, pid=pid, url='x')]; subs[:] = [dict(id='s:9', sub={'endpoint': 'x'}, dev='d1', pos=pos, np={'allsell': True})]
+    try: pushlib.gate_ids = lambda: {'d1'}; pushlib.webpush_all(M); d = got[0]
+    finally: m.webpush = keep; M[:] = old; subs[:] = olds
+    sw = open(os.path.join(here, '..', '..', 'sw.js')).read(); fn = sw[sw.index('function oneLine('):sw.index("self.addEventListener('push'")]
+    return d['title'], subprocess.run(['node', '-e', fn + 'const d=JSON.parse(process.argv[1]);process.stdout.write(oneLine(d.body,d.kind))', json.dumps(d)], capture_output=True, text=True).stdout
+a, b, c, d = shown('KO|4hb|x', ['KO|m4|y']), shown('KO|4hb|x', ['KO|4hb|x', 'KO|m4|y']), shown('KO|4hb|x', ['PFE|m4|y']), shown('BTC|8h|x', ['BTC|m4|y'], 'BTC')
+ok(a[1].startswith('Not your trade: you hold KO by WOLF Swing') and 'Sell now' not in a[1] and '…' not in a[1], 'held by another rule: the phone says so, uncut: ' + str(a)); ok(b[1].startswith('Sell now') and 'SELL your KO' in b[0], 'own trade: Sell now: ' + str(b))
+ok(c[1].startswith('Sell now'), 'name not held: as before: ' + str(c)); ok('WOLF Crypto' in d[1], 'coin: ' + str(d))
+os.path.exists(KEEP) and os.remove(KEEP)
 # 3 nobody has access
 ok(run(set()) == [], 'empty list = nobody')
 # 4 changeover switch lets old registrations through, but never a phone whose access was taken back

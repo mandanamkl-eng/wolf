@@ -23,9 +23,9 @@ PUSH = []
 # security review 3 (19 Dec 2026): ntfy and the phone-lock check live in pushlib (one place). ntfy = the owner's own opt-in backup,
 # BUY and SELL only, one short line, only to a long random or token-locked topic; nothing here posts to ntfy directly any more.
 try:
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import access, own_only, no_id, ntfy_all as _ntfy
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from pushlib import access, own_only, no_id, not_mine, ntfy_all as _ntfy
 except Exception:   # without the phone lock nothing goes out
-    _ntfy = lambda m: None; access = lambda: (None, False); own_only = lambda s, m: False; no_id = len
+    _ntfy = lambda m: None; access = lambda: (None, False); own_only = lambda s, m: False; no_id = len; not_mine = lambda m, p: None
 def webpush_all(msgs):
     """Direct WOLF Trade notifications (Web Push) to every phone that turned them on in the app. Needs PUSH_URL, PUSH_KEY, VAPID_PRIV."""
     url, key, priv = os.environ.get('PUSH_URL', '').strip(), os.environ.get('PUSH_KEY', '').strip(), os.environ.get('VAPID_PRIV', '').strip()
@@ -66,6 +66,8 @@ def webpush_all(msgs):
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
             mm = dict(m); mm.pop('lv', None)
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            nm = globals().get('not_mine', lambda m, p: None)(m, pos)
+            if nm: mm['body'] = nm + '\n' + str(mm.get('body') or ''); mm['kind'] = 'info'   # 'info': the phone shows this first line, not "Sell now"
             if np.get('quiet'): mm['silent'] = True
             if remind and s.get('own') and remind.hold(s, m, m.get('pid')): continue
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); count(m); told = remind.mark(s, m) if remind and s.get('own') else []
