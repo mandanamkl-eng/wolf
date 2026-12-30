@@ -16,10 +16,10 @@ const shot=(p,n)=>SH?p.screenshot({path:SH+'/'+n+'.png'}):0;
 let p=await mk(390,844);
 ok(await p.locator('#sheet #wlBeg').count()===1,'welcome shows on first run');
 let t=await p.locator('#sheet').innerText();
-ok(/No result is promised/.test(t)&&/guest/i.test(t)&&/optional/.test(t),'welcome: no profit promise, guest + account optional');
+ok(/Nothing is certain: every price is an estimate/.test(t)&&/Not financial advice/.test(t),'welcome: no profit promise, guest + account optional');
 ok(!/profit guaranteed|risk.free|guaranteed/i.test(t.replace(/No result is promised/,'')),'welcome has no guarantee wording');
 await shot(p,'welcome-390-dark');
-await p.click('#wlPro');await p.waitForTimeout(500);
+await p.click('#wlN');ok(/An account is optional/.test(await p.locator('#sheet').innerText()),'welcome, second card: the account is optional');await p.click('#wlPro');await p.waitForTimeout(500);
 ok(await p.evaluate(()=>localStorage.getItem('wt_lvl'))==='pro'&&await p.evaluate(()=>localStorage.getItem('wt_guest'))==='1','Pro level + guest flag stored');
 ok(await p.locator('#sheet #wlBeg').count()===0&&/Turn on your alerts/.test(await p.locator('#sheet').innerText()),'welcome closes and the alert step follows');await p.click('#rmX');await p.waitForTimeout(300);ok(await p.locator('#sheet').count()===0,'the alert step can be skipped');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2000);
@@ -57,7 +57,7 @@ for(const [w,h] of [[320,640],[390,844],[768,1024],[1320,900]])for(const dark of
   ok(await s.locator('#sheet #wlBeg').count()===1,'welcome at '+w+(dark?' dark':' light'));
   const ov=await s.evaluate(()=>{const e=document.querySelector('#sheet .sum');const r=e.getBoundingClientRect();return [document.documentElement.scrollWidth>innerWidth+1,r.left<0||r.right>innerWidth+1]});
   ok(!ov[0]&&!ov[1],'no overflow at '+w+(dark?' dark':' light'));await shot(s,'welcome-'+w+(dark?'-dark':'-light'));
-  await s.click('#wlBeg');await s.waitForTimeout(400);await shot(s,'home-'+w+(dark?'-dark':'-light'));
+  await s.click('#wlN');await s.click('#wlBeg');await s.waitForTimeout(400);await shot(s,'home-'+w+(dark?'-dark':'-light'));
   await s.evaluate(()=>setSheet());await s.waitForTimeout(300);await shot(s,'settings-'+w+(dark?'-dark':'-light'));await s.context().close()}
 
 // 8 REAL accounts through the real server code (server/accounts.js + gate.js on a local port, temp files, mail goes to the outbox file)

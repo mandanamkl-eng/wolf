@@ -15,7 +15,7 @@ for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,h
   if(lv==='beg'){ok(!/EMA|RSI|MACD|WOLF (Swing|Crypto)|Trend 4h|stars|\d%|\d-hour|\b[48]h\b/.test(J),t+' Simple: no rule name, indicator or percentage in the front lines | '+J);
    if(t==='BTC'||t==='ETH')ok(/^WOLF is not buying coins now\. Bitcoin is far under its average price of the last 200 days/.test(r.S[0]||''),t+' Simple: the coin sentence | '+r.S);
    if(t==='BTC'){const on=await p.evaluate(()=>{const e=document.querySelector('[data-offn]');return [e?e.textContent:'',/coin rule is off/.test(document.getElementById('view').textContent)]});ok((on[0]===''||on[0]==='These numbers are from the times WOLF was buying coins.')&&!on[1],'BTC Simple: the note above the past test has no rule word | '+on)}
-   if(t==='PFE')ok(/^Its short-term measure was at a low and has just turned up\.$/.test(r.look[0]||'')&&r.word[0]==='WATCH · not a buy','PFE Simple: the second-rule note names no chart | '+r.look);
+   if(t==='PFE')ok(/^Its short-term measure was at a low and has just turned up\.$/.test(r.look[0]||'')&&r.word[0]==='Watch · not a buy','PFE Simple: the second-rule note names no chart | '+r.look);
    {const o=await p.evaluate(t=>{const o=plainOf(t);return {sh:o.answer.short||'',k:o.answer.k,sg:o.answer.signal||null}},t);
     if(r.S.length&&!/Every condition/.test(r.S[0]))ok(o.sh&&o.sh.split(/\s+/).length<=10&&!/EMA|RSI|rule|\d/.test(o.sh),t+': a short reason of at most ten words, no rule or indicator name | '+o.sh);
     if(t==='BTC')ok(o.sh==='Bitcoin is under its long average. WOLF waits.','BTC: the short reason says the same fact as the full sentence | '+o.sh);
@@ -25,5 +25,5 @@ for(const lv of ['beg','adv']){const c=await b.newContext({viewport:{width:390,h
    const pt=await p.evaluate(()=>[...document.querySelectorAll('details.tap1 b[data-pt]')].map(e=>e.textContent));
    if(r.tap.some(x=>/^In the past this won \d+ times of 100/.test(x)))ok(pt.length&&pt.every(x=>/^Past test: \d+% won, [+-]?[\d.]+% a trade after [\d.]+% costs(, −[\d.]+% after 2% \(eToro\))?\.$/.test(x)),t+' Simple: the exact past test is inside the opened line | '+pt)}
   else{if(t==='BTC')ok(/daily EMA 200, and Bitcoin is \d+% under it/.test(r.S[0]||'')&&/^What the WOLF Crypto rule needs to buy/.test(r.H[0]||''),'BTC Advanced keeps the exact sentence | '+r.S+' | '+r.H);
-   if(t==='PFE')ok(/^By Trend 4h \(2 stars\): Its strength was low on the 4-hour view/.test(r.look[0]||'')&&r.word[0]==='WATCH · not a buy'&&r.tap.some(x=>/^Past test: \d+% won, /.test(x)),'PFE Advanced keeps rule name and past test | '+r.look+' | '+r.tap)}}await c.close()}
+   if(t==='PFE')ok(/^By Trend 4h \(2 stars\): Its strength was low on the 4-hour view/.test(r.look[0]||'')&&r.word[0]==='Watch · not a buy'&&r.tap.some(x=>/^Past test: \d+% won, /.test(x)),'PFE Advanced keeps rule name and past test | '+r.look+' | '+r.tap)}}await c.close()}
 await b.close();console.log(`plain words: ${P} passed, ${F} failed`);process.exit(F?1:0)})().catch(e=>{console.log(e.message);console.log('test crashed: 0 passed, 1 failed');process.exit(1)});

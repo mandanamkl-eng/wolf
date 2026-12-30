@@ -1,0 +1,25 @@
+// Scorecard row 39: on an iPhone in the browser the Home Screen step comes first, with a picture, before the access code and before every other question. Nobody else sees it.
+process.env.WOLF_ML='1';
+const {chromium}=require('playwright');let P=0,X=0;const ok=(c,n,d)=>{if(c)P++;else{X++;console.log('FAIL',n,d===undefined?'':JSON.stringify(d).slice(0,400))}};const SH=process.env.SHOTS;
+const I='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ',UA={ios18:I+'Version/18.6 Mobile/15E148 Safari/604.1',ios26:I+'Version/26.1 Mobile/15E148 Safari/604.1',chrome:I+'CriOS/140.0.0.0 Mobile/15E148 Safari/604.1',insta:I+'Mobile/15E148 Instagram 400.0',ipad:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15',android:'Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36'};
+const FIRST={ios18:/Share.*at the bottom/,ios26:/three dots.*Share/,chrome:/Share.*beside the address/,insta:/Safari/,ipad:/Share.*at the top/};
+(async()=>{const b=await chromium.launch();
+const open=async(ua,o={})=>{const c=await b.newContext({userAgent:UA[ua],viewport:{width:o.w||390,height:844},colorScheme:o.light?'light':'dark',hasTouch:true,deviceScaleFactor:SH?2:1}),p=await c.newPage(),er=[],al=[];p.on('pageerror',e=>er.push(e.message));p.on('dialog',d=>{al.push(d.message());d.dismiss()});
+  await p.addInitScript(o=>{for(const k in o.ls)localStorage.setItem(k,o.ls[k]);if(o.app)Object.defineProperty(navigator,'standalone',{value:true});if(o.light)localStorage.setItem('wt_look','light');if(o.tp)Object.defineProperty(navigator,'maxTouchPoints',{value:5})},{...o,tp:ua==='ipad'});
+  if(o.gate)await p.route(/vps-ac631ce1.*\/gate\//,r=>r.fulfill({status:401,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},contentType:'application/json',body:'{"ok":false}'}));
+  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/');await p.waitForTimeout(2300);return {c,p,er,al}};
+const fit=p=>p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+// 1) the lock screen
+for(const [ua,w] of [['ios18',390],['ios26',390],['ios26',320],['chrome',390],['insta',390],['ipad',820]]){const {c,p,er}=await open(ua,{w,gate:1}),n=ua+' '+w+': ',t=await p.evaluate(()=>{const g=document.getElementById('wgate');return g?g.innerText:''});
+  ok(/^\s*First, put WOLF on your Home Screen/.test(t)&&FIRST[ua].test(t),n+'the step comes first, in the words of this phone',t);ok(/Do not type your code here/.test(t)&&!await p.$('#wgC'),n+'the code is not asked in the browser');
+  const v=await p.evaluate(()=>{const L=[...document.querySelectorAll('#wgate .whS li')];return [L.length,L.every(l=>l.querySelector('svg').getBoundingClientRect().width>=60&&parseFloat(getComputedStyle(l).fontSize)>=16)]});ok(v[0]===3&&v[1],n+'three steps, each with a picture, 16 px',v);ok(await fit(p),n+'nothing runs off the side');
+  if(SH)await p.screenshot({path:`${SH}/gate-${ua}-${w}.png`});await p.click('#wgH');ok(!!await p.$('#wgC')&&!!await p.$('#wgJ'),n+'who wants the browser still gets the code field');ok(!er.length,n+'no page error',er);await c.close()}
+for(const [ua,o] of [['ios26',{app:true}],['android',{}]]){const {c,p}=await open(ua,{...o,gate:1});ok(!!await p.$('#wgC')&&!await p.$('.whS'),ua+(o.app?' from the Home Screen':'')+': the code field at once');await c.close()}
+// 2) a phone that already has access: before the welcome cards
+for(const w of [390,320])for(const light of [false,true]){const {c,p,er}=await open('ios26',{w,light,ls:{wt_wtest:'1'}}),n=`welcome ${w} ${light?'light':'dark'}: `,t=await p.evaluate(()=>(document.getElementById('sheet')||{}).innerText||'');ok(/First, put WOLF on your Home Screen/.test(t)&&/three dots/.test(t)&&!/Next/.test(t),n+'the step is the first card',t);ok(await fit(p),n+'fits');
+  if(SH)await p.screenshot({path:`${SH}/welcome-${w}-${light?'light':'dark'}.png`});await p.click('#wlLt');await p.waitForTimeout(150);ok(!!await p.$('#wlN'),n+'Later opens the normal cards');ok(!er.length,n+'no page error',er);await c.close()}
+{const {c,p}=await open('android',{ls:{wt_wtest:'1'}});ok(!!await p.$('#wlN')&&!await p.$('.whS'),'Android: the normal cards at once');await c.close()}
+// 3) the bell and the line at the bottom lead to the same picture, never to a grey message box
+{const {c,p,al}=await open('ios18',{ls:{wt_welcomed:'1'}});await p.evaluate(()=>document.getElementById('bell').click());await p.waitForTimeout(300);ok(!!await p.$('#sheet .whS')&&!al.length,'the bell shows the steps',al);await p.click('#rmX');
+ const h=await p.evaluate(()=>{const x=document.querySelector('.rmOff');return [x?x.innerText:'',!!document.getElementById('instX')]});ok(/Put WOLF on your Home Screen.*Show me how/.test(h[0])&&!h[1],'the line on Home offers the steps, no box covers it',h);await p.evaluate(()=>document.querySelector('.rmOff').click());await p.waitForTimeout(300);ok(!!await p.$('#sheet .whS'),'and opens them');await c.close()}
+await b.close();console.log(`home step: ${P} passed, ${X} failed`);process.exit(X?1:0)})();
