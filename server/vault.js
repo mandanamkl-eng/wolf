@@ -77,9 +77,12 @@ async function readAll(req, max) {
   for await (const c of req) { n += c.length; if (n > max) throw new Error('too big'); a.push(c); }
   return Buffer.concat(a);
 }
+// Who wants to know at once that a file has changed (30 Dec 2026): relay.js tells the open apps, so that a new signal does not wait for their next question.
+// Only files whose content is really different are named, and only after the whole upload stands in its place.
+let onChange = null; const watch = f => { onChange = f; };
 let pushing = Promise.resolve();
 async function doPush(buf, prefix) {
-  const tmp = fs.mkdtempSync(path.join(DIR, '.in-'));
+  const tmp = fs.mkdtempSync(path.join(DIR, '.in-')), ch = [];
   try {
     await untar(buf, tmp);
     let n = 0;
@@ -89,10 +92,14 @@ async function doPush(buf, prefix) {
       if (!safeRel(rel)) continue;
       const dst = path.join(DIR, rel); fs.mkdirSync(path.dirname(dst), { recursive: true });
       const b = fs.readFileSync(f); fs.writeFileSync(dst + '.tmp', b); fs.renameSync(dst + '.tmp', dst);
-      man.set(rel, sha(b)); n++;
+      const h = sha(b); if (man.get(rel) !== h) ch.push(rel);
+      man.set(rel, h); n++;
     }
     return n;
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally {
+    if (ch.length && onChange) try { onChange(ch.map(rel => ({ rel, m: Math.floor(fs.statSync(path.join(DIR, rel)).mtimeMs / 1000) * 1000 }))); } catch (e) { console.error('vault watch:', e.message); }   // m = the same second as Last-Modified
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---------- HTTP ----------
@@ -230,4 +237,4 @@ const care = (() => {
   let swept = 0; function sweep() { if (Date.now() - swept < DAY) return; swept = Date.now(); try { for (const f of fs.readdirSync(path.join(DIR, 'seal'))) { const p = path.join(DIR, 'seal', f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); } } catch (e) { } }
   return { handle, _reset: () => { E = null; cnt.clear(); tries.clear(); } };
 })();
-module.exports = { init, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR, etagOf, notChanged, care };
+module.exports = { init, watch, doPush, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR, etagOf, notChanged, care };

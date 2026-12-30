@@ -186,7 +186,7 @@ function roomsHandle(req, res, u) {
 const failReq = (req, res, e) => { log('request failed', String(req.url || '').split('?')[0], e && e.message); try { if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); } res.end('{"ok":false,"why":"server error"}'); } catch (x) { } };
 const server = http.createServer((req, res) => { try { const r = route(req, res); if (r && typeof r.catch === 'function') r.catch(e => failReq(req, res, e)); } catch (e) { failReq(req, res, e); } });
 function route(req, res) {
-  res.setHeader('X-Wolf-Relay', '20261229a');   // which server file is running (no private information)
+  res.setHeader('X-Wolf-Relay', '20261230a');   // which server file is running (no private information)
   secHeaders(res); cors(req, res);
   let u; try { u = new URL(req.url, 'http://x'); } catch (e) { res.statusCode = 400; return res.end('bad request\n'); }
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
@@ -262,6 +262,15 @@ setInterval(() => {   // push changed prices once a second
     const mine = ch.filter(s => ws.subs.has(s)); if (mine.length) ws.send(JSON.stringify({ t: 'px', d: pack(mine) }));
   }
 }, 1000);
+// A signal file has changed: every open app hears it in the same moment and reads that file (30 Dec 2026). The message holds only names and times, never a signal;
+// the file itself still asks for the device key. An app that misses the message finds the change with its own question a few seconds later.
+const SIGNAL_FILES = new Set(['trade/elc.json', 'trade/live.json', 'trade/m4.json', 'trade/dips.json']);
+vault.watch(ch => {
+  const f = {}; for (const c of ch) if (SIGNAL_FILES.has(c.rel)) f[c.rel.slice(6)] = c.m;
+  if (!Object.keys(f).length) return;
+  const s = JSON.stringify({ t: 'file', f });
+  for (const ws of wss.clients) { if (ws.readyState !== 1) continue; if (GATE_PRICES && !gate.activeId(ws.devId)) { ws.terminate(); continue; } try { ws.send(s); } catch (e) { } }
+});
 setInterval(() => { for (const ws of wss.clients) { if (GATE_PRICES && !gate.activeId(ws.devId)) { ws.terminate(); continue; } if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; try { ws.ping(); } catch (e) { } } }, 30000);
 setInterval(syncHot, 60000);
 setInterval(loadLists, 10 * 60000);
