@@ -1,23 +1,32 @@
-"""Round logos in trade/logos/ (23 Dec 2026, owner: the coin / company sign beside every name). Sources, both CC0: npm cryptocurrency-icons (coins) and simple-icons (companies). The signs remain
-trademarks of their owners and only name the company. Only symbols checked by hand are listed: same-name traps are left out (Stryker, Lucid, Circle, Render, Monster are other firms there).
-Run:  python3 logos.py <node_modules>     prints the list for LGS in trade/index.html"""
-import json, os, re, sys
-N = sys.argv[1]; O = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'logos')
-COIN = 'BTC ETH SOL XRP ADA DOGE BNB AVAX LINK LTC DOT TRX BCH XLM ICP FIL ETC AAVE UNI ATOM ALGO'.split()
-CO = dict(SUI='sui', NEAR='near', HBAR='hedera', OP='optimism', POL='polygon', NVDA='nvidia', TSLA='tesla', AVGO='broadcom', META='meta', PLTR='palantir', INTC='intel', DELL='dell', SNOW='snowflake', NET='cloudflare', STX='seagate', V='visa', MA='mastercard', AAPL='apple',
- ABBV='abbvie', NFLX='netflix', PANW='paloaltonetworks', SHOP='shopify', UBER='uber', RBLX='roblox', DUOL='duolingo', RDDT='reddit', SPOT='spotify', NKE='nike', SBUX='starbucks', BA='boeing', GS='goldmansachs', PYPL='paypal', ABNB='airbnb', DDOG='datadog', MDB='mongodb', MRK='merck',
- INTU='intuit', OKTA='okta', TEAM='atlassian', HUBS='hubspot', PATH='uipath', GTLB='gitlab', KO='cocacola', MCD='mcdonalds', AXP='americanexpress', CSCO='cisco', ACN='accenture', CAT='caterpillar', GE='generalelectric', FDX='fedex', F='ford', TGT='target', BIDU='baidu', SONY='sony',
- TM='toyota', SAP='sap', SHEL='shell', UAL='unitedairlines', AAL='americanairlines', TTWO='taketwointeractivesoftware', EBAY='ebay', PINS='pinterest', LYFT='lyft', DASH='doordash', NOK='nokia', ADSK='autodesk', FTNT='fortinet', NTAP='netapp', STM='stmicroelectronics', RACE='ferrari',
- GOOGL='google', AMD='amd', QCOM='qualcomm', ARM='arm', COIN='coinbase', HOOD='robinhood', ROKU='roku', NU='nubank', ZM='zoom', U='unity', NXPI='nxp', T='atandt', VZ='verizon', DE='johndeere', UPS='ups', GM='generalmotors', BKNG='bookingdotcom', BABA='alibabadotcom', SNAP='snapchat',
- ERIC='ericsson', BAC='bankofamerica', WFC='wellsfargo', SMCI='supermicro', EA='ea', SPCX='spacex', MSTR='microstrategy', QBTS='dwavesystems')
-D = json.load(open(N + '/simple-icons/data/simple-icons.json')); done = []
-def slug(i):
-    t = i['title'].lower()
-    for a, b in (('+', 'plus'), ('.', 'dot'), ('&', 'and')): t = t.replace(a, b)
-    return i.get('slug') or re.sub('[^a-z0-9]', '', t)
-HEX = {slug(i): i['hex'] for i in D}; os.makedirs(O, exist_ok=True)
-for t in COIN: open(f'{O}/{t}.svg', 'w').write(open(f'{N}/cryptocurrency-icons/svg/color/{t.lower()}.svg').read()); done.append(t)
-for t, k in CO.items():
-    p = re.search(r'<path d="([^"]+)"', open(f'{N}/simple-icons/icons/{k}.svg').read()).group(1); h = HEX[k]; r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4)); ink = '#111' if (.299 * r + .587 * g + .114 * b) > 165 else '#fff'
-    open(f'{O}/{t}.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#{h}"/><path transform="translate(7 7) scale(.75)" fill="{ink}" d="{p}"/></svg>'); done.append(t)
-print(len(done), ' '.join(done))
+"""Round logos in trade/logos/ (owner, 30 Dec 2026: the real logo of every stock and coin, in its own colours; before that the companies were one-colour signs on a disc).
+Every picture stands in the app itself, the phone asks no other site. The logos stay trademarks of their owners and only name the company. Sources per name: trade/logos/SOURCES.md
+Run:  python3 logos.py <folder with source pictures T.png>     writes T.webp (96 px, a disc) and prints the list for LGS in trade/index.html
+A name is left out (it gets the grey badge with its letters) when only a cut piece of the logo, an old logo or another firm of the same name was found."""
+import os, sys
+from PIL import Image, ImageDraw
+S = 96; Q = 4 * S; O = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'logos')
+
+
+def disc(im):
+    """The logo whole inside a disc: white behind it, or its own colour when the picture is a filled tile."""
+    im = im.convert('RGBA'); w, h = im.size; c = [im.getpixel(p) for p in ((1, 1), (w - 2, 1), (1, h - 2), (w - 2, h - 2))]
+    tile = all(p[3] > 250 for p in c) and all(max(abs(a - b) for a, b in zip(c[0], p)) < 12 for p in c)
+    if tile:      # a filled tile whose sign is cut out (see-through) needs the white behind it
+        n = sum(im.getchannel('A').histogram()[:40]); tile = n < w * h * .01
+    bg = c[0][:3] if tile else (255, 255, 255)
+    im = im.crop(im.getbbox()); a = im.getchannel('A'); w, h = im.size; r = 0; px = a.load()
+    for y in range(0, h):      # the furthest painted point from the middle decides the size, so nothing is cut by the edge
+        for x in range(0, w):
+            if px[x, y] > 40: r = max(r, ((x - w / 2) ** 2 + (y - h / 2) ** 2) ** .5)
+    full = not tile and abs(w - h) <= 3 and r <= w / 2 * 1.04      # it is a disc already
+    k = Q / 2 * (1 if full else .74 if tile and max(w, h) else .8) / (w / 2 if tile or full else r)
+    if tile: k = Q / 2 / (((w / 2) ** 2 + (h / 2) ** 2) ** .5) * 1.18
+    im = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); o = Image.new('RGBA', (Q, Q), bg + (255,)); o.alpha_composite(im, ((Q - im.width) // 2, (Q - im.height) // 2)) if im.width <= Q else o.alpha_composite(im.crop(((im.width - Q) // 2, (im.height - Q) // 2, (im.width + Q) // 2, (im.height + Q) // 2)))
+    m = Image.new('L', (Q, Q), 0); ImageDraw.Draw(m).ellipse((0, 0, Q - 1, Q - 1), fill=255); o.putalpha(m); return o.resize((S, S), Image.LANCZOS)
+
+
+if __name__ == '__main__':
+    done = []
+    for f in sorted(os.listdir(sys.argv[1])):
+        if f.endswith('.png'): disc(Image.open(os.path.join(sys.argv[1], f))).save(f'{O}/{f[:-4]}.webp', quality=88, method=6); done.append(f[:-4])
+    print(len(done), ' '.join(done))
