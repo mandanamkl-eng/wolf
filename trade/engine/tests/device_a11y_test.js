@@ -17,6 +17,8 @@ for(const [eng,dn] of profiles){const name=eng+' '+(dn||'desktop');let b;try{b=a
   await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2200);
   const touch=!!dev.hasTouch;const tap=async s=>touch?p.tap(s):p.click(s);
   const noOver=async w=>{const o=await p.evaluate(()=>[document.documentElement.scrollWidth>innerWidth+1]);ok(!o[0],tag+': no horizontal overflow '+w)};
+  // an iPhone in the browser gets the Home Screen step first (scorecard row 39): a dialog that Escape does not close, and "Later" leads on to the welcome
+  if(/iPhone|iPad/.test(dev.userAgent||'')){ok(/First, put WOLF on your Home Screen/.test(await p.locator('#sheet').innerText()),tag+': the Home Screen step comes first');await noOver('home screen step');await p.keyboard.press('Escape');ok(await p.locator('#sheet #wlLt').count()===1,tag+': the Home Screen step is not closed by Escape');await tap('#wlLt');await p.waitForTimeout(400);ok(await p.locator('#sheet #wlBeg').count()===1,tag+': "Later" leads to the welcome')}
   // welcome dialog
   ok(await p.locator('#sheet [role=dialog]').count()===1,tag+': welcome is a dialog');ok(!!(await p.getAttribute('#sheet [role=dialog]','aria-labelledby')),tag+': dialog has a name');
   await noOver('welcome');
