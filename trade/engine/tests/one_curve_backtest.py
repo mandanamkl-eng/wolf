@@ -25,7 +25,7 @@ def run(a):
         E[k], C[k], U[k] = end.as_unit('s').asi8, x.values, W.clock(end, cr, td)
     H, lh = E['1h'], np.log(C['1h']); out = []
     for i in range(1200, len(H) - 60, max(40, (len(H) - 1300) // 110)):
-        t0 = H[i]; j = np.searchsorted(dd, X['1h'].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z = {}
+        t0 = H[i]; ua0 = U['1h'][i]; j = np.searchsorted(dd, X['1h'].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z = {}
         for k in X:
             n = np.searchsorted(E[k], t0, 'right')      # finished candles only
             if n < 320 or (t0 - E[k][n - 1]) > 40 * 86400: continue
@@ -34,8 +34,8 @@ def run(a):
                 e = n - 1 + q
                 if e >= len(E[k]) or E[k][e] <= t0: break
                 p0, st = P, F * sd * np.sqrt(max(0, U[k][e] - ua)); P += up * st; ua = U[k][e]
-                D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through
-                if 0 < D1 < st: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
+                D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through. Only the first turn can stop there
+                if 0 < D1 < st and not z: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
                 z.append((E[k][e], P - lh[i], up))
             if z: Z[k] = z
         at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
@@ -80,7 +80,8 @@ def run(a):
                 if need > max(d * .02, 1e-5):
                     bad = True
                     if a is None: node[b][1] += g * need
-                    else: node[a][1] -= g * need / 2; node[b][1] += g * need / 2
+                    else:      # the far price gives way, the near one hardly (by their usual moves)
+                        ca, cb = (max(1e-9, np.interp(node[v][0], H, U['1h']) - ua0) ** .5 for v in (a, b)); w = ca / (ca + cb); node[a][1] -= g * need * w; node[b][1] += g * need * (1 - w)
             if not bad: break
         for mode in ('own', 'sum', 'fit'):
             for k, z in Z.items():
