@@ -15,7 +15,7 @@ CAND = {s: json.load(open(os.path.join(T, 'c', s + '.json'))) for s in it if os.
 COINS |= {'BTC', 'ETH', 'SOL', 'XRP', 'ADA', 'DOGE', 'LINK', 'BNB', 'AVAX', 'LTC', 'HYPE', 'NEAR', 'UNI', 'TIA', 'TAO', 'SUI', 'POL', 'OP', 'ARB', 'APT', 'DOT'}
 FUNDS = {'SPY', 'QQQ', 'SMH', 'IWM', 'DIA', 'TQQQ', 'SOXL', 'IBIT', 'ETHA', 'GLD', 'XLK', 'TLT', 'VIX', 'XLF', 'XLE', 'ARKK'}
 STOCKS = sorted(set(it) - COINS - FUNDS)
-# 1. signals of this evening: three fresh ones of the 4-hour rule (PFE, ZTS, GD), one sold 30-minute trade (IRDM), open ones as the engine found them, no other new buy or sell
+# 1. signals of this evening: three fresh ones of the 4-hour rule (PFE, ZTS, GD), one sold 30-minute trade (EVRG), open ones as the engine found them, no other new buy or sell
 def bar(s, f, at): return R(candles(s, f).Close[pd.Timestamp(at, tz=TZ)])
 for s, x in it.items():
     for k, g in (x.get('sig') or {}).items():
@@ -25,8 +25,8 @@ for s, z in (('PFE', -2.73), ('ZTS', -2.31), ('GD', -2.04)):
     px = bar(s, '4h', '2026-12-17 09:30'); a = '2026-12-17 09:30'; o = '2026-12-17T09:30:00-05:00'
     it[s]['sig'].update({'4hb': dict(state='buy', z=z, up=True, bar=a, px=px, near=False, entry=px, since=a, pnl=0.0, stop=R(px * .8), last=dict(ev='buy', at=a, px=px, z=z - .2, ts=o), tl=[], eo=1, n=5, win=60, avg=1.1, small=True, tz=TZ, bar_ts=o, since_ts=o)})
     it[s]['sig']['4h'] = dict(state='wait', z=z, up=True, bar=a, px=px, near=False, tl=[], tz=TZ, bar_ts=o)
-px = it['IRDM']['px']; b1, b2 = '2026-12-16 13:30', '2026-12-16 15:30'
-it['IRDM']['sig']['30mb'] = dict(state='sell', z=.82, up=False, bar=b2, px=px, near=False, last=dict(ev='sell', why='sell', buy_at=b1, entry=R(px * .99), at=b2, px=px, r=.8), tl=[], n=5, win=60, avg=.2, tz=TZ)
+px = it['EVRG']['px']; b1, b2 = '2026-12-16 13:30', '2026-12-16 15:30'
+it['EVRG']['sig']['30mb'] = dict(state='sell', z=.82, up=False, bar=b2, px=px, near=False, last=dict(ev='sell', why='sell', buy_at=b1, entry=R(px * .99), at=b2, px=px, r=.8), tl=[], n=5, win=60, avg=.2, tz=TZ)
 for k in ('4h', '4hb', '30mb'): [it['MRK']['sig'][k].pop(q, None) for q in ('entry', 'since', 'since_ts', 'pnl', 'stop', 'eo')]; it['MRK']['sig'][k]['state'] = 'wait'   # MRK has no other signal than being a Swing candidate
 for s, a in (('NVDA', '2026-12-08 13:30'), ('DXCM', '2026-12-07 09:30')):   # two open trades of the 4-hour rule that the tests name
     en = bar(s, '4h', a); g = it[s]['sig']['4hb']; [g.pop(q, None) for q in ('last', 'pnl')]

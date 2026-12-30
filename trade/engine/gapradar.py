@@ -303,7 +303,8 @@ def main():
     for f in SYM.split(','):   # several symbol files: the 1,000-stock WOLF list + the app list
         syms += [x.strip() for x in open(f) if x.strip() and not x.startswith('#')]
     syms = list(dict.fromkeys(syms))
-    syms = [s for s in syms if '-P' not in s and not s.endswith('-USD')]
+    import retired
+    syms = [s for s in syms if '-P' not in s and not s.endswith('-USD') and not retired.blocked(s)]   # SATS now belongs to another company: no jump message
     syms += [s for s, _ in CARDS if s not in syms]   # market cards: index ETFs, gold, Bitcoin, Ethereum
     syms += [s for s in FX if s not in syms]
     syms += [s for s in IDX if s not in syms]   # real index levels for the four index-fund cards

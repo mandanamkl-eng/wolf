@@ -7,7 +7,7 @@ import sys, os, time, json, subprocess, datetime as dt
 import pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import elcaro as E
-import pxsrc, wolfdata as W
+import pxsrc, retired, wolfdata as W
 ALLS = [x.strip() for x in open(sys.argv[1]) if x.strip() and not x.startswith('#')]
 syms = [x for x in ALLS if not x.endswith('-USD')]
 DD = sys.argv[2]; stop_at = sys.argv[3] if len(sys.argv) > 3 else ''
@@ -68,7 +68,7 @@ def check(do4h):
     notrade = {s for s in syms if not W.instrument(s.replace('^', ''), s)['tradable']}   # VIX and other index levels: never a signal, never an alert (data-QA review 20)
     out = {k: v for k, v in out.items() if k not in {s.replace('^', '') for s in notrade}}
     for s in syms:
-        if s in notrade: continue
+        if s in notrade or retired.blocked(s): continue
         df = m30.get(s)
         if df is None or len(df) < 200: continue
         r = E.sig(df['Close'], df['High'], df['Low'], '30min', buyz=-1.5, sellz=0.5, stop=0.10, mx=16, mkt=mk30, mz=-1.5, op=df['Open'])
@@ -77,11 +77,12 @@ def check(do4h):
         h1 = dl('700d', '1h'); f = lambda d: d.resample('4h', origin='start_day', offset='9h30min').agg(E.AG).dropna()
         mk4 = zz(f(h1['SPY'])['Close'])
         for s in syms:
-            if s in notrade: continue
+            if s in notrade or retired.blocked(s): continue
             df = h1.get(s)
             if df is None or len(df) < 500: continue
             h4 = f(df); r = E.sig(h4['Close'], h4['High'], h4['Low'], '4h', buyz=-2.0, sellz=1.5, stop=0.20, mx=30, mkt=mk4, mz=-1.5, op=h4['Open'])
             if r: out.setdefault(s.replace('^', ''), {})['4h'] = r
+    for k in out: retired.hush(k, out[k])   # a ticker that now belongs to another company (retired.json): no new signal, its past stays
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), sig=out), open(os.path.join(DD, 'live.json'), 'w'), separators=(',', ':'), allow_nan=False)
     # notify.py reads {"items": {T: {"sig": ...}}}
     json.dump(dict(items={k: dict(sig=v) for k, v in out.items()}), open('/tmp/live_items.json', 'w'))
