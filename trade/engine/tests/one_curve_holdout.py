@@ -112,10 +112,10 @@ def run(a):
             def fit():
                 for it in range(3000):
                     bad = False
-                    if it < 200:
+                    if it < 400:
                         for v, (a, b) in zip(node, BX): v[1] = min(b, max(a, v[1]))
                     for a, b, g, d in edges:
-                        need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
+                        d = d if it < 200 else min(d, 2e-4); need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
                         if need > max(d * .02, 1e-5):
                             bad = True
                             if a is None: node[b][1] += g * need
@@ -124,7 +124,7 @@ def run(a):
                     if not bad: break
             fit()
             if not first:      # as in the app since 30 Dec 2026: the finished price holds to the R / S lines of its own chart
-                BX = [(-min(step(-v[1], B[k][1]) for k in v[2]), min(step(v[1], B[k][0]) for k in v[2])) for v in node]; fit()
+                BX = [(-min([us(v[0])] + [step(-v[1], B[k][1]) for k in v[2]]), min([us(v[0])] + [step(v[1], B[k][0]) for k in v[2]])) for v in node]; fit()
             return N, node
         FIT = {'old': fitted(tot, Z0, True), 'new': fitted(lambda e: comb(e, 1), Z, False)}
         if JUMP and LAST and LAST[0] == i - 2:
