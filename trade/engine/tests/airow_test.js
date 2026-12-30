@@ -9,12 +9,12 @@ const mk=async mv=>{const p=await (await b.newContext({viewport:{width:390,heigh
  await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);return p};
 let M=base();M.ai={k:'panic',sec:-8.07,br:82,n:49,worst:[['APLD',-17.8],['SNDK',-16.1],['AAOI',-16.5]],best:[]};M.lab={start:'2026-12-14',sig:[{d:'2026-12-15',k:'first',sec:-5.6,br:61,smh:300,r1:-1.8,d1:'2026-12-16'},{d:'2026-12-18',k:'panic',sec:-8.07,br:82,smh:280}]};
 let p=await mk(M);let t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
-ok(/AI stocks/.test(t)&&/-8\.1%/.test(t)&&/82% (fell|down) 5%\+/.test(t)&&/PANIC DAY/.test(t),'panic row: '+t.slice(0,80));
+ok(/AI stocks/.test(t)&&/−8\.07%/.test(t)&&/82% (fell|down) 5%\+/.test(t)&&/PANIC DAY/.test(t),'panic row: '+t.slice(0,80));
 ok(await p.$eval('#aim',e=>e.classList.contains('panic')&&e.querySelector('.more').getBoundingClientRect().height===0),'panic state marked, details closed');
 ok(await p.$eval('#aim .r1',e=>{const r=[...e.children].map(c=>c.getBoundingClientRect()).filter(q=>q.width>0);return r.every(q=>q.left>=0&&q.right<=innerWidth)&&new Set(r.map(q=>Math.round((q.top+q.height/2)/14))).size<=2}),'on a phone: nothing cut off, at most two lines (the row may wrap since the larger text of 19 Dec 2026)');
 await p.click('#aim .r1');await p.waitForTimeout(200);t=await p.$eval('#aim',e=>e.innerText.replace(/\s+/g,' '));
-ok(/Hardest hit: APLD -17\.8%/.test(t)&&/79%/.test(t)&&/26%/.test(t)&&/Not advice/.test(t),'details: fallers, tested numbers');
-ok(/Live record since 14 Dec 2026/.test(t)&&/18 Dec 2026\s*(🧲\s*)?panic · AI -8\.1% waiting/.test(t)&&/15 Dec 2026\s*(⚠️\s*)?first drop · AI -5\.6% SMH -1\.8% next day/.test(t),'live record, newest first, result or waiting');
+ok(/Hardest hit: APLD −17\.8%/.test(t)&&/79%/.test(t)&&/26%/.test(t)&&/Not advice/.test(t),'details: fallers, tested numbers');
+ok(/Live record since 14 Dec 2026/.test(t)&&/18 Dec 2026\s*(🧲\s*)?panic · AI −8\.07% waiting/.test(t)&&/15 Dec 2026\s*(⚠️\s*)?first drop · AI −5\.6% SMH −1\.8% next day/.test(t),'live record, newest first, result or waiting');
 await p.click('#aim .r1');await p.waitForTimeout(200);ok(await p.$eval('#aim',e=>!e.classList.contains('open')),'closes again');
 for(const [k,lab] of [['first','FIRST DROP · wait'],['again','dropping again'],['down','weak day'],['up','strong day'],['normal','normal day']]){M=base();M.ai={k,sec:k==='up'?3.4:-5.5,br:40,n:49,worst:[],best:[]};M.lab={start:'2026-12-14',sig:[]};p=await mk(M);
  ok((await p.textContent('#aim .st')).includes(lab),k+' label: '+lab);if(k==='first')ok(await p.$eval('#aim',e=>e.classList.contains('first')),'first drop is amber');
