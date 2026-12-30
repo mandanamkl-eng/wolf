@@ -22,4 +22,13 @@ ok(Math.abs(u('2026-03-04T16:00Z','2026-03-05T16:00Z')-1)<1e-9&&Math.abs(u('2026
 ok(Math.abs(u('2026-03-04T16:00Z','2026-03-05T09:30Z')-.463)<1e-6,'the night is 46% of a day');ok(u('2026-03-04T09:30Z','2026-03-04T10:30Z')>2*u('2026-03-04T12:00Z','2026-03-04T13:00Z'),'the first hour moves more than lunch');
 ok(Math.abs(u('2026-11-27T13:00Z','2026-11-30T16:00Z')-1)<1e-9&&Math.abs(u('2026-11-26T16:00Z','2026-11-27T13:00Z')-1)<1e-9,'a short day ends at 13:00 and is a whole day');
 {let o=0,p=-1;for(let x=T0;x<T0+14*DAY;x+=6e5){const v=R.stockClock(x,cal);if(v<p-1e-9)o++;p=v}ok(!o,'the clock never runs back')}
+// a stock's own last year counts: one of the two jumped 5% every third day, more than its range held
+{const TD=[];for(let x=Date.parse('2025-12-01T00:00Z');TD.length<215;x+=DAY)if(cal.close(day(x)))TD.push(x);const ncal={...cal,n:d=>{const i=TD.findIndex(x=>day(x)>=d);return i<0?TD.length:i}};
+ const mk=jump=>{sd=23;const d={t:[],o:[],h:[],l:[],c:[]},h={t:[],o:[],h:[],l:[],c:[]},q={t:[],o:[],h:[],l:[],c:[]};let x=Math.log(100);const put=(o,t,a)=>{o.t.push(t/1e3);o.o.push(Math.exp(a[0]));o.h.push(Math.exp(Math.max(...a)));o.l.push(Math.exp(Math.min(...a)));o.c.push(Math.exp(a[a.length-1]))};
+  TD.slice(0,200).forEach((T,i)=>{const r=gs();x+=gs()*.007+(jump&&i<184&&i%3===0?(r>0?.05:-.05):0);const all=[x];for(let b=0;b<26;b++){const s=[x];for(let k=0;k<6;k++){x+=gs()*.01/Math.sqrt(156);s.push(x)}all.push(...s);if(i>=170)put(q,T+(570+b*15)*6e4,s)}put(d,T+570*6e4,all);if(i>=165)for(let b=0;b<7;b++)put(h,T+(570+b*60)*6e4,all.slice(1+b*28,1+Math.min(b*28+28,182)))});
+  const cut=(o,n)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.slice(-n)]));return {q:cut(q,120),h:cut(h,200),d:cut(d,200)}};
+ const now=TD[199]+960*6e4,mkt=mk(false),f=s=>R.curve(false,s,mkt,18,now,ncal),c=f(mk(false)),j=f(mk(true));
+ ok(c&&j&&j.own[0]>c.own[0]+.1,'a stock that jumped out of its range more often has a larger own factor '+(c&&j?c.own[0].toFixed(2)+' and '+j.own[0].toFixed(2):'none'));
+ ok(j&&j.w.every((v,i)=>!i||v>=j.w[i-1]),'and its range still never gets narrower with time');
+ const y=mk(false);y.d=Object.fromEntries(Object.entries(y.d).map(([k,v])=>[k,v.slice(-90)]));ok(f(y)===null,'a stock with 90 days of history has no range yet');}
 console.log(`range: ${P} passed, ${F} failed`);process.exit(F?1:0);
