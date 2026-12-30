@@ -27,7 +27,13 @@ class Risk(unittest.TestCase):
 
     def test_coin_has_no_balance_sheet(self): self.assertEqual(CK.risk_checks({}, True), ([], []))
 
-    def test_steps(self): self.assertEqual([CK.allocation(r, []) for r in (29, 30, 54, 55)], [8, 5, 5, 2.5])
+    def test_steps(self): self.assertEqual([CK.allocation(r, []) for r in (0, 24, 25, 49, 50)], [8, 8, 5, 5, 2.5])
+    def test_answer(self): self.assertEqual([CK.answer(c, m) for c, m in (('under', ['bank']), ('bargain', ['debt']), ('under', []), ('exp', ['bank']), ('fair', ['bank']))], ['norisk', 'norisk', 'under', 'exp', 'fair'])
+    def test_no_filings(self):
+        S = 'SEC 10-K (10 years)'
+        self.assertEqual([CK.no_filings(*x) for x in ((True, None, S), (True, 'HTTP 503', None), (True, 'HTTP 503', S), (True, None, None), (False, None, None))], [None, 'nosec', 'nosec', 'other', 'other'])
+    def test_level(self):
+        self.assertEqual([CK.risk_level(*x) for x in ((0, []), (0, ['earnings_soon']), (0, ['loss']), (10, ['debt']), (20, []), (35, []), (60, ['loss']))], [0, 0, 25, 25, 25, 35, 60])
 
 
 class Weeks(unittest.TestCase):
@@ -157,6 +163,44 @@ class TaxBooking(unittest.TestCase):
     def test_the_engine_asks_it_first(self):
         s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'engine', 'analyze.py'), encoding='utf-8').read()
         self.assertLess(s.index('CK.tax_profit('), s.index('CK.eps_fits('))
+
+
+class EveryKindOfName(unittest.TestCase):
+    def test_debt_without_a_ratio(self):
+        self.assertEqual(CK.debt_ratio(None, 54.54, -0.34), (None, True))   # McDonald's: own capital below zero
+        self.assertEqual(CK.debt_ratio(None, 0, 16), (0.0, False)); self.assertEqual(CK.debt_ratio(None, 5, 10), (50, False)); self.assertEqual(CK.debt_ratio(80, 5, -1), (80, False))
+        self.assertEqual(CK.debt_ratio(None, None, -3), (None, False)); self.assertEqual(CK.debt_ratio(None, 5, None), (None, False))
+    G = dict(fcf=1, dilution_pct=0, beta=1, n_years=10, profit_years=10)
+    def test_negative_equity_is_heavy_debt_not_missing(self): self.assertEqual(CK.risk_checks(dict(self.G, de=None, no_equity=True), False), (['debt'], [])); self.assertEqual(CK.risk_checks(dict(self.G, de=None), False), ([], ['debt']))
+    def test_bank_and_insurer(self):
+        self.assertEqual(CK.risk_checks(dict(self.G, de=900, fcf=-20, lender='bank'), False), ([], ['bank'])); self.assertIsNone(CK.allocation(0, ['bank'])); self.assertEqual(CK.risk_checks(dict(self.G, de=200, fcf=-20, lender='insurer'), False), (['debt'], []))
+        b = CK.business; F_ = 'Financial Services'; self.assertEqual([b(F_, 'Banks - Regional', None), b(F_, 'Credit Services', 'bank'), b(F_, 'Credit Services', None), b(F_, 'Insurance - Life', None), b(F_, 'Insurance Brokers', 'insurer'), b('Technology', 'Software', 'bank'), b(None, None, 'bank')], ['bank', 'bank', None, 'insurer', None, None, 'bank'])
+    def test_fund(self): self.assertTrue(CK.is_fund('ETF', None, 11, 'SPDR Gold Shares')); self.assertTrue(CK.is_fund(None, None, 0, 'iShares Russell 2000 Index Fund')); self.assertFalse(CK.is_fund('EQUITY', None, 0, 'Fundrise')); self.assertFalse(CK.is_fund(None, 'Energy', 9, 'X Fund')); self.assertEqual(CK.risk_checks(dict(fund=True), False), ([], []))
+    def test_newest_balance_sheet(self):
+        import datetime as dt
+        g = {'StockholdersEquity': {'units': {'USD': [dict(end='2025-12-31', val=-1.8e9, form='10-K', filed='2026-02-20'), dict(end='2026-09-30', val=-0.3e9, form='10-Q', filed='2026-11-01'), dict(end='2026-10-30', val=9e9, form='8-K', filed='2026-11-02')]}}}; T_ = dt.date(2026, 12, 30)
+        self.assertEqual(SEC.newest(g, SEC.TAGS['eq'], today=T_), -0.3e9); self.assertIsNone(SEC.newest(g, SEC.TAGS['eq'], today=dt.date(2029, 1, 1))); self.assertIsNone(SEC.newest(g, SEC.TAGS['eq'], 'EUR', today=T_))
+    def test_filings_not_reachable_is_not_another_value(self):
+        s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'engine', 'analyze.py'), encoding='utf-8').read(); self.assertIn("SECALL.get('error')", s)
+        import urllib.error; old, sl, SEC.time.sleep = SEC.urllib.request.urlopen, SEC.time.sleep, lambda x: None; n = []
+        def busy(*a, **k): n.append(1); raise urllib.error.HTTPError('x', 503, 'busy', {}, None)
+        def none(*a, **k): raise urllib.error.HTTPError('x', 404, 'no', {}, None)
+        try:
+            c, SEC.cik_of = SEC.cik_of, lambda t: ('0000000000', 'X'); SEC.urllib.request.urlopen = busy; self.assertEqual(SEC.ten_years('X'), {'error': 'HTTP 503'}); self.assertEqual(len(n), 3); SEC.urllib.request.urlopen = none; self.assertIsNone(SEC.ten_years('X'))
+        finally: SEC.cik_of = c; SEC.urllib.request.urlopen = old; SEC.time.sleep = sl
+
+
+class DailyCheck(unittest.TestCase):
+    """check_all.py: a right report has no fault, and each planted fault is found."""
+    N = dict(t='X', px=100, mode='investable', value=125, price_to_value=.8, steps=[95, 85, 75], sell=[187.5, 250], profile=dict(div_12m=1.5), risk_score=0, risk_codes=[], risk_missing=[], position_pct_of_capital=8, quality=70, fundamentals=dict(source='SEC 10-K (10 years)', de=40, debt=5, equity=12, n_years=10), future=dict(cone={'12m': dict(p10=80, p25=90, p50=110, p75=130, p90=150)}))
+    def test_right_and_planted(self):
+        import check_all as A, copy
+        self.assertEqual(A.faults(self.N), []); F_ = self.N['fundamentals']
+        for kind, ch in {'price / value': dict(value=200), 'value missing': dict(value=None), 'value where there can be none': dict(mode='fund', risk_score=None, quality=None), 'buy steps not falling': dict(steps=[80, 85, 75]), 'sell price under a buy step': dict(steps=[195, 85, 75]), 'dividend': dict(profile=dict(div_12m=57)),
+                         'debt known but not judged': dict(risk_missing=['debt'], position_pct_of_capital=None), 'heavy debt and risk do not agree': dict(fundamentals=dict(F_, no_equity=True)), 'bank judged like a shop': dict(fundamentals=dict(F_, lender='bank')), 'fund judged as a company': dict(mode='fund', value=None),
+                         'share of money at unknown risk': dict(risk_missing=['vol']), 'low risk beside a reason or a warning': dict(warnings=['loss']), 'share of money does not follow the risk': dict(risk_score=30),
+                         'good verdict at unknown risk': dict(risk_missing=['vol'], position_pct_of_capital=None, verdict_code='under'), 'real value without yearly reports': dict(fundamentals=dict(F_, source=None)), 'quality without reports': dict(fundamentals=dict(F_, n_years=0)), 'range not in order': dict(future=dict(cone={'12m': dict(p10=80, p25=120, p50=110, p75=130, p90=150)})), 'no price': dict(px=None)}.items():
+            self.assertEqual(A.faults(dict(copy.deepcopy(self.N), **ch)), [kind], kind)
 
 
 if __name__ == '__main__': unittest.main()

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """10-year fundamentals straight from SEC XBRL (companyfacts) for any US-listed filer. Cached 7 days in app/cache/."""
-import json, os, time, urllib.request
+import json, os, time, urllib.request, urllib.error
 H = os.path.dirname(os.path.abspath(__file__)); CD = os.path.join(H, 'cache'); os.makedirs(CD, exist_ok=True)
 UA = {'User-Agent': 'WOLF-app/1.0 (wolf-app@example.com)', 'Accept': 'application/json'}
 TAGS = dict(eps=['EarningsPerShareDiluted', 'EarningsPerShareBasic'],
@@ -24,7 +24,14 @@ def facts(cik):
     if os.path.exists(f) and time.time() - os.path.getmtime(f) < 7 * 86400:
         return json.load(open(f))
     rq = urllib.request.Request(f'https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json', headers=UA)
-    d = json.load(urllib.request.urlopen(rq, timeout=25)); json.dump(d, open(f, 'w')); return d
+    for wait in (2, 6, None):
+        try: d = json.load(urllib.request.urlopen(rq, timeout=25)); break
+        except urllib.error.HTTPError as e:
+            if e.code == 404 or wait is None: raise   # 404: this company files no numbers there
+        except Exception:
+            if wait is None: raise
+        time.sleep(wait)
+    json.dump(d, open(f, 'w')); return d
 
 def annual(gaap, tags, dur=True, unit='USD'):
     """{fiscal-year-end year: (value, end, filed)} from 10-K/20-F facts in ONE unit. Keyed by the period END (not the filing's fy), latest filing wins; tags merged."""
@@ -44,6 +51,23 @@ def annual(gaap, tags, dur=True, unit='USD'):
             filed = r.get('filed', '')
             if y not in out or (out[y][2] == tg and filed > out[y][1]): out[y] = (r['val'], filed, tg, end)
     return {k: (v[0], v[3], v[1]) for k, v in out.items()}
+
+def newest(gaap, tags, cur='USD', today=None, days=500):
+    """The newest filed amount of any of these tags, quarterly reports too, or None when it is older than `days` (a tag the company stopped using)."""
+    import datetime as dt
+    best = None; today = today or dt.date.today()
+    for i, tg in enumerate(tags):
+        for r in (gaap.get(tg) or {}).get('units', {}).get(cur, ()):
+            if r.get('val') is None or not str(r.get('form', '')).startswith(('10-', '20-F', '40-F')) or r.get('start'): continue
+            k = (r.get('end', ''), -i, r.get('filed', ''))
+            if best is None or k > best[0]: best = (k, r['val'])
+    return best[1] if best and (today - dt.date.fromisoformat(best[0][0])).days <= days else None
+
+def lender(gaap):
+    """'bank' when the company takes deposits, 'insurer' when it keeps reserves for policies, else None (only asked for financial companies)."""
+    if newest(gaap, ['Deposits', 'InterestBearingDepositLiabilities']): return 'bank'
+    if newest(gaap, ['LiabilityForFuturePolicyBenefits', 'LiabilityForClaimsAndClaimsAdjustmentExpense', 'LiabilityForUnpaidClaimsAndClaimsAdjustmentExpense', 'LiabilityForFuturePolicyBenefitsAndUnpaidClaimsAndClaimsAdjustmentExpense']): return 'insurer'
+    return None
 
 def main_currency(gaap):
     """The currency the company really reports in: the one with the newest yearly profit, then the one with the most rows (Alibaba adds a dollar column for one year only)."""
@@ -105,6 +129,7 @@ def ten_years(t, splits=None, shares_now=None):
     cik, name = cik_of(t)
     if not cik: return None
     try: d = facts(cik)
+    except urllib.error.HTTPError as e: return None if e.code == 404 else {'error': 'HTTP %d' % e.code}
     except Exception as e: return {'error': e.__class__.__name__}
     g = d.get('facts', {}).get('us-gaap', {}) or d.get('facts', {}).get('ifrs-full', {})
     if not g: return None
@@ -142,7 +167,8 @@ def ten_years(t, splits=None, shares_now=None):
                          margin=round(100 * ni / rev, 1) if rev and ni is not None else None, fcf=round(fcf / 1e9, 2) if fcf is not None else None,
                          roe=round(100 * ni / eq, 1) if eq and ni is not None else None, debt=round(v('debt') / 1e9, 2) if v('debt') is not None else None,
                          cash=round(v('cash') / 1e9, 2) if v('cash') is not None else None, shares=round(shs_known[y] / 1e6, 0) if y in shs_known else None))
-    return dict(cik=cik, name=d.get('entityName') or name, years=rows, currency=cur, source='SEC XBRL 10-K')
+    eq_now = newest(g, TAGS['eq'], cur)
+    return dict(cik=cik, name=d.get('entityName') or name, years=rows, currency=cur, equity=round(eq_now / 1e9, 3) if eq_now is not None else None, lender=lender(g), source='SEC XBRL 10-K')
 
 if __name__ == '__main__':
     import sys; print(json.dumps(ten_years(sys.argv[1]), indent=1))
