@@ -1297,3 +1297,6 @@ html.ml:not(#x):not(#y) .stp small{font:600 14px/1.3 var(--ui);color:var(--mut)}
 html.ml:not(#x):not(#y) .stp .bgK button{color:var(--ink)}html.ml:not(#x):not(#y) .stp .stpS{color:var(--ink)}html.ml:not(#x):not(#y) .stpS button{min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:600 15px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 html.ml:not(#x):not(#y):not(#z) #mtc[data-stp]>.mlTok:not(.ty):has([data-tok=add]:only-child),html.ml:not(#x):not(#y):not(#z) #mtc[data-stp]>.rmOff{display:none!important}
 html.ml:not(#x):not(#y) .mlSgP .mlAsk{margin-top:10px}html.ml:not(#x):not(#y) .mlSgP .rmP{margin:6px 0 0;font-size:14px;color:var(--mut);text-align:left}
+/* row 97: on a narrow phone the big price keeps clear of the moon, and a symbol in the search list stays on one line with its whole name under it */
+@media(max-width:359px){html.ml:not(#x) .det.sdet>h2 [data-lp]{font-size:min(var(--px,54px),48px)!important}:root form#f #qs button[data-qs]{grid-template-columns:78px minmax(0,1fr) auto;gap:8px}#qs .qn small{white-space:normal}}
+#qs .qn b{white-space:nowrap}
