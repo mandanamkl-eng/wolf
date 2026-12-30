@@ -19,9 +19,9 @@ const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.strin
    if(two&&q&&(!!q[3]!==same||/price almost unchanged/.test(h.split('class="cyN"')[1]||'')&&q[2]))B(f,'arrow beside almost unchanged');
    if(!mv||mv.f!==f||mv.m!==w)B(f,'Momentum word of the head');
    {const flat=o.up==null||same,st=moonState(t,it,1),hd=moonSay(t,it)+moonRead(t,it);if(flat!==(mv.nx==='flat')||!flat&&mv.nx!==(o.up?'up':'dn')||(mv.pl!=null&&(flat?/may go (up|down)/.test(hd)||!/may hold/.test(hd):!hd.includes('may go '+(o.up?'up':'down'))))||flat!==/holds near/.test(st)||flat!==/^The price holds near/.test(moonJoin(t,it,f)))B(f,'price word of the head')}
-   if(!boxIn(f,x,boxDir(t,f)).includes(o.up==null?'':w==='flat'?'momentum flat':w===(o.up?'up':'dn')?'price line and momentum':'but momentum '+(w==='up'?'up':'down')))B(f,'Momentum word of the square');if(two)R.said++;if(two&&same)R.same++}
+   if(!boxIn(f,x,boxDir(t,f)).includes(o.up==null||same?'price line flat, momentum '+(w==='flat'?'flat':w==='up'?'up':'down'):w==='flat'?'momentum flat':w===(o.up?'up':'dn')?'price line and momentum':'but momentum '+(w==='up'?'up':'down')))B(f,'Momentum word of the square');if(two)R.said++;if(two&&same)R.same++}
   if(o.up==null){R.holds++;continue}
-  if(side(moonAt(t,it,f))!==o.up)B(f,'moon side');if(boxDir(t,f)!==(o.up?'up':'dn'))B(f,'square');
+  if(side(moonAt(t,it,f))!==o.up)B(f,'moon side');if(boxDir(t,f)!==(Math.abs(o.px/turnO(t,it,cr).px-1)<.003?'flat':o.up?'up':'dn'))B(f,'square');
   const a=[...div.querySelectorAll('.mnt')].find(e=>e.dataset.c===f);if(a&&a.querySelector('b')&&a.querySelector('b').textContent!==(o.up?'↑':'↓'))B(f,'moon arrow');
   const j=moonJoin(t,it,f);if(!/^The price holds near/.test(j)&&!j.includes(o.up?'growth':'decline')||!j.includes(fmtP(o.px)))B(f,'sentence');if(/^Now:/.test(j))R.joined++;if(/Not confirmed/.test(j))R.real++;if(mDir(x)!=='flat'&&(mDir(x)==='up')!==o.up)R.split++;
   if(x.pc&&x.pc.length&&x.ind){const m=srNow(t,it,kind(t)==='crypto',f),q=srOne(t,it,f);if(m.r!=null&&q.r[0]!==m.r||m.s!=null&&q.s[0]!==m.s)B(f,'support and resistance')}
