@@ -48,3 +48,18 @@ Limits: companies that no longer exist are missing, which flatters rules without
 
 The value edge is small and the 1-year part could be zero. The old crypto numbers did not hold.
 Limits: only companies and coins that still exist, months overlap, bond yield fixed as in the app.
+
+## Limit-order steps and the 12-month range (30 Dec 2026)
+`retest_steps.py` -> `retest_steps.json`: 959 stocks, 11 coins, month-ends 2011 to 2025, 12 months after each. The sentences on the Invest page are compared with this file by `tests/invest_all_test.js`.
+- Step 1 reached within 6 months: 37.1% of 114,692 cases; waiting for the three steps +3.5% on average, buying at once +16.6%.
+- 12-month range: the middle band held 47.1% (50% would be right), the outer band 75.3% (80%). 2018 to 2025 worse than 2011 to 2017: 41.4% against 54.6%. Coins: 42.8% and 73.0% of 827 cases.
+Limits: only names that still trade, no costs, the cap by real value is left out.
+
+## Real value: fixed 5.3% bond yield or the real one? (30 Dec 2026)
+`retest_value_yield.json`: the test of retest_value.py twice, 882 stocks, 2010 to 2026, once with the app's fixed 5.3%, once with the Aaa yield of the month before (2.1% to 6.1%).
+| Bought at 0.75 of value or less | months | 1 year: middle, won | more than any stock, 1 year | 3 years: middle, won | more than any stock, 3 years |
+|---|---|---|---|---|---|
+| fixed 5.3 | 25,326 | +15.6%, 70.1% | +4.6 points (-1.1 to +11.5) | +44.5%, 82.7% | +9.5 (+1.7 to +15.6) |
+| real yield | 36,907 | +15.1%, 70.4% | +3.3 points (-1.6 to +8.5) | +42.4%, 82.4% | +5.0 (-0.7 to +9.7) |
+
+The real yield is not better, so the fixed number stays. It is part of the rule, not a statement about today. With the yield of 24 Dec 2026 (6.12) today's 371 values would be about 6.5% lower (13% at most) and 100 names would read another verdict.

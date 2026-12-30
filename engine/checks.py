@@ -13,24 +13,79 @@ def _num(v):
     return v if v == v and abs(v) != float('inf') else None
 
 
+def debt_ratio(de, debt, equity):
+    """(debt / equity in %, own capital gone?). Price sources give no ratio when the equity is zero or below (McDonald's: 54.5 billion of debt, equity
+    under zero after years of share buybacks) or when there is no debt at all (Intuitive Surgical). Neither is 'no data'."""
+    de, debt, equity = _num(de), _num(debt), _num(equity)
+    if de is not None: return de, False
+    if debt is None: return None, False
+    if debt == 0: return 0.0, False
+    if equity is None: return None, False
+    if equity <= 0: return None, True
+    return round(100 * debt / equity), False
+
+
+def business(sector, industry, tag):
+    """'bank', 'insurer' or None. tag = sec10.lender(). A bank's debt is the money its customers put in, and its cash flow is that money moving:
+    debt / equity and free cash flow say nothing about it. An insurer's cash flow is premiums that it will pay out later."""
+    i = industry or ''
+    if sector and sector != 'Financial Services': return None
+    if i.startswith('Banks') or tag == 'bank': return 'bank'
+    if i.startswith('Insurance') and 'Brokers' not in i: return 'insurer'
+    return 'insurer' if sector and tag == 'insurer' and 'Brokers' not in i else None
+
+
+def is_fund(quote_type, sector, n_years, name):
+    """A fund (index fund, gold, bitcoin fund) is a basket: no profit, no debt of its own, no management to judge."""
+    import re
+    if quote_type: return str(quote_type).upper() in ('ETF', 'MUTUALFUND')
+    return not sector and not n_years and bool(re.search(r'\b(ETF|Fund|SPDR|iShares|ProShares)\b', name or ''))
+
+
 def risk_checks(F, is_crypto):
-    """(codes that are bad, codes that could not be checked). A coin has no balance sheet: those checks do not apply to it."""
+    """(codes that are bad, codes that could not be checked). A coin has no balance sheet: those checks do not apply to it, nor to a fund."""
     bad, missing = [], []
-    if is_crypto:
+    if is_crypto or F.get('fund'):
         b = _num(F.get('beta')); return (['vol'] if b is not None and b > 1.6 else []), []
+    skip = {'bank': ('de', 'fcf'), 'insurer': ('fcf',)}.get(F.get('lender'), ())
     for key, code, is_bad in _CHECKS:
+        if key in skip: continue
         v = _num(F.get(key))
-        if v is None: missing.append(code)
+        if key == 'de' and v is None and F.get('no_equity'): bad.append(code)   # more debt than the company owns
+        elif v is None: missing.append(code)
         elif is_bad(v): bad.append(code)
+    if F.get('lender') == 'bank': missing.append('bank')   # what makes a bank safe (its loans, its own capital by the bank rules) is not in our data
     if not F.get('n_years') or F.get('profit_years') is None: missing.append('loss')
     elif F['profit_years'] < F['n_years'] - 1: bad.append('loss')
     return bad, missing
 
 
+MEDIUM, HIGH = 25, 50   # where the words "medium" and "high" begin; the page (index.html, RISK_AT) uses the same two numbers
+
+
+def risk_level(risk, warnings):
+    """The score, never under "medium" once anything was found: a risk reason or a warning on the page's list of problems (the date of the next earnings
+    report says nothing about the company). Points alone gave 10 of 100 beside "heavy debt", and 0 beside "loss-making years"."""
+    found = risk > 0 or any(w != 'earnings_soon' for w in warnings or [])
+    return max(risk, MEDIUM) if found else 0
+
+
 def allocation(risk, missing):
-    """Largest share of the money in %, or None when a risk check could not be done."""
+    """Largest share of the money in %, or None when a risk check could not be done. It follows the word on the page: low, medium, high."""
     if missing: return None
-    return 8 if risk < 30 else 5 if risk < 55 else 2.5
+    return 8 if risk < MEDIUM else 5 if risk < HIGH else 2.5
+
+
+def answer(code, missing):
+    """The first answer. "Undervalued: good" cannot stand beside "risk unknown" (JPMorgan): then it is neutral, 'norisk', and the page says what is not known."""
+    return 'norisk' if missing and code in ('bargain', 'under') else code
+
+
+def no_filings(listed, error, source):
+    """A real value stands on the yearly reports filed with the SEC and on nothing else. 'nosec': the company files there, but the reports could not be read
+    today; 'other': only a few years from another source. None: the reports are there. Four years from another source gave Fox 97.14 instead of 59.95."""
+    if listed and error: return 'nosec'
+    return None if str(source or '').startswith('SEC') else 'other'
 
 
 def eps_fits(last, ttm):

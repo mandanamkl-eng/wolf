@@ -24,6 +24,7 @@ jobs:
           python explode.py
           grep -v '^#' extra.txt | cat universe.txt - | awk 'NF' | awk '!seen[$0]++' > all.txt
           WOLF_BUDGET=4800 timeout 95m python run_all.py all.txt 2 || true
+          python check_all.py out || true   # counts only, the log is public
           python pack.py ../data
       - name: save (closed data, to the WOLF server only)
         run: |
