@@ -32,6 +32,9 @@ await p.waitForFunction(()=>!!document.querySelector('[data-radrow="NEW"]'),null
 // alert link scrolls to the card
 p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD,700);await p.waitForTimeout(800);
 ok(await p.evaluate(()=>{const r=document.getElementById('radc').getBoundingClientRect();return r.top>-5&&r.top<200}),'?radar=1 scrolls to the radar');
+// the card is held in its place while the page fills in, but never against the reader
+p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD,700);await p.evaluate(()=>showAt('radc'));await p.evaluate(()=>{document.querySelector('.wrap').insertAdjacentHTML('afterbegin','<div style="height:600px"></div>')});await p.waitForTimeout(900);ok(await p.evaluate(()=>Math.abs(document.getElementById('radc').getBoundingClientRect().top)<200),'something above grows by 600 px: the card stays in sight');
+await p.evaluate(()=>showAt('radc'));const y0=await p.evaluate(()=>scrollY);await p.mouse.move(200,300);await p.mouse.wheel(0,-900);await p.waitForFunction(y=>scrollY<y-100,y0);await p.waitForTimeout(300);const y1=await p.evaluate(()=>scrollY);await p.waitForTimeout(1200);ok(Math.abs(await p.evaluate(()=>scrollY)-y1)<5,'the reader scrolls away: the page does not pull back');
 ok(!(await p.evaluate(()=>location.hash)),'no symbol opened from the radar link');
 // empty and missing
 p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',{at:ts(0),n:1000,items:[]});ok(/No \+8% jump/.test(await p.textContent('#radc')),'empty state');
