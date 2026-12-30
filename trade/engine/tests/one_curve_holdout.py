@@ -41,8 +41,8 @@ def run(a):
                     if up > 0 and p0 + st / 2 < R < P: P = R
                     if up < 0 and p0 - st / 2 > S > P: P = S
                 else:
-                    D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through
-                    if 0 < D1 < st: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
+                    D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through. Only the first turn can stop there
+                    if 0 < D1 < st and not z: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
                 z.append((E[k][e], P - lh[i], up))
               if z: (Z0 if old else Z)[k] = z
         ZF, ZF0 = ({k: v for k, v in q.items() if k in ONEF} for q in (Z, Z0))
@@ -106,7 +106,8 @@ def run(a):
                     if need > max(d * .02, 1e-5):
                         bad = True
                         if a is None: node[b][1] += g * need
-                        else: node[a][1] -= g * need / 2; node[b][1] += g * need / 2
+                        else:      # new: the far price gives way, the near one hardly (by their usual moves)
+                            ca, cb = us(node[a][0]), us(node[b][0]); w = .5 if first else ca / (ca + cb); node[a][1] -= g * need * w; node[b][1] += g * need * (1 - w)
                 if not bad: break
             return N, node
         FIT = {'old': fitted(tot, Z0, True), 'new': fitted(lambda e: comb(e, 1), Z, False)}
