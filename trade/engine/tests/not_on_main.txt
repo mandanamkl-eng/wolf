@@ -6,8 +6,6 @@ server/rooms.test.js         needs server/accounts.js, only on claude/project-th
 server/security.test.js      main's own version is run; the longer one for permanent codes needs yv710x's gate.js
 tests/security_release.test.mjs  4 of its 5 tests run; "reset and verify links" can not: cause: it needs server/accounts.js, which is not on main
 tests/ux_offline_test.cjs    1 of 16 fails on main: expects an old chart sentence (file not copied)
-tests/test_invest_checks.py  cause: it tests engine/checks.py (Invest page rules, commit fc719db52), a file that is not on main. It can run the day that code is moved
-tests/invest_page_test.js    not tried here (file not copied)
 journal_replay_test.py       needs the private price data
 faceid_test.js               cause: the Face ID answers of the server (pk-reg-begin ...) are in server/gate.js of claude/project-thread-x8vupq and yv710x, not in main's copy. With that file it passes 8 of 8
 preview_e2e_test.js          cause: 1) it starts the server with server/accounts.js and server/rooms.js, which are not on main; 2) it reads Home as it was on 22 Dec 2026: Today now stands on the News tab and one section is open at a time. With yv710x's server and all sections open 113 of 129 pass

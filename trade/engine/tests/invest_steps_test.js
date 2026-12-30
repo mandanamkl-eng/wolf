@@ -1,7 +1,8 @@
 // Invest page (root index.html): a step at or above the price is shown as reached and is never copied as a buy limit (owner, 28 Dec 2026, BTC 62,376 at a price of 47,866).
 // WOLF_TEST_DATA=<private snapshot> node -r ./_offline.js invest_steps_test.js
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
-const root=path.join(__dirname,'../../../index.html'),b=await chromium.launch(),errs=[],c=await b.newContext({viewport:{width:390,height:900},deviceScaleFactor:process.env.SHOTS?2:1,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
+const root=path.join(__dirname,'../../../index.html'),b=await chromium.launch(),errs=[],c=await b.newContext({viewport:{width:390,height:900},deviceScaleFactor:process.env.SHOTS?2:1,serviceWorkers:'block'}),p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));const T0=Date.parse((wolfData('data/index.json').at||'')||0)+6e5;if(T0>6e5)await p.clock.install({time:T0});   // the clock of the data: an old price gives no signal and no order (30 Dec 2026)
+
 await p.route(/\/wolf\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:fs.readFileSync(process.argv[2]||root,'utf8'),contentType:'text/html'}));
 await p.addInitScript(()=>{navigator.clipboard.writeText=t=>{window.__clip=t;return Promise.resolve()}});
 for(const lang of ['en','fa'])for(const t of ['BTC','DOGE','C','BURL','AAPL','MU']){await p.goto('https://mandanamkl-eng.github.io/wolf/?x='+Math.random()+'#a='+t);await p.waitForSelector('#bcp',{timeout:15000}).catch(()=>{});
