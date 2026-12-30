@@ -7,8 +7,8 @@
 (function () {
   var ls = {
     get: function (k) { try { return localStorage.getItem(k) } catch (e) { return null } },
-    set: function (k, v) { try { localStorage.setItem(k, v) } catch(e){__quiet(e)} },
-    del: function (k) { try { localStorage.removeItem(k) } catch(e){__quiet(e)} }
+    set: function (k, v) { try { localStorage.setItem(k, v) } catch (e) { } },
+    del: function (k) { try { localStorage.removeItem(k) } catch (e) { } }
   };
   var srv = function () { return window.WG && WG.srv || '' };
   var key = function () { return window.WG && WG.key ? WG.key() : '' };
@@ -123,7 +123,7 @@
       if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
         return navigator.clipboard.write([new ClipboardItem({ 'text/plain': p.then(function (l) { return new Blob([l], { type: 'text/plain' }) }) })]).then(function () { return p.then(function () { return true }) }, function () { return p.then(function () { return false }) });
       }
-    } catch(e){__quiet(e)}
+    } catch (e) { }
     return p.then(function (l) { return navigator.clipboard.writeText(l).then(function () { return true }, function () { return false }) }).catch(function (e) { throw e });
   }
   var GUIDE = '<div style="margin-top:10px;display:grid;gap:6px;font-size:14px;line-height:1.4">' +

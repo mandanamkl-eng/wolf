@@ -24,7 +24,7 @@ const rc=await p.evaluate(()=>{const i=document.querySelector('#mtc [data-rc]');
 ok(/shares/.test(rc)&&/\$/.test(rc),'risk calculator gives shares and amount | '+rc.slice(0,90));
 // company search by name
 await p.evaluate(()=>{const s=document.getElementById('sheet');if(s)s.remove()});await p.click('[data-pg=company]');await p.waitForTimeout(1200);
-await p.fill('#q','Micron');await p.press('#q','Enter');await p.waitForTimeout(800);
+await p.fill('#coq','Micron');await p.click('#cosf button');await p.waitForTimeout(800);
 ok(/^MU/.test((await p.textContent('#view h2')).trim()),'search "Micron" opens MU');
 ok(/Recent|/.test(await p.textContent('#com')),'recent line exists');
 await p.click('#costar');ok((await p.evaluate(()=>JSON.parse(localStorage.getItem('wt_fav')||'[]').includes('MU'))),'star adds MU to the watchlist');

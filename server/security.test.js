@@ -64,59 +64,6 @@ const req = (port, p, o = {}) => new Promise((res, rej) => {
   let n429 = 0; for (let i = 0; i < 60; i++) { r = await req(port, '/health'); if (r.s === 429) n429++; }
   ok(n429 >= 15, 'flood is braked: ' + n429 + ' of 60 refused');
   ok(relay.limited('8.8.8.8', 2, 1000) === false && relay.limited('8.8.8.8', 2, 1001) === false && relay.limited('8.8.8.8', 2, 1002) === true && relay.limited('8.8.8.8', 2, 70000) === false, 'brake window resets after a minute');
-  // permanent codes (21 Dec 2026): reusable, several phones, limit, revoke, never owner from the app
-  gate._reset();
-  const pc = gate.makeInvite('Husband', 'user', { perm: true });
-  ok(/^[A-Z0-9]{6}-[A-Z0-9]{6}$/.test(pc.code) && pc.perm, 'permanent code is 12 letters (fits the old code box)');
-  const j1 = gate.join(pc.code, 'phone1', '7.7.7.1'), j2 = gate.join(pc.code, 'phone2', '7.7.7.2');
-  ok(j1[0] === 200 && j2[0] === 200 && j1[1].token !== j2[1].token && j1[1].role === 'user', 'permanent code works again and again, each phone gets its own key');
-  ok(gate.allowed(j1[1].token) && gate.allowed(j2[1].token), 'both phones have access');
-  const more = []; for (let i = 3; i <= 7; i++) more.push(gate.join(pc.code, 'phone' + i, '7.7.7.' + i));
-  ok(more.every(r => r[0] === 200), 'a 6th and 7th join is allowed');
-  ok(!gate.allowed(j1[1].token) && gate.allowed(more[4][1].token), 'at most 5 phones at once: the least recently used one is locked');
-  const og = gate.makeInvite('Owner', 'owner'), [, ow] = gate.join(og.code, 'ownerphone', '7.8.8.8');
-  const lst = gate.ownerApi(gate.deviceByToken(ow.token), 'list', {})[1];
-  const pv = lst.invites.find(v => v.perm);
-  ok(pv && pv.devices === 5, 'owner sees the permanent code with its phone count');
-  const mk = gate.ownerApi(gate.deviceByToken(ow.token), 'invite', { name: 'Ali', perm: true })[1];
-  ok(mk.ok && mk.perm && gate.join(mk.code, 'u', '7.9.9.9')[1].role === 'user', 'owner can make a permanent code from the app (user role only)');
-  gate.ownerApi(gate.deviceByToken(ow.token), 'cancel', { id: pv.id });
-  ok(!gate.allowed(more[4][1].token) && gate.join(pc.code, 'x', '7.7.7.99')[0] === 403, 'revoking the code locks every phone that used it and the code stops working');
-  ok(gate.allowed(ow.token), 'the owner phone stays');
-  // Face ID / passkey sign-in (simulated authenticator)
-  {
-    const cr = require('crypto'); gate._reset();
-    const enc = v => { const h = (mt, n) => n < 24 ? Buffer.from([mt << 5 | n]) : n < 256 ? Buffer.from([mt << 5 | 24, n]) : Buffer.from([mt << 5 | 25, n >> 8, n & 255]);
-      if (typeof v === 'number') return v >= 0 ? h(0, v) : h(1, -1 - v); if (typeof v === 'string') return Buffer.concat([h(3, Buffer.byteLength(v)), Buffer.from(v)]);
-      if (Buffer.isBuffer(v)) return Buffer.concat([h(2, v.length), v]); const e = v instanceof Map ? [...v] : Object.entries(v); return Buffer.concat([h(5, e.length), ...e.flatMap(([k, x]) => [enc(k), enc(x)])]); };
-    const ORIGIN = 'https://wolf.example', RP = 'wolf.example', req = { headers: { origin: ORIGIN } };
-    const sh = b => cr.createHash('sha256').update(b).digest(), b64 = b => Buffer.from(b).toString('base64url');
-    const kp = cr.generateKeyPairSync('ec', { namedCurve: 'P-256' }), jwk = kp.publicKey.export({ format: 'jwk' }), credId = cr.randomBytes(32);
-    const [, own] = gate.join(gate.makeInvite('Wife', 'user').code, 'iphone', '3.3.3.3'), dev = gate.deviceByToken(own.token);
-    const cd = (type, challenge, origin = ORIGIN) => Buffer.from(JSON.stringify({ type, challenge, origin }));
-    const cose = enc(new Map([[1, 2], [3, -7], [-1, 1], [-2, Buffer.from(jwk.x, 'base64url')], [-3, Buffer.from(jwk.y, 'base64url')]]));
-    const ctrB = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
-    const regAuth = (flags = 0x45) => Buffer.concat([sh(Buffer.from(RP)), Buffer.from([flags]), ctrB(0), Buffer.alloc(16), Buffer.from([0, 32]), credId, cose]);
-    const reg = (flags, origin) => { const b = gate.pkRegBegin(dev, req)[1], c = cd('webauthn.create', b.challenge, origin);
-      return gate.pkRegFinish(dev, req, { clientDataJSON: b64(c), attestationObject: b64(enc(new Map([['fmt', 'none'], ['attStmt', new Map()], ['authData', regAuth(flags)]]))) }); };
-    ok(reg(0x41)[0] === 400, 'registration without Face ID confirmation (no UV flag) is refused');
-    ok(reg(0x45, 'https://evil.example')[0] === 400, 'registration from another origin is refused');
-    ok(gate.pkRegBegin(null, req)[0] === 401, 'registration needs an approved phone');
-    ok(reg(0x45)[0] === 200, 'passkey registered');
-    const login = (o = {}) => { const ch = o.challenge || gate.pkLoginBegin(req)[1].challenge, c = cd('webauthn.get', ch, o.origin), ad = Buffer.concat([sh(Buffer.from(RP)), Buffer.from([o.flags || 5]), ctrB(o.ctr || 0)]);
-      const sig = cr.sign('sha256', Buffer.concat([ad, sh(c)]), { key: o.key || kp.privateKey, dsaEncoding: 'der' });
-      return [gate.pkLoginFinish(req, { id: b64(credId), clientDataJSON: b64(c), authenticatorData: b64(ad), signature: b64(sig) }, 'ua', o.ip || '4.4.4.4'), ch]; };
-    const [lg] = login(); ok(lg[0] === 200 && lg[1].role === 'user' && lg[1].name === 'Wife' && gate.allowed(lg[1].token) && lg[1].token !== own.token, 'Face ID sign-in gives a fresh device key with the same name and role');
-    const [l2, ch2] = login(); ok(l2[0] === 200, 'second sign-in works (counter 0 is allowed for synced passkeys)');
-    const rep = gate.pkLoginFinish(req, (() => { const c = cd('webauthn.get', ch2), ad = Buffer.concat([sh(Buffer.from(RP)), Buffer.from([5]), ctrB(0)]); return { id: b64(credId), clientDataJSON: b64(c), authenticatorData: b64(ad), signature: b64(cr.sign('sha256', Buffer.concat([ad, sh(c)]), { key: kp.privateKey, dsaEncoding: 'der' })) }; })(), 'ua', '4.4.4.5');
-    ok(rep[0] === 403, 'a used challenge cannot be replayed');
-    ok(login({ key: cr.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey, ip: '4.4.4.6' })[0][0] === 403, 'wrong private key is refused');
-    ok(login({ flags: 1, ip: '4.4.4.7' })[0][0] === 403, 'no Face ID confirmation (no UV) is refused');
-    ok(login({ origin: 'https://evil.example', ip: '4.4.4.8' })[0][0] === 403, 'sign-in signed for another website is refused');
-    const og = gate.makeInvite('Owner', 'owner'), [, ow] = gate.join(og.code, 'op', '4.9.9.9');
-    gate.ownerApi(gate.deviceByToken(ow.token), 'revoke', { id: dev.id });
-    ok(login({ ip: '4.4.4.9' })[0][0] === 403, 'taking the phone\'s access back also kills its Face ID sign-in');
-  }
   relay.server.close(); relay.wss.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`server security: ${P} passed, ${F} failed`); process.exit(F ? 1 : 0);

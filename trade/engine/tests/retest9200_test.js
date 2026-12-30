@@ -17,7 +17,7 @@ await fresh();
 // ---- item 1: TEST removed from the scan -> EXPIRED everywhere, never BUY NOW from the card's stored price
 ok(await p.evaluate(pid=>oppState('TEST',pid,100,102.5).k,PID)==='READY','item 1 baseline: valid signal is READY');
 const r1=await p.evaluate(pid=>{const o=__wt.M4.open.TEST;delete __wt.M4.open.TEST;const a={pill:oppPill('TEST',pid,100,102.5),st:pidState(pid),k:oppState('TEST',pid,100,102.5).k};__wt.M4.open.TEST=o;return a},PID);
-ok(r1.k==='EXPIRED'&&r1.st==='exp'&&/EXPIRED/i.test(r1.pill)&&!/BUY NOW/.test(r1.pill),'item 1: removed signal = EXPIRED on the card and in the state '+JSON.stringify(r1));
+ok(r1.k==='EXPIRED'&&r1.st==='exp'&&/EXPIRED/.test(r1.pill)&&!/BUY NOW/.test(r1.pill),'item 1: removed signal = EXPIRED on the card and in the state '+JSON.stringify(r1));
 const r1b=await p.evaluate(pid=>{const o=__wt.M4.open.TEST;__wt.M4.open.TEST=Object.assign({},o,{sig_d:'2026-12-16'});const a=oppState('TEST',pid,100,102.5).k;__wt.M4.open.TEST=o;return a},PID);
 ok(r1b==='EXPIRED','item 1: replaced signal (new version) = EXPIRED for the old id: '+r1b);
 // ---- item 2: decision re-checked right before sending; 0 order requests when it is no longer READY
