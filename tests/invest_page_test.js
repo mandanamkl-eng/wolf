@@ -12,7 +12,7 @@ function rep(T, over = {}) {
     signals: { rule: 'all', tgt: .03, stop: .1, mx: 10, fill: 'next-open', buys: [], sells: [], n: 0, pending: { d: day(1), p: 100 }, candles: [[day(2), 99, 101, 98, 100], [day(1), 100, 101, 99, 100]] },
     fundamentals: { de: 40, fcf: 1, dilution_pct: 0, beta: 1, n_years: 10, profit_years: 10 } }, over);
 }
-const legacy = rep('OLDR', { fundamentals: { fcf: 1, dilution_pct: 0, beta: 1, n_years: 10, profit_years: 10 } }); delete legacy.risk_missing; delete legacy.price_date; legacy.signals = { ...legacy.signals, fill: undefined, pending: undefined };
+const legacy = rep('OLDR', { quality_why: ['posfcf', 'lowdebt', 'nodilution'],  fundamentals: { fcf: 1, dilution_pct: 0, beta: 1, n_years: 10, profit_years: 10 } }); delete legacy.risk_missing; delete legacy.price_date; legacy.signals = { ...legacy.signals, fill: undefined, pending: undefined };
 const R = { FULL: rep('FULL'), MISS: rep('MISS', { risk_missing: ['debt', 'vol'], position_pct_of_capital: null, money_per_step_usd: [null, null, null] }), STAL: rep('STAL', { price_date: day(9) }), OLDR: legacy };
 const items = {}; for (const [k, d] of Object.entries(R)) items[k] = { t: k, name: d.name, px: d.px, mode: d.mode, vc: d.verdict_code, hit: true, at: d.at, pd: d.price_date, q: 'B', step1: 101, risk: 20 };
 const idx = { at: new Date().toISOString(), items, shard: Object.fromEntries(Object.keys(R).map(k => [k, 's00.json'])), market: {} };
@@ -30,7 +30,8 @@ const idx = { at: new Date().toISOString(), items, shard: Object.fromEntries(Obj
   t('older report without the field: missing debt still found', /No data for debt/.test(O.txt) && !/% of your money/.test(O.txt), O.txt.slice(0, 900));
   t('older report says it bought at the same close', /bought at the same close that gave the signal, so/.test(O.txt)); t('new report: next-open entry + pending signal', /opening price of the day after/.test(F.txt) && /buy at the next trading day/.test(F.txt));
   t('old price: said clearly, no buy signal, no step reached', /The price is old/i.test(S.txt) && /No buy signal today/.test(S.txt) && !/✅ reached/.test(S.txt) && !/New signal/.test(S.txt), S.txt.slice(0, 900)); t('old price: no order in the step list, no green tick on the trade rule',/place no order/.test(S.txt)&&!/TRADE \+[35]% ✅/.test(S.txt.replace(/\s+/g,' ')),S.txt.slice(0,900));
-  t('missing data: no zero, null or invented amount anywhere',!/· 0% of money|x null|~null/.test(M.txt),M.txt.slice(0,900)); t('fresh price: no such warning', !/The price is old/i.test(F.txt) && /TRADE rule matched/.test(F.txt));
+  t('missing data: no zero, null or invented amount anywhere',!/· 0% of money|x null|~null/.test(M.txt),M.txt.slice(0,900)); t('older report: no "low debt" when the debt number is missing, the other praise stays',!/low debt/.test(O.txt)&&/no share dilution/.test(O.txt),O.txt.slice(0,1500));
+  for(const p of [F,M,S,O]){const D=[...new Set([...p.txt.matchAll(/price (?:from|on) (\d{4}-\d\d-\d\d)/g)].map(m=>m[1]))];t('one date for one price',D.length===1,D)} t('fresh price: no such warning', !/The price is old/i.test(F.txt) && /TRADE rule matched/.test(F.txt));
   t('price date is shown', F.txt.includes('price from ' + day(1)) && S.txt.includes(day(9)));
   for (const p of [F, J.FULLfa]) t('volume text claims no buyers or sellers', !/piled in|unloaded|panic-selling|strong-buying|buyer band|باند خریدار|باند فروشنده|وحشت‌زده/.test(p.txt)); t('volume text says what it cannot show', /does not show who bought or who sold/.test(F.txt));
   t('separate periods next to the ranges', /9 separate periods/.test(F.txt)); t('win rate comes from the re-test and names the cost', /win in the re-test; at 1% total cost the average loses/.test(F.txt));
