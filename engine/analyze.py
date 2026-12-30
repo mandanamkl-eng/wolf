@@ -412,6 +412,7 @@ if from_ath <= -60: warn.append('fallen')
 if dd_worst is not None and dd_worst <= -60: warn.append('volatile')
 if crashes and not crashes[-1].get('recovered'): warn.append('incrash')
 risk = CK.risk_level(risk, warn)   # nothing found = low, anything found = at least medium
+if risk and not why: why = [w_ for w_ in warn if w_ != 'earnings_soon']   # the warnings are then the reason, and the file names them
 alloc_pct = None if mode == 'fund' else CK.allocation(risk, risk_missing)   # None = not all risk checks could be done -> no amount
 # ---------- 6e) RESEARCH CARD (replaces "Ask Claude"): computed by code, every line dated with its source ----------
 RS = dict(at=str(dt.date.today()), sources=[])

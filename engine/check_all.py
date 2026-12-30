@@ -24,6 +24,7 @@ def faults(n):
     if lend and 'fcf' in codes or lend == 'bank' and ('debt' in codes or 'bank' not in miss): out.append('bank judged like a shop')
     if m == 'fund' and (n.get('risk_score') is not None or n.get('quality') is not None): out.append('fund judged as a company')
     s, w = n.get('risk_score'), [x for x in n.get('warnings') or [] if x != 'earnings_soon']
+    if s and not n.get('risk_why'): out.append('risk without a reason')
     if s is not None and s < 25 and (codes or w): out.append('low risk beside a reason or a warning')
     if s is not None and not miss and n.get('position_pct_of_capital') != (8 if s < 25 else 5 if s < 50 else 2.5): out.append('share of money does not follow the risk')
     if miss and n.get('verdict_code') in ('bargain', 'under'): out.append('good verdict at unknown risk')
