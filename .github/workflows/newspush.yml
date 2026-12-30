@@ -43,6 +43,5 @@ jobs:
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"   # security review 3: a secret now (a long random name); the old shared variable is no longer read
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
-          PUSH_ALLOW_LEGACY: "${{ vars.PUSH_ALLOW_LEGACY || '1' }}"   # default 1 = phones registered before the push-server update keep their alerts; set the variable to 0 after that update
           NTFY_TOKEN: "${{ secrets.NTFY_TOKEN }}"
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"

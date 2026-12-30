@@ -25,7 +25,6 @@ jobs:
           NTFY_TFS: "4hb,8h,tps"
           PUSH_URL: "${{ vars.PUSH_URL }}"
           PUSH_KEY: "${{ secrets.PUSH_KEY }}"
-          PUSH_ALLOW_LEGACY: "${{ vars.PUSH_ALLOW_LEGACY || '1' }}"   # default 1 = phones registered before the push-server update keep their alerts; set the variable to 0 after that update
           VAPID_PRIV: "${{ secrets.VAPID_PRIV }}"
         run: |
           [ -s trade/data/elc.json ] || exit 0
