@@ -1,5 +1,5 @@
 // 30 Dec 2026 (owner: "I bought it earlier and I don't see it"): "I bought" on a model trade stays on Home, Simple and Pro, while the model holds it, after it sold, and when the list no longer has it
-const {chromium}=require('playwright'),fs=require('fs');let P=0,F=0;const ok=(c,m,x)=>{if(c)P++;else{F++;console.log('FAIL',m,x===undefined?'':JSON.stringify(x).slice(0,500))}};
+process.env.WOLF_ML='1';const {chromium}=require('playwright'),fs=require('fs');let P=0,F=0;const ok=(c,m,x)=>{if(c)P++;else{F++;console.log('FAIL',m,x===undefined?'':JSON.stringify(x).slice(0,500))}};
 const U='https://mandanamkl-eng.github.io/wolf/trade/',S=process.env.SHOTS,J=JSON.parse(fs.readFileSync(process.env.WOLF_TEST_DATA+'/trade/data/models.json')),M=Object.keys(J.models)[0];
 J.trades=[{id:M+'|XLP|2026-12-15',m:M,sym:'XLP',at:'2026-12-15T20:39:00Z',day:'2026-12-15',entry:88,stop:81,tp:null,status:'open',sell_by:'2026-12-29',px:87,f:{}},{id:M+'|XLV|2026-12-10',m:M,sym:'XLV',at:'2026-12-10T20:39:00Z',day:'2026-12-10',entry:176,stop:160,tp:null,status:'closed',exit:178,exit_at:'2026-12-14T20:40:00Z',why:'rule',r:1.1,sell_by:'2026-12-24',f:{}}];
 const O=J.trades[0].id,C=J.trades[1].id,G=M+'|KO|2026-10-01';
