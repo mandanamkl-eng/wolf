@@ -337,8 +337,10 @@ function signalHome(m){if(!m)return;const st=ALL?'':!has(m,'mlAct')?'wait':names
 // A signal of a paused rule (Scalp 30m since 10 Dec) is no order, so it never stands here.
 // Pro Home: a sell signal of a rule is sensitive, so it stands under the answer and not only inside the last box. It is no order: WOLF does not know what the reader holds
 function sellLine(m){const c=document.getElementById('mtc');let b=c&&c.querySelector(':scope>.mlSl');const L=ALL||simple()||!m?[]:[...new Set([...document.querySelectorAll('#view>details[data-f2=sig]>.list .row.sg')].filter(r=>r.querySelector('.badge.sell')&&!r.hasAttribute('data-off')).map(r=>r.dataset.t))];
+  // a sell signal of a rule the reader did not buy by is not theirs: such a name leaves the line, or, alone, says so (30 Dec 2026: it stood beside "Keep it")
+  const N=typeof notMine==='function'?L.map(t=>[t,notMine(t)]).filter(x=>x[1]):[],G=L.filter(t=>!N.some(x=>x[0]===t));
   if(!L.length||!c){if(b)b.remove();return}if(!b){b=document.createElement('button');b.type='button';b.className='mlSl';b.setAttribute('data-nofold','');b.onclick=()=>{location.hash=b.dataset.t};m.after(b)}
-  const k=L.join();if(b.dataset.k!==k){b.dataset.k=k;b.dataset.t=L[0];b.innerHTML=`<b>${L.length===1?'Sell signal':'Sell signals'}: ${esc(L.slice(0,4).join(', '))}</b><i>only if you hold ${L.length===1?'it':'them'}</i>`}}
+  const k=L.join()+'|'+N.map(x=>x[0]+x[1].by+x[1].my).join();if(b.dataset.k!==k){b.dataset.k=k;b.dataset.t=G[0]||L[0];b.innerHTML=G.length?`<b>${G.length===1?'Sell signal':'Sell signals'}: ${esc(G.slice(0,4).join(', '))}</b><i>only if you hold ${G.length===1?'it':'them'}</i>`:`<b>${esc(N[0][1].by)} sells ${esc(N[0][0])}</b><i>not your trade: you hold it by ${esc(N[0][1].my)}</i>`}}
 function cta(){const m=document.getElementById('mth');tokens(m);signalHome(m);boxes();sellLine(m);
   try{easy();easyWait();mine()}catch(e){__quiet(e)}
   if(m&&has(m,'mlHero')){const on=has(m,'open');m.classList.toggle('mlOpn',on);const n=(window.WOLFST||{}).wait||0,t=on?'Close':(typeof tblOld==='function'&&tblOld())?'See what WOLF waits for':m.dataset.go?m.dataset.go:n?`See the ${n===1?'one':n} WOLF is watching`:'Take a look';let s=m.querySelector('.mlCta');if(!s){s=document.createElement('span');s.className='mlCta';m.appendChild(s)}if(s.textContent!==t)s.textContent=t}

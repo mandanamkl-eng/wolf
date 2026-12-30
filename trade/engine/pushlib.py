@@ -69,6 +69,16 @@ def trade_of(m):
     """The model trade a message is about (its id is in the link), for alerts that carry no pid."""
     if m.get('pid'): return m['pid']
     r = re.search(r'[?&]mt=([^&#]+)', str(m.get('url') or '')); return r.group(1) if r else None
+RULE = {'tps': 'WOLF 90', '30m': 'Scalp', '4h': 'Trend 4h', '4hb': 'Trend 4h', '8h': 'Crypto 8h'}
+COIN = set('BTC ETH SOL XRP BNB ADA DOGE AVAX LINK LTC DOT TRX BCH XLM NEAR'.split())   # the coins of WOLF Crypto (m4.py)
+def not_mine(m, pos):
+    """A phone that asked for every SELL gets one for a name it holds only by ANOTHER rule: the first line then says so (30 Dec 2026).
+    The app's page of that name says Keep at the same moment, so "Sell now" on the phone read as a contradiction. None = nothing to add."""
+    if m.get('kind') != 'sell' or not isinstance(pos, list) or not m.get('sym') or m.get('pid') in pos: return None
+    mine = [str(p).split('|') for p in pos if str(p).split('|')[0] == m['sym'] and len(str(p).split('|')) > 1]
+    if not mine: return None
+    nm = sorted({('WOLF Crypto' if q[0] in COIN else 'WOLF Swing') if q[1].startswith('m4') else RULE.get(q[1], 'another rule') for q in mine})
+    return f"Not your trade: you hold {m['sym']} by {' and '.join(nm)}, that rule tells you itself when to sell."
 # ---- ntfy (security review 3, 19 Dec 2026) ----
 # A topic on ntfy.sh is PUBLIC: whoever knows (or guesses) its name reads every alert sent to it, and taking a phone's WOLF access
 # back does not stop that. The old topic name was shared with several people. So:
@@ -189,6 +199,8 @@ def webpush_all(msgs):
             if m.get('kind') == 'sell' and isinstance(pos, list) and not held and not np.get('allsell'): continue   # SELL only to phones that bought this trade, unless the phone asked for every SELL
             mm = dict(m); mm.pop('lv', None); mm.pop('names', None); mm['body'] = globals().get('disc', lambda b: b)(m.get('body'))
             if m.get('kind') == 'sell' and held: mm['title'] = m['title'].replace('SELL', 'SELL your', 1)
+            nm = globals().get('not_mine', lambda m, p: None)(m, pos)
+            if nm: mm['body'] = nm + '\n' + str(mm.get('body') or ''); mm['kind'] = 'info'   # 'info': the phone shows this first line, not "Sell now"
             if np.get('quiet'): mm['silent'] = True
             if remind and s.get('own') and remind.hold(s, m, trade_of(m) if 'trade_of' in globals() else m.get('pid')): continue
             try: webpush(subscription_info=s['sub'], data=json.dumps(mm), vapid_private_key=priv, vapid_claims={'sub': 'mailto:noreply@wolf-trade.app'}, ttl=3600); okn += 1; rung.add(s['id']); took[str(m.get('title') or '')] = took.get(str(m.get('title') or ''), 0) + 1; told = remind.mark(s, m) if remind and s.get('own') else []
