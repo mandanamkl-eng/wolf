@@ -1,0 +1,58 @@
+{
+ "made": "2026-12-22",
+ "symbols": 1057,
+ "method": "shares learned 2005-2017, looked at 2018-2026; often = 10 points or more over or under the usual share of that symbol",
+ "check": {
+  "m": {
+   "often_rose": {
+    "times": 16023,
+    "rose_later_pct": 52.8,
+    "avg_later": 0.34
+   },
+   "usual": {
+    "times": 83471,
+    "rose_later_pct": 52.6,
+    "avg_later": 0.32
+   },
+   "often_fell": {
+    "times": 21052,
+    "rose_later_pct": 53.0,
+    "avg_later": 0.4
+   }
+  },
+  "c": {
+   "often_rose": {
+    "times": 10352,
+    "rose_later_pct": 54.1,
+    "avg_later": 0.59
+   },
+   "usual": {
+    "times": 150185,
+    "rose_later_pct": 54.6,
+    "avg_later": 0.92
+   },
+   "often_fell": {
+    "times": 9342,
+    "rose_later_pct": 53.3,
+    "avg_later": 0.43
+   }
+  },
+  "s": {
+   "often_rose": {
+    "times": 109936,
+    "rose_later_pct": 55.3,
+    "avg_later": 0.78
+   },
+   "usual": {
+    "times": 243026,
+    "rose_later_pct": 54.2,
+    "avg_later": 0.67
+   },
+   "often_fell": {
+    "times": 120744,
+    "rose_later_pct": 52.7,
+    "avg_later": 0.49
+   }
+  }
+ }
+}

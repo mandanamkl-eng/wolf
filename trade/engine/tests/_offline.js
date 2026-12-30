@@ -38,11 +38,14 @@ async function wire(ctx){
     return r.abort()});
   // live price sockets (Yahoo, Binance, the WOLF server) never leave the machine either; a test's own page.routeWebSocket() still wins
   if(ctx.routeWebSocket)await ctx.routeWebSocket(/^wss?:\/\/(?!127\.0\.0\.1|localhost)/,ws=>{ws.close({code:1001,reason:'offline test'})})}
+// Many tests change a line of the page before they open it, and the browser would refuse a changed script (index.html names its own scripts by fingerprint, tools/csp.js).
+// So the rule of the page is off in tests, except in the two that check the rule itself, on the unchanged page.
+const RULE=/^(csp|wsec)_test\.js$/.test(path.basename(process.argv[1]||'')),open=o=>RULE||(o[0]&&'bypassCSP' in o[0])?o:[{...(o[0]||{}),bypassCSP:true},...o.slice(1)];
 // every browser engine the tests may use (chromium, webkit = Safari engine, firefox) goes through the same offline wiring
 for(const eng of ['chromium','webkit','firefox']){const T=pw[eng];if(!T)continue;const L=T.launch.bind(T);
 T.launch=async(...a)=>{const b=await L(...a);const nc=b.newContext.bind(b),np=b.newPage.bind(b);
-  b.newContext=async(...o)=>{const c=await nc(...o);await wire(c);return c};
-  b.newPage=async(...o)=>{const p=await np(...o);await wire(p.context());return p};return b}}
+  b.newContext=async(...o)=>{const c=await nc(...open(o));await wire(c);return c};
+  b.newPage=async(...o)=>{const p=await np(...open(o));await wire(p.context());return p};return b}}
 // the same data files the page gets, for the test script itself: wolfData('trade/data/elc.json')
 global.WOLF_ROOT=ROOT;global.wolfData=p=>JSON.parse(fs.readFileSync(path.join(DROOT,p),'utf8'));
 // ---- shared set-up for tests that need a BUY the app accepts right now ----
