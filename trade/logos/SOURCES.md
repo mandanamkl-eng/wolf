@@ -22,3 +22,5 @@ Second check of 30 Dec 2026 (owner: "MU is wrong, check them all again"): every 
 - Confirmed in trademark records or by the company: CCL (flag), CI (leaf), LIN (the letter L).
 - Coins: all 34 beside nvstly/icons and @web3icons. DOT, AAVE and LTC had an old sign or colour, SOL lacked its colours: now the present ones. BNB keeps the Binance diamond, the BNB Chain cube is the other form. No coin showed another coin.
 - companieslogo.com is not a second source: 273 of 278 pictures are the same files as us-stock-logos.
+- Written names that are small in the disc (looked for a short sign, 30 Dec 2026, evening): none taken. HAL has a registered "H in a circle" (US serial 78503556), but two collections draw it differently and neither is the company's file. INTU on its blue disc is no easier to read. JPM does not take the octagon, which stands for the Chase bank brand. No short sign was confirmed for MS HON SPGI SNPS TMO UNH LCID BSX BLK MDT.
+- Still letters: HPE (its page of June 2025 shows a new logo, no logo file there), JD (its own page calls the dog a mascot picture, not the logo), XOM and MRNA (no record found that describes the short sign).
