@@ -1,11 +1,23 @@
 """Old way (paths added up) against the weighted average, on names that were NOT used to choose it (30 Dec 2026, owner: "test it on examples, it is the most important part of my app").
 25 stocks + 12 coins, fixed before any result was seen; 2 years of hourly closes, for 5m to 30m the last 60 days of 5-minute closes. At every start only finished candles are used.
 Result (mean distance to the real price at the named date): new 5.8% smaller than old, better in every timeframe (coins on 1M: too few names to say, there it was 4% larger); 1.4% LARGER than "the price stays as it is"; direction right in 49 of 100.
+Same 80,640 prices, method of 30 Dec 2026 15:00 (the finished price holds to R1 / S1): mean miss 7.35% (before 7.36, "price stays" 7.26), direction 50 of 100: agreement on the page, no better forecast.
 Run: python3 one_curve_holdout.py <folder of candles> <names, comma separated> <starts per name> <1h or 5m> <1 = also two looks> <out.pkl>   (names of the holdout: HOLD)"""
 import concurrent.futures as cf, json, os, sys
 import numpy as np, pandas as pd, turn_size_walkforward as W
 from line_price_backtest import sr
 fm = W.fm; F = .75
+
+def lines(c, p):
+    """srNow on closes: how far all turning points of the last 100 candles are above / below the price p (log), nearest first."""
+    c = np.log(c[-100:]); n = len(c); w = 5; r = range(w, n - 2); hi = {i for i in r if c[i] >= c[i - w:i + w + 1].max()}; lo = {i for i in r if c[i] <= c[i - w:i + w + 1].min()}
+    return sorted(c[i] - p for i in hi if c[i] > p + .002), sorted(p - c[i] for i in lo if c[i] < p - .002)
+
+def step(u, L):
+    """srStep: stops at a line; when that line is nearer than half of the way it goes through, less far the further the line is."""
+    c = 99.
+    for v in L[::-1]: c = v if u < 2 * v else min(u - v, c)
+    return c
 
 def run(a):
     s, d, NS, REF, JUMP = a; cr = s.endswith('-USD'); D1 = W.load(d, s, '1d'); r = np.diff(np.log(D1.values)); dd = np.array([x.toordinal() for x in D1.index.date[1:]])
@@ -26,11 +38,11 @@ def run(a):
     H, lh = E[REF], np.log(C[REF]); out = []; JP = []
     lo = 1200 if REF == '1h' else 3000; stp = max(6, (len(H) - lo - 60) // NS); LAST = None
     for i in [q for q0 in range(lo, len(H) - 60, stp) for q in ((q0, q0 + 2) if JUMP else (q0,))]:
-        t0 = H[i]; j = np.searchsorted(dd, X[REF].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z, Z0 = {}, {}
+        t0 = H[i]; j = np.searchsorted(dd, X[REF].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z, Z0, B = {}, {}, {}
         for k in X:
             n = np.searchsorted(E[k], t0, 'right')      # finished candles only
             if n < (320 if k != '1M' else 60) or (t0 - E[k][n - 1]) > 40 * 86400: continue
-            c = C[k][max(0, n - 1000):n]; g = fm.gprice(c); T = W.turns(g) if g else []; R, S = np.log(np.array(sr(c)) + 1e-12)
+            c = C[k][max(0, n - 1000):n]; g = fm.gprice(c); T = W.turns(g) if g else []; R, S = np.log(np.array(sr(c)) + 1e-12); B[k] = lines(c, lh[i])
             for old in (0, 1):
               P = lh[i]; ua = U[REF][i]; z = []
               for up, q, _ in T:
@@ -40,9 +52,6 @@ def run(a):
                 if old:
                     if up > 0 and p0 + st / 2 < R < P: P = R
                     if up < 0 and p0 - st / 2 > S > P: P = S
-                else:
-                    D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through. Only the first turn can stop there
-                    if 0 < D1 < st and not z: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
                 z.append((E[k][e], P - lh[i], up))
               if z: (Z0 if old else Z)[k] = z
         ZF, ZF0 = ({k: v for k, v in q.items() if k in ONEF} for q in (Z, Z0))
@@ -99,16 +108,23 @@ def run(a):
                         if g * (raw(y) - raw(a)) >= 0: link(a, y, g, 0)
                         if g * (raw(b) - raw(y)) >= 0: link(y, b, g, 0)
             for c in rest: link(*c)
-            for _ in range(3000):
-                bad = False
-                for a, b, g, d in edges:
-                    need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
-                    if need > max(d * .02, 1e-5):
-                        bad = True
-                        if a is None: node[b][1] += g * need
-                        else:      # new: the far price gives way, the near one hardly (by their usual moves)
-                            ca, cb = us(node[a][0]), us(node[b][0]); w = .5 if first else ca / (ca + cb); node[a][1] -= g * need * w; node[b][1] += g * need * (1 - w)
-                if not bad: break
+            BX = []
+            def fit():
+                for it in range(3000):
+                    bad = False
+                    if it < 200:
+                        for v, (a, b) in zip(node, BX): v[1] = min(b, max(a, v[1]))
+                    for a, b, g, d in edges:
+                        need = d - g * (node[b][1] - (node[a][1] if a is not None else 0))
+                        if need > max(d * .02, 1e-5):
+                            bad = True
+                            if a is None: node[b][1] += g * need
+                            else:      # new: the far price gives way, the near one hardly (by their usual moves)
+                                ca, cb = us(node[a][0]), us(node[b][0]); w = .5 if first else ca / (ca + cb); node[a][1] -= g * need * w; node[b][1] += g * need * (1 - w)
+                    if not bad: break
+            fit()
+            if not first:      # as in the app since 30 Dec 2026: the finished price holds to the R / S lines of its own chart
+                BX = [(-min(step(-v[1], B[k][1]) for k in v[2]), min(step(v[1], B[k][0]) for k in v[2])) for v in node]; fit()
             return N, node
         FIT = {'old': fitted(tot, Z0, True), 'new': fitted(lambda e: comb(e, 1), Z, False)}
         if JUMP and LAST and LAST[0] == i - 2:
