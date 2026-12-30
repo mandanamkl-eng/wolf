@@ -5,6 +5,7 @@ H = os.path.dirname(os.path.abspath(__file__)); CD = os.path.join(H, 'cache'); o
 UA = {'User-Agent': 'WOLF-app/1.0 (wolf-app@example.com)', 'Accept': 'application/json'}
 TAGS = dict(eps=['EarningsPerShareDiluted', 'EarningsPerShareBasic'],
             rev=['Revenues', 'RevenueFromContractWithCustomerExcludingAssessedTax', 'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax', 'TotalRevenuesAndOtherIncome'],
+            tax=['IncomeTaxExpenseBenefit', 'IncomeTaxExpenseContinuingOperations'],
             ni=['NetIncomeLoss', 'ProfitLoss', 'NetIncomeLossAvailableToCommonStockholdersBasic'],
             ocf=['NetCashProvidedByUsedInOperatingActivities', 'NetCashProvidedByUsedInOperatingActivitiesContinuingOperations'],
             capex=['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsToAcquireProductiveAssets'],
@@ -136,7 +137,7 @@ def ten_years(t, splits=None, shares_now=None):
         ep = v('eps'); fy_ = split_factor(A['eps'][y][2], sp) if ep is not None else 1.0
         if ep is not None and fy_ != 1.0: ep = round(ep / fy_, 2)
         if ep is None and ni is not None and shares_in(y, anchors): ep = round(ni / shares_in(y, anchors), 2)
-        rows.append(dict(y=str(y), end=(A['ni'].get(y) or A['rev'].get(y) or A['eps'].get(y))[1], eps=ep, eps_raw=v('eps'), split_factor=round(fy_, 3),
+        rows.append(dict(y=str(y), end=(A['ni'].get(y) or A['rev'].get(y) or A['eps'].get(y))[1], eps=ep, eps_raw=v('eps'), split_factor=round(fy_, 3), tax=round(v('tax') / 1e9, 3) if v('tax') is not None else None,
                          rev=round(rev / 1e9, 2) if rev is not None else None, ni=round(ni / 1e9, 2) if ni is not None else None,
                          margin=round(100 * ni / rev, 1) if rev and ni is not None else None, fcf=round(fcf / 1e9, 2) if fcf is not None else None,
                          roe=round(100 * ni / eq, 1) if eq and ni is not None else None, debt=round(v('debt') / 1e9, 2) if v('debt') is not None else None,

@@ -151,4 +151,12 @@ class YearlyReports(unittest.TestCase):
         self.assertNotIn('years', years(filing(eps=[1, 2], ni=[1e9, 2e9], sh=[1e9, 1e9]), splits=boom))
 
 
+class TaxBooking(unittest.TestCase):
+    def test_profit_made_by_a_tax_booking(self): self.assertTrue(CK.tax_profit(1.507, -1.18)); self.assertTrue(CK.tax_profit(1.0, -1.2))   # Nutanix 2026; a loss before tax
+    def test_normal_years(self): self.assertFalse(CK.tax_profit(1.0, 0.25)); self.assertFalse(CK.tax_profit(1.0, -0.1)); self.assertFalse(CK.tax_profit(-1.0, -0.5)); self.assertFalse(CK.tax_profit(1.0, None)); self.assertFalse(CK.tax_profit(None, -1))
+    def test_the_engine_asks_it_first(self):
+        s = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'engine', 'analyze.py'), encoding='utf-8').read()
+        self.assertLess(s.index('CK.tax_profit('), s.index('CK.eps_fits('))
+
+
 if __name__ == '__main__': unittest.main()
