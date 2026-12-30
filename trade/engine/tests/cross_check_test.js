@@ -17,7 +17,7 @@ const run=async()=>{const W=__wt.D,I=W.items,TFS=['5m','10m','15m','30m','1h','2
    try{const q0=cur;let g;cur=t;try{g=sigChart(x,null,f)}finally{cur=q0}if(g){const R=(/>R ([^<]+)</.exec(g)||[])[1],S=(/>S ([^<]+)</.exec(g)||[])[1];if((r1!=null?N(r1):undefined)!==R||(s1!=null?N(s1):undefined)!==S)hit('5 R1 / S1',t,f,9,`the price cycle chart draws R ${R} S ${S}, WOLF chart R ${r1} S ${s1}`);o.lines++}}catch(e){hit('5 R1 / S1',t,f,9,String(e).slice(0,80))}
    const Q=rowsOf(it,cr,f);if(!Q.length)continue;const Y=turnPath(t,it,cr,Q,f),D1=dirOne(t,it,cr,f),WV=wavePath(t,it,x,f,cr,gdEnd(x)),G=TFM[f]*6e4,first=Y.findIndex((v,i)=>v&&Q[i].d&&+Q[i].d>Date.now());let e0=O.at,p0=O.px;
    // 1: one direction
-   if(first>=0){see('1 direction');const a=sg(Y[first].px/O.px-1),all={card:a,estimate:D1?D1.up==null?0:D1.up?1:-1:9,list:(v=>v==null?0:v?1:-1)(dirNow(t,it,f)),wave:WV.length>1&&first===0?sg(WV[1].u/WV[0].u-1):a,moon:mn&&mn.f===f?({up:1,dn:-1})[mn.nx]||0:a};
+   if(first>=0){see('1 direction');const a=sg(Y[first].px/O.px-1),all={card:a,estimate:D1?D1.up==null?0:D1.up?1:-1:9,list:(v=>v==null?0:v?1:-1)(dirNow(t,it,f)),wave:WV.length>1&&first===0?sg(WV[1].u/WV[0].u-1):a,moon:mn&&mn.f===f?({up:1,dn:-1})[mn.nx]||(D1&&Math.abs(D1.px/O.px-1)<.003?a:0):a};
     if(Object.values(all).some(v=>v!==a))hit('1 direction',t,f,1,JSON.stringify(all));o.momN++;if(a&&(x.up?1:-1)!==a)o.mom++;
     see('2 dates');if(!D1||Math.abs(D1.d-Q[first].d)>G)hit('2 dates',t,f,D1?Math.abs(D1.d-Q[first].d)/G:9,'estimate and card')}
    Y.forEach((v,i)=>{const q=Q[i],e=v&&v.e;if(!q.d||+q.d<=Date.now())return;

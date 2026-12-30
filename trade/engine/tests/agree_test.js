@@ -17,12 +17,13 @@ const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.strin
    const q=/class="momS"[^>]*>Now: Momentum <b[^>]*>(.)<\\/b> · Next(?:, a rough guess: price <b[^>]*>(.)<\\/b>|, a rough guess: price (almost unchanged))<\\/div>/.exec(h);
    if(/class="momS"/.test(h)!==two||two&&(!q||q[1]!==(w==='up'?'↗':'↘')||q[2]&&q[2]!==(o.up?'↗':'↘')))B(f,'Momentum sentence');
    if(two&&q&&(!!q[3]!==same||/price almost unchanged/.test(h.split('class="cyN"')[1]||'')&&q[2]))B(f,'arrow beside almost unchanged');
-   if(!mv||mv.f!==f||mv.m!==w||two!==(mv.nx!=='flat'&&mv.nx!=null&&mv.m!=='flat'&&mv.nx!==mv.m))B(f,'Momentum word of the head');
+   if(!mv||mv.f!==f||mv.m!==w)B(f,'Momentum word of the head');
+   {const flat=o.up==null||same,st=moonState(t,it,1),hd=moonSay(t,it)+moonRead(t,it);if(flat!==(mv.nx==='flat')||!flat&&mv.nx!==(o.up?'up':'dn')||(mv.pl!=null&&(flat?/may go (up|down)/.test(hd)||!/may hold/.test(hd):!hd.includes('may go '+(o.up?'up':'down'))))||flat!==/holds near/.test(st)||flat!==/^The price holds near/.test(moonJoin(t,it,f)))B(f,'price word of the head')}
    if(!boxIn(f,x,boxDir(t,f)).includes(o.up==null?'':w==='flat'?'momentum flat':w===(o.up?'up':'dn')?'price line and momentum':'but momentum '+(w==='up'?'up':'down')))B(f,'Momentum word of the square');if(two)R.said++;if(two&&same)R.same++}
   if(o.up==null){R.holds++;continue}
   if(side(moonAt(t,it,f))!==o.up)B(f,'moon side');if(boxDir(t,f)!==(o.up?'up':'dn'))B(f,'square');
   const a=[...div.querySelectorAll('.mnt')].find(e=>e.dataset.c===f);if(a&&a.querySelector('b')&&a.querySelector('b').textContent!==(o.up?'↑':'↓'))B(f,'moon arrow');
-  const j=moonJoin(t,it,f);if(!j.includes(o.up?'growth':'decline')||!j.includes(fmtP(o.px)))B(f,'sentence');if(/^Now:/.test(j))R.joined++;if(/Not confirmed/.test(j))R.real++;if(mDir(x)!=='flat'&&(mDir(x)==='up')!==o.up)R.split++;
+  const j=moonJoin(t,it,f);if(!/^The price holds near/.test(j)&&!j.includes(o.up?'growth':'decline')||!j.includes(fmtP(o.px)))B(f,'sentence');if(/^Now:/.test(j))R.joined++;if(/Not confirmed/.test(j))R.real++;if(mDir(x)!=='flat'&&(mDir(x)==='up')!==o.up)R.split++;
   if(x.pc&&x.pc.length&&x.ind){const m=srNow(t,it,kind(t)==='crypto',f),q=srOne(t,it,f);if(m.r!=null&&q.r[0]!==m.r||m.s!=null&&q.s[0]!==m.s)B(f,'support and resistance')}
   if(f==='4h'){const pp=passport(t,it),m=/<b>(\\d+) of 100<\\/b> (stocks|coins) were higher after 10/.exec(pp);if(!TNOT.test(t)&&(!m||!/not the chance of/.test(pp)||/<b>\\d+%<\\/b> of cases/.test(pp)))B(f,'chance of this name');const h=boxIn(f,x,boxDir(t,f)),d=boxDir(t,f);if(d!=='flat'&&!h.includes('price line '+(d==='up'?'up':'down'))&&!h.includes('price line and momentum '+(d==='up'?'up':'down')))B(f,'square')}
   for(const [F,mo] of [[x.fmp,false],[x.fmm,true]])if(F&&F.nt!=null&&(!!F.up!==o.up)!==/All timeframes together/.test(cyLine(F,f,mo)))B(f,'sentence under a chart');
@@ -31,7 +32,7 @@ const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.strin
   const wf=g(momFcChart(x,f));wf.forEach(q=>{if(!q[1].startsWith(turnMark(q[0])))B(f,'Wave forecast sign')});if(wf.length&&wf.some((q,i)=>q[0]!==Y[i]))B(f,'Wave forecast turn');div.innerHTML=card;if(!div.querySelector('.mnt'))div.innerHTML=moonCard(t,it)}
  return R})()`);
 const todo=names.slice();await Promise.all(PG.map(async pg=>{for(let t;t=todo.shift();){try{const r=await one(t,pg);for(const k in sum)sum[k]+=r[k];for(const [w,s] of r.bad)(bad[w]=bad[w]||[]).push(s)}catch(e){(bad.error=bad.error||[]).push(t+' '+e.message.slice(0,120))}}}));
-for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','sentence under a chart','Momentum sentence','arrow beside almost unchanged','Momentum word of the head','Momentum word of the square','chance of this name','square','support and resistance','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
+for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','sentence under a chart','Momentum sentence','arrow beside almost unchanged','Momentum word of the head','price word of the head','Momentum word of the square','chance of this name','square','support and resistance','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
 ok(sum.said===sum.split&&(sum.said>0||names.length<20),'Momentum sentence on every chart where the two go two ways, and only there: '+sum.said+' of '+sum.n);
 ok(sum.n>names.length*2,'charts compared '+sum.n);
 // the lists end up with the direction of the symbol's own page
