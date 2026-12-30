@@ -4,7 +4,7 @@ const pw=require('playwright');const fs=require('fs'),path=require('path');(asyn
 const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
  /* symbols without candles in the app have no second price source; it is given here. The real check is tested in science_release_test.js */
  .replace('function sourceCheck(t){',"function sourceCheck(t){if(t==='ZZT')return {ok:true,fixture:true};");const SH=process.env.SHOTS;if(SH)fs.mkdirSync(SH,{recursive:true});
-const ref=require('/tmp/s31/release31/technical.cjs').observedIndicators;   // Signature 3.1 reference implementation (extracted copy of the uploaded zip)
+const ref=require('./fixture/ref_indicators.js').observedIndicators;   // textbook definitions in other code than the app's (29 Dec 2026: the earlier reference file was outside the repository, so this test could not run anywhere)
 const b=await pw.chromium.launch();const J=o=>({contentType:'application/json',body:JSON.stringify(o)});
 async function mk(w,h,dark,o={}){const ctx=await b.newContext({viewport:{width:w,height:h},serviceWorkers:'block',colorScheme:dark?'dark':'light'});const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));
   await wolfReady(p,{px:{},m4:o.m4,clock:true,elc:false});
