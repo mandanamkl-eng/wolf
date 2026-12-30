@@ -28,7 +28,7 @@ const tl=()=>p.$$eval('#mk .pt',x=>x.map(e=>e.dataset.mk));const tabs=()=>p.$$ev
 ok((await tabs()).join()==='Markets*,Top movers','simple: 2 pages '+(await tabs()));
 ok((await tl()).join()==='SPY,QQQ,BTC,GLD','simple: 4 tiles '+(await tl()));
 ok(await p.$eval('#mk .pt[data-mk="SPY"]',e=>/S&P 500/.test(e.innerText)&&/708\.11/.test(e.innerText)&&/▲ \+0\.66%/.test(e.innerText)&&e.classList.contains('u')),'S&P tile green');
-ok(await p.$eval('#mk .pt[data-mk="BTC"]',e=>/\$47,224/.test(e.innerText)&&/▼ 2\.59%/.test(e.innerText)&&e.classList.contains('d')),'Bitcoin tile red, $');
+ok(await p.$eval('#mk .pt[data-mk="BTC"]',e=>/\$47,224/.test(e.innerText)&&/▼ −2\.59%/.test(e.innerText)&&e.classList.contains('d')),'Bitcoin tile red, $');
 ok(await p.$eval('#mk .pt[data-mk="SPY"] svg path[stroke]',e=>e.getAttribute('d').split('L').length===40),'small line with 40 points');
 await p.evaluate(()=>[...document.querySelectorAll('[data-lvl]')].find(b=>b.dataset.lvl==='pro').click()).catch(()=>{});await p.waitForTimeout(1600);
 let t2=await tl();if(t2.length===4){await p.evaluate(()=>{localStorage.setItem('wt_lvl','pro')});await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2500);t2=await tl()}
@@ -36,12 +36,12 @@ ok(t2.join()==='SPY,QQQ,BTC,GLD,VIX,US10Y,DXY,OIL,DIA,IWM,ETH','pro: markets fir
 ok(await p.$eval('#wxh',e=>e.classList.contains('open')),'weather stays open after a redraw');
 await p.click('#mk [data-mkp="1"]');await p.waitForTimeout(900);ok(await p.$eval('#pgr',r=>Math.round(r.scrollLeft/(r.clientWidth+12))===1)&&(await tabs())[1]==='Drivers*','tab opens the Drivers page');
 await p.$eval('#pgr',r=>r.scrollTo({left:0}));await p.waitForTimeout(500);ok((await tabs())[0]==='Markets*','swiping back moves the tab');
-ok(await p.$eval('#mk .pt[data-mk="VIX"]',e=>e.classList.contains('u')&&/▼ 10\.60%/.test(e.innerText)),'falling fear index is green');
+ok(await p.$eval('#mk .pt[data-mk="VIX"]',e=>e.classList.contains('u')&&/▼ −10\.60%/.test(e.innerText)),'falling fear index is green');
 ok(await p.$eval('#mk .pt[data-mk="US10Y"]',e=>/4\.88%/.test(e.innerText)),'10-year yield shown as %');
 // movers
 await p.click('#mk [data-mkp="3"]');await p.waitForTimeout(900);ok((await tabs())[3]==='Top movers*','movers page open');
 const up=await p.evaluate(()=>[...document.querySelectorAll('#mk .mvr')[0].querySelectorAll('.mv')].map(e=>e.dataset.mk));ok(up.slice(0,5).join()==='UAL,NVDA,COHR,LI,SHOP','up row order kept');
-ok(await p.$eval('#mk .mv[data-mk="GME"]',e=>/▼ 17\.16%/.test(e.innerText)&&e.classList.contains('d')),'GME red chip');
+ok(await p.$eval('#mk .mv[data-mk="GME"]',e=>/▼ −17\.16%/.test(e.innerText)&&e.classList.contains('d')),'GME red chip');
 const s0=await p.$$eval('#mk [data-auto]',x=>x.map(r=>r.scrollLeft));await p.waitForTimeout(1500);const s1=await p.$$eval('#mk [data-auto]',x=>x.map(r=>r.scrollLeft));
 ok(s0.length===2&&s0.every((v,i)=>s1[i]<v-5),'both mover rows slide left to right: '+s0.map(Math.round)+' -> '+s1.map(Math.round));ok(s0[0]-s1[0]<70,'slow: '+Math.round(s0[0]-s1[0])+'px in 1.5 s');
 await p.$eval('#mk .mvr .mv',e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})));const h0=await p.$eval('#mk .mvr',r=>r.scrollLeft);await p.waitForTimeout(3600);const h1=await p.$eval('#mk .mvr',r=>r.scrollLeft);await p.$eval('#mk .mvr .mv',e=>e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})));

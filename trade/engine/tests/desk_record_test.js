@@ -19,8 +19,8 @@ const T='2026-12-17T21:10:00Z',ms=s=>Date.parse(s);
  ok(r.mem.includes(Math.round(100*won/R.length)+'% of '+R.length+' finished WOLF signals')&&r.mem.includes(sg)&&!/older WOLF signals/.test(r.mem),'memory shows the numbers of the one record | '+r.mem.replace(/<[^>]+>/g,' ').slice(-330,-150));
  const m=await p.evaluate(()=>{const e=document.querySelector('.mdRvW');return e?e.textContent:''});
  const M=JSON.parse(fs.readFileSync((process.env.WOLF_TEST_DATA||'/tmp/snap')+'/trade/data/models.json','utf8')).trades.filter(t=>t.status==='closed'&&t.r!=null),seen=new Set(),J2=J.filter(q=>{const k=q.t+'|'+q.at+'|'+String(q.tf).replace(/b$/,'');return !seen.has(k)&&seen.add(k)}),all=[...J2,...M],w=all.filter(q=>q.r>0).length,a=all.reduce((s,q)=>s+q.r,0)/all.length;
- const x=/(\d+) closed signals[^:]*:.*?(\d+)% closed in profit · average ([+-]?[\d.]+)%/.exec(m);
- ok(x&&+x[1]===all.length&&+x[2]===Math.round(100*w/all.length)&&x[3]===a.toFixed(1),'review equals the records '+(x&&x.slice(1))+' vs '+[all.length,Math.round(100*w/all.length),a.toFixed(1)]);
+ const x=/(\d+) closed signals[^:]*:.*?(\d+)% closed in profit · average ([+−]?[\d.]+)%/.exec(m);
+ ok(x&&+x[1]===all.length&&+x[2]===Math.round(100*w/all.length)&&x[3].replace('−','-')===a.toFixed(1),'review equals the records '+(x&&x.slice(1))+' vs '+[all.length,Math.round(100*w/all.length),a.toFixed(1)]);
  const pk=await p.evaluate(()=>{const e=document.getElementById('pack');return e?e.textContent:''});ok(/Groups and breadth( as built |: )/.test(pk),'pack says what its figures stand on: '+pk.slice(-160));await ctx.close()}
 // ---- restraint
 {const {p,ctx}=await open(T,{wt_rj:'',wt_pos:JSON.stringify({'own|OLD|1':{own:1,t:'OLD',px:1,ts:ms('2026-12-01T10:00:00Z')}})});
