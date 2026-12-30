@@ -1,7 +1,8 @@
 """One price for one date on every timeframe (23 Dec 2026, owner: "one logical price that agrees in all timeframes; never up here and down there").
-Each timeframe gives its own path (line_price_backtest.py: three quarters of a normal move per step, stop at R / S). The app shows the SUM of these paths, fitted to every frame's turns (mode "fit"), so a date has the same price wherever you look:
-the short lines make the small waves of the next days, the long lines the big ones. At every start only the candles until then are used. Frames: 1h, 4h, 1d, 1w (2 years) and also 5m, 15m (last 60 days).
-  reached   touched by that date (closes)      error   how far off, against keeping the start price      own_way   the step goes the way the line of that timeframe goes
+Each timeframe gives its own path (line_price_backtest.py: three quarters of a normal move per step, stop at R / S). The app shows the weighted AVERAGE of these paths, fitted to every frame's turns (mode "fit"), so a date has the same price wherever you look:
+a frame counts fully from its first to its last known turn, less before and after. Mode "sum" = the paths added up, as the app did until 30 Dec 2026 (it counted one move up to six times). At every start only the candles until then are used. Frames: 1h, 4h, 1d, 1w (2 years) and also 5m, 15m (last 60 days).
+  reached   touched by that date (closes)      error   how far off, against keeping the start price      first_opposite  the same distance the OTHER way: when it is as high as 'first', the direction adds nothing
+  own_way   the step goes the way the line of that timeframe goes
 Run:  python3 one_curve_backtest.py <folder with the candles of line_price_backtest.py>   (about 1 minute)"""
 import concurrent.futures as cf, json, os, sys
 import numpy as np, pandas as pd, turn_size_walkforward as W
@@ -38,7 +39,13 @@ def run(a):
                 z.append((E[k][e], P - lh[i], up))
             if z: Z[k] = z
         at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
-        # "fit" = what the app shows: the sum, with every turn of every frame moved until the line rises after each growth start and falls after each decline start
+        def avg(e):
+            u = w_ = 0.
+            for z in Z.values():
+                L = z[-1][0]; w = max(.02, 1 - (e - L) / max(1, L - t0)) if e > L else max(.02, (e - t0) / max(1, z[0][0] - t0)) if e <= z[0][0] else 1.
+                u += w * at(z, e); w_ += w
+            return u / w_
+        # "fit" = what the app shows: the average, with every turn of every frame moved until the line rises after each growth start and falls after each decline start
         N, node, edges, up_of = {}, [], [], {None: []}      # N: moment -> node; node: [moment, price, frames]
         def reach(x, y):
             todo, seen = [x], {x}
@@ -48,7 +55,7 @@ def run(a):
                 for w in up_of[v]:
                     if w not in seen: seen.add(w); todo.append(w)
             return False
-        cons, raw = [], lambda n: 0. if n is None else sum(at(q, node[n][0]) for q in Z.values())
+        cons, raw = [], lambda n: 0. if n is None else avg(node[n][0])
         def link(a, b, g, d):
             lo, hi = (a, b) if g > 0 else (b, a)
             if reach(hi, lo): return False
@@ -60,7 +67,7 @@ def run(a):
                 if n is None:
                     near = [(abs(v[0] - e), i) for i, v in enumerate(node) if abs(v[0] - e) <= 3600 and k not in v[2]]
                     if near: n = min(near)[1]
-                    else: n = len(node); node.append([e, sum(at(q, e) for q in Z.values()), set()]); up_of[n] = []
+                    else: n = len(node); node.append([e, avg(e), set()]); up_of[n] = []
                     N[e] = n
                 node[n][2].add(k)
                 if n != a: cons.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
@@ -92,11 +99,11 @@ def run(a):
                 for o, (e, y, up) in enumerate(z):
                     v = y if mode == 'own' else node[N[e]][1] if mode == 'fit' else sum(at(q, e) for q in Z.values()); b = np.searchsorted(H, e, 'right')
                     if b <= i + 1 or b >= len(H): break
-                    seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))), v, x, i, sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i])))); pv = v
+                    seg = lh[i + 1:b] - lh[i]; x = seg[-1]; out.append((cr, mode, k, o, (e - t0) / 86400, bool(seg.max() >= v if v >= 0 else seg.min() <= v), bool(seg.max() >= -v if v < 0 else seg.min() <= -v), abs(x - v) - abs(x), abs(x), (v - pv) * up >= 0, abs(v) / (sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i]))), v, x, i, sd * np.sqrt(max(1e-9, U['1h'][b - 1] - U['1h'][i])))); pv = v
     return out
 
 if __name__ == '__main__':
-    with cf.ProcessPoolExecutor() as ex: T = pd.DataFrame([z for y in ex.map(run, [(s, sys.argv[1]) for s in W.SYMS]) for z in y], columns='cr mode tf o wait reached de e0 own size v x i scale'.split())
-    p = lambda v: round(100 * float(v), 1); f = lambda g: dict(n=len(g), reached=p(g.reached.mean()), first=p(g[g.o == 0].reached.mean()), error_vs_start_pct=p(g.de.sum() / g.e0.sum()), own_way=p(g.own.mean()), shown_in_normal_moves=round(float(g['size'].median()), 2))
+    with cf.ProcessPoolExecutor() as ex: T = pd.DataFrame([z for y in ex.map(run, [(s, sys.argv[1]) for s in W.SYMS]) for z in y], columns='cr mode tf o wait reached mirror de e0 own size v x i scale'.split())
+    p = lambda v: round(100 * float(v), 1); f = lambda g: dict(n=len(g), reached=p(g.reached.mean()), first=p(g[g.o == 0].reached.mean()), first_opposite=p(g[g.o == 0].mirror.mean()), beyond_usual_move=p((g[g.o == 0]['size'] > 1.02).mean()), error_vs_start_pct=p(g.de.sum() / g.e0.sum()), own_way=p(g.own.mean()), shown_in_normal_moves=round(float(g['size'].median()), 2))
     res = {f"{'coins' if cr else 'stocks'} {m}": {**f(g), 'by_tf': {k: f(q) for k, q in g.groupby('tf')}, 'by_wait': {str(k): f(q) for k, q in g.groupby(pd.cut(g.wait, [0, 1, 7, 30, 120, 400]), observed=True)}} for (cr, m), g in T.groupby(['cr', 'mode'])}
     json.dump(res, open(os.path.join(W.HERE, 'one_curve_backtest.json'), 'w'), indent=1); [print(k, json.dumps(v)) for k, v in res.items()]
