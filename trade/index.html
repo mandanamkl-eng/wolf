@@ -748,7 +748,7 @@ body[data-lv=pro] .mtb span{display:none}
 <p class="mut" id="foot"></p>
 </div>
 <script>
-const BUILD='1798143903';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
+const BUILD='1798143905';const DEEP=/[?&](buy|sell|radar|rem)=/.test(location.search);   // opened from a BUY/SELL alert: never reload away from the question
 async function chkVer(){try{if(DEEP||document.getElementById('sheet')||document.getElementById('ofT')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||''))return;const r=await fetch('version.json?x='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==BUILD){const u=new URLSearchParams(location.search);let n=0;try{n=+sessionStorage.getItem('wt_rl_'+j.v)||0;sessionStorage.setItem('wt_rl_'+j.v,n+1)}catch(e){n=9}if(n<2)location.replace(location.pathname+'?v='+j.v+'&r='+Date.now()+location.hash)}}catch(e){}}
 chkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkVer()});window.addEventListener('pageshow',chkVer);setInterval(chkVer,300000);
 // owner, 16 Dec 2026: appearance switch (Settings): dark, light or follow the device. Light = the 'nordic' theme.
@@ -4490,6 +4490,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout
   loadClaims().then(ok=>{try{if(ok&&!document.getElementById('sheet')&&!document.querySelector('details[open]:not([data-free])')){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}});
   try{const L=await late(fetch('data/live.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>null),1500);if(L&&L.at>(D.at||'')){Object.entries(L.sig||{}).forEach(([t,s])=>{if(D.items[t])D.items[t].sig=Object.assign({},D.items[t].sig||{},s)})}}catch(e){}
   const pxPoll=async()=>{try{const P=await (await fetch('data/px.json?x='+Date.now(),{cache:'no-store'})).json();if(P&&P.off&&P.off.c)window.OFFP=P.off;const ext=P&&(P.ses==='pre'||P.ses==='post');if(!P||!P.px||P.at<=(D.pxat||(ext?'':D.at)||''))return;D.pxat=P.at;D.ses=P.ses||'reg';{const pt=Date.parse(P.at)||null;window.PXL=window.PXL||{};Object.entries(P.px||{}).forEach(([t,v])=>{if(pxTake(t,v,pt,'f5'))window.PXL[t]=v})}let ch=D.ses0!==D.ses||!!(typeof M4!=='undefined'&&M4&&Object.keys(M4.open||{}).some(t=>!D.items[t]&&window.PXL[t]));D.ses0=D.ses;Object.entries(P.px).forEach(([t,v])=>{const it=D.items[t];if(!it||it.live)return;v=window.PXL[t]||v;const rc=ext&&P.rc?P.rc[t]:null;if(it.px!==v||it.rc!==rc){it.px=v;it.rc=rc;ch=true}});
+    // where the page may not be drawn again (an open box, a symbol page in Pro) the number itself changes, never only its time (30 Dec 2026)
+    document.querySelectorAll('[data-lp]').forEach(e=>{const t=e.dataset.lp,v=t in P.px?pxNow(t):0;if(!(v>0))return;const tx=N(v),o=parseFloat(e.textContent.replace(/,/g,''));if(e.textContent===tx)return;e.textContent=tx;e.classList.remove('fl','u','d');void e.offsetWidth;e.classList.add('fl',v>=o?'u':'d')});
     if(ch&&!document.querySelector('details[open]:not([data-free])')&&document.activeElement.tagName!=='INPUT'&&document.activeElement.tagName!=='SELECT'){const y=window.scrollY;render();window.scrollTo(0,y)}}catch(e){}};
   pxPoll();setInterval(pxPoll,60000);
   // owner, 15 Dec 2026: new or expired signals show up without a manual refresh: reload the signal files every 2 minutes and when the app comes back to the front
