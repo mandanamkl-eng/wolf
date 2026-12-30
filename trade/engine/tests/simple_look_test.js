@@ -1,3 +1,4 @@
+// 30 Dec 2026: the reader of these checks has answered the three questions on Home (wt_steps); a new reader's Home is held by five_test.js
 // Simple, Trade page in plain words (owner, 25 Dec 2026: "I showed it to someone, they understood nothing"; "give only what is right, precise and easy").
 // Runs with the REAL gate (this file is not in the flow list of _offline.js), so it sees what every user sees today: names WOLF watches, none to buy.
 // node -r ./_offline.js simple_look_test.js ../../index.html      (17 Dec snapshot: WOLF_TEST_DATA)
@@ -5,7 +6,7 @@ process.env.WOLF_ML='1';
 const {chromium}=require('playwright');(async()=>{let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}};
 const b=await chromium.launch();
 for(const [w,vh,look] of [[390,844,'dark'],[320,568,'light']]){const n='beg '+w+' '+look,errs=[],p=await(await b.newContext({viewport:{width:w,height:vh},serviceWorkers:'block',hasTouch:true})).newPage();p.on('pageerror',e=>errs.push(e.message));
- await p.clock.install({time:new Date('2026-12-17T20:45:00Z')});await p.addInitScript(([l,k])=>{try{for(const [a,v] of Object.entries({wt_gd:'0',wt_inst:'1',wt_lvl:l,wt_look:k}))localStorage.setItem(a,v)}catch(e){}},['beg',look]);
+ await p.clock.install({time:new Date('2026-12-17T20:45:00Z')});await p.addInitScript(([l,k])=>{try{for(const [a,v] of Object.entries({wt_gd:'0',wt_steps:'broker,own,alerts',wt_inst:'1',wt_lvl:l,wt_look:k}))localStorage.setItem(a,v)}catch(e){}},['beg',look]);
  const W=async ms=>{await p.clock.runFor(ms);await p.waitForTimeout(120)},open=async x=>{await p.goto('about:blank');await p.goto('https://mandanamkl-eng.github.io/wolf/trade/index.html'+x);await p.waitForTimeout(600);await W(3000);await p.waitForTimeout(400)};
  await open('');const L=await p.evaluate(()=>{try{return plainToday()}catch(e){return null}}),lv=await p.evaluate(()=>document.body.dataset.lv);
  ok(lv==='beg',n+': the page is in Simple ('+lv+')');ok(L&&L.k==='look'&&L.names.length>0,n+': the snapshot has names WOLF watches '+JSON.stringify(L));if(!L||L.k!=='look'){await p.close();continue}
@@ -56,7 +57,7 @@ for(const [w,vh,look] of [[390,844,'dark'],[320,568,'light']]){const n='beg '+w+
  ok(!errs.length,n+': no script error '+errs);await p.close()}
 // one name per WOLF part at every level: no old name visible in Advanced or Pro, also after tab switches and a timeframe change
 for(const lv of ['adv','pro']){   // 'adv' = a phone that still has the old middle level saved: it opens in Pro
- const p=await(await b.newContext({viewport:{width:390,height:844}})).newPage();await p.clock.install({time:new Date('2026-12-17T20:45:00Z')});await p.addInitScript(l=>{try{for(const [a,v] of Object.entries({wt_gd:'0',wt_inst:'1',wt_lvl:l,wt_look:'dark'}))localStorage.setItem(a,v)}catch(e){}},lv);
+ const p=await(await b.newContext({viewport:{width:390,height:844}})).newPage();await p.clock.install({time:new Date('2026-12-17T20:45:00Z')});await p.addInitScript(l=>{try{for(const [a,v] of Object.entries({wt_gd:'0',wt_steps:'broker,own,alerts',wt_inst:'1',wt_lvl:l,wt_look:'dark'}))localStorage.setItem(a,v)}catch(e){}},lv);
  const W=ms=>p.clock.runFor(ms).then(()=>p.waitForTimeout(120)),old=()=>p.evaluate(()=>{const R=/Restraint|Prediction memory|Decision Passport|Decision files?\b|Bounce starts|Pause starts|Line broke (above|below)|Intelligence Rooms|things? unknown/,w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),o=[];let n;while(n=w.nextNode()){const e=n.parentElement;if(R.test(n.data)&&e&&!e.closest('script,style,svg[data-cx]')&&e.getClientRects().length)o.push(n.data.trim().slice(0,40))}return o});
  const URL='https://mandanamkl-eng.github.io/wolf/trade/index.html';const bad=[];await p.goto(URL);await W(1200);bad.push(...await old());for(const g of ['sig','company','watch','trade']){await p.evaluate(g=>go(g),g);await W(900);bad.push(...await old())}
  await p.goto('about:blank');await p.goto(URL+'#NVDA');await W(1200);for(const t of ['turns','chart','news','answer','chart']){await p.click(`#mlTabs [data-mt=${t}]`);await W(250);bad.push(...await old());await W(700);bad.push(...await old())}

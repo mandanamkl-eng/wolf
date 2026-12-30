@@ -1,3 +1,4 @@
+// 30 Dec 2026: the reader of these checks has answered the three questions on Home (wt_steps); a new reader's Home is held by five_test.js
 // owner 28 Dec 2026: a clear rule for buying and selling inside the app. Real past trades and the monthly plan on Simple Home.
 // The past trades show every loss, say that they are no signal, and nothing looks like a proven or a real Buy.
 process.env.WOLF_ML='1';

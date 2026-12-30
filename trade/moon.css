@@ -1277,7 +1277,10 @@ html.ml.hd2:not(#x):not(#y):not(#z) #f:is(:focus-within,:has(input:not(:placehol
 }
 @media(min-width:360px) and (max-width:379px){html.ml.hd2:not(#x):not(#y):not(#z) #f input{font-size:16px!important;padding-left:44px!important}}
 html.ml:not(#x) .lvb i{font-style:normal}
-html.ml #mtc[data-mt]::after{content:attr(data-mt) "\A Not financial advice"!important;white-space:pre-line}
+/* Home says it in real text (.hdN), not in a drawn line */
+#mtc:has(>.hdN)::after{content:none!important;display:none!important}
+.hdN{grid-column:1/-1;flex-basis:100%;margin:10px 0 2px;text-align:center;color:var(--mut)}.hdN>span{display:block;font:400 13px/18px var(--ui);letter-spacing:0;color:var(--mut)}.hdN>span:empty{display:none}
+body[data-lv=beg].mlSoloH #mtc>.hdN{margin:8px 0 -24px!important}
 html.ml:not(#x):not(#y):not(#z):not(#w) .mlFront .mlFrC:has(>.mlAskF){background:var(--card)!important;border-color:var(--line)!important;--fg:var(--ink);color:var(--ink)}
 /* the moon's two readings in words, beside it (owner, 30 Dec 2026) */
 html.ml .mnR{--mnY:#F2C230}[data-theme=nordic] .mnR{--mnY:#9A6A00}

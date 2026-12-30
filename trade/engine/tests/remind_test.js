@@ -1,3 +1,4 @@
+// 30 Dec 2026: the reader of these checks has answered the three questions on Home (wt_steps); a new reader's Home is held by five_test.js
 // owner 28 Dec 2026: Simple leads a beginner to one thing and reminds them to sell. Buy > "I bought it" > Keep > Sell > sold, the question "Did you buy it?",
 // and the list the phone server gets (S| and Q| entries). Names and prices are made up.
 process.env.WOLF_ML='1';

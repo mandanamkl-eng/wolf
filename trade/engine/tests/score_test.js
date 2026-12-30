@@ -1,3 +1,4 @@
+// 30 Dec 2026: the reader of these checks has answered the three questions on Home (wt_steps); a new reader's Home is held by five_test.js
 // The points of the scorecard against the top apps (29 Dec 2026) that must not come back, at 390 and 320, dark and light, Simple and Pro, and on a computer.
 process.env.WOLF_ML='1';
 const {chromium}=require('playwright'),fs=require('fs');
@@ -6,7 +7,7 @@ const U='https://mandanamkl-eng.github.io/wolf/trade/';
 const mk=async(lv,look,w,set={},px=0)=>{const c=await b.newContext({viewport:{width:w,height:844},serviceWorkers:'block',hasTouch:w<900,colorScheme:look});await c.clock.install({time:Date.parse('2026-12-17T20:45:00Z')});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));
  await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
  if(px)await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:px}));
- await p.addInitScript(s=>{for(const [k,v] of s)if(localStorage.getItem(k)==null)localStorage.setItem(k,v)},Object.entries({wt_gd:'0',wt_inst:'1',wt_welcomed:'1',wt_lvl:lv,wt_look:look==='light'?'light':'dark',wt_fav:'["NVDA","BTC","ETH"]',...set}).filter(x=>x[1]!=null));
+ await p.addInitScript(s=>{for(const [k,v] of s)if(localStorage.getItem(k)==null)localStorage.setItem(k,v)},Object.entries({wt_gd:'0',wt_steps:'broker,own,alerts',wt_inst:'1',wt_welcomed:'1',wt_lvl:lv,wt_look:look==='light'?'light':'dark',wt_fav:'["NVDA","BTC","ETH"]',...set}).filter(x=>x[1]!=null));
  await p.goto(U,{waitUntil:'networkidle'});await p.waitForTimeout(2500);return {c,p}};
 const open=async(p,t)=>{await p.evaluate(t=>{location.hash=t},t);await p.waitForTimeout(1800)};
 // two pages at a time: the test is done in half the time
