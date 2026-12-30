@@ -19,7 +19,8 @@ def disc(im):
         for x in range(0, w):
             if px[x, y] > 40: r = max(r, ((x - w / 2) ** 2 + (y - h / 2) ** 2) ** .5)
     full = not tile and abs(w - h) <= 3 and r <= w / 2 * 1.04      # it is a disc already
-    k = Q / 2 * (1 if full else .74 if tile and max(w, h) else .8) / (w / 2 if tile or full else r)
+    wide = not tile and w > 2 * h      # a written name is small in a disc: it gets nearly the whole width
+    k = Q / 2 * (1 if full else .74 if tile and max(w, h) else .94 if wide else .8) / (w / 2 if tile or full else r)
     if tile: k = Q / 2 / (((w / 2) ** 2 + (h / 2) ** 2) ** .5) * 1.18
     im = im.resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS); o = Image.new('RGBA', (Q, Q), bg + (255,)); o.alpha_composite(im, ((Q - im.width) // 2, (Q - im.height) // 2)) if im.width <= Q else o.alpha_composite(im.crop(((im.width - Q) // 2, (im.height - Q) // 2, (im.width + Q) // 2, (im.height + Q) // 2)))
     m = Image.new('L', (Q, Q), 0); ImageDraw.Draw(m).ellipse((0, 0, Q - 1, Q - 1), fill=255); o.putalpha(m); return o.resize((S, S), Image.LANCZOS)

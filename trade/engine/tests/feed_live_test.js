@@ -22,16 +22,20 @@ for(const [lv,w,look] of [['beg',390,'dark'],['pro',390,'light'],['beg',320,'lig
   const unlock=()=>p.waitForFunction(()=>![...document.querySelectorAll('body *')].some(e=>e.children.length<3&&/^Checking access/.test(e.textContent)&&e.getClientRects().length),null,{timeout:15000}).catch(()=>{});const feed=()=>p.$$eval('[data-feed]',a=>a.filter(e=>e.getClientRects().length).map(e=>e.dataset.feed+' '+e.innerText.trim()));
   const tick=(t,src,ago)=>p.evaluate(([t,src,ago])=>{PXT[t]={ts:Date.now()-ago,as:Date.now()-ago,src,rx:Date.now()}},[t,src,ago]);
   // row 11
-  await go('#MU');await unlock();await run(1000);let f=await feed();ok(f.length&&f.every(x=>/^MU delayed \d+ min · WOLF$/.test(x)),N+'the 5-minute file is called delayed, with its source',f);
-  await tick('MU','yh',3000);await run(2000);f=await feed();ok(f.length&&f.every(x=>x==='MU live · Yahoo'),N+'a streamed price is live · Yahoo',f);if(SH)await p.screenshot({path:`${SH}/fd-${lv}-${w}-sym.png`});
-  await tick('MU','sv',240000);await run(2000);f=await feed();ok(f.length&&f.every(x=>/^MU delayed 4 min · Alpaca$/.test(x)),N+'the same price 4 minutes later is delayed',f);
+  await go('#MU');await unlock();await run(1000);let f=await feed();ok(f.length&&f.every(x=>/^MU delayed \d+ min$/.test(x)),N+'the 5-minute file is called delayed',f);
+  await tick('MU','yh',3000);await run(2000);f=await feed();ok(f.length&&f.every(x=>x==='MU live'),N+'a streamed price is live',f);if(SH)await p.screenshot({path:`${SH}/fd-${lv}-${w}-sym.png`});
+  await tick('MU','sv',240000);await run(2000);f=await feed();ok(f.length&&f.every(x=>/^MU delayed 4 min$/.test(x)),N+'the same price 4 minutes later is delayed',f);
   await go('');await p.evaluate(()=>[...document.querySelectorAll('#nav button')].find(x=>/Watchlist/.test(x.textContent)).click());await tick('NVDA','yh',2000);await tick('BTC','bn',500);await run(3000);f=await feed();
-  ok(f.length===3&&f.includes('NVDA live · Yahoo')&&f.includes('BTC live · Binance')&&/^MU delayed/.test(f.find(x=>/^MU/.test(x))||''),N+'every row of the Watchlist',f);if(SH)await p.screenshot({path:`${SH}/fd-${lv}-${w}-list.png`});
+  ok(f.length===3&&f.includes('NVDA live')&&f.includes('BTC live')&&/^MU delayed/.test(f.find(x=>/^MU/.test(x))||''),N+'every row of the Watchlist',f);if(SH)await p.screenshot({path:`${SH}/fd-${lv}-${w}-list.png`});
   ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.srow')].every(r=>{const k=[...r.children].map(x=>x.getBoundingClientRect()).filter(x=>x.width);return k.every((a,i)=>k.every((b,j)=>j<=i||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1))&&[...r.querySelectorAll('.fd')].every(e=>e.getBoundingClientRect().right<=e.closest('.srow>span').getBoundingClientRect().right+1)})),N+'nothing overlaps in the rows');
   ok(await p.evaluate(()=>WFEED.line([])==='' ),N+'an empty table has no line');
+  // Mandana, 30 Dec 2026: no source name beside a price, closed parts of the page included; the sources stand once under Settings
+  const NM=/Alpaca|(·|\(|from) ?(Binance|Yahoo)\b(?! Finance)/;   // a headline may name them, and Yahoo Finance is the publisher of news
+  for(const h of ['#MU','#BTC','#SPY']){await go(h);await run(1500);const tx=await p.evaluate(()=>document.querySelector('#view').textContent);ok(tx.length>300&&!NM.test(tx),N+h+': no name of a price source',(tx.match(NM)||[])[0])}
+  ok(await p.evaluate(()=>{wtAcct.privacy();const b=[...document.querySelectorAll('body *')].find(e=>/^Live prices:/.test(e.textContent)&&e.children.length===1);const s=b?b.textContent:'';const c=document.querySelector('#pvOk');if(c)c.click();return /Alpaca/.test(s)&&/Yahoo/.test(s)&&/Binance/.test(s)}),N+'the sources stand once, in Settings');
   // row 12
   await go('');await p.evaluate(()=>[...document.querySelectorAll('#nav button')].find(x=>/Trade/.test(x.textContent)).click());await run(2000);const has=()=>p.evaluate(()=>{const s=document.querySelector('#view').innerText;return /\bGD\b/.test(s)});const st=()=>p.evaluate(()=>window.__wt.D.items.GD.sig['4hb'].state);
-  if(lv==='pro'){const l=await p.textContent('[data-feedl]').catch(()=>'');ok(/^Prices: delayed up to \d+ min · WOLF$/.test(l),N+'the table on Home says it in one line',l)}
+  if(lv==='pro'){const l=await p.textContent('[data-feedl]').catch(()=>'');ok(/^Prices: delayed up to \d+ min$/.test(l),N+'the table on Home says it in one line',l)}
   ok(await st()==='wait',N+'start: no signal');await run(20000);const g0=q.get,h0=q.head;await run(16000);ok(q.get===g0&&q.head>=h0+1,N+'while nothing changes only the change time is asked, the file is not read',[q,g0,h0]);
   const shown=await has();elc=full;elc.at='2026-12-17T20:45:20Z';mod='Thu, 17 Dec 2026 20:45:25 GMT';let s=0;while(s<30&&await st()!=='buy'){await run(1000);s++}ok(s<=10,N+'the new signal is in the app after '+s+' s');
   const seen=()=>p.evaluate(()=>!!document.querySelector('#sgNew')||/\bGD\b/.test(document.querySelector('#view').innerText));if(lv==='pro'){let k=0;while(k<3&&!await seen()){await run(1000);k++}ok(await seen()&&s+k<=10,N+'and on the screen after '+(s+k)+' s',shown)}
