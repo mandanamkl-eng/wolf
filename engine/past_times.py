@@ -89,7 +89,7 @@ def main(cache, only=None):
     if only: src = {t: v for t, v in src.items() if t in only or t in ('SPY', 'VIX')}
     with cf.ThreadPoolExecutor(6) as ex: P = dict(zip(src, ex.map(lambda t: RV.prices(src[t], cache), src)))
     P = {t: p[0] for t, p in P.items() if p is not None and len(p[0]) >= 260}; end = P['SPY'].index[-1]; live = pd.Timestamp.now('America/New_York'); cut = live.normalize().tz_localize(None) if live.hour < 17 else None   # today's candle is not finished
-    if only: cut = pd.Timestamp(json.load(open(os.path.join(OUT, '_home.json')))['to']) + pd.Timedelta(days=1)
+    if only: cut = pd.Timestamp(json.load(open(os.path.join(OUT, 'market.json')))['to']) + pd.Timedelta(days=1)
     if cut is not None: P = {t: x[x.index < cut] for t, x in P.items()}
     P = {t: x[x.index >= START[t]] if t in START else x for t, x in P.items()}
     mk = market(P['SPY'], P['VIX']); R = {}
@@ -99,12 +99,12 @@ def main(cache, only=None):
     if only:   # only these files, up to the same last day as the others
         for t in only:
             if t in R: json.dump(R[t][0], open(os.path.join(OUT, t + '.json'), 'w'), separators=(',', ':'))
-        have = sorted(x[:-5] for x in os.listdir(OUT) if x.endswith('.json') and x not in ('list.json', '_home.json')); json.dump(have, open(os.path.join(OUT, 'list.json'), 'w'), separators=(',', ':')); return
+        have = sorted(x[:-5] for x in os.listdir(OUT) if x.endswith('.json') and x not in ('list.json', 'market.json')); json.dump(have, open(os.path.join(OUT, 'list.json'), 'w'), separators=(',', ':')); return
     shutil.rmtree(OUT, ignore_errors=True); os.makedirs(OUT)
     for t, (d, _) in R.items(): json.dump(d, open(os.path.join(OUT, t + '.json'), 'w'), separators=(',', ':'))
     cnt = lambda a: [sum(v is not None for v in a), sum((v or 0) > 0 for v in a)]; NY = NOW.year + 1 - Y0
     HM = {t: dict(b=R[t][0]['b'][:3], x=cnt(R[t][0]['x']), s=[cnt(R[t][0]['s'][k * NY:(k + 1) * NY - 1]) for k in range(73)], m=[c and c[:3] for c in R[t][0]['m']]) for t in ('SPY', 'QQQ', 'SMH', 'NVDA', 'BTC', 'GLD', 'VIX', 'US10Y', 'DXY', 'OIL') if t in R}   # for Home, one small file
-    json.dump(dict(to=R['SPY'][0]['to'], y0=Y0, t=HM), open(os.path.join(OUT, '_home.json'), 'w'), separators=(',', ':'))
+    json.dump(dict(to=R['SPY'][0]['to'], y0=Y0, t=HM), open(os.path.join(OUT, 'market.json'), 'w'), separators=(',', ':'))
     json.dump(sorted(R), open(os.path.join(OUT, 'list.json'), 'w'), separators=(',', ':'))
     k = dict(made=str(dt.date.today()), symbols=len(R), method='shares learned 2005-2017, looked at 2018-2026; often = 10 points or more over or under the usual share of that symbol', check=check(R)); json.dump(k, open(os.path.join(HERE, 'past_times.json'), 'w'), indent=1); print(json.dumps(k, indent=1)); return R, mk
 
