@@ -1,4 +1,3 @@
 # Tests the gate does NOT run, with the reason. Printed in every run, so that nobody takes them for green. Remove a line when its cause is gone.
 tests/test_security_push.py  tests yv710x's stricter rule (file not copied). Main keeps the server's last list for 24 hours instead (judge, 29 Dec 2026): push_gate_test.py. Still open: registrations without an id get alerts while PUSH_ALLOW_LEGACY is 1
-tests/invest_page_test.js    13 of 24 fail: it tests the Invest page of fc719db52 (missing data is never low risk, next-open entry, age of the price). That work is in the history of main but its files are not: index.html and engine/analyze.py stand as before it. The page must be corrected, not the test (30 Dec 2026)
 worker_move_test.mjs         was run by hand on 29 Dec 2026 (12 of 12): it compares with the worker that was installed before, a file kept outside the repository

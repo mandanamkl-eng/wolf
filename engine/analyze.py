@@ -9,6 +9,7 @@ Takes any stock or crypto and computes (by code, not guesswork):
 Analysis only; never trades. Leverage always X1."""
 import sys, json, math, datetime as dt, warnings
 import numpy as np, pandas as pd, yfinance as yf
+import checks as CK
 warnings.filterwarnings('ignore')
 T = sys.argv[1].upper(); CAP = float(sys.argv[2]) if len(sys.argv) > 2 else 41000.0
 BOND = 5.3   # AAA bond yield today (%) for Graham formula
@@ -54,6 +55,7 @@ c = h['Close'].dropna(); c = c[c.index >= c.index[-1] - pd.Timedelta(days=3660)]
 px = float(c.iloc[-1]); years_data = round((c.index[-1] - c.index[0]).days / 365, 1)
 try: info = _fut['info'].result() or {}
 except Exception: info = {}
+px_day = c.index[-1].date(); px_age, px_old = CK.price_status(px_day, dt.datetime.now(dt.timezone.utc).date(), IS_CRYPTO)   # the day the price is FROM, not the day this ran
 fa = lambda x, n=2: None if x is None or (isinstance(x, float) and (math.isnan(x) or math.isinf(x))) else round(float(x), n)
 
 # ---------- 1) price history ----------
@@ -80,7 +82,7 @@ while i < len(v):
         peak = v[rec]; pk_i = rec; i = rec + 1
     else: i += 1
 ath = float(c.max()); ath_d = str(c.idxmax().date()); from_ath = round((px / ath - 1) * 100)
-w = c.resample('W').last(); ma200w = fa(w.rolling(200, min_periods=100).mean().dropna().iloc[-1]) if len(w) >= 100 else None
+ma200w = fa(CK.ma200w(c))
 hi1y = float(c.iloc[-252:].max()); lo2y = float(c.iloc[-504:].min())
 fib = {r: hi1y - r * (hi1y - lo2y) for r in (0.382, 0.5, 0.618)}
 _w = c[(c.index <= c.idxmax()) & (c.index >= c.idxmax() - pd.Timedelta(days=1100))]; cyc_lo = float(_w.min()); fib_cycle = {r: ath - r * (ath - cyc_lo) for r in (0.618, 0.786, 0.886)}
@@ -274,14 +276,12 @@ if mode == 'turnaround': risk += 20; why.append('losing money now (turnaround)')
 elif mode == 'unclear': risk += 20; why.append('value unclear (cyclical / fast growth)'); wcode.append('unclear')
 elif mode != 'investable': risk += 35; why.append('no stable earnings'); wcode.append('noearn')
 if dd_worst is not None and dd_worst <= -50: risk += 15; why.append(f'worst year {dd_worst}%'); wcode.append('worst')
-if (F.get('de') or 0) > 150: risk += 10; why.append('heavy debt'); wcode.append('debt')
-if (F.get('fcf') or 0) < 0 and not IS_CRYPTO: risk += 10; why.append('negative free cash flow'); wcode.append('fcf')
-if (F.get('dilution_pct') or 0) > 20: risk += 10; why.append(f'share dilution {F["dilution_pct"]}%'); wcode.append('dilut')
-if (F.get('beta') or 1) > 1.6: risk += 10; why.append('high volatility'); wcode.append('vol')
+_bad, risk_missing = CK.risk_checks(F, IS_CRYPTO)   # a number we do not have is 'not checked', never 'good'
+_txt = dict(debt='heavy debt', fcf='negative free cash flow', dilut=f'share dilution {F.get("dilution_pct")}%', vol='high volatility', loss='loss-making years')
+for _c in _bad: risk += 10; why.append(_txt[_c]); wcode.append(_c)
 if years_data < 3: risk += 10; why.append('short history'); wcode.append('short')
-if F.get('profit_years') is not None and F.get('n_years') and F['profit_years'] < F['n_years'] - 1: risk += 10; why.append('loss-making years'); wcode.append('loss')
 risk = min(100, risk)
-alloc_pct = 8 if risk < 30 else 5 if risk < 55 else 2.5
+alloc_pct = CK.allocation(risk, risk_missing)   # None = not all risk checks could be done -> no amount
 step_split = [0.3, 0.3, 0.4]
 pv = px / V if V else None
 vcode = ('crypto' if mode == 'crypto' else 'unclear' if mode == 'unclear' else 'turn' if mode == 'turnaround' else 'spec' if mode != 'investable' else 'bargain' if pv <= .75 else 'under' if pv <= .9 else 'fair' if pv <= 1.1 else 'exp' if pv <= 1.35 else 'bubble')
@@ -290,6 +290,7 @@ verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels c
 hit = [px <= s for s in steps]
 if rebased: hit[0] = True   # step 1 = today's price
 if IS_CRYPTO: hit = [crypto_ok and px <= s * 1.02 for s in steps]
+if px_old: hit = [False] * len(steps); verdict = f'Old price ({px_day}): no buy decision until a newer price arrives. ' + verdict
 # 17 Dec 2026: no 'wait for step 1' verdict any more. Tested on 989 stocks 2011-2025: waiting for the steps made +3.5% vs +16.6%
 # buying at once (step 1 reached only 37% of the time). Steps are shown as optional limit orders only.
 if rebased: verdict += ' — price is below all historical steps; steps rebased from today: now, -15% and -30%'
@@ -306,8 +307,8 @@ if not IS_CRYPTO and F.get('n_years'):
     if roe_ >= 20: Q += 15; qwhy.append('highroe')
     elif roe_ >= 10: Q += 7
     if (F.get('fcf') or 0) > 0: Q += 15; qwhy.append('posfcf')
-    if (F.get('de') or 0) < 60: Q += 10; qwhy.append('lowdebt')
-    if (F.get('dilution_pct') or 0) <= 3: Q += 10; qwhy.append('nodilution')
+    if F.get('de') is not None and F['de'] < 60: Q += 10; qwhy.append('lowdebt')
+    if F.get('dilution_pct') is not None and F['dilution_pct'] <= 3: Q += 10; qwhy.append('nodilution')
     yrs_ = F.get('years') or []
     if len(yrs_) >= 3 and yrs_[0].get('rev') and yrs_[-1].get('rev') and yrs_[-1]['rev'] > yrs_[0]['rev'] * 1.3: Q += 5; qwhy.append('growth')
 Q = min(100, Q); qgrade = 'A' if Q >= 80 else 'B' if Q >= 60 else 'C' if Q >= 40 else 'D'
@@ -427,25 +428,28 @@ try:
               step=dict(levels=step_lv, hit=[px <= x for x in step_lv], sell_pct=8, max_days=120, win=90, avg=5.5),
               swing=dict(ok=(vix is not None and vix >= 20 and rsi2 < 5 and not IS_CRYPTO), need_vix=20, need_rsi=5, buy=fa(px - .5 * atr), sell=fa(px + .5 * atr), max_days=5, win=72, avg=0.3),
               panic=dict(ok=(qqq is not None and qqq <= -3 and ret1 <= -8 and px / hi1y_ - 1 <= -.35 and not IS_CRYPTO), buy=fa(px), sell=fa(px * 1.15), max_days=30, win=78, avg=6.2),
-              high_risk=(risk >= 50),
+              high_risk=(risk >= 50 or bool(risk_missing)),
               quick=dict(ok=bool((not IS_CRYPTO) and ma200 is not None and px > ma200 and px <= 0.92 * float(cl.iloc[-21:-1].max()) and rsi2 < 10),
                          buy=fa(px), sell2=fa(px * 1.02), sell3=fa(px * 1.03), sell4=fa(px * 1.04), stop=fa(px * 0.90), max_days=10,
                          from_hi20=round((px / float(cl.iloc[-21:-1].max()) - 1) * 100, 1), win=73.6, avg=0.41, n=18937))
+    if px_old:
+        for _k in ('swing', 'panic', 'quick'): TR[_k]['ok'] = False
+        TR['step']['hit'] = [False] * 3
 except Exception as e: TR = {'note': e.__class__.__name__}
 # ---------- 6c) FUTURE CONE: the asset's own distribution of past 3/6/12-month returns (not a prediction) ----------
 FC = {}
 try:
     cone = {}
-    for lab, n in (('1w', 5), ('1m', 21), ('3m', 63), ('6m', 126), ('12m', 252), ('2y', 504), ('3y', 756)):
+    for lab, n in zip(('1w', '1m', '3m', '6m', '12m', '2y', '3y'), (7, 30, 91, 182, 365, 730, 1095) if IS_CRYPTO else (5, 21, 63, 126, 252, 504, 756)):   # coins trade every day of the year
         r = (c.shift(-n) / c - 1).dropna()
-        if len(r) >= 250 or (n > 252 and len(r) >= 120):
+        if len(r) >= 250 or (lab in ('2y', '3y') and len(r) >= 120):
             q = np.percentile(r.values, [10, 25, 50, 75, 90])
-            cone[lab] = dict(p10=fa(px * (1 + q[0])), p25=fa(px * (1 + q[1])), p50=fa(px * (1 + q[2])), p75=fa(px * (1 + q[3])), p90=fa(px * (1 + q[4])), up_prob=fa(100 * float((r > 0).mean()), 0))
+            cone[lab] = dict(p10=fa(px * (1 + q[0])), p25=fa(px * (1 + q[1])), p50=fa(px * (1 + q[2])), p75=fa(px * (1 + q[3])), p90=fa(px * (1 + q[4])), n_sep=CK.separate_periods(len(c), n), up_prob=fa(100 * float((r > 0).mean()), 0))
     # conditional: when the asset was this far below its 1y high in the past, what happened 12 months later?
     hi252 = c.rolling(252, min_periods=120).max(); dd_now = px / float(hi252.iloc[-1]) - 1; dd_s = (c / hi252 - 1)
     fwd = (c.shift(-252) / c - 1); mask = (dd_s <= dd_now + .07) & (dd_s >= dd_now - .07) & fwd.notna()
     if mask.sum() >= 40:
-        rr = fwd[mask]; FC['similar'] = dict(n=int(mask.sum()), dd=fa(100 * dd_now, 0), p25=fa(100 * np.percentile(rr, 25), 0), p50=fa(100 * np.percentile(rr, 50), 0), p75=fa(100 * np.percentile(rr, 75), 0), up_prob=fa(100 * float((rr > 0).mean()), 0))
+        rr = fwd[mask]; FC['similar'] = dict(n=int(mask.sum()), n_sep=CK.separate_periods(int(mask.sum()), 252), dd=fa(100 * dd_now, 0), p25=fa(100 * np.percentile(rr, 25), 0), p50=fa(100 * np.percentile(rr, 50), 0), p75=fa(100 * np.percentile(rr, 75), 0), up_prob=fa(100 * float((rr > 0).mean()), 0))
     FC['cone'] = cone
     if V: FC['value_path'] = dict(target=round(V, 2), years_to_value=fa(math.log(V / px) / math.log(1.10), 1) if V > px else 0)
 except Exception as e: FC = {'note': e.__class__.__name__}
@@ -461,26 +465,20 @@ try:
     if IS_CRYPTO: rule = dict(name='crypto', sig=(C_ > ma50s) & (C_ <= 0.80 * h20p), tgt=0.10, stop=None, mx=20, cost=0.02)
     elif tb in _POP: rule = dict(name='popular', sig=(C_ > ma200s) & (C_ <= 0.90 * h20p) & (rsi_ < 10), tgt=0.05, stop=0.12, mx=15, cost=0.002)
     else: rule = dict(name='all', sig=(C_ > ma200s) & (C_ <= 0.92 * h20p) & (rsi_ < 10), tgt=0.03, stop=0.10, mx=10, cost=0.002)
-    P_ = C_.values; H_ = dd['High'].values; L_ = dd['Low'].values; D_ = [str(x.date()) for x in dd.index]; sg = rule['sig'].values; n_ = len(P_)
-    start = max(0, n_ - 260); buys = []; sells = []; i = start; open_pos = None
-    while i < n_:
-        if sg[i] and i < n_:
-            e = P_[i]; res = None
-            for q in range(i + 1, min(n_, i + rule['mx'] + 1)):
-                if rule['stop'] and L_[q] <= e * (1 - rule['stop']): res = (q, e * (1 - rule['stop']), 'stop'); break
-                if H_[q] >= e * (1 + rule['tgt']): res = (q, e * (1 + rule['tgt']), 'target'); break
-            buys.append(dict(d=D_[i], p=fa(e)))
-            if res is None:
-                if i + rule['mx'] < n_: q = i + rule['mx']; res = (q, P_[q], 'time')
-                else: open_pos = dict(d=D_[i], p=fa(e), tgt=fa(e * (1 + rule['tgt'])), stop=fa(e * (1 - rule['stop'])) if rule['stop'] else None); break
-            r = res[1] / e - 1 - rule['cost']; sells.append(dict(d=D_[res[0]], p=fa(res[1]), r=fa(100 * r, 1), why=res[2])); i = res[0] + 1
-        else: i += 1
+    P_ = C_.values; O_ = dd['Open'].values; H_ = dd['High'].values; L_ = dd['Low'].values; D_ = [str(x.date()) for x in dd.index]; sg = rule['sig'].values; n_ = len(P_)
+    start = max(0, n_ - 260)
+    buys, sells, open_pos, pend = CK.simulate(D_, O_, H_, L_, P_, sg, rule, start)
+    for x in buys: x['p'] = fa(x['p'])
+    for x in sells: x['p'] = fa(x['p']); x['r'] = fa(x['r'], 1)
+    if open_pos: open_pos = {k: (fa(v) if k != 'd' else v) for k, v in open_pos.items()}
+    if pend: pend['p'] = fa(pend['p'])
     rs_ = [x['r'] for x in sells]
-    SG = dict(rule=rule['name'], tgt=rule['tgt'], stop=rule['stop'], mx=rule['mx'], buys=buys, sells=sells, open=open_pos,
+    SG = dict(rule=rule['name'], tgt=rule['tgt'], stop=rule['stop'], mx=rule['mx'], buys=buys, sells=sells, open=open_pos, pending=None if px_old else pend, fill='next-open',
               n=len(rs_), win=fa(100 * sum(1 for x in rs_ if x > 0) / len(rs_), 0) if rs_ else None, avg=fa(sum(rs_) / len(rs_), 2) if rs_ else None, total=fa(100 * (np.prod([1 + x / 100 for x in rs_]) - 1), 1) if rs_ else None,
               candles=[[D_[k], fa(dd['Open'].values[k]), fa(H_[k]), fa(L_[k]), fa(P_[k])] for k in range(start, n_)])
 except Exception as e: SG = {'note': e.__class__.__name__}
-# ---------- 7) chart: weekly price/volume, red zones (sellers), green zones (buyers) ----------
+# ---------- 7) chart: weekly price/volume, price bands with the most volume (below / above today's price), heavy-volume weeks ----------
+# Volume does not say who bought or sold: every trade has both. 'green'/'red' = below/above today's price; 'buy'/'sell' = the week closed up/down.
 CH = {}
 try:
     hh = h[h.index >= h.index[-1] - pd.Timedelta(days=1830)]
@@ -490,7 +488,7 @@ try:
     for d, r in wk.iterrows():
         if r['vr'] >= 1.8 and r['ret'] <= -6: ev.append(dict(d=str(d.date()), p=fa(r['c']), ret=fa(r['ret'], 1), vr=fa(r['vr'], 1), k='sell'))
         elif r['vr'] >= 1.8 and r['ret'] >= 6: ev.append(dict(d=str(d.date()), p=fa(r['c']), ret=fa(r['ret'], 1), vr=fa(r['vr'], 1), k='buy'))
-    # zones: where most volume traded in the last 2 years -> below price = buyer bands (green), above = seller bands (red)
+    # zones: where most volume traded in the last 2 years -> green = below today's price, red = above
     h2 = hh[hh.index >= hh.index[-1] - pd.Timedelta(days=730)]
     lo_, hi_ = float(h2['Low'].min()), float(h2['High'].max()); nb = 30; edges = np.linspace(lo_, hi_, nb + 1)
     vap = np.zeros(nb)
@@ -504,18 +502,18 @@ try:
 except Exception as e: CH = {'note': e.__class__.__name__}
 out = dict(t=T, name=F.get('name', T), verdict_code=vcode, risk_codes=wcode, quality=Q, quality_grade=qgrade, quality_why=qwhy, warnings=warn, crash_count=n_cr, crash_every_years=cr_every, crash_recover_days=cr_rec_med, profile=PR, chart=CH, trade=TR, future=FC, signals=SG, crypto=dict(ok=crypto_ok, time_ok=crypto_time_ok, days_since_ath=days_since_ath, ma200w=ma200w) if IS_CRYPTO else None, date=str(dt.date.today()), px=round(px, 2), mode=mode, verdict=verdict,
            value=round(V, 2) if V else None, value_range=VRANGE, value_how=how, tested=False, price_to_value=round(pv, 2) if pv else None,
-           steps=steps, steps_hit=hit, rebased=rebased, money_per_step_usd=[round(CAP * alloc_pct / 100 * s) for s in step_split], position_pct_of_capital=alloc_pct,
-           sell=sell, sell_note=sell_note, risk_score=risk, risk_why=why,
+           steps=steps, steps_hit=hit, rebased=rebased, money_per_step_usd=[round(CAP * alloc_pct / 100 * s) if alloc_pct is not None else None for s in step_split], position_pct_of_capital=alloc_pct,
+           sell=sell, sell_note=sell_note, risk_score=risk, risk_why=why, risk_missing=risk_missing, price_date=str(px_day), price_age_days=px_age, price_old=px_old,
            price=dict(ath=round(ath, 2), ath_date=ath_d, from_ath_pct=from_ath, hi_1y=round(hi1y, 2), lo_2y=round(lo2y, 2), ma_200w=ma200w,
                       years_of_data=years_data, yearly=yearly, drop_median=dd_med, drop_worst=dd_worst, crashes=crashes,
                       fib_1y=[round(x, 2) for x in fib.values()], fib_cycle=[round(x, 2) for x in fib_cycle.values()]),
            fundamentals=F)
 json.dump(out, open(f'report_{T}.json', 'w'), ensure_ascii=False, indent=1, default=str)
 # ---------- text report ----------
-L = [f"📋 {out['name']} ({T}) — {out['date']}", f"Price: {px:,.2f} | ATH {ath:,.2f} ({ath_d}) | from ATH {from_ath}% | 200-week MA: {ma200w}",
+L = [f"📋 {out['name']} ({T}) — {out['date']}", f"Price: {px:,.2f} (from {px_day}{', OLD' if px_old else ''}) | ATH {ath:,.2f} ({ath_d}) | from ATH {from_ath}% | 200-week MA: {ma200w}",
      f"Verdict: {verdict}", f"Real value: {out['value']} ({' + '.join(how) if how else '—'}) | price/value: {out['price_to_value']}",
-     f"Risk: {risk}/100 ({', '.join(why) if why else 'low'}) -> max share of capital: {alloc_pct}%",
-     "Steps: " + " | ".join(f"Step {i+1}: {s:,.2f} ({'✅' if hit[i] else f'{(s/px-1)*100:+.0f}%'}) ~{out['money_per_step_usd'][i]}$" for i, s in enumerate(steps)),
+     f"Risk: {risk}/100 ({', '.join(why) if why else 'low'}) " + (f'; not checked, no data: {", ".join(risk_missing)} -> risk unknown, no amount' if risk_missing else f' -> max share of capital: {alloc_pct}%'),
+     "Steps: " + " | ".join(f"Step {i+1}: {s:,.2f} ({'✅' if hit[i] else f'{(s/px-1)*100:+.0f}%'}) " + (f"~{out['money_per_step_usd'][i]}$" if alloc_pct is not None else '') for i, s in enumerate(steps)),
      f"Sell: {sell} — {sell_note}",
      f"Typical yearly drop: {dd_med}% | worst year: {dd_worst}% | 25%+ crashes: {len(crashes)}" + (" → " + "; ".join(f"{cr['peak'][:7]}→{cr['trough'][:7]} {cr['depth']}% (1y later {cr['after_1y']}%)" for cr in crashes[-4:]) if crashes else '')]
 if F.get('years'):
