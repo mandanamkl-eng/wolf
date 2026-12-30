@@ -42,6 +42,13 @@ os.environ['PUSH_ALLOW_LEGACY'] = '1'; ok(only(None) == ['holder', 'holder', 'no
 import contextlib; out = io.StringIO()
 with contextlib.redirect_stdout(out): run({'d1'})
 ok('phones registered without an id: 2 of 4' in out.getvalue() and 'd1' not in out.getvalue() and 'legacy' not in out.getvalue(), 'the log counts them and names nobody'); os.remove(KEEP)
+# 30 Dec 2026: KO bought by WOLF Swing, Trend 4h sells KO: the message goes to the phone that bought by Trend 4h, not to the one whose own rule still holds (its page and Home say Hold)
+def sells(np_=None):
+    old, olds = M[:], subs[:]; M[:] = [dict(kind='sell', title='🔴 SELL KO', body='Sell', sym='KO', pid='KO|4hb|2026-12-15 09:30')]
+    subs[:] = [dict(id='a', dev='d1', sub={'endpoint': 'swing'}, pos=['KO|m4|2026-12-14'], np=dict(turn=True, **(np_ or {}))), dict(id='b', dev='d1', sub={'endpoint': 'trend'}, pos=['KO|4hb|2026-12-15 09:30'], np={'turn': True})]
+    try: return run({'d1'})
+    finally: M[:] = old; subs[:] = olds
+ok(sells() == ['trend'], 'SELL by another rule does not reach the holder of WOLF Swing: ' + str(sent)); ok(sells({'allsell': True}) == ['swing', 'trend'], 'unless that phone asked for every SELL: ' + str(sent)); os.path.exists(KEEP) and os.remove(KEEP)
 # 3 nobody has access
 ok(run(set()) == [], 'empty list = nobody')
 # 4 changeover switch lets old registrations through, but never a phone whose access was taken back
