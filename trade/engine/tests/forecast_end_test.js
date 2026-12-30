@@ -10,7 +10,7 @@ for(const t of ['BTC','ETH','NVDA','TSLA']){const p=await b.newPage({viewport:{w
  const ends=[];for(const [bi,si] of [[0,0],[0,1],[1,0],[1,1]]){await p.evaluate(([bi,si])=>document.querySelectorAll('.pcw')[bi].querySelector(`[data-pcs="${si}"]`).click(),[bi,si]);await p.waitForTimeout(600);
   const sv=await p.evaluateHandle(([bi,si])=>document.querySelectorAll('.pcw')[bi].querySelectorAll('.pcs > div')[si].querySelector('svg[data-cx]'),[bi,si]);await sv.evaluate(s=>s.scrollIntoView({block:'center'}));await p.waitForTimeout(150);const bb=await sv.boundingBox();
   await p.evaluate(([x,y])=>document.elementFromPoint(x,y).dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x,clientY:y,pointerId:1})),[bb.x+bb.width*0.995,bb.y+bb.height*0.5]);await p.waitForTimeout(150);   // the read-out is drawn on the next frame
-  ends.push(await sv.evaluate(s=>s.querySelector('g.cx').textContent.replace('≈','').split('·')[0].trim()))}
+  ends.push(await sv.evaluate(s=>(s.closest('.pcs>div')||s.parentElement).querySelector('.cxR').textContent.replace('≈','').split('·')[0].trim()))}
  const day=s=>new Date(s.replace(/^\w+ /,'')+' 2026').getTime()||new Date(s.replace(/^\w+ /,'')+' 2027').getTime();
  if(last&&last.length){const D=s=>{const m=s.trim().replace(/^\w+ /,'').split(',')[0];let d=new Date(m+' 2026');if(d.getMonth()<6)d=new Date(m+' 2027');return d.getTime()};const L=Math.max(...last.map(D));ends.forEach((e,i)=>ok(D(e)>=L-864e5,`${t} chart ${i}: reaches ${e} (last phase ${new Date(L).toDateString()})`))}
  else ok(false,t+' no phases card');await p.close()}

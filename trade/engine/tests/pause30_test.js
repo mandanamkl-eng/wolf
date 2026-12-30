@@ -8,7 +8,8 @@ const E={at:now.toISOString(),n:3,items:{AAA:{sym:'AAA',px:100,lv:{},ft:{},tf:{}
 const p=await (await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'})).newPage();p.on('pageerror',e=>errs.push(e.message));
 await p.route(/\/wolf\/trade\/(index\.html)?(\?.*)?$/,r=>r.fulfill({body:H,contentType:'text/html'}));
 await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify(E)}));
-await p.route(/data\/(live|px)\.json/,r=>r.fulfill({contentType:'application/json',body:'{}'}));
+await p.route(/data\/live\.json/,r=>r.fulfill({contentType:'application/json',body:'{}'}));
+await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({at:now.toISOString(),px:{BBB:50}})}));   // an empty price file is a missing part: then WOLF names no Buy
 await p.route(/data\/m4\.json/,r=>r.fulfill({contentType:'application/json',body:JSON.stringify({open:{},closed:[],intense:{open:null},mkt:{ok:true}})}));
 await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.setItem('s','1');localStorage.clear();localStorage.setItem('wt_gd','0');localStorage.setItem('wt_inst','1');localStorage.setItem('wt_todo','1');localStorage.setItem('wt_rad','1');localStorage.setItem('wt_pos',JSON.stringify({'TWLO|30m|2026-12-09 14:30':{px:181,amt:1000,ts:Date.now()}}))});
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
