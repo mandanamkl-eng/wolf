@@ -211,7 +211,7 @@ function less(det){const sym=(()=>{try{return decodeURIComponent(location.hash.r
         if(g&&isFinite(+g.price)){C.push(['Signal price',`<b>${n(+g.price)}</b>`]);C.push(['Stop',g.noStop?'No stop':`<b>${n(+g.stop)}</b>`+(isFinite(+g.stopPct)?` <u>\u2212${+g.stopPct}%</u>`:'')]);C.push(['Goal',g.noGoal?'None':`<b>${n(+g.goal)}</b>`]);if(isFinite(+g.ends))C.push([+g.ends>Date.now()?'Valid until (Oslo)':'Ended (Oslo)',`<b>${tm(+g.ends).replace(' Oslo','')}</b>`])}
         if(P.rule)C.push(['Rule',esc(String(P.rule).replace(/\u2B50/g,'\u2605'))]);
         if(P.win!=null&&isFinite(+P.win))C.push(['Won in test',`<b>${+P.win}%</b>`]);
-        if(P.avg!=null&&isFinite(+P.avg))C.push(['Average trade',`<b>${(+P.avg>0?'+':'')+String(+P.avg).replace('-','\u2212')}%</b>`]);
+        if(P.avg!=null&&isFinite(+P.avg)){const pc=v=>`<b>${(v>0?'+':'')+String(v).replace('-','\u2212')}%</b>`,q=v=>` <u style="display:block">${v}</u>`;C.push(['Average trade',pc(+P.avg)+q(P.cost)]);if(P.at2!=null)C.push(['Average at eToro',pc(+P.at2)+q('after 2% costs')])}   // 30 Dec 2026: an average never stands without its cost
         if(P.worst!=null&&isFinite(+P.worst))C.push(['Worst trade',`<b>${String(+P.worst).replace('-','\u2212')}%</b>${GAPW.test(P.rule||'')?' <u>price opened below the stop</u>':''}`]);
         if(isFinite(+P.n)&&isFinite(+P.years))C.push([`Trades, ${+P.years} years`,`<b>${(+P.n).toLocaleString('en-US')}</b>`]);
         {const r=C.length%3;if(r)for(let i=C.length-r;i<C.length;i++)C[i][2]=r===1?'w':'h'}
