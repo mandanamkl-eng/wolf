@@ -1,4 +1,4 @@
-// range.js, the "8 in 10" range of Growth and decline (30 Dec 2026).   node range_test.js   (also run with -r ./_offline.js; needs no browser and no data)
+// range.js, the "3 in 4" range of Growth and decline (30 Dec 2026).   node range_test.js   (also run with -r ./_offline.js; needs no browser and no data)
 // The test on real past prices is in the project files, wolf-direction/app-range/; here: the calculation itself, on invented candles.
 const R=require('../../range.js');let P=0,F=0;const ok=(c,m)=>{c?P++:F++;console.log((c?'ok   ':'FAIL ')+m)};
 let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,gs=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(2*Math.PI*rnd());

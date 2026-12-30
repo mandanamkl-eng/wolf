@@ -1,4 +1,4 @@
-// WOLF, 30 Dec 2026: how far a price usually gets until a date: 8 of 10 past prices ended inside. It says how far, never which way. No direction in it.
+// WOLF, 30 Dec 2026: how far a price usually gets until a date. The width aims at 8 of 10 past prices; the page says 3 in 4 (see index.html, rangeOf). It says how far, never which way. No direction in it.
 // Port of path_model.py (project files, wolf-direction/price-path), whose numbers were chosen on old years only and then tried ONCE on years it had never seen (coins 2024 to 2026, stocks 2023 to 2026: 79 to 80 of 100 held).
 // This port reads only what the app has: 120 15-minute, 200 hourly and 200 daily candles of the symbol, the same of SPY (stocks) or BTC (coins), and the last closes of VIX. Its own test: engine/tests/range_test.js; on real past prices: project files, wolf-direction/app-range
 // One clock (1 = a normal day), one curve per symbol: the width depends only on the moment, never on the timeframe that asks. Finished candles only, so every phone gets the same numbers.
