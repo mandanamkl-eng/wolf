@@ -37,7 +37,12 @@ _fut = dict(h=_pool.submit(lambda: tk.history(period='max', auto_adjust=True)), 
             news=_pool.submit(lambda: _safe(lambda: tk.news)), ins=_pool.submit(lambda: _safe(lambda: tk.insider_transactions)), ih=_pool.submit(lambda: _safe(lambda: tk.institutional_holders)), cal=_pool.submit(lambda: _safe(lambda: tk.calendar)),
             vix=_pool.submit(lambda: _mkt('^VIX')), qqq=_pool.submit(lambda: _mkt('QQQ')))
 if not IS_CRYPTO:
-    import sec10 as _sec10; _fut['sec'] = _pool.submit(lambda: _safe(lambda: _sec10.ten_years(T)))
+    import sec10 as _sec10
+    def _splits():   # the price source's own list: the prices are adjusted by exactly these
+        s_ = _fut['h'].result()['Stock Splits']; return [(str(d.date()), float(x)) for d, x in s_.items() if x and x > 0]
+    def _shares_now():
+        i_ = _fut['info'].result() or {}; return i_.get('impliedSharesOutstanding') or i_.get('sharesOutstanding')
+    _fut['sec'] = _pool.submit(lambda: _safe(lambda: _sec10.ten_years(T, _splits, _shares_now)))
     def _short():
         import urllib.request
         rq = urllib.request.Request(f'https://api.nasdaq.com/api/quote/{T}/short-interest?assetClass=stocks', headers={'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'})
@@ -150,7 +155,7 @@ if not IS_CRYPTO:
                 F['profit_years'] = int(sum(1 for y in yrs10 if y['ni'] > 0)); F['n_years'] = len(yrs10)
                 shs = [y['shares'] for y in yrs10 if y.get('shares')]
                 if len(shs) >= 2 and shs[0]: F['dilution_pct'] = round(100 * (shs[-1] / shs[0] - 1))
-                F['source'] = 'SEC 10-K (%d years)' % len(yrs10); F['sec_name'] = SEC.get('name')
+                F['source'] = 'SEC 10-K (%d years)' % len(yrs10); F['sec_name'] = SEC.get('name'); F['fin_currency'] = SEC.get('currency')
                 if F.get('fcf') is None: F['fcf'] = yrs10[-1].get('fcf')
                 if F.get('roe') is None: F['roe'] = yrs10[-1].get('roe')
                 if F.get('om') is None: F['om'] = yrs10[-1].get('margin')
@@ -158,14 +163,26 @@ if not IS_CRYPTO:
     except Exception as e: SEC = {'error': e.__class__.__name__}
 # ---------- 3) real value ----------
 V = None; how = []; mode = 'crypto' if IS_CRYPTO else 'speculative'
-if not IS_CRYPTO and F.get('years'):
+if not IS_CRYPTO and not F.get('fin_currency'): F['fin_currency'] = info.get('financialCurrency')
+_steady = bool(F.get('n_years') and F['n_years'] >= 4 and F['profit_years'] >= F['n_years'] - 1 and F['years'][-1].get('ni') and F['years'][-1]['ni'] > 0)
+_foreign = bool(F.get('fin_currency') and F['fin_currency'] != (info.get('currency') or 'USD'))
+if not IS_CRYPTO and F.get('years') and _foreign:
+    # profit in euro, yuan or yen against a price in dollars, and one US share can be 5 or 8 home shares: no value is honest here
+    if _steady: mode = 'unclear'; F['unclear_why'] = 'cur'; how.append('Value unclear: the company reports in %s, the price is in %s -> no single real value' % (F['fin_currency'], info.get('currency') or 'USD'))
+    else: how.append('No stable earnings -> no Graham value (speculative)')
+elif not IS_CRYPTO and F.get('years'):
     if F.get('source', '').startswith('SEC') and sum(1 for y in F['years'] if y.get('eps') is not None) >= 4:
         eps_hist = [(y['y'], float(y['eps'])) for y in F['years'] if y.get('eps') is not None]
     else:
         E = [y for y in F['years'] if y['ni'] is not None and y['shares']]
         eps_hist = [(y['y'], y['ni'] * 1e9 / (y['shares'] * 1e6)) for y in E]
+    eps_hist = [(y, e) for y, e in eps_hist if e <= px or any(z['y'] == y and z.get('eps') == e for z in (SEC or {}).get('years', []) if z.get('eps_raw') is not None)]   # a profit per share we worked out ourselves and that is larger than the price is not used
     pos = [e for _, e in eps_hist if e > 0]
-    if len(pos) >= 2 and eps_hist[-1][1] > 0:
+    _newest = max([y['y'] for y in F['years'] if y.get('ni') is not None], default=None)
+    if _steady and (len(eps_hist) < 4 or eps_hist[-1][0] != _newest):
+        # profit every year, but the filings carry no profit per share (Visa files it per share class): not known is not the same as not stable
+        mode = 'unclear'; F['unclear_why'] = 'noeps'; how.append('Value unclear: the yearly reports give no profit per share we can use -> no single real value')
+    elif len(pos) >= 2 and eps_hist[-1][1] > 0:
         e3 = float(np.mean([e for _, e in eps_hist[-3:] if e > 0]))
         g = ((eps_hist[-1][1] / pos[0]) ** (1 / max(1, len(eps_hist) - 1)) - 1) * 100 if pos[0] > 0 else 0
         gG = min(max(g, 0), 15)
@@ -204,6 +221,12 @@ if not IS_CRYPTO and F.get('years'):
 # disagree by more than 2.5x, show NO single value: mode 'unclear' with the honest range. Old ledger (data.json) no longer
 # overrides the live number (it was frozen and made MU 'worth' 276 at a price of 761).
 VRANGE = None; VMETH = {}
+if mode in ('investable', 'turnaround') and CK.eps_fits(eps_hist[-1][1], F.get('eps')) is None:
+    F['unclear_why'] = 'nocheck'; V = None; mode = 'unclear'
+    how = ['Value unclear: no profit number for the last 12 months to check the yearly report against -> no single real value']
+if mode in ('investable', 'turnaround') and CK.eps_fits(eps_hist[-1][1], F.get('eps')) is False:
+    F['eps_last_report'] = round(eps_hist[-1][1], 2); F['unclear_why'] = 'eps'; V = None; mode = 'unclear'
+    how = ['Value unclear: profit per share %.2f in the last yearly report, %.2f in the last 12 months -> no single real value' % (eps_hist[-1][1], F['eps'])]
 if mode in ('investable', 'turnaround') and F.get('eps_hist'):
     eh = list(F['eps_hist'].values()); last_e = eh[-1]; e10 = eh[-10:]
     pos10 = [e for e in e10 if e > 0]; loss10 = sum(1 for e in e10 if e <= 0)
@@ -273,7 +296,7 @@ if all(px <= s for s in steps) and not IS_CRYPTO:
 # ---------- 5) risk ----------
 risk = 0; why = []; wcode = []
 if mode == 'turnaround': risk += 20; why.append('losing money now (turnaround)'); wcode.append('turn')
-elif mode == 'unclear': risk += 20; why.append('value unclear (cyclical / fast growth)'); wcode.append('unclear')
+elif mode == 'unclear': risk += 20; why.append('value unclear'); wcode.append('unclear')
 elif mode != 'investable': risk += 35; why.append('no stable earnings'); wcode.append('noearn')
 if dd_worst is not None and dd_worst <= -50: risk += 15; why.append(f'worst year {dd_worst}%'); wcode.append('worst')
 _bad, risk_missing = CK.risk_checks(F, IS_CRYPTO)   # a number we do not have is 'not checked', never 'good'
@@ -286,7 +309,7 @@ step_split = [0.3, 0.3, 0.4]
 pv = px / V if V else None
 vcode = ('crypto' if mode == 'crypto' else 'unclear' if mode == 'unclear' else 'turn' if mode == 'turnaround' else 'spec' if mode != 'investable' else 'bargain' if pv <= .75 else 'under' if pv <= .9 else 'fair' if pv <= 1.1 else 'exp' if pv <= 1.35 else 'bubble')
 verdict = (('Value unclear: no reliable real value (range %s–%s); buy levels come from price history only and are not a tested signal' % (f'{VRANGE[0]:,.0f}', f'{VRANGE[1]:,.0f}') if VRANGE else 'Value unclear') if mode == 'unclear' else 'Turnaround: profitable most years but losing money now; value on 7-year average earnings — only step-buy far below it' if mode == 'turnaround' else ('Crypto: BELOW the 200-week average and >=50% under ATH -> accumulation zone (tested: 2y median +117..196%, 73-79% win)' if crypto_ok and crypto_time_ok else 'Crypto: below 200-week average, but less than 1 year since the ATH -> first third only, patience' if crypto_ok else 'Crypto: ABOVE the 200-week average or less than 50% under ATH -> not an accumulation zone; wait') if mode == 'crypto' else 'Speculative: no stable earnings; only with fun-money, in steps' if mode != 'investable' else
-           'Bargain: time to buy in steps' if pv <= .75 else 'Undervalued: good' if pv <= .9 else 'Fair price: wait' if pv <= 1.1 else 'Expensive: don\'t buy' if pv <= 1.35 else 'Bubble: don\'t buy')
+           'Bargain: the price is far below the real value' if pv <= .75 else 'Undervalued: good' if pv <= .9 else 'Fair price: wait' if pv <= 1.1 else 'Expensive: don\'t buy' if pv <= 1.35 else 'Bubble: don\'t buy')
 hit = [px <= s for s in steps]
 if rebased: hit[0] = True   # step 1 = today's price
 if IS_CRYPTO: hit = [crypto_ok and px <= s * 1.02 for s in steps]
@@ -326,7 +349,7 @@ try:
               short_pct_float=pct('shortPercentOfFloat') if not IS_CRYPTO else None, shares_short=info.get('sharesShort'), short_prev=info.get('sharesShortPriorMonth'),
               short_ratio=fa(info.get('shortRatio'), 1), insiders_pct=pct('heldPercentInsiders') if not IS_CRYPTO else None, inst_pct=pct('heldPercentInstitutions') if not IS_CRYPTO else None,
               rec=info.get('recommendationKey'), target_low=fa(info.get('targetLowPrice')), target_high=fa(info.get('targetHighPrice')),
-              currency=info.get('currency') or 'USD', div_yield=fa(100 * info['dividendYield'], 2) if info.get('dividendYield') is not None and info['dividendYield'] < 1 else fa(info.get('dividendYield'), 2),
+              currency=info.get('currency') or 'USD', div_12m=CK.dividend_yield([(d.date(), x) for d, x in h['Dividends'].items() if x > 0], px_day, px) if 'Dividends' in h else None,
               payout=pct('payoutRatio') if not IS_CRYPTO else None)
     # insiders: net buying/selling in the last 6 months (strong signal when they BUY with their own money)
     try:
@@ -503,7 +526,7 @@ except Exception as e: CH = {'note': e.__class__.__name__}
 out = dict(t=T, name=F.get('name', T), verdict_code=vcode, risk_codes=wcode, quality=Q, quality_grade=qgrade, quality_why=qwhy, warnings=warn, crash_count=n_cr, crash_every_years=cr_every, crash_recover_days=cr_rec_med, profile=PR, chart=CH, trade=TR, future=FC, signals=SG, crypto=dict(ok=crypto_ok, time_ok=crypto_time_ok, days_since_ath=days_since_ath, ma200w=ma200w) if IS_CRYPTO else None, date=str(dt.date.today()), px=round(px, 2), mode=mode, verdict=verdict,
            value=round(V, 2) if V else None, value_range=VRANGE, value_how=how, tested=False, price_to_value=round(pv, 2) if pv else None,
            steps=steps, steps_hit=hit, rebased=rebased, money_per_step_usd=[round(CAP * alloc_pct / 100 * s) if alloc_pct is not None else None for s in step_split], position_pct_of_capital=alloc_pct,
-           sell=sell, sell_note=sell_note, risk_score=risk, risk_why=why, risk_missing=risk_missing, price_date=str(px_day), price_age_days=px_age, price_old=px_old,
+           sell=sell, sell_note=sell_note, calc=2, risk_score=risk, risk_why=why, risk_missing=risk_missing, price_date=str(px_day), price_age_days=px_age, price_old=px_old,
            price=dict(ath=round(ath, 2), ath_date=ath_d, from_ath_pct=from_ath, hi_1y=round(hi1y, 2), lo_2y=round(lo2y, 2), ma_200w=ma200w,
                       years_of_data=years_data, yearly=yearly, drop_median=dd_med, drop_worst=dd_worst, crashes=crashes,
                       fib_1y=[round(x, 2) for x in fib.values()], fib_cycle=[round(x, 2) for x in fib_cycle.values()]),
@@ -514,7 +537,7 @@ L = [f"📋 {out['name']} ({T}) — {out['date']}", f"Price: {px:,.2f} (from {px
      f"Verdict: {verdict}", f"Real value: {out['value']} ({' + '.join(how) if how else '—'}) | price/value: {out['price_to_value']}",
      f"Risk: {risk}/100 ({', '.join(why) if why else 'low'}) " + (f'; not checked, no data: {", ".join(risk_missing)} -> risk unknown, no amount' if risk_missing else f' -> max share of capital: {alloc_pct}%'),
      "Steps: " + " | ".join(f"Step {i+1}: {s:,.2f} ({'✅' if hit[i] else f'{(s/px-1)*100:+.0f}%'}) " + (f"~{out['money_per_step_usd'][i]}$" if alloc_pct is not None else '') for i, s in enumerate(steps)),
-     f"Sell: {sell} — {sell_note}",
+     "Sell: " + (str([x for x in sell if x > px]) if any(x > px for x in sell) else 'no target') + (f", the price is already above {[x for x in sell if x <= px]}" if any(x <= px for x in sell) else '') + f" — {sell_note}",
      f"Typical yearly drop: {dd_med}% | worst year: {dd_worst}% | 25%+ crashes: {len(crashes)}" + (" → " + "; ".join(f"{cr['peak'][:7]}→{cr['trough'][:7]} {cr['depth']}% (1y later {cr['after_1y']}%)" for cr in crashes[-4:]) if crashes else '')]
 if F.get('years'):
     L.append("10 years: " + " | ".join(f"{y['y']}: revenue {y['rev']}B profit {y['ni']}B" for y in F['years'][-6:]))

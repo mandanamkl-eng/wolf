@@ -33,6 +33,24 @@ def allocation(risk, missing):
     return 8 if risk < 30 else 5 if risk < 55 else 2.5
 
 
+def eps_fits(last, ttm):
+    """Does the profit per share of the last yearly report still fit the last 12 months? None = cannot be checked. More than 1.5 times apart, or a profit
+    that is now a loss: the yearly number no longer describes the company, so no value may be built on it."""
+    last, ttm = _num(last), _num(ttm)
+    if last is None or ttm is None: return None
+    if last <= 0 or ttm <= 0: return last <= 0 and ttm <= 0
+    return max(last, ttm) <= 1.5 * min(last, ttm)
+
+
+def dividend_yield(divs, last_day, px):
+    """Dividends of the last 12 months / price, in %. divs: [(date, amount per share)]. None when nothing was paid.
+    A payment that comes a few days earlier than last year must not count as a fifth quarter: at most 345 days before the newest one."""
+    d = [(x, float(a)) for x, a in divs if a and dt.timedelta(0) <= last_day - x < dt.timedelta(days=365)]
+    if not d or not px or px <= 0: return None
+    newest = max(x for x, _ in d)
+    return round(100 * sum(a for x, a in d if newest - x < dt.timedelta(days=345)) / px, 2)
+
+
 def ma200w(close):
     """Average of the last 200 weekly closes. None when there are fewer than 200 weeks (never a shorter average under this name)."""
     w = close.resample('W').last().dropna()
