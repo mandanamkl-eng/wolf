@@ -173,6 +173,7 @@ const readLocal = rel => { try { return fs.readFileSync(path.join(DIR, rel), 'ut
 //   POST /care/err   {e:[{k,m,b,p,n,t}]}   a phone reports faults: kind, text, build, page, how often, when. No names, amounts or trades (the app removes them, and so does clean() here).
 //   POST /care/list  {}                    owner: every different fault, newest first, with the names the owner gave the phones
 //   POST /care/clear {}                    owner: empty the list
+//   POST /care/drop  {m,b}                 owner: take one test report out of the list
 //   POST /care/put   {id, blob}            one sealed backup. id and key are both made from the recovery code on the phone; the server sees neither code nor key
 //   POST /care/get   {id}                  the sealed backup, for the second phone
 // Lives in this file because the updater on the server installs only the files it already knows; a new file would need a command by hand.
@@ -216,9 +217,10 @@ const care = (() => {
       if (L.length > MAXE) { L.sort((a, c) => a.t - c.t); E = L.slice(-MAXE); }
       save(); return send(200, { ok: true });
     }
-    if (op === 'list' || op === 'clear') {
+    if (op === 'list' || op === 'clear' || op === 'drop') {
       if (dev.role !== 'owner') return send(403, { ok: false, why: 'owner only' });
       if (op === 'clear') { E = []; save(); return send(200, { ok: true }); }
+      if (op === 'drop') { const L = load(), n = L.length; E = L.filter(o => !(o.m === b.m && o.b === b.b && /^Test report at \d\d:\d\d, nothing is wrong$/.test(o.m))); if (E.length < n) save(); return send(200, { ok: true, n: n - E.length }); }   // one test report, never a real fault
       const nm = handle.names ? handle.names() : {};
       return send(200, { ok: true, e: load().slice().sort((a, c) => c.t - a.t).slice(0, 200).map(o => ({ k: o.k, m: o.m, b: o.b, p: o.p, t: o.t, n: Object.values(o.d).reduce((a, c) => a + c, 0), who: Object.keys(o.d).map(i => nm[i] || 'a phone').slice(0, 8) })) });
     }
