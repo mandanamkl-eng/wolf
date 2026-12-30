@@ -34,7 +34,10 @@ p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD,700);await
 ok(await p.evaluate(()=>{const r=document.getElementById('radc').getBoundingClientRect();return r.top>-5&&r.top<200}),'?radar=1 scrolls to the radar');
 // the card is held in its place while the page fills in, but never against the reader
 p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',RAD,700);await p.evaluate(()=>showAt('radc'));await p.evaluate(()=>{document.querySelector('.wrap').insertAdjacentHTML('afterbegin','<div style="height:600px"></div>')});await p.waitForTimeout(900);ok(await p.evaluate(()=>Math.abs(document.getElementById('radc').getBoundingClientRect().top)<200),'something above grows by 600 px: the card stays in sight');
-await p.evaluate(()=>showAt('radc'));const y0=await p.evaluate(()=>scrollY);await p.mouse.move(200,300);await p.mouse.wheel(0,-900);await p.waitForFunction(y=>scrollY<y-100,y0);await p.waitForTimeout(300);const y1=await p.evaluate(()=>scrollY);await p.waitForTimeout(1200);ok(Math.abs(await p.evaluate(()=>scrollY)-y1)<5,'the reader scrolls away: the page does not pull back');
+// at rest = the same place in 4 looks in a row, 100 ms apart (a wheel scroll glides, longer on a slow machine)
+const rest=async()=>{let l=null,k=0;while(k<4){const y=await p.evaluate(()=>scrollY);k=y===l?k+1:0;l=y;await p.waitForTimeout(100)}return l};
+await p.evaluate(()=>showAt('radc'));const y0=await p.evaluate(()=>scrollY);await p.mouse.move(200,300);await p.mouse.wheel(0,-900);await p.waitForFunction(y=>scrollY<y-100,y0);const y1=await rest();await p.waitForTimeout(1200);const y2=await p.evaluate(()=>scrollY);ok(Math.abs(y2-y1)<5&&y1<y0-100,'the reader scrolls away: the page does not pull back '+[y0,y1,y2]);
+await p.evaluate(()=>{showAt('radc')});await p.waitForTimeout(500);const y3=await p.evaluate(()=>{const y=scrollY;scrollTo(0,0);return y});await p.waitForTimeout(1200);ok(y3>200&&await p.evaluate(()=>scrollY)<5,'a scroll without touch or wheel (iPhone top bar): not pulled back either '+y3);
 ok(!(await p.evaluate(()=>location.hash)),'no symbol opened from the radar link');
 // empty and missing
 p=await mk('https://mandanamkl-eng.github.io/wolf/trade/?radar=1',{at:ts(0),n:1000,items:[]});ok(/No \+8% jump/.test(await p.textContent('#radc')),'empty state');
