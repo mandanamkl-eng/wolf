@@ -42,6 +42,14 @@ def eps_fits(last, ttm):
     return max(last, ttm) <= 1.5 * min(last, ttm)
 
 
+def tax_profit(ni, tax):
+    """True when the profit of the year is mostly a tax booking: more than 1.5 times the profit before tax (Nutanix 2026: 1.51 billion after a tax income
+    of 1.18 billion, 0.33 before tax). Such a year does not come again, so no value may be built on it. The last 12 months hold the same booking, eps_fits cannot see it."""
+    ni, tax = _num(ni), _num(tax)
+    if ni is None or tax is None or ni <= 0 or tax >= 0: return False
+    return ni > 1.5 * (ni + tax)
+
+
 def dividend_yield(divs, last_day, px):
     """Dividends of the last 12 months / price, in %. divs: [(date, amount per share)]. None when nothing was paid.
     A payment that comes a few days earlier than last year must not count as a fifth quarter: at most 345 days before the newest one."""

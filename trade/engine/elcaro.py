@@ -8,7 +8,7 @@ import numpy as np, pandas as pd, yfinance as yf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wolfdata as WD
 from fillday import fill_days
-import turnalarm
+import turnalarm, retired
 
 def wma(x, n):
     w = np.arange(1, n + 1, dtype=float)
@@ -447,6 +447,7 @@ def one_yf(sym):
                     SG['tps'] = t9
             except Exception as e: print('tps', sym, e)
         if notrade: SG = {}
+        retired.hush(sym, SG)   # a ticker that now belongs to another company (SATS): no new signal, past trades stay
         # data-QA review 10: the 1h-4h CHART candles of a stock include pre-market and after-hours (04:00-20:00 New York), the model signals do not.
         # hrs says which hours a frame holds, so the app can label it: 'ext' = with pre/after-market, 'reg' = regular session only, '24x7' = coin.
         ext = (not cr) and ('hx' in locals()) and (hx is not h1)

@@ -1,0 +1,12 @@
+{
+ "about": "Tickers that stopped or now belong to another company (30 Dec 2026, checked at SEC and Yahoo). The names stay in the symbol lists, so the lists and past counts do not change. d = last trading day; to = the ticker the company has now; block = no new signal or message for this ticker, since when and why. The app holds the same list as GONE in index.html; retired_test.py keeps the two equal.",
+ "EA": {"d": "2026-08-04"},
+ "WBD": {"d": "2026-10-05"},
+ "ROKU": {"d": "2026-11-06"},
+ "IRDM": {"d": "2026-12-16"},
+ "AES": {"d": "2026-12-04"},
+ "TECH": {"d": "2026-12-01"},
+ "BNT": {"d": "2026-12-02"},
+ "PSTG": {"to": "P", "n": "Everpure"},
+ "SATS": {"to": "ECHO", "n": "EchoStar", "by": "Strive", "since": "2026-10-20", "block": {"since": "2026-12-30", "why": "The ticker SATS was EchoStar when the test list was made. Since 20 Oct 2026 it is a preferred share of Strive; EchoStar trades as ECHO. No new signal or message for SATS from here on; messages already sent stay in the record and are counted."}}
+}

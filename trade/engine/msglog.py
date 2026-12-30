@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Record of every message WOLF sends (owner, 28 Dec 2026: "save the notifications, so that you can see the answer: did it make money or lose?").
 Same format as the record of the live signal job (data/sent-live.json); this file is data/sent-alerts.json, written by the live watcher only.
-  {"v": 1, "at", "items": [...], "summary": [...]}
+  {"v": 1, "at", "items": [...], "summary": [...], "notes": [{"kind": "blocked", "sym", "at" (from when), "why"}]}
   item: id, at (UTC), src "alerts", rule, group (stock | coin), kind (buy | sell | look), way (1 = should rise, -1 = should fall, 0 = says neither), sym, title,
         price (at the message), cost_pct, trade (trade id or null), to ("all" | "watchlist" = rings only where the name is on the watchlist),
         start  [price, market price, seconds after the message]   first price of the open market at least a minute later: a person needs that long
@@ -246,7 +246,9 @@ def main(DD, src=None, now=None):
     src = src or Candles()
     try: m = fill(S, now, src); m += judge(S, now, src)
     except Exception as e: print('message record: prices failed', type(e).__name__, e)
-    if n or m or not os.path.exists(path): save(path, S)
+    try: import retired; q = retired.note(S)   # why a name gives no more messages, with the moment it began: the count stays explainable
+    except Exception as e: q = 0; print('message record: no block note', type(e).__name__)
+    if n or m or q or not os.path.exists(path): save(path, S)
     I = S['items']; print(f"message record: {len(I)} saved ({n} new), {sum(1 for r in I if r['start'])} with a first price, {sum(1 for r in I if '1d' in r['after'])} with a day, {sum(1 for r in I if r.get('result'))} trades closed; test: {sum(1 for r in I if TEST[0] <= r['at'] < TEST[1])} messages, {sum(1 for r in I if r.get('verdict'))} judged", flush=True)
     return n + m
 def turns(yellow, msgs, at, coin):

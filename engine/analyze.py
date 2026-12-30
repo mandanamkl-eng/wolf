@@ -221,6 +221,10 @@ elif not IS_CRYPTO and F.get('years'):
 # disagree by more than 2.5x, show NO single value: mode 'unclear' with the honest range. Old ledger (data.json) no longer
 # overrides the live number (it was frozen and made MU 'worth' 276 at a price of 761).
 VRANGE = None; VMETH = {}
+_ly = next((y for y in reversed((SEC or {}).get('years') or []) if y.get('ni') is not None), {})
+if mode in ('investable', 'turnaround') and CK.tax_profit(_ly.get('ni'), _ly.get('tax')):
+    F['unclear_why'] = 'tax'; F['tax_part'] = round(-_ly['tax'], 2); V = None; mode = 'unclear'
+    how = ['Value unclear: %.2f of the %.2f billion profit of the last yearly report is a one-time tax booking -> no single real value' % (-_ly['tax'], _ly['ni'])]
 if mode in ('investable', 'turnaround') and CK.eps_fits(eps_hist[-1][1], F.get('eps')) is None:
     F['unclear_why'] = 'nocheck'; V = None; mode = 'unclear'
     how = ['Value unclear: no profit number for the last 12 months to check the yearly report against -> no single real value']

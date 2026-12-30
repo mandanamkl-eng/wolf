@@ -54,11 +54,13 @@ else:
         raise err
     try: cik = {v['ticker']: str(v['cik_str']).zfill(10) for v in json.loads(get('https://www.sec.gov/files/company_tickers.json')).values()}
     except Exception as e: cik = {}; print('cik', e)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import retired; FORMS = {}
     def insiders(t):
         c = cik.get(t.replace('.', '-'))
         if not c: return None
         sub = json.loads(get(f'https://data.sec.gov/submissions/CIK{c}.json'))['filings']['recent']
-        cut = (pd.Timestamp.now() - pd.Timedelta(days=120)).strftime('%Y-%m-%d'); rows = []
+        cut = (pd.Timestamp.now() - pd.Timedelta(days=120)).strftime('%Y-%m-%d'); rows = []; c60 = (pd.Timestamp.now() - pd.Timedelta(days=60)).strftime('%Y-%m-%d')
+        FORMS[t] = [f for i, f in enumerate(sub['form']) if sub['filingDate'][i] >= c60 and f in retired.LEFT]   # for the ticker check below
         idx = [i for i, f in enumerate(sub['form']) if f == '4' and sub['filingDate'][i] >= cut][:80]; miss = 0
         for i in idx:
             acc = sub['accessionNumber'][i].replace('-', ''); doc = sub['primaryDocument'][i].split('/')[-1]
@@ -107,3 +109,6 @@ else:
             if x and x[1]: res[x[0]] = x[1]
     json.dump(dict(at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), co=res), open(os.path.join(out, 'company.json'), 'w'), separators=(',', ':'))
     print('company', len(res), sum(1 for v in res.values() if v.get('ins')), sum(1 for v in res.values() if v.get('own')))
+    try:   # 30 Dec 2026: once a day, which tickers stopped or now belong to another company (EA stood in the list for five months after its last trade)
+        t0 = time.time(); out_, bad = retired.look(syms, FORMS); print(retired.say(out_, bad, len(syms)), round(time.time() - t0), 's')
+    except Exception as e: print('ticker check failed', type(e).__name__)

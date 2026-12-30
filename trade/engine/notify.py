@@ -7,6 +7,9 @@ ONLY = [x for x in os.environ.get('NTFY_TFS', '').split(',') if x]
 # 30m is paused 2026-12-10: 85 BUY alerts in one day, live record not proven yet. Re-enable only after it passes a new test.
 PAUSE = [x for x in os.environ.get('NTFY_PAUSE', '30m').split(',') if x]
 d = json.load(open(sys.argv[1])); sp = sys.argv[2]
+# 30 Dec 2026: no message for a ticker that now belongs to another company (SATS, see retired.json); every kind of message below reads these items
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import retired
+d['items'] = {t: it for t, it in (d.get('items') or {}).items() if not retired.blocked(t)}
 try: sent = json.load(open(sp))
 except Exception: sent = []
 # owner, 15 Dec 2026: users see only the trade type (Scalp / Swing / Trend / Invest) and duration, not the rule's internals

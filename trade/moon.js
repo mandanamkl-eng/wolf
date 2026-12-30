@@ -19,7 +19,7 @@ function homeGroup(e){const i=e.id;
   if(/^(mdl|rare|tvw)$/.test(i))return 'rules';
   if(/^(rsc|pmem|rjrn|prac|den)$/.test(i))return 'record';
   return ''}
-function symGroup(e){if(e.classList.contains('mlMoreB')&&e.dataset.g==='research')return 'turns';
+function symGroup(e){if(e.id==='stopN')return '';if(e.classList.contains('mlMoreB')&&e.dataset.g==='research')return 'turns';
   if(e.matches('.symbar,h2,.mnSt'))return '';
   if(/^(symNews|snews)$/.test(e.id)||/^\W*Company News/.test(txt(e)))return 'news';
   if(has(e,'mlbar'))return 'chart';
@@ -409,7 +409,7 @@ function run1(small){busy=false;RUNT=performance.now();const v=document.getEleme
   if(!bar){bar=document.createElement('div');bar.id='mlTabs';bar.className='mlTabs';bar.dataset.k=kind;bar.setAttribute('role','group');bar.setAttribute('aria-label','Sections');
     bar.innerHTML=tabs.map(t=>`<button type="button" data-mt="${t[0]}">${t[1].replace('&','&amp;')}</button>`).join('')}
   if(det){const at=det.querySelector(':scope>h2');const fr=det.querySelector(':scope>.mlFront'),a2=fr||det.querySelector(':scope>.mnSt')||at;if(a2&&a2.nextSibling!==bar)a2.after(bar)}else if(bar.parentNode!==v)v.appendChild(bar);
-  for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);
+  for(const b of bar.children)b.setAttribute('aria-pressed',b.dataset.mt===cur);if(det&&has(det,'gone'))bar.style.setProperty('display','none','important');else bar.style.removeProperty('display');   // a name that stopped has no chart, dates or news to go to
   bar.classList.toggle('mlOne',tabs===HOME2);if(tabs===HOME2){const b=bar.firstChild,on=cur==='more';if(b.dataset.on!==String(on)){b.dataset.on=on;b.className='mlMore';b.setAttribute('aria-expanded',on);b.innerHTML=`<span><b>${on?'Less':'More'}</b><i>${on?'back to the short answer':'names to watch, the market, my money'}</i></span>`}}
   document.body.classList.toggle('mlSoloH',!det&&!ALL&&tabs===HOME2&&cur!=='more');
   const sbx=!!det&&!ALL&&simple()&&has(det,'mlOpened');if(sbx&&SB.t!==hashSym()){SB.t=hashSym();SB.k=k0(det)==='wait'?'':'why'}
