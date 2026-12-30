@@ -1,36 +1,7 @@
-// WOLF Trade service worker: makes the app installable, lets it open at once from the phone itself, and offline with the last data.
-// Speed (29 Dec 2026). Two kinds of files:
-//   the app itself (page, scripts, styles, fonts, pictures): first from the phone. The page is then compared with the server in the background;
-//     when it changed, ALL its files are fetched and swapped in together, so an old page never meets a new script. The page's own version check
-//     (chkVer) reloads with ?v=<build>, and that address always goes to the network, so an update still arrives within the first seconds.
-//   the data (WOLF server) and version.json: always the network first, the last copy only as the fallback, so live data always wins.
-const C = 'wt-v253', HERE = './';
-const FRESH = u => /[?&]v=\d+&r=/.test(String(u || ''));   // the address chkVer reloads to
-// every file the page names is found in the page itself, so a new script needs no list here. Only the few files named by other files are listed.
-const MORE = ['manifest.json', 'icon.png', 'icon180.png', 'past-trades.json', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2'];
-const parts = html => {
-  const v = (/const BUILD='(\d+)'/.exec(html) || [])[1] || '', L = new Set(MORE);
-  for (const m of html.matchAll(/<script src="([\w-]+\.js(?:\?v=\d+)?)"/g)) L.add(m[1]);
-  for (const m of html.matchAll(/\.src='([\w-]+\.js)\?v='\+BUILD/g)) L.add(m[1] + '?v=' + v);
-  if (L.has('moon.js?v=' + v)) L.add('moon.css?v=' + v);
-  return [...L];
-};
-const mark = r => r.headers.get('etag') || r.headers.get('last-modified') || '';
-// put a complete app in the cache: all files first, then the page, so a broken line half-way leaves the old app whole
-async function takeApp(page) {
-  const c = await caches.open(C), html = await page.clone().text(), L = parts(html);
-  if (!/const BUILD='\d+'/.test(html)) return;   // not the app (an error page): keep what is there
-  const got = await Promise.all(L.map(async f => { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f); return [f, r] }));
-  for (const [f, r] of got) await c.put(f, r);
-  await c.put(HERE, page);
-  const keep = new Set(L.map(f => new URL(f, self.registration.scope).href));
-  for (const k of await c.keys()) if (/\.(js|css)(\?|$)/.test(k.url) && k.url.startsWith(self.registration.scope) && !keep.has(k.url)) await c.delete(k);
-}
-let looking = null;
-const lookNew = () => looking || (looking = (async () => {
-  try { const old = await (await caches.open(C)).match(HERE), r = await fetch(HERE, { cache: 'no-cache' }); if (r.ok && (!old || !mark(r) || mark(r) !== mark(old))) await takeApp(r) } catch (err) {} finally { looking = null }
-})());
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil((async () => { try { const r = await fetch(HERE); if (r.ok) await takeApp(r) } catch (err) {} })()) });
+// WOLF Trade service worker: makes the app installable and lets it open offline with the last data.
+// Network first for everything (so updates and live data always win); the cache is only the fallback.
+const C = 'wt-v252';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'manifest.json', 'icon.png', 'icon180.png', 'icon32.png', 'favicon.svg', 'gate.js', 'tvlink.js', 'account.js', 'rooms.js', 'lens.js', 'wolf.js', 'moon.js', 'moon.css', 'invest-plan.js', 'beginner.js', 'remind.js', 'results.js', 'past-trades.json', 'fonts/marcellus-latin.woff2', 'fonts/inter-latin.woff2', 'fonts/space-grotesk-latin.woff2']).catch(() => 0))) });
 self.addEventListener('activate', e => { e.waitUntil((async () => { for (const k of await caches.keys()) if (k !== C && k !== 'wt-pend') await caches.delete(k); await self.clients.claim() })()) });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -38,26 +9,17 @@ self.addEventListener('fetch', e => {
   const vault = u.origin === 'https://vps-ac631ce1.vps.ovh.net' && u.pathname.startsWith('/data/');
   if (e.request.method !== 'GET' || (u.origin !== location.origin && !vault)) return;
   if (!vault && e.request.headers.has('Authorization')) return;   // per-user answers (account, rooms, gate) are never kept on the device
-  const base = new URL(self.registration.scope).pathname, page = e.request.mode === 'navigate',
-    app = !vault && (page ? u.pathname === base || u.pathname === base + 'index.html' : u.pathname.startsWith(base) && !u.pathname.includes('/data/') && /\.(js|css|woff2|png|svg)$/.test(u.pathname));
   e.respondWith((async () => {
-    if (app && !FRESH(page ? u.search : e.request.referrer)) {
-      const m = await (await caches.open(C)).match(page ? HERE : e.request);
-      if (m) { if (page) e.waitUntil(lookNew()); return m }
-    }
     try {
       const r = await fetch(e.request);
-      if (r && r.ok && page && app) { const k = r.clone(); e.waitUntil(takeApp(k).catch(() => 0)) }
-      else if (r && r.ok) { const c = await caches.open(C); c.put(e.request, r.clone()) }
+      if (r && r.ok) { const c = await caches.open(C); c.put(e.request, r.clone()) }
       if (vault && r && r.status === 401) { const c = await caches.open(C); for (const k of await c.keys()) if (k.url.startsWith(u.origin + '/data/')) await c.delete(k) }   // access taken back: forget the data
       return r;
     } catch (err) {
       const m = await caches.match(e.request, { ignoreSearch: u.pathname.endsWith('.json') });
-      // the last copy is marked: the app shows it as old data, and never takes it for the server's answer (29 Dec 2026)
-      if (m && u.pathname.includes('/data/')) { const h = new Headers(m.headers); h.set('x-wolf-saved', '1'); return new Response(m.body, { status: m.status, headers: h }) }
       if (m) return m;
       // offline, a tapped alert (?buy=, ?radar=) or a ?v= reload is not in the cache under that address: open the app itself (code review 25 Dec 2026)
-      if (page && app) { const h = await caches.match(HERE); if (h) return h }
+      if (e.request.mode === 'navigate') { const h = await caches.match('./') || await caches.match('index.html'); if (h) return h }
       throw err;
     }
   })());

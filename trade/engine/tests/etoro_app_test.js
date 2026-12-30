@@ -6,8 +6,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const H=fs.readFileSync(process.argv[2]||WOLF_INDEX,'utf8')
  /* symbols without candles in the app have no second price source; it is given here. The real check is tested in science_release_test.js */
  .replace('function sourceCheck(t){','function sourceCheck(t){return {ok:true,fixture:true};');
-const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});const p=await ctx.newPage();const goto=p.goto.bind(p);p.goto=async(...a)=>{await p.waitForTimeout(200);return goto(...a)};   // a closed sheet takes its own step back first (60 ms)
-
+const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:1400},serviceWorkers:'block'});const p=await ctx.newPage();
 const errs=[];p.on('pageerror',e=>errs.push(e.message));const dlg=[];let dlgAnswer=true;p.on('dialog',d=>{dlg.push(d.message());dlgAnswer?d.accept():d.dismiss()});
 // ---- simulated eToro
 const SIM={ids:{PRU:1001,CRBG:1002,BTC:100000,QQQ:3000,'BRK.B':1003,NVDA:1004,ETH:100001,KO:1005},px:{1001:117.6,1002:34.1,100000:91000,3000:520,1003:480,1004:180,100001:3100,1005:70},

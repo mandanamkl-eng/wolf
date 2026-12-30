@@ -19,7 +19,7 @@ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(3000);
 const card=t=>p.evaluate(t=>{const b=[...document.querySelectorAll('#mtc [data-bought]')].find(b=>b.dataset.bought.startsWith(t+'|'));return b?b.closest('[data-card]').innerText:''},t);
 let tx=await card('ZZT');
-ok(/WAIT · AT OPEN/i.test(tx),'ZZT waits for the open | '+tx.replace(/\s+/g,' ').slice(0,160));
+ok(/WAIT · AT OPEN/.test(tx),'ZZT waits for the open | '+tx.replace(/\s+/g,' ').slice(0,160));
 ok(!/OK to buy|Buy now|BUY NOW/.test(tx),'ZZT never says buy now while waiting');
 ok((tx.match(/Waiting for the next US open|Wait for the US open/g)||[]).length===1,'only one wait line');
 ok(!/15:30 Oslo/.test(tx),'open time is computed, not fixed text');
@@ -29,7 +29,7 @@ ok(!!m&&!/On \$1,000/.test(t1)&&Math.abs(+m[3]/base-0.15)<0.012,'money at risk s
 ok(/× the gain at the target/.test(tx),'warns that the stop loss is much bigger than the target gain');
 ok(/Price .*(5-min file|ago)/.test(tx),'price line says how old and from where');
 tx=await card('ZZH');ok(tx==='','ZZH above the limit is not offered as a BUY');
-const oo=await p.evaluate(pid=>[oppPill('ZZH',pid,50,51),limHtml('ZZH',pid,50,51)].join(' '),'ZZH|m4|'+today);ok(/OUT OF RANGE/i.test(oo)&&/Don't buy at the open/.test(oo)&&!/OK to buy|Buy now/.test(oo),'ZZH status line: out of range only | '+oo.replace(/<[^>]+>/g,'').slice(0,140));
+const oo=await p.evaluate(pid=>[oppPill('ZZH',pid,50,51),limHtml('ZZH',pid,50,51)].join(' '),'ZZH|m4|'+today);ok(/OUT OF RANGE/.test(oo)&&/Don't buy at the open/.test(oo)&&!/OK to buy|Buy now/.test(oo),'ZZH status line: out of range only | '+oo.replace(/<[^>]+>/g,'').slice(0,140));
 // price guard
 const g=await p.evaluate(()=>{const a=pxTake('QQX',10,2000,'sv'),c=pxTake('QQX',9,1000,'f5'),d=pxTake('QQX',11,3000,'yh');return [a,c,d,PXT.QQX.src]});
 ok(g[0]&&!g[1]&&g[2]&&g[3]==='yh','older price is refused, newer accepted: '+g);
