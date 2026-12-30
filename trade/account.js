@@ -117,6 +117,8 @@ function loggedOut(m,mode){
     sb.disabled=false};
 }
 var BKK=['wt_pos','wt_done','wt_dlife','wt_skip','wt_budget','wt_fav','wt_np','wt_cur','wt_lvl','wt_dlog','wt_df','wt_rj','wt_cost','wt_less','wt_rem','wt_ho','wt_lines'];
+// the same set as the backup file (index.html, WT_BK). f = 1: a copy made before 30 Dec 2026 knows only the list above, so what it does not know stays on the phone
+function bks(f,o){return window.WT_BK?window.WT_BK(f,o):BKK}
 function loggedIn(m,u){
   S(m).innerHTML='<div style="font-size:28px" aria-hidden="true">👤</div><b style="font-size:20px">Account</b>'
    +'<div style="'+bx+'"><b>'+esc(u.email)+'</b><br>'+(u.verified?'✓ E-mail confirmed':'⚠️ E-mail not confirmed')+'<br><span class="mut" style="font-size:13px">Logged in on this phone.</span></div>'
@@ -128,13 +130,13 @@ function loggedIn(m,u){
   function bk(r){var e=m.querySelector('#acBk');if(!e)return;var ok=r&&r.j&&r.j.ok,at=ok&&r.j.data?r.j.at:0;if(ok)ls('wt_syncat',at?String(at):null);
     e.innerHTML='<b>Backup</b><br>'+(!ok?'The server did not answer, so the state of your backup is unknown.':at?'Last copy on the server: '+ago(at)+'.':'No copy on the server yet. Your data is only on this phone.')+'<br><span class="mut" style="font-size:13px">Copies are made by hand, never automatically. Anything you change after a copy is only on this phone until you make a new one.</span>'}
   api('data').then(bk,function(){bk(null)});
-  m.querySelector('#acUp').onclick=async function(){var d={};BKK.forEach(function(k){var v=ls(k);if(v!=null)d[k]=v});var cur=await api('data');var r=await api('data-put',{data:JSON.stringify(d),base:cur.j&&cur.j.at||0});
+  m.querySelector('#acUp').onclick=async function(){var d={_f:'2'};bks(2).forEach(function(k){var v=ls(k);if(v!=null)d[k]=v});var cur=await api('data');var r=await api('data-put',{data:JSON.stringify(d),base:cur.j&&cur.j.at||0});
     if(!r.j.ok)return note(n,r.j.why,true);var c=await api('data');bk(c);if(c.j&&c.j.ok&&c.j.data===JSON.stringify(d))note(n,'Saved to your account and checked.');else note(n,'The server took the copy, but it could not be read back. Try again before you rely on it.',true)};
   m.querySelector('#acDn').onclick=async function(){var r=await api('data');if(!r.j.ok)return note(n,r.j.why,true);if(!r.j.data)return note(n,'Nothing saved in your account yet.',true);
     var o;try{o=JSON.parse(r.j.data)}catch(e){return note(n,'Saved data is damaged.',true)}
-    var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).length+' items).</div><button class="chip" id="rsF" style="'+btn+'">First save what is on this phone (file)</button><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
+    var c=open('<b style="font-size:20px">Restore from account?</b><div style="'+bx+'">This replaces the trades, watchlist and settings on this phone with the copy saved '+ago(r.j.at)+' ('+Object.keys(o).filter(function(k){return k!=='_f'}).length+' items).</div><button class="chip" id="rsF" style="'+btn+'">First save what is on this phone (file)</button><button class="chip" id="rsY" style="'+btn+'">Yes, restore</button><button class="chip" id="rsN" style="'+btn+'">Cancel</button>');
     c.querySelector('#rsF').onclick=function(){if(window.wtBackup)window.wtBackup(true);c.querySelector('#rsF').textContent='File sent to your downloads. Check that it is there.'};c.querySelector('#rsN').onclick=function(){c.remove();account()};
-    c.querySelector('#rsY').onclick=function(){BKK.forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl')ls(k,null)});location.reload()}};
+    c.querySelector('#rsY').onclick=function(){bks(+o._f||1,o).forEach(function(k){if(typeof o[k]==='string')ls(k,o[k]);else if(k!=='wt_lvl')ls(k,null)});location.reload()}};
   m.querySelector('#acLo').onclick=async function(){await api('logout',{});sess(null);loggedOut(m,'login');note(m.querySelector('#acN'),'Logged out.')};
   m.querySelector('#acEx').onclick=async function(){var r=await api('export');if(!r.j.ok)return note(n,r.j.why,true);var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.j,null,1)],{type:'application/json'}));a.download='wolf-account-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);note(n,'Saved as a file.')};
   m.querySelector('#acSs').onclick=function(){sessions(m,u)};
@@ -170,7 +172,7 @@ function exportAll(){
   var d={app:'WOLF Trade',kind:'user data export',at:new Date().toISOString(),data:{}};
   // Deny by default: neither current nor future authentication, broker, PIN, push or device credentials belong in a portable data file.
   // Use the same reviewed, explicit user-data set as the backup. Do NOT enumerate the wt_ namespace.
-  BKK.forEach(function(k){var v=ls(k);if(v!=null)d.data[k]=v});
+  bks(2).forEach(function(k){var v=ls(k);if(v!=null)d.data[k]=v});
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));
   a.download='wolf-my-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);return Object.keys(d.data).length;
@@ -181,7 +183,7 @@ function wipe(){
   try{if(window.caches)caches.delete('wt-pend')}catch(e){__quiet(e)}
 }
 function privacy(){
-  var n=BKK.filter(function(k){return ls(k)!=null}).length;
+  var n=bks(2).filter(function(k){return ls(k)!=null}).length;
   var m=open('<div style="font-size:28px">🔐</div><b style="font-size:20px">Privacy and my data</b>'
    +'<div style="'+bx+'"><b>What WOLF keeps.</b> Trades, decision files, watchlist, budget, alert choices and level, in this browser (<b>'+n+'</b> items). The export contains these user-data items only, not sign-in, phone access or broker credentials.</div>'
    +'<div style="'+bx+'"><b>Your state now: '+(!sess()?'no account in use':ls('wt_syncat')?'signed in, with a copy on the server':'signed in, no copy on the server')+'.</b> '
