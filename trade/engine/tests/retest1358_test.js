@@ -15,8 +15,9 @@ await p.addInitScript(()=>{if(sessionStorage.getItem('s'))return;sessionStorage.
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(2500);
 await p.evaluate(m=>{__wt.M4=m},M);
 const PID='TEST|m4|2026-12-17';
+// the clock of this test jumps by hours; every case stands for "the server confirmed all parts just now" (without that WOLF names no Buy: slow_phone_test)
 // one case = clock, quote age (min, null = no time), price, engine age (min). Returns what every place says about the same idea.
-const run=async(at,age,px,eng)=>{await p.clock.setSystemTime(ny('2026-12-18T'+at));return p.evaluate(([age,px,eng,pid])=>{const now=Date.now();
+const run=async(at,age,px,eng)=>{await p.clock.setSystemTime(ny('2026-12-18T'+at));return p.evaluate(([age,px,eng,pid])=>{const now=Date.now();for(const k in OKS)OKS[k]=Date.now();WDIPS.okAt=()=>Date.now();
   __wt.D.at=new Date(now-eng*60e3).toISOString();window.PXL.TEST=px;delete window.PXT.TEST;pxTake('TEST',px,age==null?undefined:now-age*60e3,'test');
   const c=todayBuys().filter(x=>x[0]==='TEST').length,d=decide(pid);return {asst:c,inbox:pidState(pid),card:oppState('TEST',pid,100,102.5).k,dk:d.k,why:d.why,gate:pidGate(pid)}},[age,px,eng,PID])};
 const CASES=[['09:29',1,100,1,'WAIT','wait',0],['09:31',5,100,1,'DELAYED','wait',0],['09:31',0,100,1,'READY','ok',1],['09:51',5,100,1,'READY','ok',1],['09:51',9,100,1,'DELAYED','wait',0],
@@ -115,7 +116,7 @@ await p.evaluate(()=>{__wt.PAGE='trade';render()});
 const cp=await p.evaluate(async()=>{const b=document.createElement('button');b.className='cpy';b.dataset.cp='123.45';b.textContent='x';document.body.appendChild(b);const w=navigator.clipboard.writeText;navigator.clipboard.writeText=()=>Promise.reject(new Error('denied'));b.click();await new Promise(r=>setTimeout(r,50));navigator.clipboard.writeText=w;const t=b.textContent;b.remove();return t});
 ok(!/Copied/i.test(cp)&&/by hand/.test(cp),'§3: clipboard refused -> no "Copied", select by hand: '+cp);
 // §3 Next check names the idea's own deadline: 09:40 with a 10:00 window is not "US close 16:00"
-await p.clock.setSystemTime(ny('2026-12-18T09:40'));const nc=await p.evaluate(()=>{__wt.D.at=new Date(Date.now()-60e3).toISOString();window.PXL.TEST=100;delete window.PXT.TEST;pxTake('TEST',100,Date.now()-30e3,'t');return tdNext().replace(/<[^>]+>/g,'')});
+await p.clock.setSystemTime(ny('2026-12-18T09:40'));const nc=await p.evaluate(()=>{for(const k in OKS)OKS[k]=Date.now();WDIPS.okAt=()=>Date.now();__wt.D.at=new Date(Date.now()-60e3).toISOString();window.PXL.TEST=100;delete window.PXT.TEST;pxTake('TEST',100,Date.now()-30e3,'t');return tdNext().replace(/<[^>]+>/g,'')});
 ok(/entry window for TEST ends/.test(nc),'§3: Next check at 09:40 = the 10:00 entry window of TEST, not the US close: '+nc);
 // §3 closed and open To do: 1 exit, 0 ready, 2 waiting -> the same three numbers; exits above ideas
 ok(errs.length===0,'no page errors '+errs.join('|'));console.log(`retest 1358: ${P} passed, ${F} failed`);await b.close();process.exit(F?1:0)})()

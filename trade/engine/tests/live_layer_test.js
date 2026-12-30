@@ -43,8 +43,8 @@ ok(await p.$eval('[data-card^="ZZT|"]',e=>e.classList.contains('nw')),'card ligh
 // price moves: flash on the card and the tape, card does not light up again
 PX={at:new Date(Date.now()+60000).toISOString().slice(0,19)+'Z',ses:'reg',px:{BTC:50500,ETH:1490,SPY:700,ZZT:102.5},rc:{}};
 await p.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
-await p.waitForFunction(()=>{const e=document.querySelector('[data-lp="ZZT"]');return e&&e.textContent.trim()==='102.5'},null,{timeout:70000});await p.waitForTimeout(1300);
-ok(await p.$eval('[data-lp="ZZT"]',e=>e.classList.contains('fl')&&e.classList.contains('u')),'card price flashes green when it rises');
+await p.waitForFunction(()=>{const e=document.querySelector('[data-lp="ZZT"]');return e&&e.textContent.trim()==='102.5'},null,{timeout:70000});const fl=await p.waitForFunction(()=>document.querySelector('[data-lp="ZZT"].fl.u'),null,{timeout:1300}).then(()=>true,()=>false);   // the flash itself: up to a second later the page may be drawn again with the same price
+ok(fl,'card price flashes green when it rises');
 await p.evaluate(()=>render());await p.waitForTimeout(400);ok(await p.$eval('[data-card^="ZZT|"]',e=>!e.classList.contains('nw')),'an old card does not light up again after a redraw');
 ok(await p.$eval('#tape .ti[data-tp="BTC"]',e=>e.classList.contains('u')&&e.children[2].textContent==='▲'&&e.children[1].textContent==='50,500'),'tape: BTC up arrow and new price');
 ok(await p.$eval('#tape .ti[data-tp="ETH"]',e=>e.classList.contains('d')&&e.children[2].textContent==='▼'),'tape: ETH down arrow');
