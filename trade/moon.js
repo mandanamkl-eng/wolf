@@ -420,7 +420,7 @@ function run1(small){busy=false;RUNT=performance.now();const v=document.getEleme
     if(det&&has(e,'ppass')&&!e.dataset.mlF){e.dataset.mlF=1;e.open=ALL||passOpen;e.addEventListener('toggle',()=>{passOpen=e.open})}
     if(!det){const o=e.id in ORD?ORD[e.id]:has(e,'hdr')?-41:has(e,'lvlrow')?-39:null;if(o!==null)e.style.order=o}}
   if(det)stockBoxes(det,sbx);
-  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){__quiet(e)}readTx()}ideas();hero();homePlan();if(window.WBEG)WBEG.home();if(window.WREM)WREM.strip();if(window.WCALM)WCALM.home();cta();if(window.WQUIET)WQUIET.home();if(window.WSTEP)WSTEP.home();calm(v);hints(v)}
+  if(!det){bar.style.order=ORD.mlTabs;ask();try{homeBoxes(v,list,cur)}catch(e){__quiet(e)}readTx()}ideas();hero();homePlan();if(window.WBEG)WBEG.home();if(window.WREM)WREM.strip();if(window.WCALM)WCALM.home();cta();if(window.WQUIET)WQUIET.home();if(window.WSTEP)WSTEP.home();if(window.homeNote)homeNote();calm(v);hints(v)}
 let RUNT=-1e9;const soon=()=>{if(busy)return;busy=true;const w=RUNT+200-performance.now(),go=()=>requestAnimationFrame(()=>{if(busy)run(true)});if(w>0)setTimeout(go,w);else go()};   // small updates that follow each other within 0.2 s are laid out in one go (row 34: 40 times while the page opened)
 // (the words of the new pieces were already put right by the last watcher of this file)
 function go(kind,g,box){pick[kind]=g;if(kind==='sym'&&simple()){SOLO.sym=hashSym();SB.t=SOLO.sym;SB.k=box!==undefined?box:g==='answer'?'why':g}try{sessionStorage.setItem('wt_ml',JSON.stringify(pick))}catch(e){__quiet(e)}run();try{tidyAll(document.getElementById('view'))}catch(e){__quiet(e)}window.dispatchEvent(new Event('resize'));fit()}

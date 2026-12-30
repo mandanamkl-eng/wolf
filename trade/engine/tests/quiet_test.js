@@ -1,3 +1,4 @@
+// 30 Dec 2026: the reader of these checks has answered the three questions on Home (wt_steps); a new reader's Home is held by five_test.js
 // Home on a day without a Buy (quiet.js, owner 29 Dec 2026): the time WOLF looks next, the reader's own day, and never a time at which nothing happens.
 process.env.WOLF_ML='1';const Q=require('../../quiet.js');const {chromium}=require('playwright');let P=0,F=0;const ok=(c,m)=>{if(c)P++;else{F++;console.log('FAIL',m)}},J=JSON.stringify,ms=Date.parse;
 process.env.TZ='Europe/Oslo';
@@ -26,7 +27,7 @@ const run=async(n,{w=390,look='dark',lv='beg',dips=quietFile,pos,hash='',ls={},f
   await p.route(/data\/px\.json/,r=>r.fulfill({contentType:'application/json',body:J(PX)}));
   if(elc){await p.route(/data\/elc\.json/,r=>r.fulfill({contentType:'application/json',body:J(elc)}));await p.route(/data\/live\.json/,r=>r.fulfill({contentType:'application/json',body:J({at:'2026-12-17T18:15:00Z',sig:{}})}))}
   if(fx)await p.route(/data\/movers\.json/,r=>r.fulfill({contentType:'application/json',body:J({at:'2026-12-17T18:10:00Z',fx:{NOK:{r:10.5,at:'2026-12-17T18:10:00Z'}},cards:[{t:'SPY'}]})}));
-  await p.addInitScript(([l,k,o,x])=>{for(const [a,v] of [['wt_gd','0'],['wt_inst','1'],['wt_welcomed','1'],['wt_lvl',l],['wt_look',k],...Object.entries(x)])localStorage.setItem(a,v);if(o)localStorage.setItem('wt_pos',o)},[lv,look,pos&&J(pos),ls]);
+  await p.addInitScript(([l,k,o,x])=>{for(const [a,v] of [['wt_gd','0'],['wt_steps','broker,own,alerts'],['wt_inst','1'],['wt_welcomed','1'],['wt_lvl',l],['wt_look',k],...Object.entries(x)])localStorage.setItem(a,v);if(o)localStorage.setItem('wt_pos',o)},[lv,look,pos&&J(pos),ls]);
   await p.goto('https://mandanamkl-eng.github.io/wolf/trade/'+hash,{waitUntil:'networkidle'});await p.waitForTimeout(1800);if(SH)await p.screenshot({path:`${SH}/qd-${n}.png`});await fn(p);await c.close()};
 const t=(p,q)=>p.evaluate(q=>[...document.querySelectorAll(q)].filter(e=>e.offsetParent).map(e=>e.innerText).join(' ').replace(/\s+/g,' ').trim(),q),wide=p=>p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
 for(const [w,look,fx] of [[390,'dark',1],[320,'light',1],[375,'dark',0]]){
