@@ -7,6 +7,7 @@ t phone_line_test.js node phone_line_test.js
 for f in *_test.mjs; do grep -q "^$f " not_on_main.txt || t $f node $f; done   # the push worker (phone lock, eToro bridge)
 cd "$R" || exit 2; 
 t tests/lens_offline_test.cjs node tests/lens_offline_test.cjs trade/lens.js
+t tests/test_invest_checks.py python3 tests/test_invest_checks.py   # Invest page: missing data is never low risk, next-open entry, old price
 t tests/security_release.test.mjs node --test --test-name-pattern='device export|secure-store|broker worker|service worker never' tests/security_release.test.mjs
 ROOMS_FILE="$(mktemp -d)/rooms.json"; export ROOMS_FILE   # never the server path
 for f in server/*.test.js; do t $f node $f; done
