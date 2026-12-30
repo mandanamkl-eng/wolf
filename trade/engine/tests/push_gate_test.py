@@ -68,6 +68,12 @@ ok(run(set()) == [], 'empty list = nobody')
 os.environ['PUSH_ALLOW_LEGACY'] = '1'; ok(run({'d1'}) == ['active', 'legacy', 'legacy-null'], 'PUSH_ALLOW_LEGACY=1: ' + str(sent)); os.environ.pop('PUSH_ALLOW_LEGACY')
 # 5 gate_ids itself: no job identity here = None (and no network call)
 import importlib; importlib.reload(pushlib); n = len(posts); ok(pushlib.gate_ids() is None and len(posts) == n, 'no job identity: no question asked')
+# 6 every job that sends to phones treats phones without an id the same (30 Dec 2026: a merge dropped the line from five of six jobs; 4 of 7 phones would have gone silent)
+W = os.path.join(here, '..', '..', '..', '.github', 'workflows'); jobs = {}
+for f in sorted(os.listdir(W)):
+    t = open(os.path.join(W, f)).read(); n = len(re.findall(r'^ *VAPID_PRIV:', t, re.M))   # the key to send; a job that only lists phones has none
+    if n: jobs[f] = (n, sorted(re.findall(r'^ *PUSH_ALLOW_LEGACY: *(\S.*?\}\}")', t, re.M)))
+ok(len(jobs) >= 6 and all(len(l) == n for n, l in jobs.values()) and len({x for _, l in jobs.values() for x in l}) == 1 or not any(l for _, l in jobs.values()), 'all jobs with alerts carry the same PUSH_ALLOW_LEGACY: ' + str(jobs))
 # ---- ntfy
 os.environ['GITHUB_ACTIONS'] = 'true'
 ok(not pushlib.ntfy_strong('wolf-trade') and not pushlib.ntfy_strong('mandana') and not pushlib.ntfy_strong('a' * 30) and not pushlib.ntfy_strong('abcdefghijklmnopqrstuvwxyz') and pushlib.ntfy_strong('Zq7mK2vX9pL4wR8tB3nH6cJ1'), 'strong topic rule')
