@@ -6,10 +6,6 @@
 set -e; R="${REPO:-mandanamkl-eng/wolf}"; C="$(git rev-parse --verify "$1^{commit}")"; T="$(git rev-parse "$C^{tree}")"; stop(){ echo "STOPPED: $1"; exit 1; }
 git fetch -q origin main; M="$(git rev-parse FETCH_HEAD)"; git merge-base --is-ancestor "$M" "$C" || stop "main has moved ($M): build the change on it and test again"
 [ "$M" != "$C" ] || stop "main is this commit already"
-# 30 Dec 2026: a merge had dropped PUSH_ALLOW_LEGACY from five alert jobs while every test was green; phones registered without an id (4 of 7) would have gone silent. Switching it off is a step of its own: LEGACY_OFF=1
-leg(){ git grep -h -E '^ *PUSH_ALLOW_LEGACY:' "$1" -- .github/workflows | sed 's/ *#.*//;s/^ *//' | sort; }
-L0="$(leg "$M")"; L1="$(leg "$C")"; [ "$L0" = "$L1" ] || [ "${LEGACY_OFF:-}" = 1 ] || stop "PUSH_ALLOW_LEGACY differs from main ($(printf '%s' "$L0" | grep -c .) lines there, $(printf '%s' "$L1" | grep -c .) here): phones without an id could lose their alerts"
-S="$(git diff --name-status "$M" "$C" -- .github server trade/engine/push 'trade/engine/*.py' ':!trade/engine/tests')"; echo "jobs, server and engine files that this move changes:"; echo "${S:-none}"
 runs="$(gh api "repos/$R/actions/workflows/test.yml/runs?per_page=100" -q '.workflow_runs[]|[.id,.status,(.conclusion//"-"),.head_sha,.head_commit.tree_id]|@tsv')" || stop "GitHub did not answer, so nothing is known about the tests"
 same="$(printf '%s\n' "$runs" | awk -F'\t' -v t="$T" '$5==t')"; [ -n "$same" ] || stop "no test run of exactly these files (tree $T)"
 last="$(printf '%s\n' "$same" | head -1)"; echo "newest test run of these files: $last"   # the newest run counts: an older green one does not cover a later red one

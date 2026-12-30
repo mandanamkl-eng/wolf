@@ -290,27 +290,6 @@
   function addCss() { if (document.getElementById('wgcss')) return; var s = document.createElement('style'); s.id = 'wgcss'; s.textContent = css; (document.head || document.documentElement).appendChild(s) }
   function whenBody(f) { if (document.body) f(); else document.addEventListener('DOMContentLoaded', f) }
   var icon = /\/trade\//.test(location.pathname) ? 'icon180.png' : 'trade/icon180.png';
-  // ---------- iPhone and iPad: the first step (scorecard row 39, 29 Dec 2026) ----------
-  // Alerts reach an iPhone only when WOLF stands on the Home Screen, and the app there keeps its own memory: a code typed in Safari is used up and the
-  // Home Screen app asks for a new one. So the step comes before the code, with a picture, in the words of the phone's own menus. Also used by account.js and remind.js.
-  var HOME = (function () {
-    var ua = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    var app = function () { try { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches } catch (e) { return false } };
-    var inApp = /FBAN|FBAV|Instagram|Snapchat|LinkedInApp|Line\/|TikTok|musical_ly|GSA\//.test(ua), other = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua), v = +(/Version\/(\d+)/.exec(ua) || [])[1] || 0, pad = !/iPhone|iPod/.test(ua);
-    var G = '#E9C46A', box = function (x) { return '<svg viewBox="0 0 72 56" width="72" height="56" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 72px">' + x + '</svg>' };
-    var share = function (x, y, c) { return '<g stroke="' + c + '" stroke-width="2"><path d="M' + (x - 4) + ' ' + (y - 2) + 'h-2.500v10h13v-10h-2.500"/><path d="M' + x + ' ' + (y + 3) + 'v-11M' + (x - 3.5) + ' ' + (y - 4.5) + 'l3.500-3.500 3.500 3.500"/></g>' };
-    var dots = '<rect x="3" y="33" width="66" height="19" rx="9.500"/><path d="M12 42.500h32" opacity=".5"/><circle cx="58" cy="42.500" r="8.500" stroke="' + G + '" stroke-width="2"/><g fill="' + G + '" stroke="none"><circle cx="54" cy="42.500" r="1.500"/><circle cx="58" cy="42.500" r="1.500"/><circle cx="62" cy="42.500" r="1.500"/></g>' + '<path d="M58 8v18M53 21l5 5 5-5" stroke="' + G + '"/>';
-    var bar = '<rect x="3" y="24" width="66" height="28" rx="7"/><path d="M13 38l-3 0M10 38l3-3M10 38l3 3M59 34h4v8h-4z" opacity=".5"/>' + share(36, 38, G) + '<path d="M36 4v12M32 12l4 4 4-4" stroke="' + G + '"/>';
-    var add = '<rect x="3" y="4" width="66" height="48" rx="7"/><path d="M10 13h26M10 43h20" opacity=".4"/><rect x="6" y="20" width="60" height="16" rx="5" stroke="' + G + '" stroke-width="2"/><path d="M12 28h30" stroke="' + G + '"/><rect x="51" y="23" width="10" height="10" rx="2.500" stroke="' + G + '"/><path d="M56 25.500v5M53.500 28h5" stroke="' + G + '"/>';
-    var home = '<rect x="20" y="2" width="32" height="52" rx="7"/><g opacity=".4"><rect x="25" y="9" width="6" height="6" rx="1.500"/><rect x="41" y="9" width="6" height="6" rx="1.500"/><rect x="25" y="40" width="6" height="6" rx="1.500"/><rect x="41" y="40" width="6" height="6" rx="1.500"/></g><rect x="28.500" y="19" width="15" height="15" rx="4" stroke="' + G + '" stroke-width="2"/><path d="M38.500 22.500a4.600 4.600 0 1 0 1.500 6.200 3.800 3.800 0 0 1-1.500-6.200z" fill="' + G + '" stroke="none"/>';
-    var one = inApp ? ['Open this page in <b>Safari</b>. This app cannot put WOLF on your Home Screen.', bar] : other ? ['Tap <b>Share</b>, the square with the arrow, beside the address.', bar] : v >= 26 && !pad ? ['Tap the <b>three dots</b> beside the address, then <b>Share</b>.', dots] : ['Tap <b>Share</b>, the square with the arrow, at the ' + (pad ? 'top' : 'bottom') + ' of the screen.', bar];
-    var row = function (n, t, pic) { return '<li style="display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);text-align:start;font-size:16px;font-weight:400;line-height:1.4">' + box(pic) + '<span style="font-weight:400">' + n + '. ' + t.replace(/<b>/g, '<b style="font-weight:700">') + '</span></li>' };
-    return {
-      need: function () { return ios && !app() },
-      steps: function (code) { return ('<ol class="whS" data-nofold style="list-style:none;margin:14px 0 4px;padding:0">' + row(1, one[0], one[1]) + row(2, 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', add) + row(3, 'Open WOLF from your Home Screen' + (code ? ' and type your code there.' : '.'), home) + '</ol>').split(G).join(!code && document.documentElement.getAttribute('data-theme') === 'nordic' ? '#8A5A00' : G) }
-    }
-  })();
-  window.WHOME = HOME;
   function lock(mode, msg) {
     addCss(); document.documentElement.classList.add('wg-lock');
     whenBody(function () {
@@ -319,12 +298,6 @@
       if (mode === 'offline') {
         w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>WOLF</h1><p>Connect to the internet once so WOLF can confirm this phone still has access.</p><button id="wgR">Try again</button></div>';
         w.querySelector('#wgR').onclick = function () { lock('wait'); check(true) }; return
-      }
-      if (HOME.need() && !lock.here) {
-        w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>First, put WOLF on your Home Screen</h1><p style="font-size:16px">Alerts reach your phone only from there.</p><div style="color:#fff">' + HOME.steps(true) + '</div>' +
-          '<p style="font-size:16px">Do not type your code here. It works once, and the app on your Home Screen would need a new one.</p>' + (msg ? '<p class="e" role="alert">' + msg + '</p>' : '') + '<button id="wgH" class="s">Use WOLF in the browser, without alerts</button></div>';
-        w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Put WOLF on your Home Screen');
-        w.querySelector('#wgH').onclick = function () { lock.here = true; lock(mode, msg); var i = document.getElementById('wgC'); if (i) i.focus() }; return
       }
       w.innerHTML = '<div class="b"><img src="' + icon + '" alt=""><h1>WOLF is private</h1>' +
         '<p>' + (msg || 'This app works only on devices that got their own access code (phone or computer).') + '</p>' +
@@ -521,10 +494,5 @@
       return j._s === 404 ? '?k=' + encodeURIComponent(d.t) : '';
     }, function () { return '' });
   }
-  // when did a data file change on the WOLF server? (ms, 0 = no answer). HEAD: the server sends no body, and the service worker keeps nothing
-  function when(rel) {
-    var d = dev(), v = d && d.t && vaultUrl(new URL(rel, location.href)); if (!v || !F0) return Promise.resolve(0);
-    return F0(v, { method: 'HEAD', headers: { Authorization: 'Bearer ' + d.t }, cache: 'no-store' }).then(function (r) { if (r.status === 401) check(false); return r.ok && Date.parse(r.headers.get('last-modified') || '') || 0 }, function () { return 0 });
-  }
-  window.WG = { when: when, face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
+  window.WG = { face: faceSetup, faceOK: faceOK, key: function () { var d = dev(); return d && d.t || '' }, owner: function () { var d = dev(); return !!(d && d.role === 'owner') }, panel: panel, srv: SRV, wsq: wsq };
 })();

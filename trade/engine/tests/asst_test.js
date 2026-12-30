@@ -14,19 +14,19 @@ const mk=async(o)=>{const cx=await b.newContext({viewport:{width:390,height:900}
 let p=await mk({m4:M(false)});let t=await p.textContent('#asst');ok(/How much money do you want to use for trading/.test(t),'asks the money first');
 await p.click('#asN');ok(await p.$eval('#asA',e=>e.style.borderColor!==''),'empty amount is not accepted');
 await p.click('[data-acur="kr"]');await p.fill('#asA','20000');await p.click('#asN');await p.waitForTimeout(200);
-t=await p.textContent('#asst');ok(/How careful should I be/.test(t)&&/About 1,000 kr in each trade/.test(t)&&/About 2,000 kr in each trade \(10%\)/.test(t),'second question with amounts in kroner: '+t.replace(/\s+/g,' ').slice(0,160));
+t=await p.textContent('#asst');ok(/How careful should I be/.test(t)&&/About 1 000 NOK in each trade/.test(t)&&/About 2 000 NOK in each trade \(10%\)/.test(t),'second question with amounts in NOK: '+t.replace(/\s+/g,' ').slice(0,160));
 await p.click('[data-apct="0.10"]');await p.waitForTimeout(300);
-t=await p.textContent('#asst');ok(/Today: buy EL with 2,000 kr\./.test(t)&&!/Stop 93\.5/.test(t)&&/on the EL card below/.test(t),'day answer: buy EL with 2,000 kr, stop/target only on the card (owner 17 Dec: say it once): '+t.replace(/\s+/g,' ').slice(0,120));
-ok(/My money\s*20,000 kr/.test(t)&&/In trades\s*0 kr/.test(t),'money boxes');
+t=await p.textContent('#asst');ok(/Today: buy EL with 2 000 NOK\./.test(t)&&!/Stop 93\.5/.test(t)&&/on the EL card below/.test(t),'day answer: buy EL with 2 000 NOK, stop/target only on the card (owner 17 Dec: say it once): '+t.replace(/\s+/g,' ').slice(0,120));
+ok(/My money\s*20 000 NOK/.test(t)&&/In trades\s*0 NOK/.test(t),'money boxes');
 ok(await p.evaluate(()=>JSON.parse(localStorage.getItem('wt_budget')).amt===20000&&localStorage.getItem('wt_cur')==='kr'),'saved on this phone');
-ok(/Put 2,000 kr/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card shows the money');
+ok(/Put 2 000 NOK/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card shows the money');
 await p.click('[data-card^="EL|"] [data-bought]');await p.waitForTimeout(400);ok(await p.$eval('#mtA',e=>+e.value===2000),'buy question is filled with 2000');
-await p.click('#mtY');await p.waitForTimeout(500);t=await p.textContent('#asst');ok(/Nothing to do today/.test(t)&&/In trades\s*2,000 kr/.test(t),'after buying: nothing to do, 2,000 kr in trades');
+await p.click('#mtY');await p.waitForTimeout(500);t=await p.textContent('#asst');ok(/Nothing to do today/.test(t)&&/In trades\s*2 000 NOK/.test(t),'after buying: nothing to do, 2 000 NOK in trades');
 await p.reload({waitUntil:'networkidle'});await p.waitForTimeout(2000);ok(/Nothing to do today/.test(await p.textContent('#asst')),'remembered after a restart');
 await p.click('#asC');await p.waitForTimeout(200);ok(await p.$eval('#asA',e=>+e.value===20000),'change: starts again with the saved amount');
 // weak market: half
 p=await mk({m4:M(true),ls:{wt_cur:'kr',wt_budget:JSON.stringify({amt:20000,pct:0.1})}});t=await p.textContent('#asst');
-ok(/Today: buy EL with 1,000 kr\./.test(t)&&/half of your usual amount/.test(t),'weak market: half (1,000 kr)');ok(/Put 1,000 kr · ½/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card: half');
+ok(/Today: buy EL with 1 000 NOK\./.test(t)&&/half of your usual amount/.test(t),'weak market: half (1 000 NOK)');ok(/Put 1 000 NOK · ½/.test(await p.$eval('[data-card^="EL|"]',e=>e.innerText)),'BUY card: half');
 // careful plan, dollars, rounding
 p=await mk({m4:M(false),ls:{wt_cur:'$',wt_budget:JSON.stringify({amt:3333,pct:0.05})}});ok(/Today: buy EL with \$160\./.test(await p.textContent('#asst')),'careful 5% of $3,333 = $160 (rounded down, never above the plan, audit W10): '+(await p.textContent('#asst')).replace(/\s+/g,' ').slice(0,60));
 // a SELL comes first
