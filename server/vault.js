@@ -77,9 +77,12 @@ async function readAll(req, max) {
   for await (const c of req) { n += c.length; if (n > max) throw new Error('too big'); a.push(c); }
   return Buffer.concat(a);
 }
+// Who wants to know at once that a file has changed (30 Dec 2026): relay.js tells the open apps, so that a new signal does not wait for their next question.
+// Only files whose content is really different are named, and only after the whole upload stands in its place.
+let onChange = null; const watch = f => { onChange = f; };
 let pushing = Promise.resolve();
 async function doPush(buf, prefix) {
-  const tmp = fs.mkdtempSync(path.join(DIR, '.in-'));
+  const tmp = fs.mkdtempSync(path.join(DIR, '.in-')), ch = [];
   try {
     await untar(buf, tmp);
     let n = 0;
@@ -89,10 +92,14 @@ async function doPush(buf, prefix) {
       if (!safeRel(rel)) continue;
       const dst = path.join(DIR, rel); fs.mkdirSync(path.dirname(dst), { recursive: true });
       const b = fs.readFileSync(f); fs.writeFileSync(dst + '.tmp', b); fs.renameSync(dst + '.tmp', dst);
-      man.set(rel, sha(b)); n++;
+      const h = sha(b); if (man.get(rel) !== h) ch.push(rel);
+      man.set(rel, h); n++;
     }
     return n;
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally {
+    if (ch.length && onChange) try { onChange(ch.map(rel => ({ rel, m: Math.floor(fs.statSync(path.join(DIR, rel)).mtimeMs / 1000) * 1000 }))); } catch (e) { console.error('vault watch:', e.message); }   // m = the same second as Last-Modified
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---------- HTTP ----------
@@ -166,6 +173,7 @@ const readLocal = rel => { try { return fs.readFileSync(path.join(DIR, rel), 'ut
 //   POST /care/err   {e:[{k,m,b,p,n,t}]}   a phone reports faults: kind, text, build, page, how often, when. No names, amounts or trades (the app removes them, and so does clean() here).
 //   POST /care/list  {}                    owner: every different fault, newest first, with the names the owner gave the phones
 //   POST /care/clear {}                    owner: empty the list
+//   POST /care/drop  {m,b}                 owner: take one test report out of the list
 //   POST /care/put   {id, blob}            one sealed backup. id and key are both made from the recovery code on the phone; the server sees neither code nor key
 //   POST /care/get   {id}                  the sealed backup, for the second phone
 // Lives in this file because the updater on the server installs only the files it already knows; a new file would need a command by hand.
@@ -209,9 +217,10 @@ const care = (() => {
       if (L.length > MAXE) { L.sort((a, c) => a.t - c.t); E = L.slice(-MAXE); }
       save(); return send(200, { ok: true });
     }
-    if (op === 'list' || op === 'clear') {
+    if (op === 'list' || op === 'clear' || op === 'drop') {
       if (dev.role !== 'owner') return send(403, { ok: false, why: 'owner only' });
       if (op === 'clear') { E = []; save(); return send(200, { ok: true }); }
+      if (op === 'drop') { const L = load(), n = L.length; E = L.filter(o => !(o.m === b.m && o.b === b.b && /^Test report at \d\d:\d\d, nothing is wrong$/.test(o.m))); if (E.length < n) save(); return send(200, { ok: true, n: n - E.length }); }   // one test report, never a real fault
       const nm = handle.names ? handle.names() : {};
       return send(200, { ok: true, e: load().slice().sort((a, c) => c.t - a.t).slice(0, 200).map(o => ({ k: o.k, m: o.m, b: o.b, p: o.p, t: o.t, n: Object.values(o.d).reduce((a, c) => a + c, 0), who: Object.keys(o.d).map(i => nm[i] || 'a phone').slice(0, 8) })) });
     }
@@ -230,4 +239,4 @@ const care = (() => {
   let swept = 0; function sweep() { if (Date.now() - swept < DAY) return; swept = Date.now(); try { for (const f of fs.readdirSync(path.join(DIR, 'seal'))) { const p = path.join(DIR, 'seal', f); if (Date.now() - fs.statSync(p).mtimeMs > KEEP) fs.unlinkSync(p); } } catch (e) { } }
   return { handle, _reset: () => { E = null; cnt.clear(); tries.clear(); } };
 })();
-module.exports = { init, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR, etagOf, notChanged, care };
+module.exports = { init, watch, doPush, serveData, vaultApi, verifyOidc, readLocal, man, scan, DIR, etagOf, notChanged, care };

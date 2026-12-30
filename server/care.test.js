@@ -16,6 +16,9 @@ let P = 0, F = 0; const ok = (c, m) => { if (c) P++; else { F++; console.log('FA
   await call('err', f('null is not an object index.html:10', 3), a); await call('err', f('null is not an object index.html:10', 5), a); await call('err', f('null is not an object index.html:10', 2), b); await call('err', f('see https://x.y/z?k=1 of me@mail.com'), b);
   ok((await call('list', {}, a)).s === 403, 'a normal phone does not read the list'); let r = await call('list', {}, own);
   ok(r.s === 200 && r.j.e.length === 2, 'two different faults'); const x = r.j.e.find(e => /null/.test(e.m)); ok(x.n === 7 && x.who.join() === 'Ali,Sara', 'counts of both phones, with their names ' + JSON.stringify(x)); ok(r.j.e.some(e => e.m === 'see (address) of (mail)'), 'address and mail are cut');
+  const T = { k: 'fault', m: 'Test report at 13:45, nothing is wrong', b: '1798144750', n: 1 }; await call('err', { e: [T] }, a); const real = (await call('list', {}, own)).j.e.filter(x => x.m !== T.m), n0 = real.length;
+  ok((await call('drop', { m: T.m, b: T.b }, a)).s === 403, 'only the owner removes a test report'); ok(n0 > 0 && (await call('drop', { m: real[0].m, b: real[0].b }, own)).j.n === 0, 'a real fault cannot be removed one by one');
+  ok((await call('drop', { m: T.m, b: T.b }, own)).j.n === 1 && (await call('list', {}, own)).j.e.length === n0, 'a test report goes, the faults stay');
   ok((await call('clear', {}, a)).s === 403 && (await call('clear', {}, own)).s === 200 && (await call('list', {}, own)).j.e.length === 0, 'only the owner empties it');
   // sealed backups
   const id = 'a'.repeat(64), id2 = 'b'.repeat(64), good = t => ({ app: 'WOLF Trade', sealed: 1, v: 1798143901, at: '2026-12-29T17:00:00.000Z', it: 600000, salt: Buffer.alloc(16, 200).toString('base64'), iv: Buffer.alloc(12, 201).toString('base64'), ct: Buffer.from([...Buffer.from(t), ...Array(20).fill(0xf3)]).toString('base64') }), S = t => JSON.stringify(good(t));
