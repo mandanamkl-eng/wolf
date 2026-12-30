@@ -645,6 +645,7 @@ html.ml:not(#x) .mlTok button:active{transform:scale(.97);background:var(--tileP
 html.ml:not(#x) .mlTok button i{font-style:normal;font-size:13px}
 html.ml:not(#x) .mlTok button b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 html.ml:not(#x) .mlTok button u{text-decoration:none}
+html.ml:not(#x) .mlTok button[data-tok=add]{min-height:48px;padding:0 18px 0 14px;gap:8px;border:1.5px solid var(--acc);background:var(--tile);color:var(--ink);font:600 16px/1.2 var(--ui)}html.ml:not(#x) .mlTok button[data-tok=add] svg{flex:none;color:var(--acc)}
 html.ml:not(#x) .mlTok button.on{border-color:var(--acc);background:var(--tile);color:var(--ink)}
 html.ml:not(#x) .mlTok button.on i{color:var(--acc)}
 html.ml:not(#x) .actcard .ws-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -1205,3 +1206,11 @@ html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW .mlCta{displa
 html.ml:not(#x):not(#y):not(#z) #mth.wtW .hmoon{visibility:hidden}html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]>#mth.wtW .hmoon{display:none!important}
 html.ml:not(#x):not(#y):not(#z) #mtc[style*="min-height"]:has(>#mth.wtW)>.bgR{margin-bottom:0}
 html.ml:not(#x):not(#y):not(#z) body[data-lv=beg] #mtc[style*="min-height"]>#mth.wtW{justify-content:center!important}
+/* one answer box on Home: the bold words of the reason under it are words, not a second box (judge, 30 Dec 2026) */
+html.ml:not(#x):not(#y):not(#z):not(#w) #mth.mlHero[data-sg] .mut b{display:inline!important;background:none!important;border:0!important;border-radius:0;padding:0!important;min-height:0!important;width:auto;color:var(--ink)!important;font:600 15px/1.45 var(--ui)!important;letter-spacing:0!important;text-align:inherit}html.ml:not(#x):not(#y):not(#z):not(#w) #mth.mlHero[data-sg] .mut b::before{display:none!important}
+/* Pro Home on a day without a Buy: the calm page of Simple; the moons of the market stand further down, so the headline part is empty */
+html.ml:not(#x):not(#y):not(#z):not(#w) body:not([data-lv=beg]) #mth.mlHero[data-q]{display:none!important}
+html.ml:not(#x):not(#y) .qdL{display:block;width:100%;min-height:44px;padding:4px 12px;border:0;background:none;color:var(--acc);font:600 15px/1.2 var(--ui);text-align:center;cursor:pointer}
+html.ml:not(#x):not(#y) body:not([data-lv=beg]) .qdH{padding-top:6px}html.ml:not(#x):not(#y) body:not([data-lv=beg]) .qdH h2{font-size:23px}@media(max-width:359px){html.ml:not(#x):not(#y) body:not([data-lv=beg]) .qdH h2{font-size:21px}}
+/* Pro symbol page: Wait is a small line, as in Simple; the filled box is for Buy and Sell (owner, 30 Dec 2026) */
+html.ml:not(#x):not(#y):not(#z) .mlProC>.mlSgP[data-k=wait]{background:none;border:0;padding:2px 4px;margin:0 0 8px;--fg:var(--ink)}html.ml:not(#x):not(#y):not(#z) .mlProC>.mlSgP[data-k=wait]>svg{display:none}html.ml:not(#x):not(#y):not(#z) .mlProC>.mlSgP[data-k=wait] b{font-size:20px!important;letter-spacing:0!important;color:var(--ink)!important}html.ml:not(#x):not(#y):not(#z) .mlProC>.mlSgP[data-k=wait] span{font-size:15px;color:var(--mut)!important}
