@@ -29,4 +29,6 @@ t('three coin steps',lat.includes(`After 2 years ${C.steps.win}% made money, mid
 t('one-year sentence of the plan, two languages',lat.split(`+${B["1y"].median}%`).length>=6&&lat.includes(`(+${B["1y"].median}% vs +${A["1y"].median}% in 1 year`));
 const K=J('retest_coin_trade.json');for(const x of[`${K.coins} coins, ${K.all.n} trades: ${Math.round(K.all.cost_20.win)}% won, but −${-K.all.cost_20.avg}% average`,`${K.coins} کوین، ${K.all.n} معامله: ${Math.round(K.all.cost_20.win)}% برد، ولی میانگین −${-K.all.cost_20.avg}%`])t('coin trade card: '+x,lat.includes(x));
 for(const x of['76% win','76% برد','88% win','18,937','3,127','+16.5%','+13.6%','73–79%','73 تا 79%','196%','73.6%','71.4%','660 ','503 S&P'])t(`old number gone: ${x}`,!lat.replace(/const TESTS=.*/,'').includes(x));
+t('coin rule mark uses the stored average',lat.includes(`const COIN_TEST={avg:${K.all.cost_20.avg}};`));t('worst coin trade, two languages',lat.split(`−${-K.all.worst}%`).length===3);
+t('old counts are labelled',(page.match(/old test, not repeated|Old test \(3 Dec 2026\), not repeated|Old test, not repeated/g)||[]).length===3&&(page.match(/آزمون قدیمی(، | \(۳ دسامبر ۲۰۲۶\)، )تکرار نشده/g)||[]).length===3);
 console.log(`invest numbers: ${ok} passed, ${bad} failed`);process.exit(bad?1:0);
