@@ -31,7 +31,7 @@ function html(now,pro,why){const J=root.WDIPS&&WDIPS.checked?WDIPS.checked():nul
   let own='';if(L.some(r=>r.ch!==null)){const all=L.every(r=>!r.part),lb=label(L.filter(r=>r.ch!==null),now),sum=L.reduce((a,r)=>a+r.sum,0),S=L.slice(0,3);
     if(all)H=[[lb==='today'?'Your day':lb.charAt(0).toUpperCase()+lb.slice(1),sg(sum),cl(sum)],/^(No Buy|WOLF is)/.test(H[0])?H[0]+'. '+H[1]:m0||/^No new/.test(H[0])?H[1]:H[0]+'.'];if(!pro){own=`<button type="button" class="qdT" data-qm="1"><span>What you own</span><i>${E(lb)}</i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
     own=`<section class="qdO" aria-label="What you own, ${E(lb)}">${own}${S.map(r=>`<button type="button" data-qd="${E(r.t)}">${moon(r.t)}<span><b>${E(r.t)}</b><small>${E(X.nmOf(r.t)||'')}</small></span><span class="v">${r.c?`<b class="${cl(r.raw)}">${E(sg(r.raw,r.c))}</b>`:r.part?'':`<b class="${cl(r.sum)}">${E(sg(r.sum))}</b>`}<small>${r.ch===null?'no price today':pc(r.ch)}</small></span></button>`).join('')}${L.length>3?`<button type="button" class="qdM" data-qm="1">${L.length-3} more</button>`:''}</section>`}}
-  return `<section class="qdH"><h2>${Array.isArray(H[0])?`${E(H[0][0])}: <b class="${H[0][2]}">${E(H[0][1])}</b>`:E(H[0])}</h2>${H[1]?`<p>${E(H[1])}</p>`:''}${why?`<p>${E(why)}</p>`:''}</section>${own}${near(now,J)}`}
+  return `<section class="qdH"><h2>${Array.isArray(H[0])?`${E(H[0][0])}: <b class="${H[0][2]}">${E(H[0][1])}</b>`:E(H[0])}</h2>${H[1]?`<p>${E(H[1])}</p>`:''}${why?`<p>${E(why)}</p>`:''}</section>${own}\u0001${near(now,J)}`}
 // close to a Buy: only in the last two hours before the look, because only there it is measured how often such a name became a Buy
 // (signal job, 29 Dec 2026, 713 days: 577 names at the price two hours before, the job bought 46%). No row says that a condition is met (judge, 29 Dec 2026)
 function nearL(now,J){const k=J&&now-J<6*DAY?look(now,J,C):null;return !k||k.st!=='before'||k.at-now>2*36e5||!WDIPS.near?null:{at:k.at,L:WDIPS.near()}}
@@ -48,10 +48,13 @@ function list(m,c,on){let b=c.querySelector(':scope>.qdL');const x=document.getE
   if(!b){b=document.createElement('button');b.type='button';b.className='qdL';b.setAttribute('data-nofold','');b.onclick=()=>{const y=root.scrollY;document.getElementById('mth').click();root.scrollTo(0,y)}}
   const o=m.getAttribute('aria-expanded')==='true',t=o?'Hide the full list':'The full list of today';if(b.textContent!==t)b.textContent=t;b.setAttribute('aria-expanded',o);if(x.previousElementSibling!==b)x.before(b)}
 // on = the page of a day without a Buy: today's list is read, the table is fresh, and nothing to sell, buy or answer stands on Home
-function home(){const m=document.getElementById('mth'),c=document.getElementById('mtc');if(!m||!c)return;let r=c.querySelector(':scope>.qdy');
+function home(){const m=document.getElementById('mth'),c=document.getElementById('mtc');if(!m||!c)return;let r=c.querySelector(':scope>.qdy'),r2=c.querySelector(':scope>.qdy2');const go=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qd)location.hash=b.dataset.qd;else if(root.WREM)WREM.mine()},off=()=>{if(r)r.remove();if(r2)r2.remove()};
   const pro=document.body.dataset.lv!=='beg',why=pro?whyPro():'',on=!root.mlAll&&!/not arrived|Scan incomplete/.test(why)&&document.body.dataset.pg==='trade'&&m.dataset.sg==='wait'&&!m.hasAttribute('data-own')&&!c.querySelector(':scope>.mlHp')&&!m.querySelector('[data-tblold]')&&!(root.tdChk&&tdChk());
-  m.toggleAttribute('data-q',on);list(m,c,on&&pro);if(!on){if(r)r.remove();return}let h='';try{h=html(Date.now(),pro,why)}catch(e){__quiet(e);m.removeAttribute('data-q');list(m,c,false);if(r)r.remove();return}
-  if(!r){r=document.createElement('div');r.className='qdy';r.setAttribute('data-nofold','');m.after(r);r.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qd)location.hash=b.dataset.qd;else if(root.WREM)WREM.mine()})}
-  if(m.nextElementSibling!==r)m.after(r);if(r.dataset.h!==h){r.dataset.h=h;r.innerHTML=h}}
+  m.toggleAttribute('data-q',on);list(m,c,on&&pro);if(!on){off();return}let h='';try{h=html(Date.now(),pro,why)}catch(e){__quiet(e);m.removeAttribute('data-q');list(m,c,false);off();return}
+  if(!r){r=document.createElement('div');r.className='qdy';r.setAttribute('data-nofold','');m.after(r);r.addEventListener('click',go)}
+  const [h1,h2]=h.split('\u0001'),put=(e,x)=>{if(e.dataset.h!==x){e.dataset.h=x;e.innerHTML=x}};if(m.nextElementSibling!==r)m.after(r);put(r,h1);
+  // a Sell signal of a rule stands right under the headline, above every name WOLF only watches (judge, 30 Dec 2026)
+  const sl=c.querySelector(':scope>.mlSl');if(sl&&r.nextElementSibling!==sl)r.after(sl);
+  if(!h2){if(r2)r2.remove();return}if(!r2){r2=document.createElement('div');r2.className='qdy qdy2';r2.setAttribute('data-nofold','');r2.addEventListener('click',go)}const at=sl||r;if(at.nextElementSibling!==r2)at.after(r2);put(r2,h2)}
 root.WQUIET=Object.assign(api,{home,nearWhy});setInterval(()=>{if(!document.hidden)home()},3e4);
 })(typeof window!=='undefined'?window:globalThis);
