@@ -10,10 +10,12 @@ await p.addInitScript(()=>{localStorage.setItem('wt_gd','0');localStorage.setIte
 await p.goto('https://mandanamkl-eng.github.io/wolf/trade/',{waitUntil:'networkidle'});await p.waitForTimeout(1200);return p};
 // four pages side by side: all names of the snapshot in about two minutes
 const PG=await Promise.all([0,1,2,3].map(start)),p=PG[0];const ev=s=>p.evaluate(s=>window.__ev(s),s),[K,M]=(process.env.SHARD||'').split('/').map(Number),all=await ev('Object.keys(D.items).filter(t=>!stopD(t))');
-const names=process.env.NAMES?process.env.NAMES.split(','):M?all.filter((t,i)=>i%M===K):all,sum={n:0,holds:0,joined:0,split:0,real:0},bad={};
-const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.stringify(t)};await ensureCh(t);cur=t;const it=D.items[t],cr=kind(t)==='crypto',R={n:0,holds:0,joined:0,split:0,real:0,bad:[]},B=(f,w)=>R.bad.push([w,t+' '+f]);
+const names=process.env.NAMES?process.env.NAMES.split(','):M?all.filter((t,i)=>i%M===K):all,sum={n:0,holds:0,joined:0,split:0,said:0,real:0},bad={};
+const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.stringify(t)};await ensureCh(t);cur=t;const it=D.items[t],cr=kind(t)==='crypto',R={n:0,holds:0,joined:0,split:0,said:0,real:0,bad:[]},B=(f,w)=>R.bad.push([w,t+' '+f]);
  const side=p=>p<.5,div=document.createElement('div');div.innerHTML=moonCard(t,it);if(/rising|falling/.test(div.querySelector('.mnp').textContent+(div.querySelector('.mns')||{textContent:''}).textContent))B('','a direction word of momentum on the moon card');
- for(const f of ['15m','1h','4h','1d','1w']){const x=(it.tf||{})[f],o=x&&dirOne(t,it,cr,f);if(!o)continue;R.n++;if(o.up==null){R.holds++;continue}
+ for(const f of ['15m','1h','4h','1d','1w']){const x=(it.tf||{})[f],o=x&&dirOne(t,it,cr,f);if(!o)continue;R.n++;{const w=mDir(x),two=o.up!=null&&w!=='flat'&&(w==='up')!==o.up,h=bigChart(x,f),q=/class="momS"[^>]*>Now: Momentum <b[^>]*>(.)<\\/b> · Next, a rough guess: price <b[^>]*>(.)<\\/b>/.exec(h);
+   if(/class="momS"/.test(h)!==two||two&&(!q||q[1]!==(w==='up'?'↗':'↘')||q[2]!==(o.up?'↗':'↘')))B(f,'Momentum sentence');if(two)R.said++}
+  if(o.up==null){R.holds++;continue}
   if(side(moonAt(t,it,f))!==o.up)B(f,'moon side');if(boxDir(t,f)!==(o.up?'up':'dn'))B(f,'square');
   const a=[...div.querySelectorAll('.mnt')].find(e=>e.dataset.c===f);if(a&&a.querySelector('b')&&a.querySelector('b').textContent!==(o.up?'↑':'↓'))B(f,'moon arrow');
   const j=moonJoin(t,it,f);if(!j.includes(o.up?'growth':'decline')||!j.includes(fmtP(o.px)))B(f,'sentence');if(/^Now:/.test(j))R.joined++;if(/Not confirmed/.test(j))R.real++;if(mDir(x)!=='flat'&&(mDir(x)==='up')!==o.up)R.split++;
@@ -25,7 +27,8 @@ const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.strin
   const wf=g(momFcChart(x,f));wf.forEach(q=>{if(!q[1].startsWith(turnMark(q[0])))B(f,'Wave forecast sign')});if(wf.length&&wf.some((q,i)=>q[0]!==Y[i]))B(f,'Wave forecast turn');div.innerHTML=card;if(!div.querySelector('.mnt'))div.innerHTML=moonCard(t,it)}
  return R})()`);
 const todo=names.slice();await Promise.all(PG.map(async pg=>{for(let t;t=todo.shift();){try{const r=await one(t,pg);for(const k in sum)sum[k]+=r[k];for(const [w,s] of r.bad)(bad[w]=bad[w]||[]).push(s)}catch(e){(bad.error=bad.error||[]).push(t+' '+e.message.slice(0,120))}}}));
-for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','sentence under a chart','chance of this name','square','support and resistance','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
+for(const w of ['a direction word of momentum on the moon card','moon side','square','moon arrow','sentence','Price view sign','Wave forecast sign','Wave forecast turn','sentence under a chart','Momentum sentence','chance of this name','square','support and resistance','error'])ok(!bad[w],w+' against the Growth and decline line: '+(bad[w]||[]).length+' · '+(bad[w]||[]).slice(0,4));
+ok(sum.said===sum.split&&(sum.said>0||names.length<20),'Momentum sentence on every chart where the two go two ways, and only there: '+sum.said+' of '+sum.n);
 ok(sum.n>names.length*2,'charts compared '+sum.n);
 // the lists end up with the direction of the symbol's own page
 await ev("cur=null;FAV=['NVDA','BTC','KO','TSLA'].filter(t=>D.items[t]);PAGE='watch';render()");await p.waitForTimeout(3500);
