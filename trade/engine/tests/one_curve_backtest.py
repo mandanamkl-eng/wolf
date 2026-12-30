@@ -34,8 +34,8 @@ def run(a):
                 e = n - 1 + q
                 if e >= len(E[k]) or E[k][e] <= t0: break
                 p0, st = P, F * sd * np.sqrt(max(0, U[k][e] - ua)); P += up * st; ua = U[k][e]
-                if up > 0 and p0 + st / 2 < R < P: P = R
-                if up < 0 and p0 - st / 2 > S > P: P = S
+                D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through
+                if 0 < D1 < st: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
                 z.append((E[k][e], P - lh[i], up))
             if z: Z[k] = z
         at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
@@ -55,7 +55,7 @@ def run(a):
                 for w in up_of[v]:
                     if w not in seen: seen.add(w); todo.append(w)
             return False
-        cons, raw = [], lambda n: 0. if n is None else avg(node[n][0])
+        cons = []
         def link(a, b, g, d):
             lo, hi = (a, b) if g > 0 else (b, a)
             if reach(hi, lo): return False
@@ -72,18 +72,7 @@ def run(a):
                 node[n][2].add(k)
                 if n != a: cons.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
                 a, pu = n, y
-        # as in the app: first what the sum already says (and no invented dip inside such a step), only then the other labels where that bends nothing
-        rest = []
-        for a, b, g, d in cons:
-            if g * (raw(b) - raw(a)) > 0: link(a, b, g, d)
-            else: rest.append((a, b, g, d))
-        for a, b, g, d in list(edges):
-            ta = t0 if a is None else node[a][0]
-            for y in range(len(node)):
-                if ta < node[y][0] < node[b][0]:
-                    if g * (raw(y) - raw(a)) >= 0: link(a, y, g, 0)
-                    if g * (raw(b) - raw(y)) >= 0: link(y, b, g, 0)
-        for c in rest: link(*c)
+        for c in cons: link(*c)      # as in the app: which labels are kept is decided by the dates alone, longer timeframe first
         for _ in range(3000):
             bad = False
             for a, b, g, d in edges:
