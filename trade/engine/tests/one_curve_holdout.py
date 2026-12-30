@@ -1,6 +1,6 @@
 """Old way (paths added up) against the weighted average, on names that were NOT used to choose it (30 Dec 2026, owner: "test it on examples, it is the most important part of my app").
 25 stocks + 12 coins, fixed before any result was seen; 2 years of hourly closes, for 5m to 30m the last 60 days of 5-minute closes. At every start only finished candles are used.
-Result (mean distance to the real price at the named date): new 5.7% smaller than old, better in every timeframe (coins on 1M: too few names to say, there it was 3% larger); 1.6% LARGER than "the price stays as it is"; direction right in 50 of 100.
+Result (mean distance to the real price at the named date): new 5.8% smaller than old, better in every timeframe (coins on 1M: too few names to say, there it was 4% larger); 1.4% LARGER than "the price stays as it is"; direction right in 49 of 100.
 Run: python3 one_curve_holdout.py <folder of candles> <names, comma separated> <starts per name> <1h or 5m> <1 = also two looks> <out.pkl>   (names of the holdout: HOLD)"""
 import concurrent.futures as cf, json, os, sys
 import numpy as np, pandas as pd, turn_size_walkforward as W
@@ -26,25 +26,31 @@ def run(a):
     H, lh = E[REF], np.log(C[REF]); out = []; JP = []
     lo = 1200 if REF == '1h' else 3000; stp = max(6, (len(H) - lo - 60) // NS); LAST = None
     for i in [q for q0 in range(lo, len(H) - 60, stp) for q in ((q0, q0 + 2) if JUMP else (q0,))]:
-        t0 = H[i]; j = np.searchsorted(dd, X[REF].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z = {}
+        t0 = H[i]; j = np.searchsorted(dd, X[REF].index[i].toordinal()) - 1; sd = W.day_size(r[:j]) * (.67 if cr else .76); Z, Z0 = {}, {}
         for k in X:
             n = np.searchsorted(E[k], t0, 'right')      # finished candles only
             if n < (320 if k != '1M' else 60) or (t0 - E[k][n - 1]) > 40 * 86400: continue
-            c = C[k][max(0, n - 1000):n]; g = fm.gprice(c); T = W.turns(g) if g else []; P = lh[i]; ua = U[REF][i]; R, S = np.log(np.array(sr(c)) + 1e-12); z = []
-            for up, q, _ in T:
+            c = C[k][max(0, n - 1000):n]; g = fm.gprice(c); T = W.turns(g) if g else []; R, S = np.log(np.array(sr(c)) + 1e-12)
+            for old in (0, 1):
+              P = lh[i]; ua = U[REF][i]; z = []
+              for up, q, _ in T:
                 e = n - 1 + q
                 if e >= len(E[k]) or E[k][e] <= t0: break
                 p0, st = P, F * sd * np.sqrt(max(0, U[k][e] - ua)); P += up * st; ua = U[k][e]
-                if up > 0 and p0 + st / 2 < R < P: P = R
-                if up < 0 and p0 - st / 2 > S > P: P = S
+                if old:
+                    if up > 0 and p0 + st / 2 < R < P: P = R
+                    if up < 0 and p0 - st / 2 > S > P: P = S
+                else:
+                    D1 = R - p0 if up > 0 else p0 - S      # as in the app since 30 Dec 2026: the R / S stop has no jump. From half a step on it stops there; nearer, it goes through
+                    if 0 < D1 < st: P = p0 + up * (D1 if D1 >= st / 2 else st - D1)
                 z.append((E[k][e], P - lh[i], up))
-            if z: Z[k] = z
-        ZF = {k: v for k, v in Z.items() if k in ONEF}
+              if z: (Z0 if old else Z)[k] = z
+        ZF, ZF0 = ({k: v for k, v in q.items() if k in ONEF} for q in (Z, Z0))
         if not ZF: continue
         at = lambda z, t: np.interp(t, [t0] + [v[0] for v in z], [0.] + [v[1] for v in z])
         # usual move of the symbol until a moment (half of its past moves were smaller); a = one unit
         us = lambda e: sd * np.sqrt(max(1e-9, np.interp(e, H, U[REF]) - U[REF][i]))
-        tot = lambda e: sum(at(q, e) for q in ZF.values())
+        tot = lambda e: sum(at(q, e) for q in ZF0.values())
         def capd(e): u = us(e); return u * np.tanh(tot(e) / u)
         def comb(e, wt):
             u = w_ = 0.
@@ -54,7 +60,7 @@ def run(a):
             return u / w_
         def lim(e): u = us(e); return float(np.clip(tot(e), -u, u))
         def mean(e): return tot(e) / max(1, len(Z))
-        def fitted(S):
+        def fitted(S, Z, first):      # first = True: the labels the line agrees with come first (the app until 30 Dec 2026); False: by the dates alone, longer timeframe first
             # "fit" = what the app shows: the sum, with every turn of every frame moved until the line rises after each growth start and falls after each decline start
             N, node, edges, up_of = {}, [], [], {None: []}      # N: moment -> node; node: [moment, price, frames]
             def reach(x, y):
@@ -82,12 +88,11 @@ def run(a):
                     node[n][2].add(k)
                     if n != a: cons.append((a, n, up, max(1e-4, .1 * abs(y - pu))))
                     a, pu = n, y
-            # as in the app: first what the sum already says (and no invented dip inside such a step), only then the other labels where that bends nothing
             rest = []
             for a, b, g, d in cons:
-                if g * (raw(b) - raw(a)) > 0: link(a, b, g, d)
+                if not first or g * (raw(b) - raw(a)) > 0: link(a, b, g, d)
                 else: rest.append((a, b, g, d))
-            for a, b, g, d in list(edges):
+            for a, b, g, d in list(edges) if first else []:
                 ta = t0 if a is None else node[a][0]
                 for y in range(len(node)):
                     if ta < node[y][0] < node[b][0]:
@@ -104,7 +109,7 @@ def run(a):
                         else: node[a][1] -= g * need / 2; node[b][1] += g * need / 2
                 if not bad: break
             return N, node
-        FIT = {'old': fitted(tot), 'new': fitted(lambda e: comb(e, 1))}
+        FIT = {'old': fitted(tot, Z0, True), 'new': fitted(lambda e: comb(e, 1), Z, False)}
         if JUMP and LAST and LAST[0] == i - 2:
             for mode in FIT:
                 q = sorted((v[0], v[1]) for v in FIT[mode][1]); tx = [t0] + [v[0] for v in q]; ty = [0.] + [v[1] for v in q]

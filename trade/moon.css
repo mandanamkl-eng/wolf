@@ -1053,7 +1053,7 @@ html.ml:not(#x):not(#y):not(#z):not(#w) .det details:is(.tapB,.tfg)[open]{border
 html.iosapp{--iosT:calc(env(safe-area-inset-top) + 26px)}html.iosapp:root:not(#x) .wrap{padding-top:var(--iosT)}
 @media(max-width:1099px){html.ml.iosapp:not(#x):not(#y) .det .symbar{position:static}html.ml.iosapp:not(#x):not(#y) .det .mlTabs{top:var(--iosT)}}
 html.iosapp body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--iosT);background:var(--bg);z-index:18;pointer-events:none}
-@media(max-width:359px){html.ml:not(#x):not(#y) .phR>.phL:first-child>span:first-child{font-size:16px}html.ml:not(#x):not(#y) .phR>.phL>b{font-size:19px!important}}
+@media(max-width:359px){html.ml:not(#x):not(#y) .phR>.phL:first-child>span:first-child{font-size:16px;white-space:normal}html.ml:not(#x):not(#y) .phR>.phL>b{font-size:19px!important}}
 /* owner 29 Dec 2026: "Not financial advice" stands in every section that gives a signal or an opportunity, not only at the foot of the page */
 :is(#mtc,.det>.mlFront>.mlFrC,.det>.actcard,.det>.moonc,.det>.sum:has(>#bc),.det>.mlGd,.det>details.tfg[open],#rare,#mdl,#focC[open],#sgTodo,details[data-f2=sig][open],body[data-pg=sig] #view>details.sum[open])::after{content:'Not financial advice';display:block;grid-column:1/-1;flex-basis:100%;margin:10px 0 2px;font:400 13px/1.4 var(--ui);letter-spacing:0;text-align:center;color:var(--mut)}
 :is(#mtc,.det>.mlFront>.mlFrC,.det>.actcard,.det>.moonc,.det>.sum:has(>#bc),.det>.mlGd,.det>details.tfg[open],#rare,#mdl,#focC[open],#sgTodo,details[data-f2=sig][open],body[data-pg=sig] #view>details.sum[open])::after{content:'Not financial advice';display:block;grid-column:1/-1;flex-basis:100%;margin:10px 0 2px;font:400 12px/1.4 var(--ui);letter-spacing:0;text-align:center;color:var(--mut)}
