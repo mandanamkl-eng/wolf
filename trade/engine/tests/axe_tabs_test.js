@@ -12,7 +12,7 @@ const run=async(lv,look,sym)=>{const c=await b.newContext({viewport:{width:390,h
  if(lv==='beg'){const m=await p.$('.mlFront .mlMore, .det .mlMore');if(m){await m.click();await p.waitForTimeout(900);await see('More')}}
  else{const T=await p.$$eval('.mlTabs button',x=>x.map(e=>e.innerText.trim()));ok(T.length>=4,`${sym} pro: the sections are there`,T);for(let i=0;i<T.length;i++){await p.evaluate(i=>document.querySelectorAll('.mlTabs button')[i].click(),i);await p.waitForTimeout(900);await see(T[i]);
    if(/Chart/.test(T[i])){const a=await p.evaluate(()=>{const s=document.querySelector('svg[data-wcsvg]');return s?[s.getAttribute('role'),s.getAttribute('aria-label')]:null});ok(a&&a[0]==='img'&&a[1]&&a[1].length>40,`${sym} the WOLF chart says in words what it shows`,a);
-     const u=await p.$$eval('svg[role=img][data-cx],svg[data-wcsvg]',x=>x.map(e=>e.getAttribute('aria-label')||'').filter(t=>/last [\d,]/.test(t)&&!/last price [\d,]/.test(t)));ok(!u.length,`${sym} the last number is named as the price`,u);
+     const u=await p.$$eval('svg[role=img][data-cx],svg[data-wcsvg]',x=>x.map(e=>e.getAttribute('aria-label')||'').filter(t=>/last [\d,]/.test(t)&&!/last close [\d,]/.test(t)));ok(!u.length,`${sym} the last number is named as the close of the last candle`,u);
      await p.evaluate(()=>document.querySelector('[data-wcfull]').click());await p.waitForTimeout(900);await see('full screen');await p.evaluate(()=>document.getElementById('wcX').click());await p.waitForTimeout(500)}}}
  await c.close()};
 for(const look of ['dark','light'])for(const lv of ['pro','beg'])await Promise.all(['NVDA','BTC'].map(s=>run(lv,look,s)));

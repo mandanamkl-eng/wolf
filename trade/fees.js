@@ -72,6 +72,14 @@ function sheetFees(kind){let k=kind==='coin'?'coin':'stock',A=X.tradeMoney(null)
   q('wfA').oninput=e=>{A=+e.target.value;paint()};q('wfF').oninput=e=>{X.setFee(e.target.value);paint()};q('wfC').oninput=e=>{const v=e.target.value;if(v===''||+v>=0&&+v<50)put('wt_feecoin',v===''?null:v);paint()};
   const end=()=>{const o=X.tradeMoney(null);if(A>0&&A!==o.amt&&o.src!=='suggested')X.setAmt(A);m.remove();const y=root.scrollY;X.render();root.scrollTo(0,y)};
   q('wfX').onclick=end;q('wfN').onclick=()=>{end();sheetTax()};fill();paint()}
+// the two things WOLF needs before a Buy counts for this reader (owner, 30 Dec 2026)
+function ask(){const c=X.CUR==='kr'?'kr':X.CUR==='\u20ac'?'euro':'dollars',M=X.tradeMoney(null),bud=M.src==='suggested';let b=me()||(get('wt_broker_none')==='1'?'':null);
+  const m=X.sheet(`<div class="bgB wfS1" data-nofold><b class="bgH">Your amount and broker</b>${bud?'':`<label>Money for one trade, in ${c}<input id="waA" type="number" inputmode="decimal" min="0" value="${M.src==='example'?'':M.amt}"></label>`}<b class="wfH">Your broker</b><div class="bgK wfK" role="group" aria-label="Your broker">${Object.keys(BR).map(b=>`<button type="button" data-b="${b}">${BR[b].n}</button>`).join('')}<button type="button" data-b="">Another</button></div><label id="waFl">Its fee for one buy, in ${c}<input id="waF" type="number" inputmode="decimal" min="0" placeholder="Look it up at your broker"></label><p id="waE" role="alert"></p><button type="button" class="mlDo" id="waY">Save</button><button type="button" class="rmN" data-broker="1">I have no broker yet</button><button type="button" class="rmN" id="waX">Not now</button></div>`),q=i=>m.querySelector('#'+i);
+  const paint=()=>{m.querySelectorAll('[data-b]').forEach(e=>e.setAttribute('aria-pressed',b!==null&&b===e.dataset.b));q('waFl').hidden=b===null||!!(b&&BR[b].stock)};
+  m.addEventListener('click',e=>{const k=e.target.closest('[data-b]');if(k){b=k.dataset.b;q('waE').textContent='';paint()}});if(X.feeTyped()!==null)q('waF').value=X.feeTyped();
+  q('waX').onclick=()=>m.remove();q('waY').onclick=()=>{const a=q('waA'),f=q('waFl').hidden?null:q('waF').value,say=(t,i)=>{q('waE').textContent=t;if(i)i.focus()};
+    if(a&&!(+a.value>0))return say('Write the amount first.',a);if(b===null)return say('Choose your broker first.');if(f==='')return say('Write its fee. Write 0 if it is free.',q('waF'));
+    if((me()||'')!==b||b==='')pick(b);if(f!==null)X.setFee(f);if(a)X.setAmt(+a.value);m.remove();const y=root.scrollY;X.render();root.scrollTo(0,y)};paint()}
 // a typed fee belongs to the broker it was typed for: another broker, another price
 function pick(b){const was=get('wt_broker')||'';if(b!==was){put('wt_fee',null);put('wt_fee_cur',null);put('wt_feecoin',null);put('wt_stay',null);put('wt_payin',null)}put('wt_broker',b||null);put('wt_broker_none',b?null:'1')}
 const ST='https://www.skatteetaten.no/',NO=[
@@ -89,7 +97,7 @@ function sheetTax(){const n0=v=>Math.round(v).toLocaleString('en-US')+'\u00a0kr'
     <p>The rates are for 2026. The budget agreement for 2027 keeps them.</p>${foot(NSRC,'Rules change. Skatteetaten decides.')}<button type="button" class="mlDo" id="wfX">Close</button></div>`),q=i=>m.querySelector('#'+i);
   const paint=()=>{const g=+q('wfG').value.replace(/[\s\u00a0,]/g,'').replace(/\u2212/g,'-'),r=(l,k)=>{const x=tax(k,g);return `<div><dt>${l}</dt><dd>${n0(Math.abs(x))}<small>${g<0?'less tax':'tax'}, you ${g<0?'lose':'keep'} ${n0(Math.abs(g-x))}</small></dd></div>`};q('wfR').innerHTML=!g||!isFinite(g)?'<p>Write a sum.</p>':`<dl class="mlPl">${r('Shares','stock')}${r('Coins','coin')}</dl><p>${g<0?'':'Before the tax-free part of shares.'}</p>`};
   q('wfG').oninput=paint;q('wfX').onclick=()=>m.remove();paint()}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-wfee]');if(b){e.preventDefault();sheetFees(b.dataset.wfee)}});
-root.WFEES=Object.assign(api,{line,fees:sheetFees,rules:sheetTax,preset,krWay,calc,kindOf,pick,me});
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-wask]')){e.preventDefault();return ask()}const b=e.target.closest&&e.target.closest('[data-wfee]');if(b){e.preventDefault();sheetFees(b.dataset.wfee)}});
+root.WFEES=Object.assign(api,{ask,line,fees:sheetFees,rules:sheetTax,preset,krWay,calc,kindOf,pick,me});
 if((me()||root.WFHELD)&&!document.getElementById('sheet'))try{const y=root.scrollY;X.render();root.scrollTo(0,y)}catch(e){__quiet(e)}   // the decision was made without the broker's price until now
 })(typeof self!=='undefined'?self:this);
