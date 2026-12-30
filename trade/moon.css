@@ -1300,3 +1300,4 @@ html.ml:not(#x):not(#y) .mlSgP .mlAsk{margin-top:10px}html.ml:not(#x):not(#y) .m
 /* row 97: on a narrow phone the big price keeps clear of the moon, and a symbol in the search list stays on one line with its whole name under it */
 @media(max-width:359px){html.ml:not(#x) .det.sdet>h2 [data-lp]{font-size:min(var(--px,54px),48px)!important}:root form#f #qs button[data-qs]{grid-template-columns:78px minmax(0,1fr) auto;gap:8px}#qs .qn small{white-space:normal}}
 #qs .qn b{white-space:nowrap}
+.drmB{min-height:44px;min-width:44px;padding:0 2px;border:0;background:none;color:var(--ink);font:500 14px/1.2 var(--ui,inherit);text-decoration:underline;text-underline-offset:3px;cursor:pointer}

@@ -14,7 +14,7 @@ const names=process.env.NAMES?process.env.NAMES.split(','):M?all.filter((t,i)=>i
 const one=(t,pg)=>pg.evaluate(s=>window.__ev(s),`(async()=>{const t=${JSON.stringify(t)};await ensureCh(t);cur=t;const it=D.items[t],cr=kind(t)==='crypto',R={n:0,holds:0,joined:0,split:0,said:0,same:0,real:0,bad:[]},B=(f,w)=>R.bad.push([w,t+' '+f]);
  const side=p=>p<.5,div=document.createElement('div');div.innerHTML=moonCard(t,it);if(/rising|falling/.test(div.querySelector('.mnp').textContent+(div.querySelector('.mns')||{textContent:''}).textContent))B('','a direction word of momentum on the moon card');
  for(const f of ['15m','1h','4h','1d','1w']){const x=(it.tf||{})[f],o=x&&dirOne(t,it,cr,f);if(!o)continue;R.n++;{const mv=(PTF=f,moonNow(t,it)),w=mDir(x),two=o.up!=null&&w!=='flat'&&(w==='up')!==o.up,h=bigChart(x,f),same=Math.abs(o.px/turnO(t,it,cr).px-1)<.003;
-   const q=/class="momS"[^>]*>Now: Momentum <b[^>]*>(.)<\\/b> · Next(?:, a rough guess: price <b[^>]*>(.)<\\/b>|: price (almost unchanged), a guess)<\\/div>/.exec(h);
+   const q=/class="momS"[^>]*>Now: Momentum <b[^>]*>(.)<\\/b> · Next(?:, a rough guess: price <b[^>]*>(.)<\\/b>|, a rough guess: price (almost unchanged))<\\/div>/.exec(h);
    if(/class="momS"/.test(h)!==two||two&&(!q||q[1]!==(w==='up'?'↗':'↘')||q[2]&&q[2]!==(o.up?'↗':'↘')))B(f,'Momentum sentence');
    if(two&&q&&(!!q[3]!==same||/price almost unchanged/.test(h.split('class="cyN"')[1]||'')&&q[2]))B(f,'arrow beside almost unchanged');
    if(!mv||mv.f!==f||mv.m!==w||two!==(mv.nx!=='flat'&&mv.nx!=null&&mv.m!=='flat'&&mv.nx!==mv.m))B(f,'Momentum word of the head');
