@@ -1,0 +1,3 @@
+{"made": "2026-12-28", "repeated": "2026-12-30, same result", "data": "Yahoo daily closes and lows, 20 coins, to 27 Dec 2026",
+ "rule": "the three limit orders of the coin page (200-week average or half the top, then -60% and -70%), 30/30/40% of the money, first time per top, 2 years later, no cost taken off",
+ "steps": {"n": 38, "coins": 20, "median": -4, "win": 45}, "any_day": {"n": 47474, "median": 30, "win": 58}}
